@@ -126,6 +126,31 @@ class JadwalSholatTest extends TestCase
         );
     }
 
+    public function test_stored_koreksi_is_clamped(): void
+    {
+        $tanggal = CarbonImmutable::parse('2026-11-23', 'Asia/Jakarta');
+
+        Setting::put('jadwal_sholat.koreksi', [
+            'subuh' => 30,
+            'terbit' => -30,
+            'dzuhur' => 10,
+            'ashar' => 2,
+            'maghrib' => 2,
+            'isya' => 2,
+        ]);
+        $expected = JadwalSholat::hari($tanggal);
+
+        Setting::put('jadwal_sholat.koreksi', [
+            'subuh' => 99,
+            'terbit' => -99,
+            'dzuhur' => '10',
+            'imsak' => 25,
+            'extra' => 25,
+        ]);
+
+        $this->assertSame($expected, JadwalSholat::hari($tanggal));
+    }
+
     private function assertWithinOneMinute(string $expected, string $actual, string $context): void
     {
         $diff = abs($this->toMinutes($actual) - $this->toMinutes($expected));
