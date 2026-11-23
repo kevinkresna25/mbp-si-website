@@ -95,5 +95,5 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   membuat OAuth client dan mengisi `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` di `.env` VM.
 - **Rollback terbaru:** — (deploy pertama; versi lama di `~/backups/mbp-legacy-20261123-212844.tar.gz`).
 - **▶ Berikutnya:** **Butuh pemilik:** OAuth client Google, lalu `php artisan mbp:admin <email>` di container;
-  uji sekali di subdomain Hostinger. Grilling berikutnya: arah visual (`DESIGN.md`, skill `impeccable`) atau
-  tahap 2 Keuangan. Disk vmtest ~3,8 GB bebas; perbesar sebelum tahap 2.
+  uji sekali di subdomain Hostinger. Grilling berikutnya: **tahap 2 Keuangan** (dipilih pemilik 2026-11-24;
+  butuh daftar Dana, Rekening, Kategori dari pemilik). Arah visual (`DESIGN.md`) sebelum tahap 3. Disk vmtest ~3,8 GB bebas; perbesar sebelum tahap 2.
