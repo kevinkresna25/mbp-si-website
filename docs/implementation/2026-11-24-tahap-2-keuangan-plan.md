@@ -469,6 +469,7 @@ Aturan:
 - Task 1: SELESAI | commit 39024a4 | `sh scripts/vm-test.sh --filter "KeuanganSkemaTest|RupiahTest"` → Tests: 7 passed (69 assertions); `sh scripts/vm-test.sh` → Tests: 60 passed (524 assertions), Pint PASS (64 files) | merah dulu: 7 failed (Class "App\Support\Rupiah" not found, Class "App\Models\Dana" not found)
 - Task 2: SELESAI | commit 12e20d1 | `sh scripts/vm-test.sh --filter KeuanganCatatTest` → Tests: 18 passed (103 assertions); `sh scripts/vm-test.sh` → Tests: 78 passed (627 assertions), Pint PASS (68 files) | merah dulu: 18 failed (Target class [App\Support\Keuangan] does not exist.)
 - Task 3: SELESAI | commit 2a112f4 | `sh scripts/vm-test.sh --filter "KeuanganKoreksiTest|KeuanganCatatTest"` → Tests: 32 passed (203 assertions); `sh scripts/vm-test.sh` → Tests: 92 passed (727 assertions), Pint PASS (69 files) | merah dulu: 14 failed (Call to undefined method App\Support\Keuangan::batalkan()/koreksi()/penyesuaian()/tutupBuku()/bulanBisaDitutup(), Gate batalkan/koreksi false)
+- Task 4: SELESAI | commit f3f3f62 | `sh scripts/vm-test.sh --filter KeuanganMasterTest` → Tests: 8 passed (319 assertions); `sh scripts/vm-test.sh` → Tests: 100 passed (1046 assertions), Pint PASS (91 files) | merah dulu: 8 failed (Class "App\Filament\Resources\Dana\DanaResource" not found, Gate Dana/Rekening/Kategori false, Livewire ComponentNotFoundException ListKategori/CreateKategori/ListRekening/CreateDana)
 
 ## Review
 
