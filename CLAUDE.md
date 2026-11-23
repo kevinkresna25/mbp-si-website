@@ -95,4 +95,4 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 - **▶ Berikutnya:** grilling pilihan frontend (A/B, dengan percobaan 3 halaman di vmtest bila pemilik mau)
   dan daftar fitur rilis pertama, lalu rencana build pertama: kerangka Laravel, Dockerfile,
   `scripts/vm-test.sh`, deploy uji pertama.
-  Disk vmtest tinggal ~5,6 GB: pemilik memutuskan pembersihan image lama atau memperbesar disk.
+  Disk vmtest ~5,6 GB, cukup untuk mulai (perlu ~2 GB); pemilik memperbesar disk VM kapan sempat.
