@@ -51,8 +51,22 @@ _Avoid_: jurnal, entri
 Perpindahan uang antar-Rekening dalam Dana yang sama (mis. setor tunai ke bank). Bukan pemasukan atau
 pengeluaran.
 
+**Pindah Dana**:
+Pengalihan kepemilikan uang dari satu Dana ke Dana lain di Rekening yang sama (mis. Operasional menalangi
+Pembangunan). Uangnya tidak bergerak. Bukan pemasukan atau pengeluaran. Dana Zakat tidak pernah menjadi sumber.
+_Avoid_: transfer (untuk antar-Dana)
+
+**Dana Bawaan**:
+Dana yang selalu ada dan tidak bisa dihapus atau dinonaktifkan: Operasional, Pembangunan, Zakat Fitrah, Zakat Mal.
+
 **Kategori**:
-Jenis Transaksi untuk laporan (Infaq Jumat, Listrik, Honor Imam).
+Jenis Transaksi untuk laporan (Infaq Jumat, Listrik, Honor Imam). Setiap Kategori adalah Pemasukan atau
+Pengeluaran; arah Transaksi mengikuti Kategorinya.
+
+**Nonaktif**:
+Dana, Rekening, atau Kategori yang sudah pernah dipakai tidak bisa dihapus, hanya dinonaktifkan: tidak bisa
+dipilih untuk Transaksi baru, tetap tampil di laporan lama.
+_Avoid_: arsip, hapus
 
 **Pembatalan**:
 Menandai Transaksi tidak berlaku, dengan alasan. Transaksi tetap tersimpan.
@@ -70,7 +84,7 @@ Transaksi Penyesuaian di bulan berjalan.
 Transaksi di bulan berjalan yang membetulkan kesalahan dari bulan yang sudah Tutup Buku.
 
 **Saldo Awal**:
-Saldo per Dana dan per Rekening pada hari peralihan dari masjidku.net.
+Saldo per Dana dan per Rekening pada hari peralihan dari masjidku.net. Bukan pemasukan.
 
 ## Donasi
 

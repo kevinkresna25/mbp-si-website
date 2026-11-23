@@ -11,3 +11,7 @@ Konfirmasi Donasi dari Jamaah, karena siapa pun bisa login.
 
 - Saldo dihitung dari Transaksi yang tidak dibatalkan; tidak ada kolom saldo yang disunting.
 - Halaman publik hanya menampilkan saldo per Dana dan ringkasan per Kategori per bulan, tanpa nama donatur.
+- Saldo satu Dana × Rekening tidak pernah minus: pengeluaran, Transfer, atau Pindah Dana yang membuatnya minus
+  ditolak. Ini juga yang menahan Dana bertujuan dipakai di luar tujuannya; selebihnya staf dipercaya, tanpa
+  aturan Kategori per Dana (grilling tahap 2, 2026-11-24).
+- Tutup Buku tidak bisa dibuka lagi dan dilakukan berurutan per bulan.
