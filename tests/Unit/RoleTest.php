@@ -28,4 +28,19 @@ class RoleTest extends TestCase
             $this->assertSame($label, $case->label());
         }
     }
+
+    public function test_options(): void
+    {
+        $this->assertSame([
+            'admin' => 'Admin',
+            'pimpinan' => 'Pimpinan',
+            'bendahara' => 'Bendahara',
+            'staf_keuangan' => 'Staf Keuangan',
+            'panitia_zakat' => 'Panitia Zakat',
+            'sekretariat' => 'Sekretariat',
+            'publikasi' => 'Publikasi',
+            'data_jamaah' => 'Data Jamaah',
+            'inventaris' => 'Inventaris',
+        ], Role::options());
+    }
 }
