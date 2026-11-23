@@ -275,6 +275,7 @@ Aturan:
 - Task 7: SELESAI | commit 731b645 | `scripts/vm-test.sh --filter JadwalSholatPageTest` → Tests: 5 passed (52 assertions); `scripts/vm-test.sh` → Tests: 46 passed (428 assertions), Pint PASS (49 files) | merah dulu: 5 failed (GET /jadwal-sholat 404, beranda belum memuat Subuh, Class "App\Filament\Pages\PengaturanJadwalSholat" not found)
 - Task 8: SELESAI | commit eee5a88 | `sh scripts/vm-test.sh` → Tests: 46 passed (428 assertions), Pint PASS (49 files)
 - R1: SELESAI | commit f58341f | `scripts/vm-test.sh --filter GoogleLoginTest` → Tests: 13 passed (92 assertions); `scripts/vm-test.sh` → Tests: 47 passed (438 assertions), Pint PASS (49 files) | merah dulu: 1 failed, 12 passed (test_email_linked_to_other_google_account_is_rejected redirect ke http://localhost bukan http://localhost/masuk) (test c5790e4)
+- R2: SELESAI | commit c18c327 | `scripts/vm-test.sh --filter GoogleLoginTest` → Tests: 14 passed (100 assertions); `scripts/vm-test.sh` → Tests: 48 passed (446 assertions), Pint PASS (49 files) | hanya tes (kunci `email_verified` yang hilang sudah ditolak `GoogleAuthController::hasVerifiedEmail`)
 
 ## Review
 
