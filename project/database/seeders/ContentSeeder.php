@@ -69,6 +69,48 @@ class ContentSeeder extends Seeder
 Telepon: -<br>
 Email: info@masjidbukitpalma.or.id</p>',
             ],
+            [
+                'key'   => 'layanan_nikah',
+                'title' => 'Layanan Akad Nikah',
+                'content' => '<p>Masjid Bukit Palma menyediakan layanan akad nikah bagi jamaah yang ingin melangsungkan pernikahan secara syar\'i di masjid.</p>
+<h3>Persyaratan</h3>
+<ol>
+<li>Fotokopi KTP dan Kartu Keluarga calon pengantin.</li>
+<li>Surat pengantar dari RT/RW setempat.</li>
+<li>Akta kelahiran dan ijazah pendidikan terakhir.</li>
+<li>Surat keterangan belum menikah dari kelurahan.</li>
+<li>Pas foto berdampingan ukuran 3x4 sebanyak 4 lembar.</li>
+<li>Bagi calon pengantin wanita, menyertakan surat izin orang tua/wali.</li>
+</ol>
+<h3>Alur Pendaftaran</h3>
+<ol>
+<li>Datang ke kantor sekretariat masjid pada hari kerja (08.00-15.00 WIB).</li>
+<li>Serahkan fotokopi dokumen persyaratan kepada petugas.</li>
+<li>Petugas menjadwalkan akad sesuai ketersediaan masjid.</li>
+<li>Konfirmasi jadwal paling lambat 7 hari sebelum akad.</li>
+</ol>
+<p>Biaya administrasi tidak dipungut. Donasi sukarela dapat disalurkan melalui kas masjid.</p>',
+            ],
+            [
+                'key'   => 'layanan_permohonan',
+                'title' => 'Permohonan Penggunaan Fasilitas',
+                'content' => '<p>Jamaah dapat mengajukan permohonan penggunaan fasilitas masjid untuk kegiatan sosial, pendidikan, maupun keagamaan.</p>
+<h3>Fasilitas yang Dapat Diajukan</h3>
+<ul>
+<li>Aula dan ruang utama masjid.</li>
+<li>Ruang kelas TPA dan perpustakaan mini.</li>
+<li>Area parkir dan halaman masjid.</li>
+<li>Peralatan pendukung (sound system, proyektor, kursi).</li>
+</ul>
+<h3>Ketentuan</h3>
+<ol>
+<li>Ajukan permohonan minimal 7 hari sebelum kegiatan.</li>
+<li>Kegiatan tidak bertentangan dengan syariat dan tujuan Masjid Bukit Palma.</li>
+<li>Pemohon bertanggung jawab atas kebersihan dan ketertiban selama kegiatan.</li>
+<li>Masjid berhak menolak permohonan yang berbenturan dengan kegiatan masjid.</li>
+</ol>
+<p>Formulir permohonan dapat diambil di sekretariat masjid atau dikirim melalui halaman kontak.</p>',
+            ],
         ];
 
         foreach ($pages as $page) {

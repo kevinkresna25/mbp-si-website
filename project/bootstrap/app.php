@@ -34,6 +34,9 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Behind cloudflared (X-Forwarded-Proto: https) so asset/redirect URLs stay https
+        $middleware->trustProxies(at: '172.16.0.0/12');
+
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
         ]);
