@@ -38,4 +38,17 @@ class PanelAccessTest extends TestCase
         $response->assertSee('Masjid Bukit Palma');
         $this->assertSame(url('/panel'), route('filament.panel.pages.dashboard'));
     }
+
+    public function test_panel_logout_logs_out(): void
+    {
+        $pengurus = User::factory()->withRoles(Role::Bendahara)->create();
+
+        $response = $this->actingAs($pengurus)
+            ->withSession(['marker' => 'aktif'])
+            ->post(route('filament.panel.auth.logout'));
+
+        $response->assertRedirect();
+        $response->assertSessionMissing('marker');
+        $this->assertGuest();
+    }
 }
