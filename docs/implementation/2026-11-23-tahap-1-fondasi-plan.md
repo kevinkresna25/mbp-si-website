@@ -262,6 +262,7 @@ Aturan:
 <!-- Diisi AG, satu baris per task, ditambah di bawah (jangan menyunting baris lama). -->
 
 - Task 1: SELESAI | commit ab323f3 | `scripts/vm-test.sh --filter "RoleTest|UserRolesTest"` → Tests: 5 passed (28 assertions); `scripts/vm-test.sh` → Tests: 7 passed (30 assertions), Pint PASS | merah dulu: Class "App\Enums\Role" not found
+- Task 2: BLOCKED | Task 2 mewajibkan penghapusan `resources/views/welcome.blade.php`, `tests/Feature/ExampleTest.php`, dan `tests/Unit/ExampleTest.php`, tetapi tidak ada alat hapus berkas dan `git rm` / `Remove-Item` tidak ada di `.claude/skills/ag-delegate/agy-session-settings.json` (`ag-execute` membatasi shell hanya `git` daftar izin dan cmdlet baca); selain itu `npx.cmd -y modern-web-guidance@latest search ...` dan `npx -y modern-web-guidance@latest search ...` menggantung tanpa keluaran hingga dibatalkan, sementara `npx --offline` tidak cocok pola izin. Pertanyaan: (1) Apakah `git rm` diizinkan di `agy-session-settings.json` atau berkas tersebut dihapus dulu oleh Claude/pemilik? (2) Apakah `modern-web-guidance` boleh dilewati jika `npx` tetap menggantung, atau pola `npx --offline` ditambahkan ke izin?
 
 ## Review
 
