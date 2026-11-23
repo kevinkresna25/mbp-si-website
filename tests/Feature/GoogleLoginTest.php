@@ -215,6 +215,30 @@ class GoogleLoginTest extends TestCase
             ->assertSee('Email akun Google ini belum terverifikasi.');
     }
 
+    public function test_missing_email_verified_is_rejected(): void
+    {
+        $googleUser = SocialiteUser::fake([
+            'id' => 'google-missing-verified',
+            'name' => 'Tanpa Kunci Verifikasi',
+            'email' => 'tanpa-verifikasi@gmail.com',
+            'avatar' => 'https://example.com/avatar.jpg',
+        ]);
+        $this->assertArrayNotHasKey('email_verified', $googleUser->getRaw());
+
+        Socialite::fake('google', $googleUser);
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('error', 'Email akun Google ini belum terverifikasi.');
+        $this->assertSame(0, User::query()->count());
+        $this->assertGuest();
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Email akun Google ini belum terverifikasi.');
+    }
+
     public function test_cancelled_login_returns_to_masuk(): void
     {
         $response = $this->get(route('auth.google.callback', ['error' => 'access_denied']));
