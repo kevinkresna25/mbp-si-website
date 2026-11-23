@@ -98,6 +98,9 @@ yang dibutuhkan (`modern-web-guidance`, `antislop-ui`, `better-*`) dan rujuk `DE
 
 - `bash` di PATH Windows adalah **WSL**, bukan Git Bash. AG dan Claude memanggil `ssh`/`scp`/`git` langsung.
 - `agy --mode plan` membuat AG menulis berkas rencananya sendiri lalu macet; jangan dipakai untuk delegasi.
+- `npx modern-web-guidance` menggantung di sesi AG (2026-11-23, dua kali; dari Claude jalan normal; penyebab
+  belum dicari). Sampai diperbaiki, rencana dengan task UI menulis "`modern-web-guidance` dilewati; review UI
+  oleh Claude" di Batasan global, dan Claude memanggil skill itu sendiri saat review.
 - Di mode `-p` satu perintah tanpa izin menghentikan seluruh run tanpa laporan (`response` kosong). Perintah
   baca yang wajar (mis. `Get-ChildItem`) pun harus ada di `agy-session-settings.json`.
 - Izin di `agy-session-settings.json` hanya menyaring perintah di Windows. Perintah di dalam `ssh vmtest`

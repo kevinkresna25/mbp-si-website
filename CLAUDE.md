@@ -82,7 +82,7 @@ grilling), `superpowers:systematic-debugging` (→ diagnosing-bugs), `/code-revi
 `impeccable` memegang arah visual), `ui-styling` (shadcn/React, tidak cocok dengan Blade/Livewire).
 
 MCP `burp` hanya untuk uji keamanan atas permintaan pemilik, dan hanya terhadap `masjid.thelol.me`. Laravel
-Boost (MCP resmi Laravel) dipertimbangkan di rencana build pertama.
+Boost (MCP resmi Laravel) belum dicoba; putuskan saat menulis rencana tahap 2.
 
 Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-design.md`.
 
@@ -94,6 +94,9 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 - **Deploy uji:** `c4da733` di `https://masjid.thelol.me` (2026-11-24). Login Google jalan (OAuth client milik
   pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user); akun pemilik sudah Admin.
 - **Rollback terbaru:** — (deploy pertama; versi lama di `~/backups/mbp-legacy-20261123-212844.tar.gz`).
-- **▶ Berikutnya:** **Butuh pemilik:** uji sekali di subdomain Hostinger. Sebelum go-live: halaman Kebijakan
-  Privasi (syarat Publish OAuth Google), angkat saat grilling tahap 4. Grilling berikutnya: **tahap 2 Keuangan** (dipilih pemilik 2026-11-24;
-  butuh daftar Dana, Rekening, Kategori dari pemilik). Arah visual (`DESIGN.md`) sebelum tahap 3. Disk vmtest ~3,8 GB bebas; perbesar sebelum tahap 2.
+- **▶ Berikutnya:** grilling **tahap 2 Keuangan** (dipilih pemilik 2026-11-24), lalu skill `autopilot`. Bahan:
+  modul Keuangan di spec rilis 1 dan ADR 0003; daftar Dana, Rekening, Kategori dari pemilik; laporan lama
+  `https://bukitpalma.masjidku.net/#keuangan` (pemilik menyebutnya jadul) sebagai rujukan.
+- **Antrean:** arah visual (`DESIGN.md`, `impeccable`) sebelum tahap 3; halaman Kebijakan Privasi (syarat
+  Publish OAuth Google) diangkat di grilling tahap 4. **Butuh pemilik:** uji sekali di subdomain Hostinger;
+  perbesar disk vmtest (~3,8 GB bebas) sebelum deploy tahap 2; `git push` (lokal jauh di depan `origin`).

@@ -44,7 +44,9 @@ selesai. Konfigurasi tes dari `phpunit.xml` (termasuk `APP_KEY` khusus tes) dan 
 
 ## Jebakan
 
-- Disk VM terpakai sekitar 85% (sisa ~5,6 GB, 2026-11-23). Image dasar dipakai ulang; image mbp yang tidak
+- Disk VM sempit (sisa ~3,8 GB, 2026-11-24, sesudah deploy uji). `scripts/vm-test.sh` menghapus volume
+  MariaDB tesnya sendiri (`docker rm -fv`); `docker volume ls -qf dangling=true` yang bertambah sesudah tes
+  berarti ada yang bocor. Image dasar dipakai ulang; image mbp yang tidak
   terpakai dihapus dengan nama persisnya. `docker system prune`, `docker image prune -a`, dan
   `docker volume prune` dilarang karena mengenai layanan lain.
 - Menyalin berkas Windows→VM hanya menambah/menimpa: berkas yang dihapus atau di-rename tetap ada. Angka
