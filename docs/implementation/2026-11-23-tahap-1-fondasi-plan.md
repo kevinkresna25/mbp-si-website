@@ -22,7 +22,8 @@ Aturan:
 - **Tanpa password:** tidak ada form password di mana pun. Login hanya Google.
 - **Tampilan:** belum ada `DESIGN.md`. Pakai Tailwind seminimal mungkin dan netral (tipografi rapi, jarak
   lega, mobile dulu, HTML semantik, fokus keyboard terlihat). Jangan menciptakan arah visual (warna merek,
-  ilustrasi, gradien). Skill: `modern-web-guidance` dipanggil pertama untuk task UI.
+  ilustrasi, gradien). `modern-web-guidance` **dilewati** di tahap ini (perintah `npx` menggantung di sesi AG);
+  review UI dikerjakan Claude sesudah AG.
 - **Migrasi:** proyek baru tanpa data; migrasi bawaan `0001_01_01_000000_create_users_table.php` boleh diubah
   langsung (tidak perlu migrasi baru untuk tabel `users`).
 - **Tes:** PHPUnit (`tests/Feature`, `tests/Unit`), `RefreshDatabase` untuk tes yang memakai database. Rujukan
@@ -263,6 +264,7 @@ Aturan:
 
 - Task 1: SELESAI | commit ab323f3 | `scripts/vm-test.sh --filter "RoleTest|UserRolesTest"` → Tests: 5 passed (28 assertions); `scripts/vm-test.sh` → Tests: 7 passed (30 assertions), Pint PASS | merah dulu: Class "App\Enums\Role" not found
 - Task 2: BLOCKED | Task 2 mewajibkan penghapusan `resources/views/welcome.blade.php`, `tests/Feature/ExampleTest.php`, dan `tests/Unit/ExampleTest.php`, tetapi tidak ada alat hapus berkas dan `git rm` / `Remove-Item` tidak ada di `.claude/skills/ag-delegate/agy-session-settings.json` (`ag-execute` membatasi shell hanya `git` daftar izin dan cmdlet baca); selain itu `npx.cmd -y modern-web-guidance@latest search ...` dan `npx -y modern-web-guidance@latest search ...` menggantung tanpa keluaran hingga dibatalkan, sementara `npx --offline` tidak cocok pola izin. Pertanyaan: (1) Apakah `git rm` diizinkan di `agy-session-settings.json` atau berkas tersebut dihapus dulu oleh Claude/pemilik? (2) Apakah `modern-web-guidance` boleh dilewati jika `npx` tetap menggantung, atau pola `npx --offline` ditambahkan ke izin?
+  - Jawaban Claude: (1) hapus ketiga berkas dengan `git rm <path> <path> <path>` (sekarang diizinkan, hanya path eksplisit tanpa opsi). (2) Lewati `modern-web-guidance` di tahap ini; review UI dikerjakan Claude. Ulangi Task 2.
 
 ## Review
 
