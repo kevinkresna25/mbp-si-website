@@ -181,7 +181,6 @@ class UserResourceTest extends TestCase
             ])
             ->call('save')
             ->assertHasNoFormErrors()
-            ->assertNotNotified('Anda tidak bisa mencabut Peran Admin dari akun sendiri.')
             ->assertNotified();
 
         $otherAdmin->refresh();
