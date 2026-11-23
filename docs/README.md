@@ -9,6 +9,7 @@
 
 - [2026-11-23 Alur kerja Claude–AG](superpowers/plans/2026-11-23-claude-ag-workflow.md) (dikerjakan Claude)
 - Rencana untuk AG: `implementation/<YYYY-MM-DD>-<slug>-plan.md`, didaftarkan di sini.
+- [2026-11-23 Tahap 1: Fondasi](implementation/2026-11-23-tahap-1-fondasi-plan.md)
 
 ## Riwayat
 
