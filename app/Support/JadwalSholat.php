@@ -21,6 +21,10 @@ class JadwalSholat
 
     private const int IMSAK_OFFSET_MENIT = 10;
 
+    private const int MIN_KOREKSI_MENIT = -30;
+
+    private const int MAX_KOREKSI_MENIT = 30;
+
     /**
      * @var array<string, int>
      */
@@ -73,7 +77,14 @@ class JadwalSholat
             return self::DEFAULT_KOREKSI;
         }
 
-        return array_merge(self::DEFAULT_KOREKSI, $tersimpan);
+        $koreksi = [];
+        foreach (self::DEFAULT_KOREKSI as $waktu => $default) {
+            $nilai = $tersimpan[$waktu] ?? $default;
+            $menit = is_scalar($nilai) ? (int) $nilai : $default;
+            $koreksi[$waktu] = max(self::MIN_KOREKSI_MENIT, min(self::MAX_KOREKSI_MENIT, $menit));
+        }
+
+        return $koreksi;
     }
 
     /**
