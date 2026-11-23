@@ -60,6 +60,19 @@ class User extends Authenticatable implements FilamentUser
         return $this->roles?->isNotEmpty() ?? false;
     }
 
+    public function bisaLihatKeuangan(): bool
+    {
+        return $this->hasRole(Role::Bendahara)
+            || $this->hasRole(Role::StafKeuangan)
+            || $this->hasRole(Role::Pimpinan);
+    }
+
+    public function bisaInputKeuangan(): bool
+    {
+        return $this->hasRole(Role::Bendahara)
+            || $this->hasRole(Role::StafKeuangan);
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         return $this->isPengurus();
