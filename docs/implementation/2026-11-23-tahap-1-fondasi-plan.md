@@ -272,6 +272,7 @@ Aturan:
 - Task 4: SELESAI | commit 32b7374 | `scripts/vm-test.sh --filter GrantAdminCommandTest` → Tests: 4 passed (28 assertions); `scripts/vm-test.sh` → Tests: 25 passed (159 assertions), Pint PASS (34 files) | merah dulu: CommandNotFoundException: The command "mbp:admin" does not exist.
 - Task 5: SELESAI | commit 76b0d46 | `scripts/vm-test.sh --filter "PanelAccessTest|UserResourceTest"` → Tests: 10 passed (78 assertions); `scripts/vm-test.sh` → Tests: 35 passed (237 assertions), Pint PASS (42 files) | merah dulu: 10 failed (GET /panel 404, Class "App\Filament\Resources\Users\UserResource" not found) (impl c9380c0)
 - Task 6: SELESAI | commit 163a87c | `scripts/vm-test.sh --filter "JadwalSholatTest|SettingTest"` → Tests: 6 passed (139 assertions); `scripts/vm-test.sh` → Tests: 41 passed (376 assertions), Pint PASS (47 files) | merah dulu: 6 failed (Class "App\Models\Setting" not found, Class "App\Support\JadwalSholat" not found)
+- Task 7: SELESAI | commit 731b645 | `scripts/vm-test.sh --filter JadwalSholatPageTest` → Tests: 5 passed (52 assertions); `scripts/vm-test.sh` → Tests: 46 passed (428 assertions), Pint PASS (49 files) | merah dulu: 5 failed (GET /jadwal-sholat 404, beranda belum memuat Subuh, Class "App\Filament\Pages\PengaturanJadwalSholat" not found)
 
 ## Review
 
