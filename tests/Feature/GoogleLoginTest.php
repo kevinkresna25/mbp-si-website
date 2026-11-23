@@ -126,6 +126,41 @@ class GoogleLoginTest extends TestCase
         $this->assertAuthenticatedAs($existing);
     }
 
+    public function test_email_linked_to_other_google_account_is_rejected(): void
+    {
+        $existing = User::factory()->create([
+            'name' => 'Pemilik Asli',
+            'email' => 'ketua@masjid.or.id',
+            'google_id' => 'google-asli',
+            'avatar' => 'https://example.com/asli.jpg',
+        ]);
+
+        Socialite::fake('google', $this->fakeGoogleUser([
+            'id' => 'google-penyerang',
+            'name' => 'Penyerang',
+            'email' => 'Ketua@Masjid.or.id',
+            'avatar' => 'https://example.com/penyerang.jpg',
+            'email_verified' => true,
+        ]));
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('error', 'Email ini sudah tertaut ke akun Google lain. Hubungi Admin.');
+        $this->assertSame(1, User::query()->count());
+        $this->assertGuest();
+
+        $existing->refresh();
+
+        $this->assertSame('google-asli', $existing->google_id);
+        $this->assertSame('Pemilik Asli', $existing->name);
+        $this->assertSame('https://example.com/asli.jpg', $existing->avatar);
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Email ini sudah tertaut ke akun Google lain. Hubungi Admin.');
+    }
+
     public function test_pengurus_is_redirected_to_panel(): void
     {
         $pengurus = User::factory()->withRoles(Role::Bendahara)->create([
