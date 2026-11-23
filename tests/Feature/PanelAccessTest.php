@@ -1,0 +1,41 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PanelAccessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_guest_is_redirected_to_masuk(): void
+    {
+        $this->assertSame(url('/masuk'), route('login'));
+
+        $this->get('/panel')
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_jamaah_gets_403(): void
+    {
+        $jamaah = User::factory()->create();
+
+        $this->actingAs($jamaah)
+            ->get('/panel')
+            ->assertForbidden();
+    }
+
+    public function test_pengurus_can_open_panel(): void
+    {
+        $pengurus = User::factory()->withRoles(Role::Bendahara)->create();
+
+        $response = $this->actingAs($pengurus)->get('/panel');
+
+        $response->assertOk();
+        $response->assertSee('Masjid Bukit Palma');
+        $this->assertSame(url('/panel'), route('filament.panel.pages.dashboard'));
+    }
+}
