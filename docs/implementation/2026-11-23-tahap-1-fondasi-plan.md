@@ -278,3 +278,9 @@ Aturan:
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. -->
+
+- R1 (Penting): `GoogleAuthController::findOrCreateUser` menautkan lewat email walau user itu sudah punya `google_id` lain, lalu menimpanya (celah ambil-alih akun bila email non-Gmail berpindah pemilik) → cari lewat email **hanya** untuk user dengan `google_id` null; bila email cocok dengan user yang `google_id`-nya berbeda: redirect ke `login` dengan flash `Email ini sudah tertaut ke akun Google lain. Hubungi Admin.`, tidak login, `google_id` lama tetap. Tes `GoogleLoginTest::test_email_linked_to_other_google_account_is_rejected`. Berkas: controller + tes itu. | status: terbuka
+- R2 (Kecil): tidak ada tes untuk data Google tanpa kunci `email_verified` → tambah `GoogleLoginTest::test_missing_email_verified_is_rejected` (tidak ada user, tetap tamu). Hanya tes. | status: terbuka
+- R3 (Kecil): logout dari panel (`AccountWidget`, route `filament.panel.auth.logout`) belum diuji → tambah `PanelAccessTest::test_panel_logout_logs_out` (POST route itu sebagai Bendahara → tamu, respons redirect). Hanya tes. | status: terbuka
+- R4 (Kecil): `JadwalSholat::koreksi()` memakai nilai tersimpan tanpa batas → hanya kunci 6 waktu yang dipakai, nilai di-cast int dan dibatasi −30..30. Tes `JadwalSholatTest::test_stored_koreksi_is_clamped` (simpan `subuh` 99 → sama dengan koreksi 30). | status: terbuka
+- R5 (Kecil): sumber ganda → (a) `JadwalSholat::DEFAULT_KOREKSI` jadi `public const`, dipakai `PengaturanJadwalSholat` (hapus salinannya); (b) `Role::options(): array<string, string>` (value → label) dipakai `UserForm` dan `UsersTable`, tes `RoleTest::test_options`. | status: terbuka
