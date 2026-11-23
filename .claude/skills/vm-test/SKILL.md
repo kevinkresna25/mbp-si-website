@@ -34,18 +34,13 @@ Selesai bila SHA cocok dan skrip mencetak ringkasan tes (`Tests: N passed`, `fai
 
 ## `scripts/vm-test.sh`
 
-**Belum ada.** Skrip ini dibuat di rencana build pertama, karena isinya bergantung pada pilihan frontend
-dan versi PHP serta database di Hostinger. Kontrak yang harus dipenuhi skrip itu:
+Terbukti 2026-11-23. Menjalankan tes di container sekali pakai: image `mbp-test:php84` (target `base` di
+`Dockerfile`, PHP 8.4) + container `mariadb:11.8` dan network bernama `mbp-test-<pid>` yang dihapus saat skrip
+selesai. Konfigurasi tes dari `phpunit.xml` (termasuk `APP_KEY` khusus tes) dan variabel `DB_*` di skrip.
 
-- menjalankan tes di container sekali pakai (`docker run --rm` atau `docker compose run --rm`) dengan versi
-  PHP dan jenis database yang sama dengan Hostinger;
-- argumen diteruskan ke runner tes (mis. `--filter ArticleTest`); tanpa argumen = suite penuh + lint Pint;
-- keluar dengan kode bukan 0 bila tes atau lint gagal;
-- tidak menyentuh container atau volume bernama selain miliknya sendiri, dan membersihkan sisa container
-  sesudahnya;
-- disimpan dengan akhir baris LF (`.gitattributes`).
-
-Sesudah skrip ada, ganti bagian ini dengan cara pakai dan mode tesnya.
+- `sh scripts/vm-test.sh`: suite penuh + `pint --test`.
+- `sh scripts/vm-test.sh --filter NamaTes`: argumen diteruskan ke `php artisan test`, tanpa Pint.
+- Kode keluar bukan 0 bila tes atau Pint gagal. `vendor/` di `~/test/mbp` dipakai ulang antar-run.
 
 ## Jebakan
 

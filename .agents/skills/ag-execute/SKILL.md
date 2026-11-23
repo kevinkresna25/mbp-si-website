@@ -98,8 +98,8 @@ Semua tes, lint (Pint), dan build berjalan di VM, di dalam container sekali paka
    SHA yang tercetak harus sama dengan `git rev-parse --short HEAD` lokal. Hasil yang dicatat = baris
    ringkasan tes (`Tests: N passed ...`) atau keluaran lain yang disebut kriteria selesai.
 
-`scripts/vm-test.sh` dibuat di rencana build pertama. Sebelum skrip itu ada, task hanya memakai perintah VM
-yang ditulis persis di rencananya.
+Tanpa argumen skrip menjalankan suite penuh + Pint; `--filter NamaTes` menjalankan tes itu saja tanpa Pint.
+Gaya kode yang ditolak Pint diperbaiki dengan menyunting berkasnya; `pint` tanpa `--test` tidak dijalankan.
 
 ## Peta skill
 
