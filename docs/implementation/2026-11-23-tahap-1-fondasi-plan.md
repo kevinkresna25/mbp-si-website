@@ -276,6 +276,7 @@ Aturan:
 - Task 8: SELESAI | commit eee5a88 | `sh scripts/vm-test.sh` → Tests: 46 passed (428 assertions), Pint PASS (49 files)
 - R1: SELESAI | commit f58341f | `scripts/vm-test.sh --filter GoogleLoginTest` → Tests: 13 passed (92 assertions); `scripts/vm-test.sh` → Tests: 47 passed (438 assertions), Pint PASS (49 files) | merah dulu: 1 failed, 12 passed (test_email_linked_to_other_google_account_is_rejected redirect ke http://localhost bukan http://localhost/masuk) (test c5790e4)
 - R2: SELESAI | commit c18c327 | `scripts/vm-test.sh --filter GoogleLoginTest` → Tests: 14 passed (100 assertions); `scripts/vm-test.sh` → Tests: 48 passed (446 assertions), Pint PASS (49 files) | hanya tes (kunci `email_verified` yang hilang sudah ditolak `GoogleAuthController::hasVerifiedEmail`)
+- R3: SELESAI | commit 5b64f61 | `scripts/vm-test.sh --filter PanelAccessTest` → Tests: 4 passed (10 assertions); `scripts/vm-test.sh` → Tests: 49 passed (449 assertions), Pint PASS (49 files) | hanya tes (POST `filament.panel.auth.logout` sebagai Bendahara memutus autentikasi, menghapus sesi, dan mengembalikan redirect)
 
 ## Review
 
