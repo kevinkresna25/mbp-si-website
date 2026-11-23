@@ -1,0 +1,260 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
+use Laravel\Socialite\Two\User as SocialiteUser;
+use Tests\TestCase;
+
+class GoogleLoginTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_masuk_page_has_google_button(): void
+    {
+        $this->assertSame(url('/masuk'), route('login'));
+
+        $response = $this->get(route('login'));
+
+        $response->assertOk();
+        $response->assertSee('<title>Masuk — Masjid Bukit Palma</title>', false);
+        $response->assertSee('Masuk dengan Google');
+        $response->assertSee('href="'.route('auth.google').'"', false);
+        $this->assertDoesNotMatchRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('auth.google'), '/').'")(?=[^>]*wire:navigate)[^>]*>/',
+            $response->getContent(),
+        );
+    }
+
+    public function test_redirect_goes_to_google(): void
+    {
+        Socialite::fake('google');
+        $this->assertSame(url('/auth/google'), route('auth.google'));
+
+        $response = $this->get(route('auth.google'));
+
+        $response->assertRedirect('https://socialite.fake/google/authorize');
+    }
+
+    public function test_new_google_user_becomes_jamaah(): void
+    {
+        Socialite::fake('google', $this->fakeGoogleUser([
+            'id' => 'google-123',
+            'name' => 'Ahmad Jamaah',
+            'email' => 'ahmad@gmail.com',
+            'avatar' => 'https://example.com/ahmad.jpg',
+            'email_verified' => true,
+        ]));
+        $this->assertSame(url('/auth/google/callback'), route('auth.google.callback'));
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('beranda'));
+
+        $user = User::query()->where('email', 'ahmad@gmail.com')->first();
+
+        $this->assertNotNull($user);
+        $this->assertSame('google-123', $user->google_id);
+        $this->assertSame('Ahmad Jamaah', $user->name);
+        $this->assertSame('https://example.com/ahmad.jpg', $user->avatar);
+        $this->assertCount(0, $user->roles);
+        $this->assertFalse($user->isPengurus());
+        $this->assertNotNull($user->remember_token);
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_existing_email_is_linked_not_duplicated(): void
+    {
+        $existing = User::factory()->create([
+            'name' => 'ali',
+            'email' => 'Ali@Gmail.com',
+            'google_id' => null,
+        ]);
+
+        Socialite::fake('google', $this->fakeGoogleUser([
+            'id' => 'google-456',
+            'name' => 'Ali Hasan',
+            'email' => 'ali@gmail.com',
+            'avatar' => 'https://example.com/ali.jpg',
+            'email_verified' => true,
+        ]));
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('beranda'));
+        $this->assertSame(1, User::query()->count());
+
+        $existing->refresh();
+
+        $this->assertSame('google-456', $existing->google_id);
+        $this->assertSame('Ali Hasan', $existing->name);
+        $this->assertSame('https://example.com/ali.jpg', $existing->avatar);
+        $this->assertAuthenticatedAs($existing);
+    }
+
+    public function test_existing_google_id_user_logs_in_and_updates_profile(): void
+    {
+        $existing = User::factory()->withRoles(Role::Publikasi)->create([
+            'name' => 'Nama Lama',
+            'email' => 'publikasi@gmail.com',
+            'google_id' => 'google-777',
+            'avatar' => 'https://example.com/old.jpg',
+        ]);
+
+        Socialite::fake('google', $this->fakeGoogleUser([
+            'id' => 'google-777',
+            'name' => 'Nama Baru',
+            'email' => 'publikasi@gmail.com',
+            'avatar' => 'https://example.com/new.jpg',
+            'email_verified' => true,
+        ]));
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect('/panel');
+        $this->assertSame(1, User::query()->count());
+
+        $existing->refresh();
+
+        $this->assertSame('Nama Baru', $existing->name);
+        $this->assertSame('https://example.com/new.jpg', $existing->avatar);
+        $this->assertTrue($existing->hasRole(Role::Publikasi));
+        $this->assertAuthenticatedAs($existing);
+    }
+
+    public function test_pengurus_is_redirected_to_panel(): void
+    {
+        $pengurus = User::factory()->withRoles(Role::Bendahara)->create([
+            'email' => 'bendahara@gmail.com',
+        ]);
+
+        Socialite::fake('google', $this->fakeGoogleUser([
+            'id' => 'google-789',
+            'name' => 'Bendahara Masjid',
+            'email' => 'bendahara@gmail.com',
+            'email_verified' => true,
+        ]));
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect('/panel');
+        $this->assertAuthenticatedAs($pengurus);
+        $this->assertTrue($pengurus->fresh()->hasRole(Role::Bendahara));
+    }
+
+    public function test_intended_url_is_respected_after_login(): void
+    {
+        Socialite::fake('google', $this->fakeGoogleUser([
+            'id' => 'google-intended',
+            'email' => 'intended@gmail.com',
+        ]));
+
+        $response = $this->withSession(['url.intended' => route('profil')])
+            ->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('profil'));
+        $this->assertAuthenticated();
+    }
+
+    public function test_unverified_email_is_rejected(): void
+    {
+        Socialite::fake('google', $this->fakeGoogleUser([
+            'id' => 'google-unverified',
+            'email' => 'belum@gmail.com',
+            'email_verified' => false,
+        ]));
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('error', 'Email akun Google ini belum terverifikasi.');
+        $this->assertSame(0, User::query()->count());
+        $this->assertGuest();
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Email akun Google ini belum terverifikasi.');
+    }
+
+    public function test_cancelled_login_returns_to_masuk(): void
+    {
+        $response = $this->get(route('auth.google.callback', ['error' => 'access_denied']));
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('error', 'Login Google dibatalkan atau gagal. Silakan coba lagi.');
+        $this->assertSame(0, User::query()->count());
+        $this->assertGuest();
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Login Google dibatalkan atau gagal. Silakan coba lagi.');
+    }
+
+    public function test_invalid_state_exception_returns_to_masuk(): void
+    {
+        Socialite::fake('google', function (): never {
+            throw new InvalidStateException('State mismatch');
+        });
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('error', 'Login Google dibatalkan atau gagal. Silakan coba lagi.');
+        $this->assertSame(0, User::query()->count());
+        $this->assertGuest();
+    }
+
+    public function test_logout(): void
+    {
+        $user = User::factory()->create();
+        $this->assertSame(url('/keluar'), route('logout'));
+
+        $response = $this->actingAs($user)
+            ->withSession(['marker' => 'aktif'])
+            ->post(route('logout'));
+
+        $response->assertRedirect(route('beranda'));
+        $response->assertSessionMissing('marker');
+        $this->assertGuest();
+    }
+
+    public function test_layout_shows_masuk_for_guest_and_keluar_for_user(): void
+    {
+        $guest = $this->get(route('beranda'));
+
+        $guest->assertOk();
+        $guest->assertSee('Masuk');
+        $guest->assertSee('href="'.route('login').'"', false);
+        $guest->assertDontSee('Keluar');
+
+        $user = User::factory()->create(['name' => 'Budi Santoso']);
+
+        $authenticated = $this->actingAs($user)->get(route('beranda'));
+
+        $authenticated->assertOk();
+        $authenticated->assertSee('Budi Santoso');
+        $authenticated->assertSee('Keluar');
+        $authenticated->assertSee('action="'.route('logout').'"', false);
+        $authenticated->assertDontSee('href="'.route('login').'"', false);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function fakeGoogleUser(array $overrides = []): SocialiteUser
+    {
+        $attributes = array_merge([
+            'id' => '123456789',
+            'name' => 'Jamaah Uji',
+            'email' => 'jamaah@gmail.com',
+            'avatar' => 'https://example.com/avatar.jpg',
+            'email_verified' => true,
+        ], $overrides);
+
+        return SocialiteUser::fake($attributes);
+    }
+}
