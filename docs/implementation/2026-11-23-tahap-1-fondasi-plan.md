@@ -261,6 +261,8 @@ Aturan:
 
 <!-- Diisi AG, satu baris per task, ditambah di bawah (jangan menyunting baris lama). -->
 
+- Task 1: SELESAI | commit ab323f3 | `scripts/vm-test.sh --filter "RoleTest|UserRolesTest"` → Tests: 5 passed (28 assertions); `scripts/vm-test.sh` → Tests: 7 passed (30 assertions), Pint PASS | merah dulu: Class "App\Enums\Role" not found
+
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. -->
