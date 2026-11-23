@@ -93,8 +93,7 @@ Aturan:
   1. Tes `PublicPagesTest`: `test_beranda_shows_masjid_name` (GET `/` → 200, berisi `Masjid Bukit Palma`),
      `test_profil_shows_facts` (GET `/profil` → 200, berisi `2008`, `720`, `350`, `Hibah dari Citraland`),
      `test_navigation_uses_wire_navigate` (HTML `/` berisi `href="` + `route('profil')` + `"` dan
-     `wire:navigate`), `test_guest_sees_masuk_link_when_login_route_exists` (lewati bila route `login` belum
-     ada). Hapus kedua `ExampleTest`. Jalankan, harus GAGAL (route `profil` tidak ada).
+     `wire:navigate`). Hapus kedua `ExampleTest`. Jalankan, harus GAGAL (route `profil` tidak ada).
   2. Implementasi. Beranda berisi nama masjid, alamat, dan tempat untuk ringkasan jadwal hari ini (diisi
      Task 7). Profil berisi fakta dari `config('masjid')` dalam daftar definisi (`<dl>`).
   3. Tes lulus.
@@ -132,7 +131,7 @@ Aturan:
      tanpa `google_id` + Google email `ali@gmail.com` → `User::count()` tetap 1, `google_id` terisi),
      `test_pengurus_is_redirected_to_panel`, `test_unverified_email_is_rejected` (tidak ada user, guest),
      `test_cancelled_login_returns_to_masuk` (GET callback `?error=access_denied` → redirect `/masuk` dengan
-     flash, tanpa 500), `test_logout`. Jalankan, harus GAGAL (route `login` tidak ada).
+     flash, tanpa 500), `test_logout`, `test_layout_shows_masuk_for_guest_and_keluar_for_user`. Jalankan, harus GAGAL (route `login` tidak ada).
   2. Implementasi. 3. Tes lulus.
 - **Kriteria selesai:** `GoogleLoginTest` dan `PublicPagesTest` lulus.
 - **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "GoogleLoginTest|PublicPagesTest"`
@@ -158,7 +157,7 @@ Aturan:
 
 - **Tujuan:** panel Filament di `/panel` hanya untuk Pengurus; Admin memberi dan mencabut Peran.
 - **Berkas:** `app/Providers/Filament/AdminPanelProvider.php` → ganti nama menjadi
-  `app/Providers/Filament/PanelProvider.php` (kelas `PengurusPanelProvider`, daftarkan di
+  `app/Providers/Filament/PengurusPanelProvider.php` (kelas `PengurusPanelProvider`, daftarkan di
   `bootstrap/providers.php`), `app/Models/User.php` (implementasi `FilamentUser`),
   `app/Filament/Resources/Users/...` (baru, lewat struktur resource Filament 5), `app/Policies/UserPolicy.php`
   (baru), `tests/Feature/PanelAccessTest.php`, `tests/Feature/UserResourceTest.php`
