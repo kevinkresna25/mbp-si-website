@@ -38,11 +38,7 @@ class UsersTable
             ->filters([
                 SelectFilter::make('roles')
                     ->label('Peran')
-                    ->options(
-                        collect(Role::cases())
-                            ->mapWithKeys(fn (Role $role): array => [$role->value => $role->label()])
-                            ->all(),
-                    )
+                    ->options(Role::options())
                     ->query(function (Builder $query, array $data): Builder {
                         $role = $data['value'] ?? null;
 

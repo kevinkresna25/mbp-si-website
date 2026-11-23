@@ -28,7 +28,7 @@ class JadwalSholat
     /**
      * @var array<string, int>
      */
-    private const array DEFAULT_KOREKSI = [
+    public const array DEFAULT_KOREKSI = [
         'subuh' => 2,
         'terbit' => -2,
         'dzuhur' => 2,

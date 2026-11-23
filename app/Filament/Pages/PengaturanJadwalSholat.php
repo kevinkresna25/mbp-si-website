@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Enums\Role;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\JadwalSholat;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -29,18 +30,6 @@ class PengaturanJadwalSholat extends Page
     protected string $view = 'filament.pages.pengaturan-jadwal-sholat';
 
     /**
-     * @var array<string, int>
-     */
-    private const array DEFAULT_KOREKSI = [
-        'subuh' => 2,
-        'terbit' => -2,
-        'dzuhur' => 2,
-        'ashar' => 2,
-        'maghrib' => 2,
-        'isya' => 2,
-    ];
-
-    /**
      * @var array<string, mixed>|null
      */
     public ?array $data = [];
@@ -56,8 +45,8 @@ class PengaturanJadwalSholat extends Page
     {
         $tersimpan = Setting::get('jadwal_sholat.koreksi');
         $koreksi = is_array($tersimpan)
-            ? array_merge(self::DEFAULT_KOREKSI, $tersimpan)
-            : self::DEFAULT_KOREKSI;
+            ? array_merge(JadwalSholat::DEFAULT_KOREKSI, $tersimpan)
+            : JadwalSholat::DEFAULT_KOREKSI;
 
         $this->form->fill($koreksi);
     }
@@ -65,7 +54,7 @@ class PengaturanJadwalSholat extends Page
     public function form(Schema $schema): Schema
     {
         $fields = [];
-        foreach (array_keys(self::DEFAULT_KOREKSI) as $waktu) {
+        foreach (array_keys(JadwalSholat::DEFAULT_KOREKSI) as $waktu) {
             $fields[] = TextInput::make($waktu)
                 ->label(ucfirst($waktu))
                 ->integer()
@@ -105,7 +94,7 @@ class PengaturanJadwalSholat extends Page
         $state = $this->form->getState();
 
         $koreksi = [];
-        foreach (array_keys(self::DEFAULT_KOREKSI) as $waktu) {
+        foreach (array_keys(JadwalSholat::DEFAULT_KOREKSI) as $waktu) {
             $koreksi[$waktu] = (int) ($state[$waktu] ?? 0);
         }
 

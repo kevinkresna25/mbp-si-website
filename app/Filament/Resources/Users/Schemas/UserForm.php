@@ -21,11 +21,7 @@ class UserForm
                     ->disabled(),
                 CheckboxList::make('roles')
                     ->label('Peran')
-                    ->options(
-                        collect(Role::cases())
-                            ->mapWithKeys(fn (Role $role): array => [$role->value => $role->label()])
-                            ->all(),
-                    )
+                    ->options(Role::options())
                     ->formatStateUsing(fn (mixed $state): array => collect($state)
                         ->map(fn (Role|string $role): string => $role instanceof Role ? $role->value : (string) $role)
                         ->all())
