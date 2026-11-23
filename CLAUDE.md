@@ -91,9 +91,9 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 - **Posisi:** tahap 1 (Fondasi) selesai dan di `main`: Peran, login Google, `mbp:admin`, panel `/panel`
   (Pengguna, Pengaturan Jadwal Sholat), beranda, profil, jadwal sholat. Tampilan publik sengaja netral (belum ada
   `DESIGN.md`).
-- **Deploy uji:** `c4da733` di `https://masjid.thelol.me` (2026-11-24). Login Google belum jalan sampai pemilik
-  membuat OAuth client dan mengisi `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` di `.env` VM.
+- **Deploy uji:** `c4da733` di `https://masjid.thelol.me` (2026-11-24). Login Google jalan (OAuth client milik
+  pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user); akun pemilik sudah Admin.
 - **Rollback terbaru:** — (deploy pertama; versi lama di `~/backups/mbp-legacy-20261123-212844.tar.gz`).
-- **▶ Berikutnya:** **Butuh pemilik:** OAuth client Google, lalu `php artisan mbp:admin <email>` di container;
-  uji sekali di subdomain Hostinger. Grilling berikutnya: **tahap 2 Keuangan** (dipilih pemilik 2026-11-24;
+- **▶ Berikutnya:** **Butuh pemilik:** uji sekali di subdomain Hostinger. Sebelum go-live: halaman Kebijakan
+  Privasi (syarat Publish OAuth Google), angkat saat grilling tahap 4. Grilling berikutnya: **tahap 2 Keuangan** (dipilih pemilik 2026-11-24;
   butuh daftar Dana, Rekening, Kategori dari pemilik). Arah visual (`DESIGN.md`) sebelum tahap 3. Disk vmtest ~3,8 GB bebas; perbesar sebelum tahap 2.
