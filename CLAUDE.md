@@ -9,8 +9,9 @@ masih di masjidku.net, dan website ini disiapkan untuk menggantikannya.
 
 ## Stack
 
-- **Laravel 13 + PHP 8.4 + MariaDB** (baru, di root repo). Versi PHP di Hostinger disetel ke 8.4 lewat hPanel.
-  Container tes di vmtest memakai PHP 8.4 dan MariaDB dengan versi yang sama persis dengan server Hostinger.
+- **Laravel 13 + PHP 8.4 + MariaDB 11.8** (baru, di root repo). Hostinger (dicek 2026-11-23): MariaDB 11.8.9,
+  Composer 2.9.8, PHP 8.3 → disetel ke 8.4 lewat hPanel saat build pertama. Container tes di vmtest memakai
+  PHP 8.4 dan `mariadb:11.8`. Deploy produksi: `composer install` lewat SSH (tanpa upload `vendor/`).
 - Frontend belum dipilih: A = Livewire 4 + `wire:navigate` (saran Claude), B = Inertia + Vue. Diputuskan
   lewat grilling sebelum rencana build pertama.
 - Pemilik ingin UI terasa mulus seperti aplikasi (tanpa reload penuh, tanpa lag).
@@ -93,5 +94,5 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 - **Rollback terbaru:** —
 - **▶ Berikutnya:** grilling pilihan frontend (A/B, dengan percobaan 3 halaman di vmtest bila pemilik mau)
   dan daftar fitur rilis pertama, lalu rencana build pertama: kerangka Laravel, Dockerfile,
-  `scripts/vm-test.sh`, deploy uji pertama. Versi MariaDB server Hostinger dicatat dulu (`SELECT VERSION();`).
+  `scripts/vm-test.sh`, deploy uji pertama.
   Disk vmtest tinggal ~5,6 GB: pemilik memutuskan pembersihan image lama atau memperbesar disk.
