@@ -274,6 +274,7 @@ Aturan:
 - Task 6: SELESAI | commit 163a87c | `scripts/vm-test.sh --filter "JadwalSholatTest|SettingTest"` → Tests: 6 passed (139 assertions); `scripts/vm-test.sh` → Tests: 41 passed (376 assertions), Pint PASS (47 files) | merah dulu: 6 failed (Class "App\Models\Setting" not found, Class "App\Support\JadwalSholat" not found)
 - Task 7: SELESAI | commit 731b645 | `scripts/vm-test.sh --filter JadwalSholatPageTest` → Tests: 5 passed (52 assertions); `scripts/vm-test.sh` → Tests: 46 passed (428 assertions), Pint PASS (49 files) | merah dulu: 5 failed (GET /jadwal-sholat 404, beranda belum memuat Subuh, Class "App\Filament\Pages\PengaturanJadwalSholat" not found)
 - Task 8: SELESAI | commit eee5a88 | `sh scripts/vm-test.sh` → Tests: 46 passed (428 assertions), Pint PASS (49 files)
+- R1: SELESAI | commit f58341f | `scripts/vm-test.sh --filter GoogleLoginTest` → Tests: 13 passed (92 assertions); `scripts/vm-test.sh` → Tests: 47 passed (438 assertions), Pint PASS (49 files) | merah dulu: 1 failed, 12 passed (test_email_linked_to_other_google_account_is_rejected redirect ke http://localhost bukan http://localhost/masuk) (test c5790e4)
 
 ## Review
 
