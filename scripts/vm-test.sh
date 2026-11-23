@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 ID="mbp-test-$$"
 
 cleanup() {
-    docker rm -f "$ID-db" >/dev/null 2>&1 || true
+    docker rm -fv "$ID-db" >/dev/null 2>&1 || true  # -v: volume data MariaDB ikut terhapus
     docker network rm "$ID" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT INT TERM
