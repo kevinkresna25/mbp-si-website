@@ -31,34 +31,30 @@ class Keuangan
     {
         Gate::forUser($oleh)->authorize('catat', Transaksi::class);
 
-        $nominal = (int) ($data['nominal'] ?? 0);
-        $this->validasiNominal($nominal);
-        $tanggal = $this->parseDanValidasiTanggal((string) ($data['tanggal'] ?? ''));
+        $input = $this->siapkanInputBiasa($data);
 
-        return DB::transaction(function () use ($data, $nominal, $tanggal, $oleh): Transaksi {
-            $rekeningId = (int) $data['rekening_id'];
-            $rekening = $this->kunciRekening([$rekeningId])->get($rekeningId);
+        return DB::transaction(function () use ($input, $oleh): Transaksi {
+            $rekening = $this->kunciRekening([$input['rekening_id']])->get($input['rekening_id']);
 
-            $this->pastikanBulanTerbuka($tanggal);
+            $this->pastikanBulanTerbuka($input['tanggal']);
 
-            $dana = Dana::query()->findOrFail((int) $data['dana_id']);
-            $kategori = Kategori::query()->findOrFail((int) $data['kategori_id']);
+            $dana = Dana::query()->findOrFail($input['dana_id']);
+            $kategori = Kategori::query()->findOrFail($input['kategori_id']);
 
             $this->pastikanAktif($dana, $rekening, $kategori);
 
-            $arah = $kategori->jenis === JenisKategori::Pemasukan ? Arah::Masuk : Arah::Keluar;
             $pasanganSaldo = $this->catatSaldoSebelum([[$dana, $rekening]]);
 
             $transaksi = Transaksi::create([
-                'tanggal' => $tanggal->format('Y-m-d'),
+                'tanggal' => $input['tanggal']->format('Y-m-d'),
                 'jenis' => JenisTransaksi::Biasa,
-                'arah' => $arah,
+                'arah' => $this->arahDariKategori($kategori),
                 'dana_id' => $dana->id,
                 'rekening_id' => $rekening->id,
                 'kategori_id' => $kategori->id,
-                'nominal' => $nominal,
-                'keterangan' => $data['keterangan'] ?? null,
-                'bukti' => $data['bukti'] ?? null,
+                'nominal' => $input['nominal'],
+                'keterangan' => $input['keterangan'],
+                'bukti' => $input['bukti'],
                 'dibuat_oleh' => $oleh->id,
             ]);
 
@@ -188,10 +184,7 @@ class Keuangan
     ): array {
         Gate::forUser($oleh)->authorize('pindahDana', Transaksi::class);
 
-        $alasan = trim($alasan);
-        if ($alasan === '') {
-            throw new KeuanganException('Alasan wajib diisi.');
-        }
+        $alasan = $this->validasiAlasan($alasan);
 
         if ($dariDanaId === $keDanaId) {
             throw new KeuanganException('Dana asal dan tujuan harus berbeda.');
@@ -247,6 +240,219 @@ class Keuangan
         });
     }
 
+    /**
+     * Membatalkan Transaksi beserta pasangannya (untuk Transfer dan Pindah Dana) tanpa menghapus baris.
+     */
+    public function batalkan(Transaksi $t, string $alasan, User $oleh): void
+    {
+        Gate::forUser($oleh)->authorize('batalkan', $t);
+
+        $alasan = $this->validasiAlasan($alasan);
+
+        DB::transaction(function () use ($t, $alasan, $oleh): void {
+            $awal = Transaksi::query()->findOrFail($t->id);
+            $rekeningIds = [$awal->rekening_id];
+
+            if ($awal->pasangan_id !== null) {
+                $pasanganAwal = Transaksi::query()->find($awal->pasangan_id);
+                if ($pasanganAwal !== null) {
+                    $rekeningIds[] = $pasanganAwal->rekening_id;
+                }
+            }
+
+            $this->kunciRekening($rekeningIds);
+
+            $transaksi = Transaksi::query()
+                ->with(['dana', 'rekening'])
+                ->lockForUpdate()
+                ->findOrFail($t->id);
+
+            Gate::forUser($oleh)->authorize('batalkan', $transaksi);
+
+            $pasangan = null;
+            if ($transaksi->pasangan_id !== null) {
+                $pasangan = Transaksi::query()
+                    ->with(['dana', 'rekening'])
+                    ->lockForUpdate()
+                    ->find($transaksi->pasangan_id);
+            }
+
+            $pasanganSaldo = [[$transaksi->dana, $transaksi->rekening]];
+            if ($pasangan !== null) {
+                $pasanganSaldo[] = [$pasangan->dana, $pasangan->rekening];
+            }
+
+            $cekSaldo = $this->catatSaldoSebelum($this->pasanganUnik($pasanganSaldo));
+
+            $dataBatal = [
+                'dibatalkan_at' => now(),
+                'dibatalkan_oleh' => $oleh->id,
+                'alasan_batal' => $alasan,
+            ];
+
+            $transaksi->update($dataBatal);
+            $pasangan?->update($dataBatal);
+
+            $this->pastikanSaldoCukup($cekSaldo);
+        });
+
+        $t->refresh();
+    }
+
+    /**
+     * Membatalkan Transaksi biasa lama dan mencatat penggantinya dalam satu transaksi DB.
+     *
+     * @param  array{tanggal: string, kategori_id: int, dana_id: int, rekening_id: int, nominal: int, keterangan?: ?string, bukti?: ?string}  $dataBaru
+     */
+    public function koreksi(Transaksi $lama, array $dataBaru, string $alasan, User $oleh): Transaksi
+    {
+        Gate::forUser($oleh)->authorize('koreksi', $lama);
+
+        $alasan = $this->validasiAlasan($alasan);
+        $input = $this->siapkanInputBiasa($dataBaru);
+
+        $baru = DB::transaction(function () use ($lama, $input, $alasan, $oleh): Transaksi {
+            $awal = Transaksi::query()->findOrFail($lama->id);
+            $rekenings = $this->kunciRekening([$awal->rekening_id, $input['rekening_id']]);
+            $rekeningBaru = $rekenings->get($input['rekening_id']);
+
+            $transaksiLama = Transaksi::query()
+                ->with(['dana', 'rekening'])
+                ->lockForUpdate()
+                ->findOrFail($lama->id);
+
+            Gate::forUser($oleh)->authorize('koreksi', $transaksiLama);
+
+            $this->pastikanBulanTerbuka($input['tanggal']);
+
+            [$danaBaru, $kategoriBaru] = $this->muatDanaDanKategoriAktif(
+                $input['dana_id'],
+                $rekeningBaru,
+                $input['kategori_id'],
+            );
+
+            $cekSaldo = $this->catatSaldoSebelum($this->pasanganUnik([
+                [$transaksiLama->dana, $transaksiLama->rekening],
+                [$danaBaru, $rekeningBaru],
+            ]));
+
+            $transaksiLama->update([
+                'dibatalkan_at' => now(),
+                'dibatalkan_oleh' => $oleh->id,
+                'alasan_batal' => $alasan,
+            ]);
+
+            $transaksiBaru = Transaksi::create([
+                'tanggal' => $input['tanggal']->format('Y-m-d'),
+                'jenis' => JenisTransaksi::Biasa,
+                'arah' => $this->arahDariKategori($kategoriBaru),
+                'dana_id' => $danaBaru->id,
+                'rekening_id' => $rekeningBaru->id,
+                'kategori_id' => $kategoriBaru->id,
+                'nominal' => $input['nominal'],
+                'keterangan' => $input['keterangan'],
+                'bukti' => $input['bukti'],
+                'rujukan_id' => $transaksiLama->id,
+                'dibuat_oleh' => $oleh->id,
+            ]);
+
+            $this->pastikanSaldoCukup($cekSaldo);
+
+            return $transaksiBaru;
+        });
+
+        $lama->refresh();
+
+        return $baru;
+    }
+
+    /**
+     * Mencatat Transaksi Penyesuaian di bulan terbuka untuk membetulkan Transaksi di bulan tertutup.
+     *
+     * @param  array{tanggal: string, kategori_id: int, dana_id: int, rekening_id: int, arah: Arah|string, nominal: int, bukti?: ?string}  $data
+     */
+    public function penyesuaian(Transaksi $lama, array $data, string $alasan, User $oleh): Transaksi
+    {
+        Gate::forUser($oleh)->authorize('penyesuaian', Transaksi::class);
+
+        $alasan = $this->validasiAlasan($alasan);
+
+        if (! $this->bulanSudahDitutup($lama->tanggal)) {
+            throw new KeuanganException('Transaksi ini belum Tutup Buku. Gunakan Koreksi.');
+        }
+
+        $input = $this->siapkanInputBiasa($data);
+        $arah = $this->parseArah($data['arah'] ?? null);
+
+        return DB::transaction(function () use ($lama, $input, $arah, $alasan, $oleh): Transaksi {
+            $rekening = $this->kunciRekening([$input['rekening_id']])->get($input['rekening_id']);
+
+            $transaksiLama = Transaksi::query()->findOrFail($lama->id);
+            if (! $this->bulanSudahDitutup($transaksiLama->tanggal)) {
+                throw new KeuanganException('Transaksi ini belum Tutup Buku. Gunakan Koreksi.');
+            }
+
+            $this->pastikanBulanTerbuka($input['tanggal']);
+
+            [$dana, $kategori] = $this->muatDanaDanKategoriAktif(
+                $input['dana_id'],
+                $rekening,
+                $input['kategori_id'],
+            );
+
+            $pasanganSaldo = $this->catatSaldoSebelum([[$dana, $rekening]]);
+
+            $transaksi = Transaksi::create([
+                'tanggal' => $input['tanggal']->format('Y-m-d'),
+                'jenis' => JenisTransaksi::Penyesuaian,
+                'arah' => $arah,
+                'dana_id' => $dana->id,
+                'rekening_id' => $rekening->id,
+                'kategori_id' => $kategori->id,
+                'nominal' => $input['nominal'],
+                'keterangan' => $alasan,
+                'bukti' => $input['bukti'],
+                'rujukan_id' => $transaksiLama->id,
+                'dibuat_oleh' => $oleh->id,
+            ]);
+
+            $this->pastikanSaldoCukup($pasanganSaldo);
+
+            return $transaksi;
+        });
+    }
+
+    /**
+     * Mengunci satu bulan kalender secara berurutan agar Transaksi di dalamnya tidak bisa diubah lagi.
+     */
+    public function tutupBuku(int $tahun, int $bulan, User $oleh): TutupBuku
+    {
+        Gate::forUser($oleh)->authorize('tutupBuku', Transaksi::class);
+
+        return DB::transaction(function () use ($tahun, $bulan, $oleh): TutupBuku {
+            // Mengunci seluruh Rekening secara deterministik agar Tutup Buku tidak berpacu dengan penulisan Transaksi.
+            Rekening::query()->orderBy('id')->lockForUpdate()->get();
+
+            $bisaDitutup = $this->bulanBisaDitutup();
+
+            if ($bisaDitutup === null) {
+                throw new KeuanganException('Belum ada bulan yang bisa ditutup.');
+            }
+
+            if ($tahun !== $bisaDitutup->year || $bulan !== $bisaDitutup->month) {
+                $namaBulan = $bisaDitutup->locale('id')->translatedFormat('F Y');
+
+                throw new KeuanganException("Bulan yang bisa ditutup sekarang: {$namaBulan}.");
+            }
+
+            return TutupBuku::create([
+                'tahun' => $tahun,
+                'bulan' => $bulan,
+                'ditutup_oleh' => $oleh->id,
+            ]);
+        });
+    }
+
     public function saldo(int $danaId, int $rekeningId): int
     {
         return $this->hitungSaldo($danaId, $rekeningId);
@@ -274,6 +480,54 @@ class Keuangan
         }
 
         return CarbonImmutable::create($terakhir->tahun, $terakhir->bulan, 1, 0, 0, 0, config('app.timezone'));
+    }
+
+    public function bulanBisaDitutup(): ?CarbonImmutable
+    {
+        $terakhir = $this->bulanTerakhirDitutup();
+
+        if ($terakhir !== null) {
+            $kandidat = $terakhir->addMonthNoOverflow()->startOfMonth();
+        } else {
+            $tanggalAwal = Transaksi::query()->min('tanggal');
+            if ($tanggalAwal === null) {
+                return null;
+            }
+
+            $timezone = config('app.timezone');
+            $kandidat = CarbonImmutable::parse((string) $tanggalAwal, $timezone)
+                ->setTimezone($timezone)
+                ->startOfMonth();
+        }
+
+        $bulanBerjalan = now()->toImmutable()->startOfMonth();
+
+        if ($kandidat->greaterThanOrEqualTo($bulanBerjalan)) {
+            return null;
+        }
+
+        return $kandidat;
+    }
+
+    public function bulanSudahDitutup(CarbonImmutable $tanggal): bool
+    {
+        $terakhirDitutup = $this->bulanTerakhirDitutup();
+
+        if ($terakhirDitutup === null) {
+            return false;
+        }
+
+        $bulanTanggal = CarbonImmutable::create(
+            $tanggal->year,
+            $tanggal->month,
+            1,
+            0,
+            0,
+            0,
+            config('app.timezone'),
+        );
+
+        return $bulanTanggal->lessThanOrEqualTo($terakhirDitutup);
     }
 
     private function hitungSaldo(?int $danaId, ?int $rekeningId): int
@@ -327,11 +581,8 @@ class Keuangan
 
     private function pastikanBulanTerbuka(CarbonImmutable $tanggal): void
     {
-        $terakhirDitutup = $this->bulanTerakhirDitutup();
-        $bulanTanggal = $tanggal->startOfMonth();
-
-        if ($terakhirDitutup !== null && $bulanTanggal->lessThanOrEqualTo($terakhirDitutup)) {
-            $namaBulan = $bulanTanggal->locale('id')->translatedFormat('F Y');
+        if ($this->bulanSudahDitutup($tanggal)) {
+            $namaBulan = $tanggal->startOfMonth()->locale('id')->translatedFormat('F Y');
 
             throw new KeuanganException("Bulan {$namaBulan} sudah Tutup Buku.");
         }
@@ -424,5 +675,81 @@ class Keuangan
         $keluar->update(['pasangan_id' => $masuk->id]);
 
         return [$keluar, $masuk];
+    }
+
+    private function validasiAlasan(string $alasan): string
+    {
+        $trimmed = trim($alasan);
+        if ($trimmed === '') {
+            throw new KeuanganException('Alasan wajib diisi.');
+        }
+
+        return $trimmed;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{nominal: int, tanggal: CarbonImmutable, dana_id: int, rekening_id: int, kategori_id: int, keterangan: ?string, bukti: ?string}
+     */
+    private function siapkanInputBiasa(array $data): array
+    {
+        $nominal = (int) ($data['nominal'] ?? 0);
+        $this->validasiNominal($nominal);
+        $tanggal = $this->parseDanValidasiTanggal((string) ($data['tanggal'] ?? ''));
+
+        return [
+            'nominal' => $nominal,
+            'tanggal' => $tanggal,
+            'dana_id' => (int) $data['dana_id'],
+            'rekening_id' => (int) $data['rekening_id'],
+            'kategori_id' => (int) $data['kategori_id'],
+            'keterangan' => $data['keterangan'] ?? null,
+            'bukti' => $data['bukti'] ?? null,
+        ];
+    }
+
+    /**
+     * @return array{0: Dana, 1: Kategori}
+     */
+    private function muatDanaDanKategoriAktif(int $danaId, Rekening $rekening, int $kategoriId): array
+    {
+        $dana = Dana::query()->findOrFail($danaId);
+        $kategori = Kategori::query()->findOrFail($kategoriId);
+        $this->pastikanAktif($dana, $rekening, $kategori);
+
+        return [$dana, $kategori];
+    }
+
+    private function arahDariKategori(Kategori $kategori): Arah
+    {
+        return $kategori->jenis === JenisKategori::Pemasukan ? Arah::Masuk : Arah::Keluar;
+    }
+
+    private function parseArah(mixed $arah): Arah
+    {
+        if ($arah instanceof Arah) {
+            return $arah;
+        }
+
+        $parsed = is_string($arah) ? Arah::tryFrom($arah) : null;
+        if ($parsed === null) {
+            throw new KeuanganException('Arah transaksi tidak valid.');
+        }
+
+        return $parsed;
+    }
+
+    /**
+     * @param  list<array{0: Dana, 1: Rekening}>  $pasangan
+     * @return list<array{0: Dana, 1: Rekening}>
+     */
+    private function pasanganUnik(array $pasangan): array
+    {
+        $unik = [];
+        foreach ($pasangan as [$dana, $rekening]) {
+            $unik["{$dana->id}:{$rekening->id}"] = [$dana, $rekening];
+        }
+
+        return array_values($unik);
     }
 }
