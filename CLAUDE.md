@@ -9,11 +9,13 @@ masih di masjidku.net, dan website ini disiapkan untuk menggantikannya.
 
 ## Stack
 
-- **Laravel** (baru, di root repo). Frontend belum dipilih: A = Livewire 4 + `wire:navigate` (saran Claude),
-  B = Inertia + Vue. Diputuskan lewat grilling sebelum rencana build pertama.
+- **Laravel 13 + PHP 8.4 + MariaDB** (baru, di root repo). Versi PHP di Hostinger disetel ke 8.4 lewat hPanel.
+  Container tes di vmtest memakai PHP 8.4 dan MariaDB dengan versi yang sama persis dengan server Hostinger.
+- Frontend belum dipilih: A = Livewire 4 + `wire:navigate` (saran Claude), B = Inertia + Vue. Diputuskan
+  lewat grilling sebelum rencana build pertama.
 - Pemilik ingin UI terasa mulus seperti aplikasi (tanpa reload penuh, tanpa lag).
-- Hanya teknologi yang jalan di Hostinger Premium: PHP, MySQL/MariaDB, file statis. **Tanpa Node.js di
-  server** (aset dibangun saat build, bukan di Hostinger).
+- Hanya teknologi yang jalan di Hostinger Premium: PHP, MariaDB, file statis. **Tanpa Node.js di server**
+  (aset dibangun saat build, bukan di Hostinger).
 
 ## Lingkungan
 
@@ -21,7 +23,7 @@ masih di masjidku.net, dan website ini disiapkan untuk menggantikannya.
 |---|---|
 | Windows (repo ini) | Menyunting berkas saja. Hasil tes di Windows tidak dipakai sebagai bukti. |
 | vmtest (`ssh -p 22222 vmtest`) | Tes (skill `vm-test`, folder `~/test/mbp`) dan deploy uji Docker (skill `vm-deploy`, `https://masjid.thelol.me`). VM dipakai bersama layanan lain yang tidak boleh disentuh. |
-| Hostinger Premium (`masjidbukitpalma.or.id`) | Produksi. Upload berkas ke `public_html`, tanpa Docker. Hanya oleh pemilik, atau oleh Claude atas perintah langsung. |
+| Hostinger Premium (`masjidbukitpalma.or.id`) | Produksi. Ada akses SSH dan MariaDB; alamat dan username di memori Claude, **tidak di repo**; password hanya dipegang pemilik. Deploy ke `public_html`, tanpa Docker. Hanya oleh pemilik, atau oleh Claude atas perintah langsung. |
 
 ## Aturan
 
@@ -90,5 +92,6 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 - **Deploy uji:** belum ada (`masjid.thelol.me` mati sejak container lama terhapus).
 - **Rollback terbaru:** —
 - **▶ Berikutnya:** grilling pilihan frontend (A/B, dengan percobaan 3 halaman di vmtest bila pemilik mau)
-  dan versi PHP + database Hostinger (dicek pemilik di hPanel), lalu rencana build pertama: kerangka
-  Laravel, Dockerfile, `scripts/vm-test.sh`, deploy uji pertama.
+  dan daftar fitur rilis pertama, lalu rencana build pertama: kerangka Laravel, Dockerfile,
+  `scripts/vm-test.sh`, deploy uji pertama. Versi MariaDB server Hostinger dicatat dulu (`SELECT VERSION();`).
+  Disk vmtest tinggal ~5,6 GB: pemilik memutuskan pembersihan image lama atau memperbesar disk.
