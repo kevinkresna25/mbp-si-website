@@ -48,9 +48,41 @@ uji → catat → grilling berikutnya. AG membaca `AGENTS.md` dan `.agents/skill
 
 ## Peta skill
 
-Lihat tabel "Peta skill" di `.claude/skills/ag-delegate/SKILL.md` (Claude) dan
-`.agents/skills/ag-execute/SKILL.md` (AG). Desain alur kerja ini:
-`docs/superpowers/specs/2026-11-23-claude-ag-workflow-design.md`.
+**Wajib**: bila sebuah tahap di tabel ini sedang dikerjakan, skill-nya dipanggil sebelum mulai, walau
+tugasnya terasa kecil. Satu fungsi = satu skill; skill yang fungsinya tumpang tindih tercantum di "Tidak
+dipakai". Peta AG ada di `AGENTS.md`. Saat menulis rencana untuk AG, sebut skill AG yang dibutuhkan task.
+
+| Tahap | Skill / MCP |
+|---|---|
+| Diskusi fitur, keputusan, perubahan perilaku | `mattpocock-skills:grilling` (+ `codebase-design` bila menyentuh struktur modul) |
+| Istilah domain (ZISWAF, infaq, kegiatan, dll.), ADR | `mattpocock-skills:domain-modeling` (glosarium `CONTEXT.md`, `docs/adr/`) |
+| API pustaka (Laravel, Livewire/Inertia, Tailwind) | MCP `context7` |
+| Riset sumber primer di luar dokumentasi pustaka | `mattpocock-skills:research` |
+| Percobaan sekali pakai untuk menguji rasa atau ide | `mattpocock-skills:prototype` |
+| Arah desain dan `DESIGN.md` (pemilik tunggal arah visual) | `impeccable`; contoh aplikasi nyata dari MCP `mobbin`; palet dan pasangan font dari `ui-ux-pro-max` |
+| Token desain (warna, jarak, tipografi sebagai variabel) | `design-system` |
+| HTML/CSS/JS sisi klien | `modern-web-guidance` (dipanggil pertama untuk tugas frontend) |
+| Struktur kode, pemanggil, dampak perubahan | MCP `codebase-memory` |
+| Menulis rencana untuk AG | `superpowers:writing-plans` + `.claude/skills/ag-delegate/plan-template.md` |
+| Delegasi dan pemeriksaan hasil AG | `ag-delegate`, `vm-test` |
+| AG mentok dua putaran, bug | `mattpocock-skills:diagnosing-bugs` |
+| Sebelum klaim selesai | `superpowers:verification-before-completion` |
+| Review kode sebelum merge | `mattpocock-skills:code-review` |
+| Review keamanan (area di "Review keamanan") | `security-review` |
+| Review UI sebelum merge | `better-interface` (laporan berperingkat), `better-accessibility`, `antislop-ui` |
+| Merge dan deploy uji | `autopilot`, `vm-deploy` |
+| Mengubah CLAUDE.md, AGENTS.md, skill | `mattpocock-skills:writing-for-agents`, `superpowers:writing-skills` |
+| Aset di luar website (poster kajian, banner media sosial, slide rapat) | `banner-design`, `brand`, `design`, `slides`, hanya bila pemilik meminta |
+
+**Tidak dipakai di alur ini** (tumpang tindih dengan pilihan di atas): `superpowers:brainstorming` (→
+grilling), `superpowers:systematic-debugging` (→ diagnosing-bugs), `/code-review` dan `ponytail-review` (→
+`mattpocock-skills:code-review`), `interface-review` (→ `better-interface`), `design-taste-frontend` (→
+`impeccable` memegang arah visual), `ui-styling` (shadcn/React, tidak cocok dengan Blade/Livewire).
+
+MCP `burp` hanya untuk uji keamanan atas permintaan pemilik, dan hanya terhadap `masjid.thelol.me`. Laravel
+Boost (MCP resmi Laravel) dipertimbangkan di rencana build pertama.
+
+Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-design.md`.
 
 ## Status
 

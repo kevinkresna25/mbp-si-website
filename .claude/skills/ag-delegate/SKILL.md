@@ -90,25 +90,9 @@ sebelum putaran berikutnya. Alur ini dibawa dari repo HIKMAH, tempat aturan di b
 
 ## Peta skill
 
-**Claude** (sebelum, sekitar, dan sesudah AG):
-
-| Kapan | Skill / MCP |
-|---|---|
-| Ide, fitur, perubahan perilaku | `mattpocock-skills:grilling` (+ `codebase-design` bila menyentuh modul/seam) |
-| Istilah domain (ZISWAF, infaq, kegiatan, dll.), ADR | `mattpocock-skills:domain-modeling` (glosarium `CONTEXT.md`) |
-| Struktur kode, dampak perubahan | MCP `codebase-memory` (`search_graph` → `trace_path` → `get_code_snippet`) |
-| API pustaka (Laravel, Livewire, Tailwind) | MCP `context7` |
-| Arah dan review UI | `impeccable`, `antislop-ui`, `better-*` |
-| Menulis rencana | `superpowers:writing-plans`, keluaran mengikuti `plan-template.md` |
-| Delegasi dan pemeriksaan | skill ini (SD lewat `run-sd.ps1`), `vm-test` |
-| AG mentok dua putaran | `mattpocock-skills:diagnosing-bugs` |
-| Sebelum klaim selesai | `superpowers:verification-before-completion` |
-| Sebelum merge | `mattpocock-skills:code-review`, `security-review` |
-| Merge dan deploy uji | skill `autopilot` (deploy = `.claude/skills/vm-deploy/SKILL.md`), dikerjakan Claude |
-| Ubah CLAUDE.md, AGENTS.md, skill | `mattpocock-skills:writing-for-agents`, `superpowers:writing-skills` |
-
-**AG**: peta skill AG ada di `.agents/skills/ag-execute/SKILL.md`. AG tidak punya `impeccable` dan
-`verification-before-completion`; untuk task UI sebut `antislop-ui` atau `better-*` di rencana.
+Peta skill Claude per tahap ada di `CLAUDE.md` "Peta skill" (selalu termuat); peta AG di `AGENTS.md`.
+AG tidak punya `impeccable` dan `verification-before-completion`; untuk task UI sebut di rencana skill AG
+yang dibutuhkan (`modern-web-guidance`, `antislop-ui`, `better-*`) dan rujuk `DESIGN.md`.
 
 ## Jebakan
 

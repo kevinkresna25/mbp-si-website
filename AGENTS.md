@@ -22,6 +22,27 @@ Skill itu memuat urutan kerja, cara tes di VM, format log, dan peta skill.
 - **Rencana kurang jelas → tulis BLOCKED** di Log eksekusi beserta pertanyaannya, lalu berhenti. Tidak menebak.
 - Rahasia (API key, password, token, isi `.env`) tidak pernah ditulis ke berkas, log, atau pesan commit.
 
+## Peta skill
+
+**Wajib**: bila sebuah tahap di tabel ini sedang dikerjakan, skill-nya dipakai sebelum mulai. Skill
+tambahan hanya yang disebut rencana.
+
+| Kapan | Skill / MCP |
+|---|---|
+| Awal setiap tugas | `ag-execute` |
+| Setiap task berisi kode | `tdd` |
+| Tes gagal tak terduga, bug | `diagnosing-bugs` (maksimal dua putaran, lalu BLOCKED) |
+| Mencari kode, pemanggil, dampak | MCP `codebase-memory` |
+| API pustaka (Laravel, Livewire, Tailwind) | MCP `context7` (`context7-mcp`) |
+| Task berisi HTML, CSS, atau JS sisi klien | `modern-web-guidance` (dipanggil pertama) |
+| Task UI | ikuti `DESIGN.md` dan rencana; `antislop-ui`, `better-*` yang disebut rencana |
+| Menjalankan tes, lint, build | `ag-execute` bagian "Tes di VM", rincian di `vm-test` |
+
+Tidak dipakai di repo ini: `design-taste-frontend` (arah visual dipegang Claude lewat `DESIGN.md`),
+`interface-review`, `implement`, `implement-spec`, `to-spec`, `to-tickets`. Merancang, review akhir, merge,
+deploy, kerja otonom panjang (`afk`, `chief-of-staff`), dan serah terima (`handoff`, `claude-handoff`) milik
+Claude dan pemilik.
+
 ## Rujukan
 
 Rencana yang kamu kerjakan sudah memuat konteks yang dibutuhkan task. Baca bagian lain hanya bila rencana

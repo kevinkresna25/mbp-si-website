@@ -103,20 +103,8 @@ yang ditulis persis di rencananya.
 
 ## Peta skill
 
-| Kapan | Skill / MCP |
-|---|---|
-| Awal setiap tugas | skill ini |
-| Setiap task berisi kode | `tdd` |
-| Diminta mereview sebuah task | bagian "Peran reviewer" |
-| Menjalankan tes, lint, build | bagian "Tes di VM" di atas, rincian di `vm-test` |
-| Tes gagal tak terduga, bug | `diagnosing-bugs` (maksimal dua putaran, lalu BLOCKED) |
-| Mencari kode, pemanggil, dampak | MCP `codebase-memory` |
-| API pustaka (Laravel, Livewire, Tailwind) | MCP `context7` (`context7-mcp`) |
-| Task UI (bila rencana menyebutnya) | skill yang disebut rencana (`antislop-ui`, `better-*`) |
-
-Merancang (`grilling`, menulis rencana), review dan merge, koordinasi SD dan final review-nya, kerja otonom
-panjang (`afk`, `chief-of-staff`), worktree, dan serah terima (`handoff`, `claude-handoff`) adalah milik
-Claude dan pemilik dalam kolaborasi ini.
+Peta skill per tahap ada di `AGENTS.md` "Peta skill" (selalu termuat). Skill tambahan hanya yang disebut
+rencana.
 
 ## Kesalahan yang pernah terjadi (di repo HIKMAH, alur yang sama)
 
