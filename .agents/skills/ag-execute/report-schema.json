@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "required": ["status", "branch", "tasks", "blocked_questions", "out_of_scope_seen"],
+  "properties": {
+    "status": { "type": "string", "enum": ["done", "blocked", "partial"] },
+    "branch": { "type": "string" },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "status"],
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "type": "string", "enum": ["done", "blocked", "not_started"] },
+          "commit": { "type": "string" },
+          "test_command": { "type": "string" },
+          "test_result": { "type": "string" }
+        }
+      }
+    },
+    "blocked_questions": { "type": "array", "items": { "type": "string" } },
+    "out_of_scope_seen": { "type": "array", "items": { "type": "string" } }
+  }
+}
