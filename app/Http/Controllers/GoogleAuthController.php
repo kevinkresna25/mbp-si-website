@@ -32,9 +32,7 @@ class GoogleAuthController extends Controller
         }
 
         if (! $this->hasVerifiedEmail($googleUser)) {
-            return redirect()
-                ->route('login')
-                ->with('error', 'Email akun Google ini belum terverifikasi.');
+            return $this->redirectWithError('Email akun Google ini belum terverifikasi.');
         }
 
         $googleId = (string) $googleUser->getId();
@@ -45,6 +43,10 @@ class GoogleAuthController extends Controller
         }
 
         $user = $this->findOrCreateUser($googleUser, $googleId, $email);
+
+        if ($user === null) {
+            return $this->redirectWithError('Email ini sudah tertaut ke akun Google lain. Hubungi Admin.');
+        }
 
         Auth::login($user, remember: true);
         $request->session()->regenerate();
@@ -68,9 +70,14 @@ class GoogleAuthController extends Controller
 
     private function redirectFailed(): RedirectResponse
     {
+        return $this->redirectWithError('Login Google dibatalkan atau gagal. Silakan coba lagi.');
+    }
+
+    private function redirectWithError(string $message): RedirectResponse
+    {
         return redirect()
             ->route('login')
-            ->with('error', 'Login Google dibatalkan atau gagal. Silakan coba lagi.');
+            ->with('error', $message);
     }
 
     private function hasVerifiedEmail(SocialiteUser $googleUser): bool
@@ -82,10 +89,20 @@ class GoogleAuthController extends Controller
         return ($raw['email_verified'] ?? false) === true;
     }
 
-    private function findOrCreateUser(SocialiteUser $googleUser, string $googleId, string $email): User
+    private function findOrCreateUser(SocialiteUser $googleUser, string $googleId, string $email): ?User
     {
-        $user = User::query()->where('google_id', $googleId)->first()
-            ?? User::query()->where('email', $email)->first();
+        $user = User::query()->where('google_id', $googleId)->first();
+
+        if ($user === null) {
+            $userByEmail = User::query()->where('email', $email)->first();
+
+            // Tolak tautan lewat email bila akun sudah terikat ke google_id lain.
+            if ($userByEmail !== null && $userByEmail->google_id !== null) {
+                return null;
+            }
+
+            $user = $userByEmail;
+        }
 
         if ($user !== null) {
             $user->update([
