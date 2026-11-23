@@ -23,28 +23,42 @@ perintah pemilik. Ini **lingkungan uji**; produksi (Hostinger) tidak pernah di-d
 
 ## Langkah
 
-Perintah persisnya ditulis saat Dockerfile versi baru ada (rencana build pertama), lalu ditandai "terbukti
-<tanggal>". Urutan yang wajib:
+Folder deploy = clone `~/test/mbp` (remote `origin`), jadi `main` yang sudah digeser di `vm-test` langsung bisa
+ditarik. Compose: `compose.yaml` di repo (container `mbp-website` + `mbp-website-db`, volume `mbp-website_db` dan
+`mbp-website_storage`, port `127.0.0.1:8081`). `.env` di VM dibuat sekali dari `.env.example` dengan
+`APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://masjid.thelol.me`, `LOG_CHANNEL=stderr`,
+`DB_HOST=db`, `SESSION_SECURE_COOKIE=true`, `APP_KEY` dan `DB_PASSWORD` acak dibuat di VM (mode 600).
 
-1. **Cadangan:** volume database dan storage ke `~/backups/mbp-<isi>-pre-<slug>-<YYYYMMDD-HHMMSS>.tar.gz`, dan
-   `docker tag` image yang sedang jalan menjadi `mbp-website:pre-<slug>`. Catat SHA checkout sebelum deploy
-   (`$PREV`).
-2. **Majukan checkout** di folder deploy ke `main` dari bundle (`git merge --ff-only`).
-3. **Build** image baru (container lama tetap hidup bila build gagal).
-4. **Naikkan** container dari image baru, lalu migrasi database bila ada.
-5. **Verifikasi:** `https://masjid.thelol.me` dan route kesehatan menjawab HTTP 200 lewat Cloudflare; aset
-   CSS/JS termuat lewat https; container sehat.
-6. **Bersihkan** image mbp lama yang bukan `pre-<slug>` terbaru.
+Semua perintah di `cd ~/docker/compose/mbp-website` di VM. `<slug>` = slug rencana, `<ts>` = `date +%Y%m%d-%H%M%S`.
+
+1. **Cadangan** (terbukti 2026-11-24):
+   - `PREV=$(git rev-parse HEAD)`
+   - `docker compose exec -T db sh -c 'mariadb-dump -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" "$MARIADB_DATABASE"' | gzip > ~/backups/mbp-db-pre-<slug>-<ts>.sql.gz`
+   - `docker run --rm --network none -v mbp-website_storage:/s:ro -v ~/backups:/out mbp-test:php84 sh -c "tar -czf /out/mbp-storage-pre-<slug>-<ts>.tar.gz -C /s . && chown $(id -u):$(id -g) /out/*-pre-<slug>-*"`
+   - `docker tag mbp-website:latest mbp-website:pre-<slug>`
+2. **Majukan checkout:** `git pull -q --ff-only origin main`, cocokkan `git rev-parse --short HEAD` dengan `main` lokal.
+3. **Build:** `docker compose build web` (container lama tetap hidup bila gagal).
+4. **Naikkan:** `docker compose up -d`, lalu `docker compose exec -T web php artisan migrate --force`.
+5. **Verifikasi** (terbukti 2026-11-24): `curl -s -o /dev/null -w "%{http_code}"` → 200 untuk `/`, `/up`,
+   `/profil`, `/jadwal-sholat`, `/masuk` di `https://masjid.thelol.me`; `/panel` → 302 ke `https://…/masuk`;
+   URL `build/assets/*.css|js` dan `livewire-*/livewire.min.js` di HTML beranda memakai https dan menjawab 200;
+   `docker compose logs web --since 5m` tanpa `error`/`exception`.
+6. **Bersihkan:** `docker image rm mbp-website:pre-<slug-lama>` (nama persis; tanpa `prune`).
 
 Selesai bila langkah 5 lulus. Lalu perbarui SHA deploy dan rollback terbaru di bagian Status `CLAUDE.md` dan
 tambahkan tag + cadangan baru ke daftar di bawah.
 
 ## Rollback
 
-Dipakai bila verifikasi langkah 5 gagal. Urutan: image `pre-<slug>` jadi image aktif lalu naikkan ulang
-container; pulihkan volume dari cadangan langkah 1 bila deploy menulis data atau skema; kembalikan checkout ke
-`$PREV`; verifikasi seperti langkah 5; laporkan. Jangan memperbaiki di server hidup.
+Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
+
+1. `docker tag mbp-website:pre-<slug> mbp-website:latest && docker compose up -d --no-build`
+2. Bila migrasi sudah jalan: `gunzip -c ~/backups/mbp-db-pre-<slug>-<ts>.sql.gz | docker compose exec -T db sh -c 'mariadb -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" "$MARIADB_DATABASE"'`
+3. `git reset -q --hard $PREV`
+4. Verifikasi seperti langkah 5, lalu laporkan.
 
 ## Tag dan cadangan
 
-Belum ada (versi lama dihapus dari VM; deploy pertama versi baru membuat yang pertama).
+- 2026-11-24 deploy pertama versi baru (`c4da733`, tahap 1): belum ada image `pre-*` (tidak ada versi
+  sebelumnya). Versi lama (folder + volume SQLite/storage) diarsipkan atas persetujuan pemilik di
+  `~/backups/mbp-legacy-20261123-212844.tar.gz` lalu dihapus dari VM.

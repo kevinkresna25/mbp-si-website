@@ -12,8 +12,7 @@ masih di masjidku.net, dan website ini disiapkan untuk menggantikannya.
 - **Laravel 13 + PHP 8.4 + MariaDB 11.8** (baru, di root repo). Hostinger (dicek 2026-11-23): MariaDB 11.8.9,
   Composer 2.9.8, PHP 8.3 → disetel ke 8.4 lewat hPanel saat build pertama. Container tes di vmtest memakai
   PHP 8.4 dan `mariadb:11.8`. Deploy produksi: `composer install` lewat SSH (tanpa upload `vendor/`).
-- Frontend belum dipilih: A = Livewire 4 + `wire:navigate` (saran Claude), B = Inertia + Vue. Diputuskan
-  lewat grilling sebelum rencana build pertama.
+- Frontend: Livewire 4 + `wire:navigate` untuk halaman publik, Filament 5 untuk panel pengurus (ADR 0001).
 - Pemilik ingin UI terasa mulus seperti aplikasi (tanpa reload penuh, tanpa lag).
 - Hanya teknologi yang jalan di Hostinger Premium: PHP, MariaDB, file statis. **Tanpa Node.js di server**
   (aset dibangun saat build, bukan di Hostinger).
@@ -89,10 +88,12 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** alur kerja Claude–AG terpasang; repo bersih (kode lama di `legacy-v1`). Belum ada aplikasi.
-- **Deploy uji:** belum ada (`masjid.thelol.me` mati sejak container lama terhapus).
-- **Rollback terbaru:** —
-- **▶ Berikutnya:** grilling pilihan frontend (A/B, dengan percobaan 3 halaman di vmtest bila pemilik mau)
-  dan daftar fitur rilis pertama, lalu rencana build pertama: kerangka Laravel, Dockerfile,
-  `scripts/vm-test.sh`, deploy uji pertama.
-  Disk vmtest ~5,6 GB, cukup untuk mulai (perlu ~2 GB); pemilik memperbesar disk VM kapan sempat.
+- **Posisi:** tahap 1 (Fondasi) selesai dan di `main`: Peran, login Google, `mbp:admin`, panel `/panel`
+  (Pengguna, Pengaturan Jadwal Sholat), beranda, profil, jadwal sholat. Tampilan publik sengaja netral (belum ada
+  `DESIGN.md`).
+- **Deploy uji:** `c4da733` di `https://masjid.thelol.me` (2026-11-24). Login Google belum jalan sampai pemilik
+  membuat OAuth client dan mengisi `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` di `.env` VM.
+- **Rollback terbaru:** — (deploy pertama; versi lama di `~/backups/mbp-legacy-20261123-212844.tar.gz`).
+- **▶ Berikutnya:** **Butuh pemilik:** OAuth client Google, lalu `php artisan mbp:admin <email>` di container;
+  uji sekali di subdomain Hostinger. Grilling berikutnya: arah visual (`DESIGN.md`, skill `impeccable`) atau
+  tahap 2 Keuangan. Disk vmtest ~3,8 GB bebas; perbesar sebelum tahap 2.

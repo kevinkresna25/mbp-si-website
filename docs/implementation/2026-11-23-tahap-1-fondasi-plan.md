@@ -2,6 +2,9 @@
 
 - **Branch:** `feat/tahap-1-fondasi` (dibuat Claude dari `main` `27fe7ab`)
 - **Status:** selesai, di-review (code review + review keamanan, R1–R5 selesai); suite VM b5a7768: 51 passed, Pint PASS
+- **Hasil:** merge lokal ke `main` (`aafadb1`, lalu `c4da733` dengan proxy tepercaya + `compose.yaml`; suite 53 passed).
+  Deploy uji `https://masjid.thelol.me` di `c4da733` (2026-11-24). Login Google belum bisa dicoba: menunggu OAuth
+  client dari pemilik. Uji subdomain Hostinger belum (**Butuh pemilik**).
 - **Keputusan sumber:** grilling 2026-11-23 → `docs/superpowers/specs/2026-11-23-rilis-1-design.md` (tahap 1),
   ADR `docs/adr/0001-livewire-dan-filament.md` dan `docs/adr/0002-login-google-dan-peran-tetap.md`,
   glosarium `CONTEXT.md`.
