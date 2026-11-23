@@ -8,6 +8,7 @@
       "command(regex:(Get-ChildItem|Get-Content|Get-Item|Test-Path|Select-String)( [^;|&<>$()`\\r\\n]*)?)",
       "command(regex:(Get-ChildItem|Get-Content|Get-Item|Test-Path|Select-String)( +(\"[^\"$`\\r\\n]*\"|'[^'\\r\\n]*'|[^ ;|&<>$()`\"'\\r\\n]+)+)*)",
       "command(regex:rg( +(\"[^\"$`\r\n]*\"|'[^'\r\n]*'|[^ ;|&<>$()`\"'\r\n]+)+)*)",
+      "command(regex:npx(\\.cmd)? -y modern-web-guidance@latest( +(\"[^\"$`\r\n;|&]*\"|'[^'\r\n]*'|[^ ;|&<>$()`\"'\r\n]+)+)*)",
       "mcp(codebase-memory-mcp/list_projects)",
       "mcp(codebase-memory-mcp/index_status)",
       "mcp(codebase-memory-mcp/check_index_coverage)",
