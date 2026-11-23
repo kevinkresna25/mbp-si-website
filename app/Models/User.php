@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\Role;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
@@ -15,7 +17,7 @@ use Illuminate\Support\Str;
 
 #[Fillable(['name', 'email', 'google_id', 'avatar', 'roles'])]
 #[Hidden(['remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -56,5 +58,10 @@ class User extends Authenticatable
     public function isPengurus(): bool
     {
         return $this->roles?->isNotEmpty() ?? false;
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->isPengurus();
     }
 }
