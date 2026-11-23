@@ -466,6 +466,7 @@ Aturan:
 ## Log eksekusi
 
 <!-- Diisi AG, satu baris per task, ditambah di bawah (jangan menyunting baris lama). -->
+- Task 1: SELESAI | commit 39024a4 | `sh scripts/vm-test.sh --filter "KeuanganSkemaTest|RupiahTest"` → Tests: 7 passed (69 assertions); `sh scripts/vm-test.sh` → Tests: 60 passed (524 assertions), Pint PASS (64 files) | merah dulu: 7 failed (Class "App\Support\Rupiah" not found, Class "App\Models\Dana" not found)
 
 ## Review
 
