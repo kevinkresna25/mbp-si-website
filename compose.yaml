@@ -1,0 +1,46 @@
+# Deploy uji di vmtest (skill vm-deploy). Produksi Hostinger tidak memakai berkas ini.
+# Rahasia ada di .env di folder deploy (tidak di repo); compose membaca DB_* dari sana.
+services:
+  web:
+    build:
+      context: .
+      target: app
+    image: mbp-website:latest
+    container_name: mbp-website
+    env_file: .env
+    ports:
+      - "127.0.0.1:8081:80"
+    volumes:
+      - storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - default
+      - net-cloudflare
+    restart: unless-stopped
+
+  db:
+    image: mariadb:11.8
+    container_name: mbp-website-db
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE}
+      MARIADB_USER: ${DB_USERNAME}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  db:
+  storage:
+
+networks:
+  net-cloudflare:
+    external: true

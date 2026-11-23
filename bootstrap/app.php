@@ -12,7 +12,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Tunnel Cloudflare di deploy uji datang dari network Docker; di Hostinger alamat ini tidak pernah muncul.
+        $middleware->trustProxies(at: '172.16.0.0/12');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
