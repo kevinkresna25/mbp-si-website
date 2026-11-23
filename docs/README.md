@@ -3,6 +3,7 @@
 ## Desain (`superpowers/specs/`)
 
 - [2026-11-23 Alur kerja Claude–AG](superpowers/specs/2026-11-23-claude-ag-workflow-design.md)
+- [2026-11-23 Rilis 1](superpowers/specs/2026-11-23-rilis-1-design.md) (modul, Peran, tahap)
 
 ## Rencana
 
@@ -15,4 +16,9 @@
 
 ## ADR (`adr/`)
 
-Belum ada.
+- [0001 Livewire 4 + Filament 5](adr/0001-livewire-dan-filament.md)
+- [0002 Login Google, Peran tetap](adr/0002-login-google-dan-peran-tetap.md)
+- [0003 Keuangan: Dana × Rekening, tanpa hapus](adr/0003-keuangan-dana-rekening-tanpa-hapus.md)
+- [0004 Batas rilis 1](adr/0004-batas-rilis-1.md)
+
+Glosarium: [`CONTEXT.md`](../CONTEXT.md).
