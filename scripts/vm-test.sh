@@ -29,6 +29,7 @@ docker run --rm -u "$(id -u):$(id -g)" --network "$ID" \
     -e DB_USERNAME=root -e DB_PASSWORD=test \
     -v "$PWD":/var/www/html mbp-test:php84 sh -c '
         set -e
+        [ -f .env ] || : > .env  # konfigurasi tes datang dari phpunit.xml dan -e di atas
         composer install --no-interaction --no-progress --quiet
         if [ "$#" -gt 0 ]; then
             php artisan test "$@"
