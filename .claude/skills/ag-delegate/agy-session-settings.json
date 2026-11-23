@@ -23,6 +23,7 @@
       "mcp(codebase-memory-mcp/get_graph_schema)",
       "mcp(codebase-memory-mcp/get_file_outline)",
       "mcp(codebase-memory-mcp/detect_changes)",
+      "mcp(codebase-memory-mcp/index_repository)",
       "mcp(context7/*)"
     ],
     "deny": [
