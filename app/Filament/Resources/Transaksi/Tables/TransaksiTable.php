@@ -1,0 +1,245 @@
+<?php
+
+namespace App\Filament\Resources\Transaksi\Tables;
+
+use App\Enums\Arah;
+use App\Enums\JenisTransaksi;
+use App\Filament\Resources\Transaksi\Schemas\TransaksiForm;
+use App\Models\Dana;
+use App\Models\Rekening;
+use App\Models\Transaksi;
+use App\Models\User;
+use App\Support\Keuangan;
+use App\Support\Rupiah;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Textarea;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
+
+class TransaksiTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['kategori', 'dana', 'rekening', 'pembuat']))
+            ->defaultSort(fn (Builder $query): Builder => $query->orderByDesc('tanggal')->orderByDesc('id'))
+            ->columns([
+                TextColumn::make('tanggal')
+                    ->label('Tanggal')
+                    ->date('d M Y')
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('tanggal', $direction)->orderBy('id', $direction)),
+                TextColumn::make('jenis')
+                    ->label('Jenis')
+                    ->badge()
+                    ->formatStateUsing(fn (JenisTransaksi|string|null $state): string => self::parseJenis($state)?->label() ?? (string) $state)
+                    ->color(fn (JenisTransaksi|string|null $state): string => match (self::parseJenis($state)) {
+                        JenisTransaksi::Biasa => 'gray',
+                        JenisTransaksi::SaldoAwal => 'info',
+                        JenisTransaksi::Transfer, JenisTransaksi::PindahDana => 'warning',
+                        JenisTransaksi::Penyesuaian => 'danger',
+                        default => 'gray',
+                    }),
+                TextColumn::make('kategori.nama')
+                    ->label('Kategori')
+                    ->placeholder('—'),
+                TextColumn::make('dana.nama')
+                    ->label('Dana'),
+                TextColumn::make('rekening.nama')
+                    ->label('Rekening'),
+                TextColumn::make('masuk')
+                    ->label('Masuk')
+                    ->state(fn (Transaksi $record): ?string => $record->arah === Arah::Masuk ? Rupiah::format($record->nominal) : null)
+                    ->alignEnd(),
+                TextColumn::make('keluar')
+                    ->label('Keluar')
+                    ->state(fn (Transaksi $record): ?string => $record->arah === Arah::Keluar ? Rupiah::format($record->nominal) : null)
+                    ->alignEnd(),
+                TextColumn::make('keterangan')
+                    ->label('Keterangan')
+                    ->limit(40)
+                    ->tooltip(function (TextColumn $column): ?string {
+                        $state = $column->getState();
+
+                        if (! is_string($state) || mb_strlen($state) <= $column->getCharacterLimit()) {
+                            return null;
+                        }
+
+                        return $state;
+                    })
+                    ->placeholder('—')
+                    ->searchable(),
+                TextColumn::make('pembuat.name')
+                    ->label('Pembuat'),
+                TextColumn::make('status')
+                    ->label('Status')
+                    ->badge()
+                    ->state(fn (Transaksi $record): ?string => $record->isDibatalkan() ? 'Dibatalkan' : null)
+                    ->color('danger')
+                    ->tooltip(fn (Transaksi $record): ?string => $record->isDibatalkan() ? $record->alasan_batal : null),
+            ])
+            ->filters([
+                SelectFilter::make('dana_id')
+                    ->label('Dana')
+                    ->options(fn (): array => Dana::query()->orderBy('nama')->pluck('nama', 'id')->all()),
+                SelectFilter::make('rekening_id')
+                    ->label('Rekening')
+                    ->options(fn (): array => Rekening::query()->orderBy('nama')->pluck('nama', 'id')->all()),
+                SelectFilter::make('jenis')
+                    ->label('Jenis')
+                    ->options(collect(JenisTransaksi::cases())->mapWithKeys(fn (JenisTransaksi $jenis): array => [$jenis->value => $jenis->label()])->all()),
+                SelectFilter::make('bulan')
+                    ->label('Bulan')
+                    ->options(fn (): array => self::bulanOptions())
+                    ->query(function (Builder $query, array $data): Builder {
+                        $nilai = $data['value'] ?? null;
+
+                        if (! is_string($nilai) || ! preg_match('/^\d{4}-\d{2}$/', $nilai)) {
+                            return $query;
+                        }
+
+                        $awal = CarbonImmutable::createFromFormat('Y-m', $nilai, config('app.timezone'))->startOfMonth();
+                        $akhir = $awal->endOfMonth();
+
+                        return $query->whereBetween('tanggal', [$awal->format('Y-m-d'), $akhir->format('Y-m-d')]);
+                    }),
+                Filter::make('tampilkan_dibatalkan')
+                    ->label('Tampilkan yang dibatalkan')
+                    ->toggle()
+                    ->baseQuery(function (Builder $query, HasTable $livewire): Builder {
+                        $aktif = (bool) data_get($livewire->getTableFilterState('tampilkan_dibatalkan'), 'isActive', false);
+
+                        return $aktif ? $query : $query->whereNull('dibatalkan_at');
+                    })
+                    ->query(fn (Builder $query): Builder => $query),
+            ])
+            ->recordActions([
+                Action::make('bukti')
+                    ->label('Bukti')
+                    ->icon('heroicon-o-paper-clip')
+                    ->color('gray')
+                    ->url(fn (Transaksi $record): string => route('keuangan.bukti', $record), shouldOpenInNewTab: true)
+                    ->visible(fn (Transaksi $record): bool => filled($record->bukti)),
+                Action::make('koreksi')
+                    ->label('Koreksi')
+                    ->icon('heroicon-o-pencil-square')
+                    ->modalHeading('Koreksi Transaksi')
+                    ->visible(fn (Transaksi $record): bool => Gate::allows('koreksi', $record))
+                    ->authorize('koreksi')
+                    ->fillForm(fn (Transaksi $record): array => [
+                        'tanggal' => $record->tanggal->format('Y-m-d'),
+                        'kategori_id' => $record->kategori_id,
+                        'dana_id' => $record->dana_id,
+                        'rekening_id' => $record->rekening_id,
+                        'nominal' => $record->nominal,
+                        'keterangan' => $record->keterangan,
+                        'bukti' => $record->bukti,
+                    ])
+                    ->schema(TransaksiForm::koreksiFields())
+                    ->action(function (array $data, Transaksi $record, Action $action): void {
+                        TransaksiForm::jalankan(
+                            $action,
+                            fn (User $user): Transaksi => app(Keuangan::class)->koreksi(
+                                $record,
+                                TransaksiForm::ekstrakDataBiasa($data),
+                                (string) $data['alasan'],
+                                $user,
+                            ),
+                            'Transaksi berhasil dikoreksi.',
+                        );
+                    }),
+                Action::make('batalkan')
+                    ->label('Batalkan')
+                    ->icon('heroicon-o-x-circle')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('Batalkan Transaksi')
+                    ->modalDescription(fn (Transaksi $record): string => $record->pasangan_id !== null
+                        ? 'Kedua sisi Transfer / Pindah Dana akan dibatalkan dan tetap tersimpan sebagai jejak.'
+                        : 'Transaksi yang dibatalkan tetap tersimpan sebagai jejak dan tidak dihitung dalam saldo.')
+                    ->modalSubmitActionLabel('Batalkan Transaksi')
+                    ->visible(fn (Transaksi $record): bool => Gate::allows('batalkan', $record))
+                    ->authorize('batalkan')
+                    ->schema([
+                        Textarea::make('alasan')
+                            ->label('Alasan Pembatalan')
+                            ->rows(2)
+                            ->required(),
+                    ])
+                    ->action(function (array $data, Transaksi $record, Action $action): void {
+                        TransaksiForm::jalankan(
+                            $action,
+                            fn (User $user) => app(Keuangan::class)->batalkan($record, (string) $data['alasan'], $user),
+                            'Transaksi berhasil dibatalkan.',
+                        );
+                    }),
+                Action::make('penyesuaian')
+                    ->label('Penyesuaian')
+                    ->icon('heroicon-o-adjustments-horizontal')
+                    ->modalHeading('Transaksi Penyesuaian')
+                    ->visible(fn (Transaksi $record): bool => Gate::allows('penyesuaian', Transaksi::class)
+                        && app(Keuangan::class)->bulanSudahDitutup($record->tanggal))
+                    ->authorize('penyesuaian')
+                    ->schema(TransaksiForm::penyesuaianFields())
+                    ->action(function (array $data, Transaksi $record, Action $action): void {
+                        TransaksiForm::jalankan(
+                            $action,
+                            fn (User $user): Transaksi => app(Keuangan::class)->penyesuaian(
+                                $record,
+                                [
+                                    'tanggal' => (string) $data['tanggal'],
+                                    'kategori_id' => (int) $data['kategori_id'],
+                                    'dana_id' => (int) $data['dana_id'],
+                                    'rekening_id' => (int) $data['rekening_id'],
+                                    'arah' => (string) $data['arah'],
+                                    'nominal' => (int) $data['nominal'],
+                                    'bukti' => filled($data['bukti'] ?? null) ? (string) $data['bukti'] : null,
+                                ],
+                                (string) $data['alasan'],
+                                $user,
+                            ),
+                            'Transaksi Penyesuaian berhasil dicatat.',
+                        );
+                    }),
+            ]);
+    }
+
+    private static function parseJenis(JenisTransaksi|string|null $state): ?JenisTransaksi
+    {
+        if ($state instanceof JenisTransaksi) {
+            return $state;
+        }
+
+        return JenisTransaksi::tryFrom((string) $state);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function bulanOptions(): array
+    {
+        $opsi = [];
+        $tanggals = Transaksi::query()
+            ->select('tanggal')
+            ->distinct()
+            ->orderByDesc('tanggal')
+            ->pluck('tanggal');
+
+        foreach ($tanggals as $tanggal) {
+            if (! $tanggal instanceof CarbonInterface) {
+                continue;
+            }
+
+            $kunci = $tanggal->format('Y-m');
+            $opsi[$kunci] ??= $tanggal->locale('id')->translatedFormat('F Y');
+        }
+
+        return $opsi;
+    }
+}

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\GoogleAuthController;
+use App\Http\Controllers\KeuanganController;
 use Illuminate\Support\Facades\Route;
 
 Route::livewire('/', 'pages::beranda')->name('beranda');
@@ -16,3 +17,7 @@ Route::middleware('guest')->group(function (): void {
 Route::post('/keluar', [GoogleAuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
+
+Route::get('/keuangan/bukti/{transaksi}', [KeuanganController::class, 'bukti'])
+    ->middleware('auth')
+    ->name('keuangan.bukti');
