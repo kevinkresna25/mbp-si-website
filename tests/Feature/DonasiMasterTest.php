@@ -212,6 +212,63 @@ class DonasiMasterTest extends TestCase
 
         $this->assertSame('Transfer Operasional BSI', $kanalRekeningSaja->fresh()->nama);
         $this->assertSame(4, $kanalRekeningSaja->fresh()->urutan);
+
+        // Mengubah Kanal yang hanya memakai QRIS tetap mempertahankan berkas QRIS.
+        $qrisLama = $kanalQrisSaja->qris;
+        Livewire::actingAs($this->bendahara)
+            ->test(EditKanalDonasi::class, ['record' => $kanalQrisSaja->getRouteKey()])
+            ->assertOk()
+            ->fillForm([
+                'nama' => 'QRIS Operasional Masjid',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $this->assertSame('QRIS Operasional Masjid', $kanalQrisSaja->fresh()->nama);
+        $this->assertSame($qrisLama, $kanalQrisSaja->fresh()->qris);
+
+        // Tipe berkas QRIS tidak diizinkan dan ukuran > 2048 KB ditolak.
+        Livewire::actingAs($this->bendahara)
+            ->test(CreateKanalDonasi::class)
+            ->fillForm([
+                'nama' => 'Kanal QRIS PDF',
+                'dana_id' => $this->operasional->id,
+                'rekening_id' => $this->bsi->id,
+                'kategori_id' => $this->infaqTransfer->id,
+                'qris' => UploadedFile::fake()->create('qris.pdf', 100, 'application/pdf'),
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['qris']);
+
+        Livewire::actingAs($this->bendahara)
+            ->test(CreateKanalDonasi::class)
+            ->fillForm([
+                'nama' => 'Kanal QRIS Terlalu Besar',
+                'dana_id' => $this->operasional->id,
+                'rekening_id' => $this->bsi->id,
+                'kategori_id' => $this->infaqTransfer->id,
+                'qris' => UploadedFile::fake()->create('qris.png', 2500, 'image/png'),
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['qris']);
+
+        // Path palsu di state Livewire ditolak/dibuang oleh preventFilePathTampering().
+        Storage::disk('local')->put('bukti-donasi/rahasia.jpg', 'rahasia');
+        Livewire::actingAs($this->bendahara)
+            ->test(CreateKanalDonasi::class)
+            ->fillForm([
+                'nama' => 'Kanal Path Palsu',
+                'dana_id' => $this->operasional->id,
+                'rekening_id' => $this->bsi->id,
+                'kategori_id' => $this->infaqTransfer->id,
+                'nomor_rekening' => '7005556667',
+                'qris' => ['palsu' => 'bukti-donasi/rahasia.jpg'],
+            ])
+            ->call('create');
+
+        $kanalPathPalsu = KanalDonasi::query()->where('nama', 'Kanal Path Palsu')->first();
+        $this->assertNotSame('bukti-donasi/rahasia.jpg', $kanalPathPalsu?->qris);
     }
 
     public function test_kanal_tanpa_nomor_dan_qris_ditolak(): void
@@ -504,6 +561,34 @@ class DonasiMasterTest extends TestCase
             ->assertNotified();
 
         $this->assertSame('Atap dan Menara Utama', $kampanye->fresh()->judul);
+        $this->assertSame($kampanye->gambar, $kampanye->fresh()->gambar);
+
+        Livewire::actingAs($this->bendahara)
+            ->test(CreateKampanye::class)
+            ->fillForm([
+                'judul' => 'Kampanye Gambar Terlalu Besar',
+                'dana_id' => $this->pembangunan->id,
+                'target' => 10_000_000,
+                'mulai' => '2026-11-10',
+                'gambar' => UploadedFile::fake()->create('besar.jpg', 2500, 'image/jpeg'),
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['gambar']);
+
+        Storage::disk('local')->put('bukti-donasi/rahasia.jpg', 'rahasia');
+        Livewire::actingAs($this->bendahara)
+            ->test(CreateKampanye::class)
+            ->fillForm([
+                'judul' => 'Kampanye Path Palsu',
+                'dana_id' => $this->pembangunan->id,
+                'target' => 10_000_000,
+                'mulai' => '2026-11-10',
+                'gambar' => ['palsu' => 'bukti-donasi/rahasia.jpg'],
+            ])
+            ->call('create');
+
+        $kampanyePathPalsu = Kampanye::query()->where('judul', 'Kampanye Path Palsu')->first();
+        $this->assertNotSame('bukti-donasi/rahasia.jpg', $kampanyePathPalsu?->gambar);
 
         Livewire::actingAs($this->bendahara)
             ->test(ListKampanye::class)
