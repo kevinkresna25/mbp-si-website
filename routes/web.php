@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 Route::livewire('/', 'pages::beranda')->name('beranda');
 Route::livewire('/profil', 'pages::profil')->name('profil');
 Route::livewire('/jadwal-sholat', 'pages::jadwal-sholat')->name('jadwal-sholat');
+Route::livewire('/keuangan', 'pages::keuangan')->name('keuangan');
 
 Route::middleware('guest')->group(function (): void {
     Route::livewire('/masuk', 'pages::masuk')->name('login');

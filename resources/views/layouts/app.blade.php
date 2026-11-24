@@ -50,6 +50,17 @@
                         </a>
                     @endif
 
+                    @if (Route::has('keuangan'))
+                        <a
+                            href="{{ route('keuangan') }}"
+                            wire:navigate
+                            @if (request()->routeIs('keuangan')) aria-current="page" @endif
+                            class="rounded-sm py-1 text-neutral-600 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 aria-[current=page]:font-semibold aria-[current=page]:text-neutral-900 aria-[current=page]:underline aria-[current=page]:underline-offset-4"
+                        >
+                            Keuangan
+                        </a>
+                    @endif
+
                     @auth
                         <span class="text-neutral-700">{{ auth()->user()->name }}</span>
 
