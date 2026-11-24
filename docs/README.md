@@ -11,6 +11,7 @@
 - Rencana untuk AG: `implementation/<YYYY-MM-DD>-<slug>-plan.md`, didaftarkan di sini.
 - [2026-11-23 Tahap 1: Fondasi](implementation/2026-11-23-tahap-1-fondasi-plan.md)
 - [2026-11-24 Tahap 2: Keuangan](implementation/2026-11-24-tahap-2-keuangan-plan.md)
+- [2026-11-24 Tahap 3: Donasi + Jamaah](implementation/2026-11-24-tahap-3-donasi-jamaah-plan.md)
 
 ## Riwayat
 
@@ -22,5 +23,6 @@
 - [0002 Login Google, Peran tetap](adr/0002-login-google-dan-peran-tetap.md)
 - [0003 Keuangan: Dana × Rekening, tanpa hapus](adr/0003-keuangan-dana-rekening-tanpa-hapus.md)
 - [0004 Batas rilis 1](adr/0004-batas-rilis-1.md)
+- [0005 Jamaah terpisah dari akun](adr/0005-jamaah-terpisah-dari-akun.md)
 
 Glosarium: [`CONTEXT.md`](../CONTEXT.md).

@@ -6,9 +6,19 @@ dan konten untuk jamaah. Menggantikan masjidku.net.
 ## Orang dan peran
 
 **Jamaah**:
-Siapa pun yang login dengan akun Google. Bisa mengisi data diri, mengirim konfirmasi donasi, dan melihat
-riwayat donasinya sendiri.
+Orang yang tercatat di data jamaah, dengan atau tanpa akun Google. Yang punya akun bisa mengubah Data Diri,
+mengirim Konfirmasi Donasi, dan melihat riwayat donasinya sendiri; yang tanpa akun dicatat oleh pengurus.
 _Avoid_: user, member, anggota
+
+**Data Diri**:
+Isian tentang seorang Jamaah yang boleh ia lihat dan ubah sendiri: nama, nomor WhatsApp, jenis kelamin,
+alamat. Wajib diisi sekali sesudah login pertama sebelum fitur yang butuh login bisa dipakai. Catatan
+pengurus tentang Jamaah bukan bagian Data Diri.
+
+**Gabungkan**:
+Menyatukan dua catatan Jamaah yang ternyata orang yang sama (biasanya catatan lama dari pengurus dan catatan
+baru dari login). Hanya dilakukan pengurus; Jamaah tidak ikut memutuskan.
+_Avoid_: merge, tautkan (untuk menyatukan dua catatan)
 
 **Pengurus**:
 Jamaah yang diberi satu peran atau lebih oleh Admin.
@@ -89,12 +99,20 @@ Saldo per Dana dan per Rekening pada hari peralihan dari masjidku.net. Bukan pem
 ## Donasi
 
 **Kanal Donasi**:
-Cara memberi donasi yang ditampilkan ke publik (QRIS atau nomor rekening), terikat ke satu Dana.
+Cara memberi donasi yang ditampilkan ke publik (QRIS dan/atau nomor rekening), terikat ke satu Dana dan
+satu Rekening bank tempat uangnya masuk.
 _Avoid_: metode pembayaran
 
 **Konfirmasi Donasi**:
-Laporan Jamaah bahwa ia sudah mendonasi lewat Kanal Donasi, dengan nominal dan bukti transfer. Menjadi
-Transaksi hanya sesudah Bendahara memverifikasinya.
+Laporan Jamaah bahwa ia sudah mendonasi lewat Kanal Donasi, dengan nominal dan bukti transfer. Tidak wajib.
+Menjadi Transaksi hanya sesudah Bendahara memverifikasinya: diterima (Transaksi baru), dicocokkan ke
+Transaksi yang sudah dicatat dari mutasi, atau ditolak dengan alasan.
+
+**Kampanye**:
+Ajakan donasi untuk satu Dana dengan target nominal (mis. atap dan menara). Angka terkumpul = yang terkumpul
+sebelum website dipakai + pemasukan ke Dana itu sejak Kampanye dimulai; Pindah Dana dan Transfer tidak
+dihitung. Melewati target tidak menghentikan donasi.
+_Avoid_: lelang (di poster hanya berarti ajakan), program, galang dana
 
 ## Zakat
 
