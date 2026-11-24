@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DonasiController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\KeuanganController;
 use Illuminate\Support\Facades\Route;
@@ -8,6 +9,11 @@ Route::livewire('/', 'pages::beranda')->name('beranda');
 Route::livewire('/profil', 'pages::profil')->name('profil');
 Route::livewire('/jadwal-sholat', 'pages::jadwal-sholat')->name('jadwal-sholat');
 Route::livewire('/keuangan', 'pages::keuangan')->name('keuangan');
+
+Route::get('/donasi/qris/{kanal}', [DonasiController::class, 'qris'])
+    ->name('donasi.qris');
+Route::get('/donasi/kampanye/{kampanye}/gambar', [DonasiController::class, 'gambarKampanye'])
+    ->name('donasi.kampanye.gambar');
 
 Route::livewire('/akun', 'pages::akun')
     ->middleware('auth')
