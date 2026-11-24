@@ -1,113 +1,121 @@
+@php
+    $tautan = 'block rounded-lg px-3 py-2.5 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 aria-[current=page]:font-bold aria-[current=page]:text-neutral-900 aria-[current=page]:underline aria-[current=page]:decoration-emas aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8';
+@endphp
 <!DOCTYPE html>
 <html lang="id">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="color-scheme" content="light dark">
+        <script>
+            try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}
+        </script>
 
         <title>{{ filled($title ?? null) && $title !== config('masjid.nama') ? $title.' — '.config('masjid.nama') : config('masjid.nama') }}</title>
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
     </head>
-    <body class="flex min-h-screen flex-col bg-white text-neutral-900 antialiased">
-        <header class="border-b border-neutral-200">
-            <div class="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <body class="flex min-h-screen flex-col bg-neutral-50 text-neutral-900 antialiased">
+        <a href="#isi" class="sr-only rounded-lg bg-white px-4 py-3 font-semibold focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50">
+            Langsung ke isi
+        </a>
+
+        <header class="bg-white">
+            <div class="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
                 <a
                     href="{{ route('beranda') }}"
                     wire:navigate
-                    class="rounded-sm text-base font-semibold tracking-tight text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                    class="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
                 >
-                    {{ config('masjid.nama') }}
+                    {{-- Logo selalu warna aslinya; di mode gelap diberi alas terang. --}}
+                    <span class="grid size-12 shrink-0 place-items-center rounded-full bg-[#fbfaf7]">
+                        <img src="{{ asset('images/logo-mbp.webp') }}" alt="" width="44" height="44" class="size-11">
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block truncate text-lg leading-tight font-bold">{{ config('masjid.nama') }}</span>
+                        <span class="block truncate text-sm text-neutral-600">Citraland Utara, Surabaya</span>
+                    </span>
                 </a>
 
-                <nav aria-label="Navigasi utama" class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-                    <a
-                        href="{{ route('beranda') }}"
-                        wire:navigate
-                        @if (request()->routeIs('beranda')) aria-current="page" @endif
-                        class="rounded-sm py-1 text-neutral-600 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 aria-[current=page]:font-semibold aria-[current=page]:text-neutral-900 aria-[current=page]:underline aria-[current=page]:underline-offset-4"
+                <nav aria-label="Navigasi utama" class="ml-auto">
+                    <button
+                        type="button"
+                        popovertarget="menu-utama"
+                        aria-controls="menu-utama"
+                        class="menu-tombol flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-neutral-900 px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 lg:hidden"
                     >
-                        Beranda
-                    </a>
+                        <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+                        <span>Menu</span>
+                    </button>
 
-                    <a
-                        href="{{ route('profil') }}"
-                        wire:navigate
-                        @if (request()->routeIs('profil')) aria-current="page" @endif
-                        class="rounded-sm py-1 text-neutral-600 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 aria-[current=page]:font-semibold aria-[current=page]:text-neutral-900 aria-[current=page]:underline aria-[current=page]:underline-offset-4"
-                    >
-                        Profil
-                    </a>
-
-                    @if (Route::has('jadwal-sholat'))
-                        <a
-                            href="{{ route('jadwal-sholat') }}"
-                            wire:navigate
-                            @if (request()->routeIs('jadwal-sholat')) aria-current="page" @endif
-                            class="rounded-sm py-1 text-neutral-600 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 aria-[current=page]:font-semibold aria-[current=page]:text-neutral-900 aria-[current=page]:underline aria-[current=page]:underline-offset-4"
-                        >
-                            Jadwal Sholat
-                        </a>
-                    @endif
-
-                    @if (Route::has('keuangan'))
-                        <a
-                            href="{{ route('keuangan') }}"
-                            wire:navigate
-                            @if (request()->routeIs('keuangan')) aria-current="page" @endif
-                            class="rounded-sm py-1 text-neutral-600 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 aria-[current=page]:font-semibold aria-[current=page]:text-neutral-900 aria-[current=page]:underline aria-[current=page]:underline-offset-4"
-                        >
-                            Keuangan
-                        </a>
-                    @endif
-
-                    @auth
-                        <span class="text-neutral-700">{{ auth()->user()->name }}</span>
-
-                        @if (auth()->user()->isPengurus() && Route::has('filament.panel.pages.dashboard'))
-                            <a
-                                href="{{ route('filament.panel.pages.dashboard') }}"
-                                wire:navigate
-                                class="rounded-sm py-1 text-neutral-600 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-                            >
-                                Panel
-                            </a>
+                    <ul id="menu-utama" popover="auto" class="menu-utama">
+                        <li>
+                            <a href="{{ route('beranda') }}" wire:navigate @if (request()->routeIs('beranda')) aria-current="page" @endif class="{{ $tautan }}">Beranda</a>
+                        </li>
+                        <li>
+                            <a href="{{ route('profil') }}" wire:navigate @if (request()->routeIs('profil')) aria-current="page" @endif class="{{ $tautan }}">Profil</a>
+                        </li>
+                        @if (Route::has('jadwal-sholat'))
+                            <li>
+                                <a href="{{ route('jadwal-sholat') }}" wire:navigate @if (request()->routeIs('jadwal-sholat')) aria-current="page" @endif class="{{ $tautan }}">Jadwal Sholat</a>
+                            </li>
+                        @endif
+                        @if (Route::has('keuangan'))
+                            <li>
+                                <a href="{{ route('keuangan') }}" wire:navigate @if (request()->routeIs('keuangan')) aria-current="page" @endif class="{{ $tautan }}">Keuangan</a>
+                            </li>
                         @endif
 
-                        @if (Route::has('logout'))
-                            <form method="POST" action="{{ route('logout') }}" class="inline">
-                                @csrf
-                                <button
-                                    type="submit"
-                                    class="cursor-pointer rounded-sm py-1 text-neutral-600 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-                                >
-                                    Keluar
-                                </button>
-                            </form>
-                        @endif
-                    @else
-                        @if (Route::has('login'))
-                            <a
-                                href="{{ route('login') }}"
-                                wire:navigate
-                                @if (request()->routeIs('login')) aria-current="page" @endif
-                                class="rounded-sm py-1 text-neutral-600 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 aria-[current=page]:font-semibold aria-[current=page]:text-neutral-900 aria-[current=page]:underline aria-[current=page]:underline-offset-4"
-                            >
-                                Masuk
-                            </a>
-                        @endif
-                    @endauth
+                        @auth
+                            @if (auth()->user()->isPengurus() && Route::has('filament.panel.pages.dashboard'))
+                                <li>
+                                    <a href="{{ route('filament.panel.pages.dashboard') }}" wire:navigate class="{{ $tautan }}">Panel</a>
+                                </li>
+                            @endif
+
+                            @if (Route::has('logout'))
+                                <li>
+                                    <form method="POST" action="{{ route('logout') }}">
+                                        @csrf
+                                        <button type="submit" class="{{ $tautan }} w-full cursor-pointer text-left">
+                                            Keluar <span class="text-neutral-600">({{ auth()->user()->name }})</span>
+                                        </button>
+                                    </form>
+                                </li>
+                            @endif
+                        @else
+                            @if (Route::has('login'))
+                                <li>
+                                    <a href="{{ route('login') }}" wire:navigate @if (request()->routeIs('login')) aria-current="page" @endif class="{{ $tautan }}">Masuk</a>
+                                </li>
+                            @endif
+                        @endauth
+
+                        <li class="menu-pemisah">
+                            <button type="button" data-ganti-tema class="{{ $tautan }} flex w-full cursor-pointer items-center gap-2 text-left">
+                                <span class="tema-ke-gelap inline-flex items-center gap-2">
+                                    <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M16 12.5A6.5 6.5 0 0 1 7.5 4a6.5 6.5 0 1 0 8.5 8.5Z"/></svg>
+                                    Mode gelap
+                                </span>
+                                <span class="tema-ke-terang items-center gap-2">
+                                    <svg aria-hidden="true" viewBox="0 0 20 20" class="inline size-5 align-[-0.2em]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6 16 16M4 16l1.4-1.4M14.6 5.4 16 4"/></svg>
+                                    Mode terang
+                                </span>
+                            </button>
+                        </li>
+                    </ul>
                 </nav>
             </div>
         </header>
 
-        <main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
+        <main id="isi" class="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
             {{ $slot }}
         </main>
 
-        <footer class="border-t border-neutral-200 bg-neutral-50">
-            <div class="mx-auto max-w-4xl px-4 py-6 text-sm text-neutral-600 sm:px-6">
-                <p class="font-medium text-neutral-900">{{ config('masjid.nama') }}</p>
+        <footer class="border-t border-neutral-200 bg-white">
+            <div class="mx-auto max-w-5xl px-4 py-8 text-neutral-600 sm:px-6">
+                <p class="font-bold text-neutral-900">{{ config('masjid.nama') }}</p>
                 <p class="mt-1">{{ config('masjid.alamat') }}</p>
             </div>
         </footer>

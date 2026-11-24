@@ -1,66 +1,227 @@
 <?php
 
 use App\Support\JadwalSholat;
+use App\Support\Keuangan;
+use App\Support\LaporanBulanan;
+use App\Support\Rupiah;
 use Carbon\CarbonImmutable;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 new class extends Component
 {
+    private const LIMA_WAKTU = ['subuh' => 'Subuh', 'dzuhur' => 'Dzuhur', 'ashar' => 'Ashar', 'maghrib' => 'Maghrib', 'isya' => 'Isya'];
+
     #[Computed]
-    public function hariIni(): CarbonImmutable
+    public function sekarang(): CarbonImmutable
     {
         return now('Asia/Jakarta')->toImmutable();
     }
 
     /**
-     * @return array{imsak: string, subuh: string, terbit: string, dzuhur: string, ashar: string, maghrib: string, isya: string}
+     * @return list<array{nama: string, jam: string, t: int}>
      */
     #[Computed]
-    public function jadwalHariIni(): array
+    public function waktuHariIni(): array
     {
-        return JadwalSholat::hari($this->hariIni);
+        return $this->limaWaktu($this->sekarang->startOfDay());
+    }
+
+    /**
+     * @return array{nama: string, jam: string, t: int}
+     */
+    #[Computed]
+    public function subuhBesok(): array
+    {
+        return $this->limaWaktu($this->sekarang->startOfDay()->addDay())[0];
+    }
+
+    /** Indeks waktu berikutnya hari ini, atau -1 bila semua sudah lewat (berikutnya Subuh besok). */
+    #[Computed]
+    public function indeksBerikutnya(): int
+    {
+        $sekarang = $this->sekarang->getTimestampMs();
+
+        foreach ($this->waktuHariIni as $i => $waktu) {
+            if ($waktu['t'] > $sekarang) {
+                return $i;
+            }
+        }
+
+        return -1;
+    }
+
+    /**
+     * @return array{nama: string, jam: string, t: int}
+     */
+    #[Computed]
+    public function berikutnya(): array
+    {
+        $i = $this->indeksBerikutnya;
+
+        return $i >= 0
+            ? $this->waktuHariIni[$i]
+            : ['nama' => 'Subuh besok'] + $this->subuhBesok;
+    }
+
+    #[Computed]
+    public function sisaWaktu(): string
+    {
+        $menit = (int) ceil(($this->berikutnya['t'] - $this->sekarang->getTimestampMs()) / 60000);
+        $jam = intdiv($menit, 60);
+        $menit %= 60;
+
+        return match (true) {
+            $jam === 0 && $menit < 1 => 'kurang dari 1 menit lagi',
+            $jam === 0 => "{$menit} menit lagi",
+            $menit === 0 => "{$jam} jam lagi",
+            default => "{$jam} jam {$menit} menit lagi",
+        };
+    }
+
+    /**
+     * Saldo semua Dana di akhir bulan terakhir yang sudah Tutup Buku.
+     *
+     * @return array{total: string, per: string}|null
+     */
+    #[Computed]
+    public function kas(): ?array
+    {
+        $bulan = app(Keuangan::class)->bulanTerakhirDitutup();
+
+        if ($bulan === null) {
+            return null;
+        }
+
+        $laporan = LaporanBulanan::buat($bulan->year, $bulan->month);
+
+        return [
+            'total' => Rupiah::format(array_sum(array_column($laporan['dana'], 'saldo_akhir_bulan'))),
+            'per' => $bulan->endOfMonth()->locale('id')->translatedFormat('j F Y'),
+        ];
+    }
+
+    /**
+     * @return list<array{nama: string, jam: string, t: int}>
+     */
+    private function limaWaktu(CarbonImmutable $hari): array
+    {
+        $jadwal = JadwalSholat::hari($hari);
+        $hasil = [];
+
+        foreach (self::LIMA_WAKTU as $kunci => $nama) {
+            $hasil[] = [
+                'nama' => $nama,
+                'jam' => $jadwal[$kunci],
+                't' => CarbonImmutable::parse($hari->format('Y-m-d').' '.$jadwal[$kunci], 'Asia/Jakarta')->getTimestampMs(),
+            ];
+        }
+
+        return $hasil;
     }
 };
 ?>
 
-<div class="space-y-8">
-    <section class="space-y-2">
-        <h1 class="text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl">
-            {{ config('masjid.nama') }}
-        </h1>
-        <p class="text-neutral-600">
-            {{ config('masjid.alamat') }}
+@php
+    $lengkung = '<svg aria-hidden="true" viewBox="0 0 16 12" class="mr-2 inline size-[0.8em] align-[-0.05em]" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12V8a6 6 0 0 1 12 0v4"/></svg>';
+@endphp
+
+<div
+    class="beranda -mx-4 -mt-8 grid gap-10 sm:mx-0 sm:mt-0 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-start lg:gap-x-12"
+    x-data="{
+        waktu: @js($this->waktuHariIni),
+        besok: @js($this->subuhBesok),
+        i: @js($this->indeksBerikutnya),
+        sisa: @js($this->sisaWaktu),
+        get target() { return this.i >= 0 ? this.waktu[this.i] : { nama: 'Subuh besok', jam: this.besok.jam, t: this.besok.t } },
+        init() { this.hitung(); this.timer = setInterval(() => this.hitung(), 20000) },
+        destroy() { clearInterval(this.timer) },
+        hitung() {
+            const kini = Date.now();
+            if (this.i < 0 && kini >= this.besok.t) { clearInterval(this.timer); Livewire.navigate(location.href); return }
+            this.i = this.waktu.findIndex((w) => w.t > kini);
+            const total = Math.ceil((this.target.t - kini) / 60000), j = Math.floor(total / 60), m = total % 60;
+            this.sisa = j === 0 && m < 1 ? 'kurang dari 1 menit lagi' : j === 0 ? m + ' menit lagi' : m === 0 ? j + ' jam lagi' : j + ' jam ' + m + ' menit lagi';
+        },
+    }"
+>
+    <h1 class="sr-only">{{ config('masjid.nama') }}</h1>
+
+    {{-- Panel grafit: tepi atas melengkung seperti atap gelombang bangunan, garis kisi seperti fasad. --}}
+    <section aria-labelledby="sholat-berikutnya" class="panel-jam relative overflow-hidden bg-grafit px-6 pt-16 pb-9 text-[#f6f3ee] sm:rounded-3xl sm:px-9 lg:row-span-2">
+        <svg aria-hidden="true" viewBox="0 0 400 48" preserveAspectRatio="none" class="absolute inset-x-0 -top-px h-10 w-full text-white sm:text-neutral-50">
+            <path d="M0 0H400V12C330 46 262 40 196 24C130 8 62 6 0 30Z" fill="currentColor"/>
+        </svg>
+
+        <h2 id="sholat-berikutnya" class="text-2xl font-bold">
+            <span class="sr-only">Sholat berikutnya: </span>
+            <span x-text="target.nama">{{ $this->berikutnya['nama'] }}</span>
+        </h2>
+        <p class="mt-1 text-[clamp(4.25rem,23vw,5.5rem)] leading-none font-bold tracking-tight tabular-nums">
+            <span x-text="target.jam">{{ $this->berikutnya['jam'] }}</span>
+        </p>
+        <p class="mt-4 text-lg font-semibold text-emas" x-text="sisa">{{ $this->sisaWaktu }}</p>
+        <p class="mt-6 text-[#c9c5bd]">
+            {{ $this->sekarang->locale('id')->translatedFormat('l, j F Y') }} · WIB
         </p>
     </section>
 
-    <section aria-labelledby="jadwal-hari-ini-heading" class="rounded-lg border border-neutral-200 p-6">
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
-            <div>
-                <h2 id="jadwal-hari-ini-heading" class="text-lg font-semibold text-neutral-900">
-                    Jadwal Sholat Hari Ini
-                </h2>
-                <p class="mt-1 text-sm text-neutral-600">
-                    {{ $this->hariIni->locale('id')->translatedFormat('l, j F Y') }} (WIB)
-                </p>
-            </div>
+    <section aria-labelledby="jadwal-hari-ini" class="px-4 sm:px-0">
+        <h2 id="jadwal-hari-ini" class="text-xl font-bold">{!! $lengkung !!}Jadwal Sholat Hari Ini</h2>
 
-            <a
-                href="{{ route('jadwal-sholat') }}"
-                wire:navigate
-                class="rounded-sm text-sm font-medium text-neutral-900 underline underline-offset-4 hover:text-neutral-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-            >
-                Lihat jadwal bulan ini
-            </a>
+        <ol class="shaf mt-5 grid gap-2 min-[340px]:grid-cols-5 min-[340px]:gap-1.5">
+            @foreach ($this->waktuHariIni as $i => $waktu)
+                <li
+                    @if ($i === $this->indeksBerikutnya) aria-current="time" @endif
+                    @if ($this->indeksBerikutnya < 0 || $i < $this->indeksBerikutnya) data-lewat @endif
+                    x-bind:aria-current="i === {{ $i }} ? 'time' : null"
+                    x-bind:data-lewat="i < 0 || {{ $i }} < i ? '' : null"
+                    class="lengkung"
+                >
+                    <span class="nama">{{ $waktu['nama'] }}</span>
+                    <span class="jam">{{ $waktu['jam'] }}</span>
+                </li>
+            @endforeach
+        </ol>
+        <div aria-hidden="true" class="ambang">
+            <span
+                class="lampu"
+                style="--i: {{ max($this->indeksBerikutnya, 0) }}"
+                x-bind:style="'--i: ' + Math.max(i, 0)"
+                @if ($this->indeksBerikutnya < 0) hidden @endif
+                x-bind:hidden="i < 0"
+            ></span>
         </div>
 
-        <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-            @foreach ($this->jadwalHariIni as $waktu => $jam)
-                <div class="rounded-md border border-neutral-100 bg-neutral-50 px-3 py-2.5">
-                    <dt class="text-xs font-medium text-neutral-600">{{ ucfirst($waktu) }}</dt>
-                    <dd class="mt-1 text-base font-semibold tabular-nums text-neutral-900">{{ $jam }}</dd>
-                </div>
-            @endforeach
-        </dl>
+        <a
+            href="{{ route('jadwal-sholat') }}"
+            wire:navigate
+            class="mt-6 flex min-h-12 items-center justify-center rounded-[1.75rem_1.75rem_0.75rem_0.75rem] bg-grafit px-6 text-lg font-bold text-[#f6f3ee] ring-1 ring-grafit-garis hover:bg-[#33363c] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-emas sm:w-fit"
+        >
+            Lihat jadwal bulan ini
+        </a>
+    </section>
+
+    <section aria-labelledby="kas-masjid" class="px-4 sm:px-0">
+        <h2 id="kas-masjid" class="text-xl font-bold">{!! $lengkung !!}Kas Masjid</h2>
+
+        @if ($this->kas)
+            <a
+                href="{{ route('keuangan') }}"
+                wire:navigate
+                class="group mt-4 block border-y border-neutral-200 py-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+            >
+                <span class="block text-4xl font-bold tracking-tight tabular-nums">{{ $this->kas['total'] }}</span>
+                <span class="mt-1 block text-neutral-600">Saldo semua Dana per {{ $this->kas['per'] }} · sudah Tutup Buku</span>
+                <span class="mt-3 inline-flex items-center gap-1 font-semibold underline decoration-neutral-300 decoration-2 underline-offset-6 group-hover:decoration-emas">
+                    Lihat laporan keuangan
+                    <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l6 6-6 6"/></svg>
+                </span>
+            </a>
+        @else
+            <p class="mt-4 border-y border-neutral-200 py-5 text-neutral-600">
+                Laporan keuangan tampil sesudah Tutup Buku pertama.
+            </p>
+        @endif
     </section>
 </div>

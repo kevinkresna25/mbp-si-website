@@ -3,7 +3,282 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url('../fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url('../fonts/plus-jakarta-sans-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/*
+ * Warna dari bangunan baru: fasad putih hangat berkisi, dinding grafit, satu garis lampu emas.
+ * Skala neutral dipetakan ulang ke skala hangat dan dibalik di mode gelap, jadi semua halaman yang
+ * memakai neutral-* ikut tema tanpa diubah satu per satu.
+ */
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+
+    --color-white: light-dark(#ffffff, #1a1b1f);
+    --color-neutral-50: light-dark(#f6f3ee, #202227);
+    --color-neutral-100: light-dark(#ece8e1, #282a30);
+    --color-neutral-200: light-dark(#e4dfd6, #33363c);
+    --color-neutral-300: light-dark(#cdc7bc, #4a4d54);
+    --color-neutral-400: light-dark(#9a968e, #7d7f85);
+    --color-neutral-500: light-dark(#686660, #a3a39f);
+    --color-neutral-600: light-dark(#5e6066, #b9b6b0);
+    --color-neutral-700: light-dark(#44464c, #d3cfc8);
+    --color-neutral-800: light-dark(#2b2d33, #e4dfd6);
+    --color-neutral-900: light-dark(#1f2126, #f2efe9);
+    --color-neutral-950: light-dark(#15161a, #faf8f4);
+
+    /* Panel jam: grafit di kedua mode; di mode gelap sedikit lebih dalam dari latar. */
+    --color-grafit: light-dark(#1f2126, #111215);
+    --color-grafit-garis: light-dark(#1f2126, #3a3d44);
+    --color-emas: #d7aa58;
+}
+
+:root {
+    color-scheme: light dark;
+    font-size: 112.5%;
+
+    &:has(> head > meta[name='color-scheme'][content='dark']) {
+        color-scheme: dark;
+    }
+
+    &:has(> head > meta[name='color-scheme'][content='light']) {
+        color-scheme: light;
+    }
+
+    accent-color: var(--color-emas);
+    scrollbar-color: var(--color-neutral-400) var(--color-neutral-50);
+}
+
+@layer base {
+    body {
+        font-size-adjust: from-font;
+        caret-color: var(--color-emas);
+    }
+
+    ::selection {
+        background-color: var(--color-emas);
+        color: #1f2126;
+    }
+}
+
+/* Tombol tema menampilkan aksi yang berlawanan dengan skema yang sedang tampil. */
+.tema-ke-terang {
+    display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) {
+        .tema-ke-gelap {
+            display: none;
+        }
+
+        .tema-ke-terang {
+            display: inline;
+        }
+    }
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+    .tema-ke-gelap {
+        display: none;
+    }
+
+    .tema-ke-terang {
+        display: inline;
+    }
+}
+
+/* Menu: popover di layar sempit, baris biasa di layar lebar (satu pohon navigasi). */
+.menu-tombol {
+    anchor-name: --menu-tombol;
+}
+
+.menu-utama {
+    position: fixed;
+    inset: auto;
+    inset-block-start: 4.5rem;
+    inset-block-start: anchor(--menu-tombol bottom);
+    inset-inline-end: 1rem;
+    inline-size: min(85dvw, 20rem);
+    max-block-size: calc(100dvh - 6rem);
+    margin-block-start: 0.5rem;
+    overflow: auto;
+    padding: 0.5rem;
+    border: 1px solid var(--color-neutral-200);
+    border-radius: 1rem;
+    background: var(--color-white);
+    color: var(--color-neutral-900);
+    box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.25);
+
+    .menu-pemisah {
+        margin-block-start: 0.25rem;
+        padding-block-start: 0.25rem;
+        border-block-start: 1px solid var(--color-neutral-200);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .menu-utama {
+        transition:
+            opacity 0.18s ease-out,
+            translate 0.18s ease-out,
+            display 0.18s,
+            overlay 0.18s;
+        transition-behavior: allow-discrete;
+
+        @starting-style {
+            opacity: 0;
+            translate: 0 -0.5rem;
+        }
+    }
+
+    .menu-utama:not(:popover-open) {
+        opacity: 0;
+        translate: 0 -0.5rem;
+    }
+}
+
+@media (width >= 64rem) {
+    .menu-utama,
+    .menu-utama:not(:popover-open) {
+        position: static;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        inline-size: auto;
+        max-block-size: none;
+        overflow: visible;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        opacity: 1;
+        translate: none;
+
+        .menu-pemisah {
+            margin: 0 0 0 0.5rem;
+            padding: 0 0 0 0.5rem;
+            border-block-start: 0;
+            border-inline-start: 1px solid var(--color-neutral-200);
+        }
+    }
+
+    .menu-utama::backdrop {
+        display: none;
+    }
+}
+
+/* Beranda: panel jam berkisi, shaf lima lengkung, garis ambang dengan satu lampu emas. */
+.panel-jam {
+    background-image: repeating-linear-gradient(180deg, transparent 0 17px, rgb(255 255 255 / 0.05) 17px 18px);
+}
+
+.shaf {
+    --celah: 0.375rem;
+}
+
+.lengkung {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0.75rem 1rem;
+    border: 1.5px solid var(--color-neutral-400);
+    border-radius: 0.75rem;
+    background: var(--color-white);
+
+    .nama {
+        font-size: 1rem;
+    }
+
+    .jam {
+        font-size: 1.15rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &[data-lewat] {
+        background: transparent;
+        border-color: var(--color-neutral-300);
+        color: var(--color-neutral-600);
+    }
+
+    &[aria-current='time'] {
+        background: var(--color-grafit);
+        border-color: var(--color-grafit-garis);
+        color: #f6f3ee;
+    }
+}
+
+.ambang {
+    display: none;
+}
+
+@media (width >= 340px) {
+    .lengkung {
+        flex-direction: column-reverse;
+        align-items: center;
+        gap: 0.125rem;
+        padding: 1.75rem 0 0.75rem;
+        border-block-end: 0;
+        border-radius: 999px 999px 0 0;
+
+        .nama {
+            font-size: clamp(0.72rem, 3.4vw, 0.9rem);
+        }
+
+        .jam {
+            font-size: clamp(0.85rem, 4.2vw, 1.15rem);
+        }
+    }
+
+    .ambang {
+        display: block;
+        position: relative;
+        height: 4px;
+        background: var(--color-neutral-900);
+    }
+
+    .lampu {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        inline-size: calc((100% - 4 * var(--celah)) / 5);
+        background: var(--color-emas);
+        translate: calc(var(--i) * (100% + var(--celah))) 0;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* Lampu menyala dari tengah saat halaman dibuka, lalu bergeser ke waktu berikutnya. */
+    .lampu {
+        transition:
+            translate 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+            scale 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+
+        @starting-style {
+            scale: 0 1;
+        }
+    }
 }
