@@ -553,6 +553,7 @@ class TransaksiResourceTest extends TestCase
         $komponenKedua = Livewire::actingAs($staf)
             ->test(ListTransaksi::class)
             ->mountAction(TestAction::make('koreksi')->table($pengganti))
+            ->fillForm(['bukti' => null])
             ->fillForm([
                 'nominal' => 300000,
                 'alasan' => 'Ganti bukti dan nominal',
