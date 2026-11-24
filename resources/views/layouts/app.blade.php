@@ -22,19 +22,19 @@
         </a>
 
         <header class="bg-white">
-            <div class="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
+            <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
                 <a
                     href="{{ route('beranda') }}"
                     wire:navigate
-                    class="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+                    class="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
                 >
                     {{-- Logo selalu warna aslinya; di mode gelap diberi alas terang. --}}
-                    <span class="grid size-12 shrink-0 place-items-center rounded-full bg-[#fbfaf7]">
-                        <img src="{{ asset('images/logo-mbp.webp') }}" alt="" width="44" height="44" class="size-11">
+                    <span class="grid size-11 shrink-0 place-items-center rounded-full bg-[#fbfaf7]">
+                        <img src="{{ asset('images/logo-mbp.webp') }}" alt="" width="40" height="40" class="size-10">
                     </span>
                     <span class="min-w-0">
-                        <span class="block truncate text-lg leading-tight font-bold">{{ config('masjid.nama') }}</span>
-                        <span class="block truncate text-sm text-neutral-600">Citraland Utara, Surabaya</span>
+                        <span class="block text-[1.05rem] leading-tight font-bold">{{ config('masjid.nama') }}</span>
+                        <span class="hidden text-sm text-neutral-600 min-[400px]:block">Citraland Utara, Surabaya</span>
                     </span>
                 </a>
 
@@ -43,7 +43,7 @@
                         type="button"
                         popovertarget="menu-utama"
                         aria-controls="menu-utama"
-                        class="menu-tombol flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-neutral-900 px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 lg:hidden"
+                        class="menu-tombol flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-neutral-900 px-3.5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 lg:hidden"
                     >
                         <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
                         <span>Menu</span>
