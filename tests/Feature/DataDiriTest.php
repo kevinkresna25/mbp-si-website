@@ -409,6 +409,51 @@ class DataDiriTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
+    public function test_aksesibilitas_loading_dan_ringkasan_galat_akun(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Ahmad Fauzi',
+        ]);
+
+        $halaman = $this->actingAs($user)
+            ->get(route('akun'))
+            ->assertOk()
+            ->assertDontSee('wire:loading.attr="aria-disabled"', false);
+
+        $konten = $halaman->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/<button\b(?=[^>]*type="submit")(?=[^>]*wire:loading\.attr="disabled")(?=[^>]*wire:target="simpan")(?=[^>]*disabled:opacity-60)(?=[^>]*disabled:cursor-wait)[^>]*>.*?<span\b(?=[^>]*wire:loading\.remove)(?=[^>]*wire:target="simpan")[^>]*>\s*Simpan\s*<\/span>.*?<span\b(?=[^>]*wire:loading)(?=[^>]*wire:target="simpan")[^>]*>\s*Menyimpan…\s*<\/span>.*?<\/button>/s',
+            $konten,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/<form\b[^>]*wire:submit="simpan"[^>]*>\s*<div\b[^>]*role="alert"[^>]*>\s*<\/div>/s',
+            $konten,
+        );
+
+        $komponen = Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('no_wa', '12345')
+            ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
+            ->set('tempat_tinggal', 'bukit_palma')
+            ->set('blok', 'C-5')
+            ->call('simpan')
+            ->assertHasErrors(['no_wa']);
+
+        $html = $komponen->html();
+
+        $this->assertMatchesRegularExpression(
+            '/<form\b[^>]*wire:submit="simpan"[^>]*>\s*<div\b[^>]*role="alert"[^>]*>(.*?)<\/div>/s',
+            $html,
+        );
+
+        preg_match('/<form\b[^>]*wire:submit="simpan"[^>]*>\s*<div\b[^>]*role="alert"[^>]*>(.*?)<\/div>/s', $html, $cocok);
+        $this->assertStringContainsString('Nomor WhatsApp tidak valid.', $cocok[1]);
+
+        $komponen->assertSeeHtml('id="no_wa-error"');
+    }
+
     private function buatKanal(): KanalDonasi
     {
         $dana = Dana::query()->where('kode', 'pembangunan')->firstOrFail();

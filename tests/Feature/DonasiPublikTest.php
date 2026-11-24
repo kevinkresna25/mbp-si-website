@@ -553,6 +553,51 @@ class DonasiPublikTest extends TestCase
         );
     }
 
+    public function test_aksesibilitas_loading_unggah_dan_ringkasan_galat_konfirmasi(): void
+    {
+        Storage::fake('local');
+
+        $jamaah = User::factory()->create();
+        $this->buatKanal();
+
+        $halaman = $this->actingAs($jamaah)
+            ->get(route('donasi.konfirmasi'))
+            ->assertOk()
+            ->assertDontSee('wire:loading.attr="aria-disabled"', false);
+
+        $konten = $halaman->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/<button\b(?=[^>]*type="submit")(?=[^>]*wire:loading\.attr="disabled")(?=[^>]*wire:target="simpan,bukti")(?=[^>]*disabled:opacity-60)(?=[^>]*disabled:cursor-wait)[^>]*>.*?<span\b(?=[^>]*wire:loading\.remove)(?=[^>]*wire:target="simpan")[^>]*>\s*Kirim Konfirmasi\s*<\/span>.*?<span\b(?=[^>]*wire:loading)(?=[^>]*wire:target="simpan")[^>]*>\s*Mengirim…\s*<\/span>.*?<\/button>/s',
+            $konten,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/<p\b[^>]*role="status"[^>]*>\s*<span\b(?=[^>]*wire:loading)(?=[^>]*wire:target="bukti")[^>]*>\s*Mengunggah berkas…\s*<\/span>\s*<\/p>/s',
+            $konten,
+        );
+
+        $komponen = Livewire::actingAs($jamaah)
+            ->test('pages::konfirmasi-donasi')
+            ->set('nominal', '')
+            ->call('simpan')
+            ->assertHasErrors(['nominal', 'bukti']);
+
+        $html = $komponen->html();
+
+        $this->assertMatchesRegularExpression(
+            '/<form\b[^>]*wire:submit="simpan"[^>]*>\s*<div\b[^>]*role="alert"[^>]*>(.*?)<\/div>/s',
+            $html,
+        );
+
+        preg_match('/<form\b[^>]*wire:submit="simpan"[^>]*>\s*<div\b[^>]*role="alert"[^>]*>(.*?)<\/div>/s', $html, $cocok);
+        $this->assertStringContainsString('Nominal wajib diisi.', $cocok[1]);
+        $this->assertStringContainsString('Bukti transfer wajib diunggah.', $cocok[1]);
+
+        $komponen->assertSeeHtml('id="nominal-error"')
+            ->assertSeeHtml('id="bukti-error"');
+    }
+
     /**
      * @param  array<string, mixed>  $atribut
      */
