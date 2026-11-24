@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\DataJamaah;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -47,6 +48,8 @@ class GoogleAuthController extends Controller
         if ($user === null) {
             return $this->redirectWithError('Email ini sudah tertaut ke akun Google lain. Hubungi Admin.');
         }
+
+        app(DataJamaah::class)->tautkanLewatEmail($user);
 
         Auth::login($user, remember: true);
         $request->session()->regenerate();
