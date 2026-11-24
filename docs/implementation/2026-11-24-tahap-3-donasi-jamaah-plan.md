@@ -1,7 +1,8 @@
 # Tahap 3: Donasi + Jamaah — rencana
 
 - **Branch:** `tahap-3-donasi-jamaah` (dibuat Claude dari `main` `9cc306a`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai di branch (Task 1–12, R1–R4); review kode, keamanan, dan UI selesai; suite VM 262 lulus
+  (`9bb0e5b`). Merge dan deploy uji: lihat Hasil.
 - **Keputusan sumber:** grilling tahap 3 (2026-11-24, Q1–Q18, ringkasan di bawah), ADR
   `docs/adr/0004-batas-rilis-1.md` (tanpa payment gateway) dan `docs/adr/0005-jamaah-terpisah-dari-akun.md`,
   spec `docs/superpowers/specs/2026-11-23-rilis-1-design.md` (modul 2 Donasi, modul 4 Jamaah), glosarium
@@ -587,7 +588,7 @@ diubah hanya bila butir ini mengubah teks atau markup yang dicek tes itu. Berkas
   (`preg_replace('/[^0-9]/', '', ...)`); string kosong tetap gagal `required`. Label `Nominal (Rp)`, teks bantuan
   `Contoh: 50000 atau 50.000` dengan `id="nominal-bantuan"` dan `aria-describedby` yang juga menunjuk id galat bila
   ada. Tes: `nominal` `50.000` dan `Rp 1.250.000` tersimpan 50000 dan 1250000; `abc` ditolak.
-  Berkas: `resources/views/pages/⚡konfirmasi-donasi.blade.php`, `tests/Feature/DonasiPublikTest.php`. | status: terbuka
+  Berkas: `resources/views/pages/⚡konfirmasi-donasi.blade.php`, `tests/Feature/DonasiPublikTest.php`. | status: selesai (43e7576)
 - R2 (Penting): form Konfirmasi Donasi dan Data Diri: tombol kirim memakai `wire:loading.attr="aria-disabled"` (tidak
   mencegah tekan ganda, tanpa tanda sedang proses); status unggah berkas dan galat per kolom tidak diumumkan pembaca
   layar. → (a) Tombol: `wire:loading.attr="disabled"` dengan `wire:target="simpan,bukti"` (konfirmasi) /
@@ -598,7 +599,7 @@ diubah hanya bila butir ini mengubah teks atau markup yang dicek tes itu. Berkas
   `$errors->all()` (bukan hanya `form`); wadah yang sama ditambahkan di atas form akun. Galat per kolom tetap di
   bawah kolomnya. Tes: markup `disabled` + `wire:target`, `role="status"`, dan galat validasi muncul di dalam wadah
   `role="alert"`. Berkas: `resources/views/pages/⚡konfirmasi-donasi.blade.php`, `resources/views/pages/⚡akun.blade.php`,
-  `tests/Feature/DonasiPublikTest.php`, `tests/Feature/DataDiriTest.php`. | status: terbuka
+  `tests/Feature/DonasiPublikTest.php`, `tests/Feature/DataDiriTest.php`. | status: selesai (ef8fbe6)
 - R3 (Penting): `⚡akun.blade.php` Batalkan: sesudah berhasil tombolnya hilang dan fokus papan ketik jatuh ke `<body>`;
   semua tombol bernama sama; kop menampilkan nama pengguna sebagai tautan akun (tujuannya tidak jelas, nama panjang
   membungkus). → (a) Wadah pesan status akun diberi `id="status-akun" tabindex="-1" role="status"`; sesudah batal
@@ -606,7 +607,7 @@ diubah hanya bila butir ini mengubah teks atau markup yang dicek tes itu. Berkas
   konfirmasi donasi <Rupiah nominal>, <tanggal transfer>"`, `wire:confirm="Batalkan konfirmasi donasi ini?"`. (c) Kop
   (`layouts/app.blade.php`): teks tautan `Akun Saya` (route sama). Tes: label tombol, `wire:confirm`, `id="status-akun"`,
   kop memuat `Akun Saya`. Berkas: `resources/views/pages/⚡akun.blade.php`, `resources/views/layouts/app.blade.php`,
-  `tests/Feature/DataDiriTest.php`, tes kop yang sudah ada bila mengecek nama. | status: terbuka
+  `tests/Feature/DataDiriTest.php`, tes kop yang sudah ada bila mengecek nama. | status: selesai (54d2846)
 - R4 (Kecil, satu butir): rapikan teks dan label. → (a) `⚡donasi.blade.php`: baris `Untuk Dana …` dan `a.n. …` serta
   semua pesan galat di `⚡konfirmasi-donasi`/`⚡akun` dari `text-sm` ke `text-base`. (b) Pilihan Kanal di konfirmasi:
   teks `<nama> (Dana <nama Dana>)` tanpa tanda pisah panjang; tambah `<option value="">Pilih kanal yang Anda
@@ -619,4 +620,4 @@ diubah hanya bila butir ini mengubah teks atau markup yang dicek tes itu. Berkas
   `assertSee` untuk `aria-valuetext` dan opsi kosong. Berkas: `resources/views/pages/⚡donasi.blade.php`,
   `resources/views/pages/⚡konfirmasi-donasi.blade.php`, `resources/views/pages/⚡akun.blade.php`,
   `resources/views/pages/⚡beranda.blade.php`, `tests/Feature/DonasiPublikTest.php`, `tests/Feature/DataDiriTest.php`,
-  `tests/Feature/BerandaTest.php`. | status: terbuka
+  `tests/Feature/BerandaTest.php`. | status: selesai (d948b0a)
