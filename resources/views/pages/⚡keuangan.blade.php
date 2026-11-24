@@ -531,7 +531,7 @@ new #[Title('Keuangan')] class extends Component
                                     </div>
                                 </div>
                             @else
-                                <div class="text-xs italic text-neutral-400">Belum Tutup Buku</div>
+                                <div class="text-xs italic text-neutral-500">Belum Tutup Buku</div>
                             @endif
                         </div>
                     @endforeach
