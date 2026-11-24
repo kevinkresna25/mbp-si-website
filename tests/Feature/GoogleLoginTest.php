@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\JenisKelamin;
 use App\Enums\Role;
+use App\Models\Jamaah;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Socialite\Facades\Socialite;
@@ -212,6 +214,34 @@ class GoogleLoginTest extends TestCase
         $response->assertRedirect(route('akun'));
         $response->assertSessionHas('url.intended', route('profil'));
         $this->assertAuthenticated();
+    }
+
+    public function test_tertaut_email_lengkap_langsung_masuk(): void
+    {
+        $catatan = Jamaah::create([
+            'user_id' => null,
+            'nama' => 'Siti Lengkap',
+            'no_wa' => '6281234567890',
+            'jenis_kelamin' => JenisKelamin::Perempuan,
+            'alamat' => 'Bukit Palma Blok C5/55',
+            'email' => 'Siti.Lengkap@Gmail.com',
+        ]);
+
+        Socialite::fake('google', $this->fakeGoogleUser([
+            'id' => 'google-siti-lengkap',
+            'name' => 'Siti Google',
+            'email' => 'siti.lengkap@gmail.com',
+        ]));
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('beranda'));
+
+        $user = User::query()->where('email', 'siti.lengkap@gmail.com')->firstOrFail();
+        $this->assertAuthenticatedAs($user);
+        $this->assertTrue($user->dataDiriLengkap());
+        $this->assertSame($user->id, $catatan->fresh()->user_id);
+        $this->assertSame(1, Jamaah::query()->count());
     }
 
     public function test_unverified_email_is_rejected(): void

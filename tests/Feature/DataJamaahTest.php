@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class DataJamaahTest extends TestCase
@@ -177,6 +178,65 @@ class DataJamaahTest extends TestCase
         $this->assertTrue($user->jamaah->is($jamaahLama));
         $this->assertSame(1, Jamaah::query()->count());
         $this->assertSame('Pengurus sudah mencatat sebelumnya', $jamaahLama->fresh()->catatan);
+    }
+
+    public function test_tertaut_email_belum_lengkap_diarahkan_ke_akun(): void
+    {
+        $catatanStaf = Jamaah::create([
+            'user_id' => null,
+            'nama' => 'Ahmad Staf',
+            'no_wa' => null,
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'alamat' => 'Bukit Palma Blok D12/1',
+            'wilayah' => Wilayah::DalamPerum,
+            'wilayah_manual' => true,
+            'email' => 'Ahmad@Gmail.com',
+            'catatan' => 'Dicatat pengurus di posko',
+        ]);
+
+        Socialite::fake('google', $this->fakeGoogleUser([
+            'id' => 'google-ahmad-belum-lengkap',
+            'name' => 'Ahmad Google',
+            'email' => 'ahmad@gmail.com',
+        ]));
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('akun'));
+
+        $user = User::query()->where('email', 'ahmad@gmail.com')->firstOrFail();
+        $this->assertAuthenticatedAs($user);
+        $this->assertFalse($user->dataDiriLengkap());
+
+        $this->actingAs($user)
+            ->get(route('akun'))
+            ->assertOk()
+            ->assertSee('<title>Lengkapi Data Diri — Masjid Bukit Palma</title>', false)
+            ->assertSee('Lengkapi Data Diri')
+            ->assertSee('Bukit Palma Blok D12/1')
+            ->assertDontSee('Riwayat Donasi');
+
+        Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->assertSet('nama', 'Ahmad Staf')
+            ->assertSet('no_wa', '')
+            ->assertSet('jenis_kelamin', JenisKelamin::LakiLaki->value)
+            ->assertSet('alamat', 'Bukit Palma Blok D12/1')
+            ->set('no_wa', '0812-3456-7890')
+            ->call('simpan')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('akun'));
+
+        $this->assertSame(1, Jamaah::query()->count());
+        $catatanStaf->refresh();
+        $this->assertSame($user->id, $catatanStaf->user_id);
+        $this->assertSame('6281234567890', $catatanStaf->no_wa);
+        $this->assertSame('Ahmad Staf', $catatanStaf->nama);
+        $this->assertSame('Bukit Palma Blok D12/1', $catatanStaf->alamat);
+        $this->assertSame(Wilayah::DalamPerum, $catatanStaf->wilayah);
+        $this->assertTrue($catatanStaf->wilayah_manual);
+        $this->assertSame('Dicatat pengurus di posko', $catatanStaf->catatan);
+        $this->assertTrue($user->dataDiriLengkap());
     }
 
     public function test_login_tidak_menautkan_lewat_wa_atau_nama(): void

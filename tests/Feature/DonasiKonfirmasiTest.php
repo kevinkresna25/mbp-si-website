@@ -3,12 +3,14 @@
 namespace Tests\Feature;
 
 use App\Enums\JenisKategori;
+use App\Enums\JenisKelamin;
 use App\Enums\JenisRekening;
 use App\Enums\Role;
 use App\Enums\StatusKonfirmasi;
 use App\Exceptions\DonasiException;
 use App\Exceptions\KeuanganException;
 use App\Models\Dana;
+use App\Models\Jamaah;
 use App\Models\Kampanye;
 use App\Models\KanalDonasi;
 use App\Models\Kategori;
@@ -178,6 +180,63 @@ class DonasiKonfirmasiTest extends TestCase
         }
 
         $this->assertSame(0, KonfirmasiDonasi::query()->count());
+    }
+
+    public function test_kirim_konfirmasi_butuh_data_diri_lengkap(): void
+    {
+        $kasusTidakLengkap = [
+            ['no_wa' => null, 'jenis_kelamin' => JenisKelamin::LakiLaki, 'alamat' => 'Bukit Palma Blok C5/1'],
+            ['no_wa' => '6281234567890', 'jenis_kelamin' => null, 'alamat' => 'Bukit Palma Blok C5/1'],
+            ['no_wa' => '6281234567890', 'jenis_kelamin' => JenisKelamin::Perempuan, 'alamat' => null],
+        ];
+
+        foreach ($kasusTidakLengkap as $index => $atribut) {
+            $user = User::factory()->tanpaDataDiri()->create();
+            Jamaah::create([
+                'user_id' => $user->id,
+                'nama' => "Jamaah Tidak Lengkap {$index}",
+                ...$atribut,
+            ]);
+
+            try {
+                app(Donasi::class)->kirim([
+                    'kanal_donasi_id' => $this->kanal->id,
+                    'nominal' => 150_000,
+                    'tanggal_transfer' => '2026-11-24',
+                    'bukti' => "bukti-donasi/belumlengkap{$index}.jpg",
+                    'catatan' => null,
+                ], $user);
+                $this->fail('User dengan Data Diri belum lengkap seharusnya ditolak.');
+            } catch (DonasiException $e) {
+                $this->assertSame('Lengkapi Data Diri dulu.', $e->getMessage());
+            }
+        }
+
+        $this->assertSame(0, KonfirmasiDonasi::query()->count());
+
+        // Pastikan pembaruan DB terdeteksi oleh query segar tanpa refresh relasi pada $user.
+        $userDiperbarui = User::factory()->tanpaDataDiri()->create();
+        $jamaah = Jamaah::create([
+            'user_id' => $userDiperbarui->id,
+            'nama' => 'Jamaah Akan Lengkap',
+            'no_wa' => null,
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'alamat' => 'Bukit Palma Blok C5/2',
+        ]);
+        $userDiperbarui->load('jamaah');
+
+        Jamaah::query()->whereKey($jamaah->id)->update(['no_wa' => '6281234567899']);
+
+        $konfirmasi = app(Donasi::class)->kirim([
+            'kanal_donasi_id' => $this->kanal->id,
+            'nominal' => 150_000,
+            'tanggal_transfer' => '2026-11-24',
+            'bukti' => 'bukti-donasi/sudahlengkap.jpg',
+            'catatan' => null,
+        ], $userDiperbarui);
+
+        $this->assertSame(StatusKonfirmasi::Menunggu, $konfirmasi->status);
+        $this->assertSame(1, KonfirmasiDonasi::query()->count());
     }
 
     public function test_kanal_nonaktif_ditolak(): void
