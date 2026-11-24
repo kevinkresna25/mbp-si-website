@@ -26,7 +26,7 @@
                 <a
                     href="{{ route('beranda') }}"
                     wire:navigate
-                    class="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+                    class="flex min-w-36 flex-1 basis-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
                 >
                     {{-- Logo selalu warna aslinya; di mode gelap diberi alas terang. --}}
                     <span class="grid size-11 shrink-0 place-items-center rounded-full bg-[#fbfaf7]">
@@ -38,7 +38,7 @@
                     </span>
                 </a>
 
-                <nav aria-label="Navigasi utama" class="ml-auto">
+                <nav aria-label="Navigasi utama" class="ml-auto shrink-0">
                     <button
                         type="button"
                         popovertarget="menu-utama"
