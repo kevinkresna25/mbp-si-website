@@ -63,6 +63,8 @@ new #[Title('Konfirmasi Donasi')] class extends Component
     {
         $this->resetValidation();
 
+        $this->nominal = preg_replace('/[^0-9]/', '', $this->nominal) ?? '';
+
         $this->validate([
             'kanal_donasi_id' => ['required', 'integer', 'exists:kanal_donasi,id'],
             'nominal' => ['required', 'integer', 'min:1', 'max:1000000000'],
@@ -183,24 +185,26 @@ new #[Title('Konfirmasi Donasi')] class extends Component
 
             <div>
                 <label for="nominal" class="block font-semibold text-neutral-900">
-                    Nominal
+                    Nominal (Rp)
                 </label>
                 <div class="mt-1.5 flex min-h-11 items-center rounded-lg border border-neutral-300 bg-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neutral-900">
                     <span class="pl-3.5 font-semibold text-neutral-600 select-none" aria-hidden="true">Rp</span>
                     <input
                         id="nominal"
                         name="nominal"
-                        type="number"
+                        type="text"
                         inputmode="numeric"
-                        min="1"
-                        max="1000000000"
-                        step="1"
+                        autocomplete="off"
                         required
                         wire:model="nominal"
-                        @error('nominal') aria-invalid="true" aria-describedby="nominal-error" @enderror
+                        aria-describedby="{{ $errors->has('nominal') ? 'nominal-bantuan nominal-error' : 'nominal-bantuan' }}"
+                        @error('nominal') aria-invalid="true" @enderror
                         class="min-h-11 w-full bg-transparent px-2.5 py-2.5 text-base tabular-nums text-neutral-900 focus:outline-none"
                     >
                 </div>
+                <p id="nominal-bantuan" class="mt-1.5 text-sm text-neutral-600">
+                    Contoh: 50000 atau 50.000
+                </p>
                 @error('nominal')
                     <p id="nominal-error" class="mt-1.5 text-sm font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
                         {{ $message }}
