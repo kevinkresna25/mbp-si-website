@@ -1,5 +1,5 @@
 @php
-    $tautan = 'block rounded-lg px-3 py-2.5 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 aria-[current=page]:font-bold aria-[current=page]:text-neutral-900 aria-[current=page]:underline aria-[current=page]:decoration-emas aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8';
+    $tautan = 'block rounded-lg px-3 py-2.5 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 aria-[current=page]:font-bold aria-[current=page]:text-neutral-900 aria-[current=page]:underline aria-[current=page]:decoration-neutral-900 aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8';
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -26,7 +26,7 @@
                 <a
                     href="{{ route('beranda') }}"
                     wire:navigate
-                    class="flex min-w-36 flex-1 basis-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+                    class="flex min-w-32 flex-1 basis-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
                 >
                     {{-- Logo selalu warna aslinya; di mode gelap diberi alas terang. --}}
                     <span class="grid size-11 shrink-0 place-items-center rounded-full bg-[#fbfaf7]">

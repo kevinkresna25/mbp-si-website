@@ -48,6 +48,12 @@
     --color-grafit: light-dark(#1f2126, #111215);
     --color-grafit-garis: light-dark(#1f2126, #3a3d44);
     --color-emas: #d7aa58;
+
+    /* Shaf: garis ambang dan lengkung yang sedang berlaku; di mode gelap lengkung aktif menjadi yang paling terang. */
+    --color-ambang: light-dark(#1f2126, #5a5d64);
+    --color-aktif: light-dark(#1f2126, #f2efe9);
+    --color-aktif-teks: light-dark(#f6f3ee, #1f2126);
+    --color-gelombang-garis: light-dark(transparent, #5a5d64);
 }
 
 :root {
@@ -200,6 +206,7 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
+    gap: 0.75rem;
     padding: 0.75rem 1rem;
     border: 1.5px solid var(--color-neutral-400);
     border-radius: 0.75rem;
@@ -222,9 +229,9 @@
     }
 
     &[aria-current='time'] {
-        background: var(--color-grafit);
-        border-color: var(--color-grafit-garis);
-        color: #f6f3ee;
+        background: var(--color-aktif);
+        border-color: var(--color-aktif);
+        color: var(--color-aktif-teks);
     }
 }
 
@@ -242,11 +249,11 @@
         border-radius: 999px 999px 0 0;
 
         .nama {
-            font-size: clamp(0.72rem, 3.4vw, 0.9rem);
+            font-size: clamp(0.75rem, 3.6vw, 0.95rem);
         }
 
         .jam {
-            font-size: clamp(0.85rem, 4.2vw, 1.15rem);
+            font-size: clamp(0.95rem, 5vw, 1.3rem);
         }
     }
 
@@ -254,7 +261,7 @@
         display: block;
         position: relative;
         height: 4px;
-        background: var(--color-neutral-900);
+        background: var(--color-ambang);
     }
 
     .lampu {
