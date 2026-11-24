@@ -268,6 +268,55 @@ class DataDiriTest extends TestCase
         $this->assertSame(0, Jamaah::query()->count());
     }
 
+    public function test_data_diri_wajib_keempat_isian(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Ahmad Fauzi',
+        ]);
+
+        Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('nama', '   ')
+            ->set('no_wa', '081234567890')
+            ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
+            ->set('alamat', 'Bukit Palma Blok C5/55')
+            ->call('simpan')
+            ->assertHasErrors(['nama'])
+            ->assertSee('Nama wajib diisi.');
+
+        Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('nama', 'Ahmad Fauzi')
+            ->set('no_wa', '   ')
+            ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
+            ->set('alamat', 'Bukit Palma Blok C5/55')
+            ->call('simpan')
+            ->assertHasErrors(['no_wa'])
+            ->assertSee('Nomor WhatsApp wajib diisi.');
+
+        Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('nama', 'Ahmad Fauzi')
+            ->set('no_wa', '081234567890')
+            ->set('jenis_kelamin', '')
+            ->set('alamat', 'Bukit Palma Blok C5/55')
+            ->call('simpan')
+            ->assertHasErrors(['jenis_kelamin'])
+            ->assertSee('Jenis kelamin wajib dipilih.');
+
+        Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('nama', 'Ahmad Fauzi')
+            ->set('no_wa', '081234567890')
+            ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
+            ->set('alamat', '   ')
+            ->call('simpan')
+            ->assertHasErrors(['alamat'])
+            ->assertSee('Alamat wajib diisi.');
+
+        $this->assertSame(0, Jamaah::query()->count());
+    }
+
     public function test_riwayat_hanya_milik_sendiri(): void
     {
         $kanal = $this->buatKanal();

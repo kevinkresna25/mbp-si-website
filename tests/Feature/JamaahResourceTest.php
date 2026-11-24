@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\JenisKelamin;
 use App\Enums\Role;
+use App\Enums\Wilayah;
 use App\Filament\Resources\Jamaah\JamaahResource;
 use App\Filament\Resources\Jamaah\Pages\CreateJamaah;
 use App\Filament\Resources\Jamaah\Pages\EditJamaah;
@@ -230,6 +231,73 @@ class JamaahResourceTest extends TestCase
             ->assertHasFormErrors(['no_wa']);
 
         $this->assertDatabaseMissing('jamaah', ['nama' => 'Nomor Salah']);
+    }
+
+    public function test_form_panel_wa_dan_jenis_kelamin_opsional_alamat_wajib(): void
+    {
+        $this->actingAs($this->petugas)
+            ->get(JamaahResource::getUrl('create'))
+            ->assertOk()
+            ->assertSee('Contoh: Bukit Palma Blok C5/55');
+
+        Livewire::actingAs($this->petugas)
+            ->test(CreateJamaah::class)
+            ->assertFormFieldExists('alamat')
+            ->assertFormFieldDoesNotExist('di_bukit_palma')
+            ->assertFormFieldDoesNotExist('blok')
+            ->assertFormFieldDoesNotExist('wilayah')
+            ->fillForm([
+                'nama' => 'Warga Panel Minimal',
+                'no_wa' => null,
+                'jenis_kelamin' => null,
+                'alamat' => 'Bukit Palma Blok C5/55',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $jamaah = Jamaah::query()->where('nama', 'Warga Panel Minimal')->firstOrFail();
+        $this->assertNull($jamaah->no_wa);
+        $this->assertNull($jamaah->jenis_kelamin);
+        $this->assertSame('Bukit Palma Blok C5/55', $jamaah->alamat);
+        $this->assertSame(Wilayah::DalamPerum, $jamaah->wilayah);
+        $this->assertFalse($jamaah->wilayah_manual);
+
+        Livewire::actingAs($this->petugas)
+            ->test(CreateJamaah::class)
+            ->fillForm([
+                'nama' => 'Tanpa Alamat',
+                'no_wa' => null,
+                'jenis_kelamin' => null,
+                'alamat' => '   ',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['alamat']);
+
+        $this->assertDatabaseMissing('jamaah', ['nama' => 'Tanpa Alamat']);
+
+        $jamaah->update([
+            'no_wa' => '6281234567890',
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+        ]);
+
+        Livewire::actingAs($this->petugas)
+            ->test(EditJamaah::class, ['record' => $jamaah->getRouteKey()])
+            ->fillForm([
+                'no_wa' => '   ',
+                'jenis_kelamin' => null,
+                'alamat' => 'Jl. Raya Benowo 12',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $jamaah->refresh();
+        $this->assertNull($jamaah->no_wa);
+        $this->assertNull($jamaah->jenis_kelamin);
+        $this->assertSame('Jl. Raya Benowo 12', $jamaah->alamat);
+        $this->assertSame(Wilayah::LuarPerum, $jamaah->wilayah);
+        $this->assertFalse($jamaah->wilayah_manual);
     }
 
     public function test_pimpinan_hanya_melihat(): void

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\JenisKelamin;
 use App\Enums\Role;
+use App\Enums\Wilayah;
 use App\Exceptions\DonasiException;
 use App\Models\Jamaah;
 use App\Models\User;
@@ -418,6 +419,170 @@ class DataJamaahTest extends TestCase
         $this->assertNotContains($unikTanpaWa1->id, $hasil);
         $this->assertNotContains($unikTanpaWa2->id, $hasil);
         $this->assertNotContains($unikDenganWa->id, $hasil);
+    }
+
+    public function test_wilayah_dihitung_saat_alamat_berubah(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create();
+        $dataJamaah = app(DataJamaah::class);
+
+        $jamaah = $dataJamaah->simpanDataDiri($user, [
+            'nama' => 'Ahmad Fauzi',
+            'no_wa' => '081234567890',
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'alamat' => 'Bukit Palma Blok C5/55',
+        ]);
+
+        $this->assertSame(Wilayah::DalamPerum, $jamaah->wilayah);
+        $this->assertFalse($jamaah->wilayah_manual);
+
+        $diperbarui = $dataJamaah->simpanDataDiri($user, [
+            'nama' => 'Ahmad Fauzi',
+            'no_wa' => '081234567890',
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'alamat' => 'Jl. Raya Benowo RT 03/05',
+        ]);
+
+        $this->assertSame(Wilayah::LuarPerum, $diperbarui->wilayah);
+        $this->assertFalse($diperbarui->wilayah_manual);
+
+        $diperbarui->update(['alamat' => 'Bukit Palma']);
+        $diperbarui->refresh();
+
+        $this->assertSame(Wilayah::PerluDicek, $diperbarui->wilayah);
+        $this->assertFalse($diperbarui->wilayah_manual);
+    }
+
+    public function test_wilayah_manual_bertahan_bila_alamat_sama(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create();
+        $dataJamaah = app(DataJamaah::class);
+
+        $jamaah = $dataJamaah->simpanDataDiri($user, [
+            'nama' => 'Ahmad Fauzi',
+            'no_wa' => '081234567890',
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'alamat' => 'Bukit Palma',
+        ]);
+        $this->assertSame(Wilayah::PerluDicek, $jamaah->wilayah);
+
+        $jamaah->update([
+            'wilayah' => Wilayah::DalamPerum,
+            'wilayah_manual' => true,
+        ]);
+
+        $diperbarui = $dataJamaah->simpanDataDiri($user, [
+            'nama' => 'Ahmad Fauzi S.',
+            'no_wa' => '081299998888',
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'alamat' => 'Bukit Palma',
+        ]);
+
+        $this->assertSame('Ahmad Fauzi S.', $diperbarui->nama);
+        $this->assertSame(Wilayah::DalamPerum, $diperbarui->wilayah);
+        $this->assertTrue($diperbarui->wilayah_manual);
+    }
+
+    public function test_wilayah_manual_dihitung_ulang_bila_alamat_berubah(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create();
+        $dataJamaah = app(DataJamaah::class);
+
+        $jamaah = $dataJamaah->simpanDataDiri($user, [
+            'nama' => 'Ahmad Fauzi',
+            'no_wa' => '081234567890',
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'alamat' => 'Bukit Palma',
+        ]);
+
+        $jamaah->update([
+            'wilayah' => Wilayah::DalamPerum,
+            'wilayah_manual' => true,
+        ]);
+
+        $diperbarui = $dataJamaah->simpanDataDiri($user, [
+            'nama' => 'Ahmad Fauzi',
+            'no_wa' => '081234567890',
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'alamat' => 'Jl. Raya Benowo 12',
+        ]);
+
+        $this->assertSame(Wilayah::LuarPerum, $diperbarui->wilayah);
+        $this->assertFalse($diperbarui->wilayah_manual);
+    }
+
+    public function test_gabungkan_membawa_wilayah_dan_jenis_kelamin(): void
+    {
+        $petugas = User::factory()->withRoles(Role::DataJamaah)->create();
+        $dataJamaah = app(DataJamaah::class);
+
+        $tetap = Jamaah::create([
+            'nama' => 'Siti Aminah',
+            'jenis_kelamin' => null,
+            'alamat' => null,
+        ]);
+
+        $lain = Jamaah::create([
+            'nama' => 'Siti A.',
+            'jenis_kelamin' => JenisKelamin::Perempuan,
+            'alamat' => 'Bukit Palma',
+            'wilayah' => Wilayah::DalamPerum,
+            'wilayah_manual' => true,
+        ]);
+
+        $hasil = $dataJamaah->gabungkan($tetap, $lain, $petugas);
+
+        $this->assertSame(JenisKelamin::Perempuan, $hasil->jenis_kelamin);
+        $this->assertSame('Bukit Palma', $hasil->alamat);
+        $this->assertSame(Wilayah::DalamPerum, $hasil->wilayah);
+        $this->assertTrue($hasil->wilayah_manual);
+
+        // Bila wilayah kebetulan bernilai sama dengan milik catatan tetap sebelum digabung, wilayah_manual milik $lain tetap terbawa.
+        $tetapSamaWilayah = Jamaah::create([
+            'nama' => 'Budi Santoso',
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'alamat' => null,
+            'wilayah' => Wilayah::DalamPerum,
+            'wilayah_manual' => false,
+        ]);
+
+        $lainSamaWilayah = Jamaah::create([
+            'nama' => 'Budi S.',
+            'jenis_kelamin' => JenisKelamin::Perempuan,
+            'alamat' => 'Alamat Khusus',
+            'wilayah' => Wilayah::DalamPerum,
+            'wilayah_manual' => true,
+        ]);
+
+        $hasilSamaWilayah = $dataJamaah->gabungkan($tetapSamaWilayah, $lainSamaWilayah, $petugas);
+
+        $this->assertSame(JenisKelamin::LakiLaki, $hasilSamaWilayah->jenis_kelamin);
+        $this->assertSame('Alamat Khusus', $hasilSamaWilayah->alamat);
+        $this->assertSame(Wilayah::DalamPerum, $hasilSamaWilayah->wilayah);
+        $this->assertTrue($hasilSamaWilayah->wilayah_manual);
+
+        // Bila catatan tetap sudah punya alamat, wilayah tetap milik catatan tetap.
+        $tetapBerisi = Jamaah::create([
+            'nama' => 'Hasan Basri',
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'alamat' => 'Jl. Tetap 1',
+            'wilayah' => Wilayah::LuarPerum,
+            'wilayah_manual' => true,
+        ]);
+
+        $lainBerisi = Jamaah::create([
+            'nama' => 'Hasan B.',
+            'jenis_kelamin' => JenisKelamin::Perempuan,
+            'alamat' => 'Bukit Palma Blok C5/55',
+            'wilayah' => Wilayah::DalamPerum,
+            'wilayah_manual' => false,
+        ]);
+
+        $hasilBerisi = $dataJamaah->gabungkan($tetapBerisi, $lainBerisi, $petugas);
+
+        $this->assertSame('Jl. Tetap 1', $hasilBerisi->alamat);
+        $this->assertSame(Wilayah::LuarPerum, $hasilBerisi->wilayah);
+        $this->assertTrue($hasilBerisi->wilayah_manual);
     }
 
     /**
