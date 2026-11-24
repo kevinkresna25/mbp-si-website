@@ -535,6 +535,7 @@ class DonasiKonfirmasiTest extends TestCase
     public function test_staf_keuangan_dan_pimpinan_tidak_bisa_verifikasi(): void
     {
         $donasi = app(Donasi::class);
+        $admin = User::factory()->withRoles(Role::Admin)->create();
         $konfirmasi = $this->buatKonfirmasi($this->jamaahA);
         $transaksi = app(Keuangan::class)->catat([
             'tanggal' => '2026-11-24',
@@ -548,7 +549,9 @@ class DonasiKonfirmasiTest extends TestCase
         $this->assertFalse(Gate::forUser($this->stafKeuangan)->allows('verifikasi', KonfirmasiDonasi::class));
         $this->assertFalse(Gate::forUser($this->pimpinan)->allows('verifikasi', KonfirmasiDonasi::class));
 
-        foreach ([$this->stafKeuangan, $this->pimpinan, $this->jamaahA] as $pelaku) {
+        $this->assertFalse(Gate::forUser($admin)->allows('verifikasi', KonfirmasiDonasi::class));
+
+        foreach ([$this->stafKeuangan, $this->pimpinan, $admin, $this->jamaahA] as $pelaku) {
             try {
                 $donasi->terima($konfirmasi, [
                     'tanggal' => '2026-11-24',

@@ -117,16 +117,13 @@ new class extends Component
         }
 
         $terkumpul = $kampanye->terkumpul();
-        $persen = $kampanye->target > 0
-            ? min(100, (int) floor($terkumpul * 100 / $kampanye->target))
-            : 0;
 
         return [
             'judul' => $kampanye->judul,
             'terkumpul' => Rupiah::format($terkumpul),
             'target' => Rupiah::format($kampanye->target),
-            'tercapai' => $terkumpul >= $kampanye->target,
-            'persen' => $persen,
+            'tercapai' => $kampanye->tercapai($terkumpul),
+            'persen' => $kampanye->persen($terkumpul),
         ];
     }
 

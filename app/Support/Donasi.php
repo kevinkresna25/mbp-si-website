@@ -121,17 +121,17 @@ class Donasi
         $transaksi = DB::transaction(function () use ($k, $data, $oleh): Transaksi {
             $konfirmasi = $this->kunciMenunggu($k->id, ['kanal']);
 
-            $kategori = Kategori::query()->findOrFail((int) $data['kategori_id']);
+            $kategori = Kategori::query()->findOrFail((int) ($data['kategori_id'] ?? 0));
             if ($kategori->jenis !== JenisKategori::Pemasukan) {
                 throw new DonasiException('Kategori harus Pemasukan.');
             }
 
             $transaksi = $this->keuangan->catat([
-                'tanggal' => (string) $data['tanggal'],
+                'tanggal' => (string) ($data['tanggal'] ?? ''),
                 'kategori_id' => $kategori->id,
                 'dana_id' => $konfirmasi->kanal->dana_id,
                 'rekening_id' => $konfirmasi->kanal->rekening_id,
-                'nominal' => (int) $data['nominal'],
+                'nominal' => (int) ($data['nominal'] ?? 0),
                 'keterangan' => "Konfirmasi Donasi #{$konfirmasi->id}",
                 'bukti' => $konfirmasi->bukti,
             ], $oleh);

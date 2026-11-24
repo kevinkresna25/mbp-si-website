@@ -20,15 +20,12 @@ new #[Title('Infaq dan Donasi')] class extends Component
             ->get()
             ->map(function (Kampanye $kampanye): array {
                 $terkumpul = $kampanye->terkumpul();
-                $persen = $kampanye->target > 0
-                    ? min(100, (int) floor($terkumpul * 100 / $kampanye->target))
-                    : 0;
 
                 return [
                     'model' => $kampanye,
                     'terkumpul' => $terkumpul,
-                    'tercapai' => $terkumpul >= $kampanye->target,
-                    'persen' => $persen,
+                    'tercapai' => $kampanye->tercapai($terkumpul),
+                    'persen' => $kampanye->persen($terkumpul),
                 ];
             });
     }

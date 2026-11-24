@@ -59,7 +59,7 @@ class DataJamaah
 
         $noWa = $this->normalisasiWa(isset($data['no_wa']) ? (string) $data['no_wa'] : null);
         $jenisKelamin = $this->parseJenisKelamin($data['jenis_kelamin'] ?? null);
-        $diBukitPalma = (bool) ($data['di_bukit_palma'] ?? false);
+        $diBukitPalma = filter_var($data['di_bukit_palma'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
         $blok = null;
         $alamat = null;

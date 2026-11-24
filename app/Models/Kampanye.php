@@ -93,17 +93,18 @@ class Kampanye extends Model
         return (int) $this->terkumpul_awal + $masuk;
     }
 
-    public function tercapai(): bool
+    /** $terkumpul: hasil terkumpul() yang sudah dihitung, agar tidak menjumlah ulang. */
+    public function tercapai(?int $terkumpul = null): bool
     {
-        return $this->terkumpul() >= $this->target;
+        return ($terkumpul ?? $this->terkumpul()) >= $this->target;
     }
 
-    public function persen(): int
+    public function persen(?int $terkumpul = null): int
     {
         if ($this->target <= 0) {
             return 0;
         }
 
-        return min(100, (int) floor($this->terkumpul() * 100 / $this->target));
+        return min(100, (int) floor(($terkumpul ?? $this->terkumpul()) * 100 / $this->target));
     }
 }

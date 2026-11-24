@@ -35,7 +35,7 @@ class KampanyeTable
                     ->alignEnd(),
                 TextColumn::make('persen')
                     ->label('Persen')
-                    ->state(fn (Kampanye $record): string => $record->persen().'%')
+                    ->state(fn (Kampanye $record): string => $record->persen($record->terkumpul()).'%')
                     ->alignEnd(),
                 TextColumn::make('periode')
                     ->label('Periode')
