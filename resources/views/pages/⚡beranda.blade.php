@@ -127,7 +127,7 @@ new class extends Component
 @endphp
 
 <div
-    class="beranda -mx-4 -mt-8 grid gap-10 sm:mx-0 sm:mt-0 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-start lg:gap-x-12"
+    class="beranda -mx-4 -mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 sm:mx-0 sm:mt-0 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-start lg:gap-x-12"
     x-data="{
         waktu: @js($this->waktuHariIni),
         besok: @js($this->subuhBesok),
@@ -211,7 +211,7 @@ new class extends Component
                 wire:navigate
                 class="group mt-4 block border-y border-neutral-200 py-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
             >
-                <span class="block text-4xl font-bold tracking-tight tabular-nums">{{ $this->kas['total'] }}</span>
+                <span class="block text-[clamp(1.75rem,10vw,2.25rem)] font-bold tracking-tight tabular-nums [overflow-wrap:anywhere]">{{ $this->kas['total'] }}</span>
                 <span class="mt-1 block text-neutral-600">Saldo semua Dana per {{ $this->kas['per'] }} · sudah Tutup Buku</span>
                 <span class="mt-3 inline-flex items-center gap-1 font-semibold underline decoration-neutral-300 decoration-2 underline-offset-6 group-hover:decoration-emas">
                     Lihat laporan keuangan
