@@ -51,4 +51,27 @@ class PanelAccessTest extends TestCase
         $response->assertSessionMissing('marker');
         $this->assertGuest();
     }
+
+    public function test_panel_memuat_logo_masjid(): void
+    {
+        $admin = User::factory()->withRoles(Role::Admin)->create();
+
+        $response = $this->actingAs($admin)->get('/panel');
+
+        $response->assertOk();
+        $response->assertSee(asset('images/logo-mbp.webp'), false);
+        $response->assertSee(asset('favicon.ico'), false);
+    }
+
+    public function test_panel_tidak_memuat_font_dari_luar(): void
+    {
+        $admin = User::factory()->withRoles(Role::Admin)->create();
+
+        $response = $this->actingAs($admin)->get('/panel');
+
+        $response->assertOk();
+        $response->assertDontSee('fonts.bunny.net', false);
+        $response->assertDontSee('fonts.googleapis.com', false);
+        $response->assertSee('Plus Jakarta Sans', false);
+    }
 }
