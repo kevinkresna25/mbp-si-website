@@ -46,9 +46,8 @@ Aturan:
 - **Tampilan:** ikuti `DESIGN.md` (token `neutral-*`, `white`, `grafit`, `emas`; tombol utama atap lengkung;
   tanpa kartu dan bayangan; emas tidak pernah sebagai teks di latar terang). `modern-web-guidance` **dilewati**
   di tahap ini (`npx` menggantung di sesi AG); review UI dikerjakan Claude. Untuk task UI pakai skill
-  `antislop-ui` dan `better-accessibility`, dibaca dari `C:\Users\Kevin Kresna\.gemini\config\skills\<nama>\SKILL.md`
-  termasuk inti `antislop` yang dirujuk `antislop-ui` (path `~\.gemini\skills\...` ditolak izin di mode headless;
-  selalu ganti dengan `~\.gemini\config\skills\...`).
+  `better-accessibility` dari `C:\Users\Kevin Kresna\.gemini\config\skills\better-accessibility\SKILL.md`.
+  Skill `antislop`/`antislop-ui` **tidak** dipakai di run ini (memeriksa berkas di luar repo yang ditolak izin).
 - **Tes:** PHPUnit, `RefreshDatabase`, `Storage::fake('local')` untuk unggahan, tes Filament lewat
   `Livewire::actingAs(...)->test(...)`, `Carbon::setTestNow(...)` untuk "hari ini". Zona waktu `Asia/Jakarta`.
 - **Pengecualian domain:** `App\Exceptions\DonasiException extends \DomainException` (baru, Task 2); pesannya
