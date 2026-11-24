@@ -434,6 +434,211 @@ class TransaksiResourceTest extends TestCase
         $this->assertSame(1, Transaksi::query()->count());
     }
 
+    public function test_catat_dengan_bukti_gagal_keuangan_tidak_meninggalkan_berkas_yatim_dan_bisa_dikirim_ulang(): void
+    {
+        Storage::fake('local');
+
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+        $listrik = $this->kategori('Listrik dan Air');
+
+        app(Keuangan::class)->catat([
+            'tanggal' => '2026-11-20',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 300000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $staf);
+
+        $file = UploadedFile::fake()->image('nota.jpg');
+
+        $komponen = Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->callAction('catat', data: [
+                'tanggal' => '2026-11-24',
+                'kategori_id' => $listrik->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 500000,
+                'keterangan' => 'Tagihan PLN',
+                'bukti' => $file,
+            ])
+            ->assertHasNoFormErrors()
+            ->assertActionHalted('catat')
+            ->assertNotified('Saldo Operasional di Kas Tunai tidak cukup. Tersedia Rp300.000.');
+
+        $this->assertSame([], Storage::disk('local')->allFiles('bukti-transaksi'));
+        $this->assertSame(1, Transaksi::query()->count());
+
+        $komponen
+            ->fillForm(['nominal' => 200000])
+            ->callMountedAction()
+            ->assertHasNoFormErrors()
+            ->assertNotified('Transaksi berhasil dicatat.');
+
+        $this->assertSame(2, Transaksi::query()->count());
+        $pengeluaran = Transaksi::query()->where('kategori_id', $listrik->id)->firstOrFail();
+        $this->assertNotNull($pengeluaran->bukti);
+        $this->assertStringStartsWith('bukti-transaksi/', $pengeluaran->bukti);
+        $this->assertStringNotContainsString('nota.jpg', $pengeluaran->bukti);
+        Storage::disk('local')->assertExists($pengeluaran->bukti);
+        $this->assertCount(1, Storage::disk('local')->allFiles('bukti-transaksi'));
+        $this->assertSame(100000, app(Keuangan::class)->saldo($operasional->id, $kasTunai->id));
+    }
+
+    public function test_koreksi_mempertahankan_bukti_lama_dan_bukti_baru_gagal_bisa_dikirim_ulang(): void
+    {
+        Storage::fake('local');
+
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+        $listrik = $this->kategori('Listrik dan Air');
+        $pathLama = UploadedFile::fake()->image('lama.jpg')->store('bukti-transaksi', 'local');
+
+        $keuangan = app(Keuangan::class);
+        $lama = $keuangan->catat([
+            'tanggal' => '2026-11-22',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 500000,
+            'keterangan' => 'Infaq awal',
+            'bukti' => $pathLama,
+        ], $staf);
+
+        $keuangan->catat([
+            'tanggal' => '2026-11-23',
+            'kategori_id' => $listrik->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 400000,
+            'keterangan' => 'Listrik',
+            'bukti' => null,
+        ], $staf);
+
+        $komponenPertama = Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->mountAction(TestAction::make('koreksi')->table($lama))
+            ->fillForm([
+                'nominal' => 300000,
+                'alasan' => 'Koreksi nominal',
+            ])
+            ->callMountedAction()
+            ->assertHasNoFormErrors()
+            ->assertActionHalted(TestAction::make('koreksi')->table($lama))
+            ->assertNotified('Saldo Operasional di Kas Tunai tidak cukup. Tersedia Rp100.000.');
+
+        Storage::disk('local')->assertExists($pathLama);
+        $this->assertFalse($lama->fresh()->isDibatalkan());
+
+        $komponenPertama
+            ->fillForm(['nominal' => 450000])
+            ->callMountedAction()
+            ->assertHasNoFormErrors()
+            ->assertNotified('Transaksi berhasil dikoreksi.');
+
+        $pengganti = Transaksi::query()->where('rujukan_id', $lama->id)->firstOrFail();
+        $this->assertSame($pathLama, $pengganti->bukti);
+        Storage::disk('local')->assertExists($pathLama);
+        $this->assertCount(1, Storage::disk('local')->allFiles('bukti-transaksi'));
+
+        $fileBaru = UploadedFile::fake()->image('baru.jpg');
+
+        $komponenKedua = Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->mountAction(TestAction::make('koreksi')->table($pengganti))
+            ->fillForm([
+                'nominal' => 300000,
+                'alasan' => 'Ganti bukti dan nominal',
+                'bukti' => $fileBaru,
+            ])
+            ->callMountedAction()
+            ->assertHasNoFormErrors()
+            ->assertActionHalted(TestAction::make('koreksi')->table($pengganti))
+            ->assertNotified('Saldo Operasional di Kas Tunai tidak cukup. Tersedia Rp50.000.');
+
+        Storage::disk('local')->assertExists($pathLama);
+        $this->assertCount(1, Storage::disk('local')->allFiles('bukti-transaksi'));
+
+        $komponenKedua
+            ->fillForm(['nominal' => 480000])
+            ->callMountedAction()
+            ->assertHasNoFormErrors()
+            ->assertNotified('Transaksi berhasil dikoreksi.');
+
+        $penggantiKedua = Transaksi::query()->where('rujukan_id', $pengganti->id)->firstOrFail();
+        $this->assertNotNull($penggantiKedua->bukti);
+        $this->assertNotSame($pathLama, $penggantiKedua->bukti);
+        $this->assertStringStartsWith('bukti-transaksi/', $penggantiKedua->bukti);
+        $this->assertStringNotContainsString('baru.jpg', $penggantiKedua->bukti);
+        Storage::disk('local')->assertExists($pathLama);
+        Storage::disk('local')->assertExists($penggantiKedua->bukti);
+        $this->assertCount(2, Storage::disk('local')->allFiles('bukti-transaksi'));
+    }
+
+    public function test_penyesuaian_dengan_bukti_gagal_keuangan_tidak_meninggalkan_berkas_yatim_dan_bisa_dikirim_ulang(): void
+    {
+        Storage::fake('local');
+
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $keuangan = app(Keuangan::class);
+        $lamaOktober = $keuangan->catat([
+            'tanggal' => '2026-10-15',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 500000,
+            'keterangan' => 'Infaq Oktober',
+            'bukti' => null,
+        ], $bendahara);
+        $keuangan->tutupBuku(2026, 10, $bendahara);
+
+        $pdf = UploadedFile::fake()->create('berita-acara.pdf', 50, 'application/pdf');
+
+        $komponen = Livewire::actingAs($bendahara)
+            ->test(ListTransaksi::class)
+            ->mountAction(TestAction::make('penyesuaian')->table($lamaOktober))
+            ->fillForm([
+                'tanggal' => '2026-11-24',
+                'arah' => Arah::Keluar->value,
+                'kategori_id' => $infaqJumat->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 700000,
+                'alasan' => 'Selisih hitung Oktober',
+                'bukti' => $pdf,
+            ])
+            ->callMountedAction()
+            ->assertHasNoFormErrors()
+            ->assertActionHalted(TestAction::make('penyesuaian')->table($lamaOktober))
+            ->assertNotified('Saldo Operasional di Kas Tunai tidak cukup. Tersedia Rp500.000.');
+
+        $this->assertSame([], Storage::disk('local')->allFiles('bukti-transaksi'));
+
+        $komponen
+            ->fillForm(['nominal' => 100000])
+            ->callMountedAction()
+            ->assertHasNoFormErrors()
+            ->assertNotified('Transaksi Penyesuaian berhasil dicatat.');
+
+        $penyesuaian = Transaksi::query()->where('jenis', JenisTransaksi::Penyesuaian)->firstOrFail();
+        $this->assertNotNull($penyesuaian->bukti);
+        $this->assertStringStartsWith('bukti-transaksi/', $penyesuaian->bukti);
+        $this->assertStringEndsWith('.pdf', $penyesuaian->bukti);
+        Storage::disk('local')->assertExists($penyesuaian->bukti);
+        $this->assertCount(1, Storage::disk('local')->allFiles('bukti-transaksi'));
+    }
+
     public function test_bukti_bisa_dibuka_pengurus_keuangan(): void
     {
         Storage::fake('local');
