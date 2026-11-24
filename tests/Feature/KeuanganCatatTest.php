@@ -775,7 +775,7 @@ class KeuanganCatatTest extends TestCase
             'bukti-transaksi/.jpg',
             '',
             "bukti-transaksi/abc123.jpg\n",
-            'bukti-transaksi/' . str_repeat('a', 101) . '.jpg',
+            'bukti-transaksi/'.str_repeat('a', 101).'.jpg',
         ];
 
         foreach ($pathTidakValid as $path) {
