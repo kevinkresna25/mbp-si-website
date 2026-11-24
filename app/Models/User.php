@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -76,5 +78,21 @@ class User extends Authenticatable implements FilamentUser
     public function canAccessPanel(Panel $panel): bool
     {
         return $this->isPengurus();
+    }
+
+    /**
+     * @return HasOne<Jamaah, $this>
+     */
+    public function jamaah(): HasOne
+    {
+        return $this->hasOne(Jamaah::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<KonfirmasiDonasi, $this>
+     */
+    public function konfirmasiDonasi(): HasMany
+    {
+        return $this->hasMany(KonfirmasiDonasi::class, 'user_id');
     }
 }
