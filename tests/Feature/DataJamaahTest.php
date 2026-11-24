@@ -213,7 +213,8 @@ class DataJamaahTest extends TestCase
             ->assertOk()
             ->assertSee('<title>Lengkapi Data Diri — Masjid Bukit Palma</title>', false)
             ->assertSee('Lengkapi Data Diri')
-            ->assertSee('Bukit Palma Blok D12/1')
+            ->assertSee('Ahmad Staf')
+            ->assertDontSee('Ahmad Google')
             ->assertDontSee('Riwayat Donasi');
 
         Livewire::actingAs($user)
