@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\User;
+use Filament\Support\Facades\FilamentColor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
 class PanelAccessTest extends TestCase
@@ -73,5 +75,21 @@ class PanelAccessTest extends TestCase
         $response->assertDontSee('fonts.bunny.net', false);
         $response->assertDontSee('fonts.googleapis.com', false);
         $response->assertSee('Plus Jakarta Sans', false);
+    }
+
+    public function test_panel_memakai_palet_masjid_dan_kontras_tombol_utama(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+
+        $this->actingAs($bendahara)->get('/panel/kanal-donasi')->assertOk();
+
+        $colors = FilamentColor::getColors();
+        $this->assertArrayHasKey('primary', $colors);
+        $this->assertArrayHasKey('gray', $colors);
+        $this->assertStringStartsWith('oklch(', (string) ($colors['gray'][50] ?? ''));
+
+        $button = Blade::render('<x-filament::button color="primary">Simpan</x-filament::button>');
+        $this->assertMatchesRegularExpression('/fi-bg-color-(\d+)/', $button, $button);
+        $this->assertMatchesRegularExpression('/fi-text-color-(\d+)/', $button, $button);
     }
 }
