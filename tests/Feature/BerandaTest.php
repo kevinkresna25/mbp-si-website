@@ -175,11 +175,15 @@ class BerandaTest extends TestCase
                 'Kas Masjid',
                 'Infaq dan Donasi',
                 'Atap dan Menara',
-                'Rp150.000.000 dari Rp450.000.000',
+                'Rp150.000.000',
+                'terkumpul dari target',
+                'Rp450.000.000',
                 'Infaq sekarang',
             ])
             ->assertSee('role="progressbar"', false)
             ->assertSee('aria-valuenow="33"', false)
+            ->assertSee('aria-valuetext="Rp150.000.000 terkumpul dari target Rp450.000.000"', false)
+            ->assertSee('<span class="font-semibold text-neutral-900">Rp150.000.000</span> terkumpul dari target <span class="font-semibold text-neutral-900">Rp450.000.000</span>', false)
             ->assertSee('bg-emas', false)
             ->assertSee('tabular-nums', false)
             ->assertDontSee('Target tercapai')
@@ -198,7 +202,8 @@ class BerandaTest extends TestCase
 
         $tercapai->assertOk()
             ->assertSee('aria-valuenow="100"', false)
-            ->assertSee('Rp480.000.000 dari Rp450.000.000 · Target tercapai');
+            ->assertSee('aria-valuetext="Rp480.000.000 terkumpul dari target Rp450.000.000"', false)
+            ->assertSee('<span class="font-semibold text-neutral-900">Rp480.000.000</span> terkumpul dari target <span class="font-semibold text-neutral-900">Rp450.000.000</span> · Target tercapai', false);
     }
 
     public function test_beranda_tanpa_kampanye_hanya_tombol(): void

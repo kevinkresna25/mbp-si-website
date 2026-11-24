@@ -455,6 +455,94 @@ class DataDiriTest extends TestCase
         $komponen->assertSeeHtml('id="no_wa-error"');
     }
 
+    public function test_label_bantuan_dan_ukuran_teks_galat_akun(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Ahmad Fauzi',
+        ]);
+
+        $halaman = $this->actingAs($user)
+            ->get(route('akun'))
+            ->assertOk()
+            ->assertSee('Disarankan diisi agar pengurus bisa menghubungi Anda.')
+            ->assertDontSee('Disarankan, supaya pengurus bisa menghubungi Anda dan membantu merapikan data Anda.')
+            ->assertDontSee('placeholder="Mis. C-5"', false)
+            ->assertSee('id="blok-help"', false)
+            ->assertSee('Mis. C-5');
+
+        $konten = $halaman->getContent();
+
+        foreach (JenisKelamin::cases() as $pilihan) {
+            $this->assertMatchesRegularExpression(
+                '/<input\b(?=[^>]*type="radio")(?=[^>]*name="jenis_kelamin")(?=[^>]*value="'.preg_quote($pilihan->value, '/').'")(?=[^>]*required)[^>]*>/',
+                $konten,
+            );
+        }
+
+        $this->assertMatchesRegularExpression(
+            '/<input\b(?=[^>]*id="blok")(?=[^>]*aria-describedby="blok-help")[^>]*>/',
+            $konten,
+        );
+
+        $galatNama = Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('nama', '')
+            ->call('simpan')
+            ->assertHasErrors(['nama']);
+        $this->assertMatchesRegularExpression(
+            '/<p\b(?=[^>]*id="nama-error")(?=[^>]*\btext-base\b)(?![^>]*\btext-sm\b)[^>]*>/',
+            $galatNama->html(),
+        );
+
+        $galatWa = Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('no_wa', '12345')
+            ->call('simpan')
+            ->assertHasErrors(['no_wa']);
+        $this->assertMatchesRegularExpression(
+            '/<p\b(?=[^>]*id="no_wa-error")(?=[^>]*\btext-base\b)(?![^>]*\btext-sm\b)[^>]*>/',
+            $galatWa->html(),
+        );
+
+        $galatJenisKelamin = Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('jenis_kelamin', '')
+            ->call('simpan')
+            ->assertHasErrors(['jenis_kelamin']);
+        $this->assertMatchesRegularExpression(
+            '/<p\b(?=[^>]*id="jenis_kelamin-error")(?=[^>]*\btext-base\b)(?![^>]*\btext-sm\b)[^>]*>/',
+            $galatJenisKelamin->html(),
+        );
+
+        $galatBlok = Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
+            ->set('tempat_tinggal', 'bukit_palma')
+            ->set('blok', '')
+            ->call('simpan')
+            ->assertHasErrors(['blok']);
+        $this->assertMatchesRegularExpression(
+            '/<input\b(?=[^>]*id="blok")(?=[^>]*aria-invalid="true")(?=[^>]*aria-describedby="blok-help blok-error")[^>]*>/',
+            $galatBlok->html(),
+        );
+        $this->assertMatchesRegularExpression(
+            '/<p\b(?=[^>]*id="blok-error")(?=[^>]*\btext-base\b)(?![^>]*\btext-sm\b)[^>]*>/',
+            $galatBlok->html(),
+        );
+
+        $galatAlamat = Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
+            ->set('tempat_tinggal', 'luar')
+            ->set('alamat', '')
+            ->call('simpan')
+            ->assertHasErrors(['alamat']);
+        $this->assertMatchesRegularExpression(
+            '/<p\b(?=[^>]*id="alamat-error")(?=[^>]*\btext-base\b)(?![^>]*\btext-sm\b)[^>]*>/',
+            $galatAlamat->html(),
+        );
+    }
+
     public function test_aksesibilitas_batalkan_dan_fokus_status_akun(): void
     {
         $kanal = $this->buatKanal();

@@ -132,15 +132,17 @@ class DonasiPublikTest extends TestCase
 
         $response->assertOk()
             ->assertSeeInOrder([$kanalUrutanSatu->nama, $kanalUrutanDua->nama, $kanalQrisSaja->nama])
-            ->assertSee('Untuk Dana Pembangunan')
-            ->assertSee('Untuk Dana Operasional')
+            ->assertSee('<p class="text-base text-neutral-600">Untuk Dana Pembangunan</p>', false)
+            ->assertSee('<p class="text-base text-neutral-600">Untuk Dana Operasional</p>', false)
             ->assertSee('BSI')
             ->assertSee('7001234567')
             ->assertSee('7009998887')
-            ->assertSee('a.n. Takmir Bukit Palma')
-            ->assertSee('a.n. Masjid Bukit Palma')
+            ->assertSee('<p class="text-base text-neutral-600">a.n. Takmir Bukit Palma</p>', false)
+            ->assertSee('<p class="text-base text-neutral-600">a.n. Masjid Bukit Palma</p>', false)
             ->assertSee('Salin nomor')
             ->assertSee('Nomor tersalin')
+            ->assertSee('aria-label="Salin nomor BSI 7001234567"', false)
+            ->assertSee('aria-label="Salin nomor BSI 7009998887"', false)
             ->assertSee('aria-live="polite"', false)
             ->assertSee('navigator.clipboard.writeText', false)
             ->assertSee(route('donasi.qris', $kanalUrutanSatu), false)
@@ -151,6 +153,11 @@ class DonasiPublikTest extends TestCase
             ->assertDontSee('7000000000')
             ->assertDontSee('Rekening Lama')
             ->assertDontSee('Kanal donasi belum tersedia.');
+
+        $this->assertMatchesRegularExpression(
+            '/<button\b(?=[^>]*aria-label="Salin nomor BSI 7001234567")(?=[^>]*min-w-40)(?=[^>]*justify-center)[^>]*>.*?Salin nomor.*?<\/button>/s',
+            $response->getContent(),
+        );
     }
 
     public function test_menampilkan_kampanye_dan_target_tercapai(): void
@@ -211,10 +218,12 @@ class DonasiPublikTest extends TestCase
             ->assertSee('loading="lazy"', false)
             ->assertSee('role="progressbar"', false)
             ->assertSee('aria-valuenow="100"', false)
+            ->assertSee('aria-valuetext="Rp455.000.000 terkumpul dari target Rp450.000.000"', false)
             ->assertSee('Rp455.000.000 terkumpul dari target Rp450.000.000')
             ->assertSee('Target tercapai, alhamdulillah.')
             ->assertSee('Angka diperbarui setiap ada donasi tercatat, sebelum Tutup Buku.')
             ->assertSee('aria-valuenow="25"', false)
+            ->assertSee('aria-valuetext="Rp25.000.000 terkumpul dari target Rp100.000.000"', false)
             ->assertSee('Rp25.000.000 terkumpul dari target Rp100.000.000')
             ->assertDontSee('Kampanye Tidak Aktif');
     }
@@ -314,8 +323,10 @@ class DonasiPublikTest extends TestCase
             ->get(route('donasi.konfirmasi', ['kanal' => $kanalDua->id]))
             ->assertOk()
             ->assertSee('<title>Konfirmasi Donasi — Masjid Bukit Palma</title>', false)
-            ->assertSee($kanalSatu->nama)
-            ->assertSee($kanalDua->nama)
+            ->assertSee('<option value="">Pilih kanal yang Anda pakai</option>', false)
+            ->assertSee($kanalSatu->nama.' (Dana Pembangunan)')
+            ->assertSee($kanalDua->nama.' (Dana Operasional)')
+            ->assertDontSee($kanalSatu->nama.' — Pembangunan')
             ->assertDontSee($kanalNonaktif->nama)
             ->assertSee('Foto atau tangkapan layar bukti transfer. JPG, PNG, WebP, atau PDF, paling besar 5 MB.')
             ->assertSee('Mis. atas nama siapa donasi ini. Hanya dibaca Bendahara.');
@@ -348,15 +359,19 @@ class DonasiPublikTest extends TestCase
         Storage::disk('local')->assertExists($konfirmasi->bukti);
         $this->assertSame([], Storage::disk('public')->allFiles());
 
-        // PDF juga diterima.
+        // Tanpa ?kanal=, kanal tidak dipilih otomatis; memilih kanal lalu mengirim PDF tetap berhasil.
         $buktiPdf = UploadedFile::fake()->create('resi.pdf', 200, 'application/pdf');
 
         Livewire::actingAs($jamaah)
             ->withQueryParams([])
             ->test('pages::konfirmasi-donasi')
-            ->assertSet('kanal_donasi_id', (string) $kanalSatu->id)
+            ->assertSet('kanal_donasi_id', '')
             ->set('nominal', '100000')
             ->set('bukti', $buktiPdf)
+            ->call('simpan')
+            ->assertHasErrors(['kanal_donasi_id' => 'required'])
+            ->assertSee('Kanal Donasi wajib dipilih.')
+            ->set('kanal_donasi_id', (string) $kanalSatu->id)
             ->call('simpan')
             ->assertHasNoErrors()
             ->assertRedirect(route('akun'));
@@ -580,8 +595,10 @@ class DonasiPublikTest extends TestCase
         $komponen = Livewire::actingAs($jamaah)
             ->test('pages::konfirmasi-donasi')
             ->set('nominal', '')
+            ->set('tanggal_transfer', '')
+            ->set('catatan', str_repeat('a', 501))
             ->call('simpan')
-            ->assertHasErrors(['nominal', 'bukti']);
+            ->assertHasErrors(['kanal_donasi_id', 'nominal', 'tanggal_transfer', 'bukti', 'catatan']);
 
         $html = $komponen->html();
 
@@ -594,8 +611,12 @@ class DonasiPublikTest extends TestCase
         $this->assertStringContainsString('Nominal wajib diisi.', $cocok[1]);
         $this->assertStringContainsString('Bukti transfer wajib diunggah.', $cocok[1]);
 
-        $komponen->assertSeeHtml('id="nominal-error"')
-            ->assertSeeHtml('id="bukti-error"');
+        foreach (['kanal_donasi_id-error', 'nominal-error', 'tanggal_transfer-error', 'bukti-error', 'catatan-error'] as $errorId) {
+            $this->assertMatchesRegularExpression(
+                '/<p\b(?=[^>]*id="'.preg_quote($errorId, '/').'")(?=[^>]*\btext-base\b)(?![^>]*\btext-sm\b)[^>]*>/',
+                $html,
+            );
+        }
     }
 
     /**
