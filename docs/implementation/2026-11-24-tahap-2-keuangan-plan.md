@@ -480,6 +480,7 @@ Aturan:
 - R2: SELESAI | commit f1d0cf6 | `sh scripts/vm-test.sh --filter TransaksiResourceTest` → Tests: 19 passed (328 assertions); `sh scripts/vm-test.sh` → Tests: 140 passed (1654 assertions), Pint PASS (104 files) | merah dulu: 1 failed, 18 passed (filter bulan 2026-02 melompat ke Maret saat 2026-03-31)
 - R3: SELESAI | commit 232cc29 | `sh scripts/vm-test.sh --filter KeuanganCatatTest` → Tests: 19 passed (108 assertions); `sh scripts/vm-test.sh` → Tests: 141 passed (1659 assertions), Pint PASS (104 files) | merah dulu: 1 failed, 18 passed (Tanggal 2026-02-30 seharusnya ditolak.)
 - R4: SELESAI | commit 8d1e898 | `sh scripts/vm-test.sh --filter "TransaksiResourceTest|KeuanganCatatTest"` → Tests: 41 passed (507 assertions); `sh scripts/vm-test.sh` → Tests: 144 passed (1730 assertions), Pint PASS (104 files) | merah dulu: 3 failed, 38 passed (path bukti palsu/di luar folder diterima sebelum validasi; fix 963406e)
+- R5: SELESAI | commit a5591d0 | `sh scripts/vm-test.sh --filter "KeuanganCatatTest|KeuanganKoreksiTest"` → Tests: 37 passed (242 assertions); `sh scripts/vm-test.sh` → Tests: 147 passed (1748 assertions), Pint PASS (104 files) | merah dulu: 2 failed, 35 passed (pengeluaran mundur dan pembatalan pemasukan bulan lalu yang membuat akhir bulan minus lolos sebelum validasi akhir bulan; tes 0e1643c)
 
 ## Review
 
