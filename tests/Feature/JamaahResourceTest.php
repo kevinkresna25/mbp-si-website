@@ -62,8 +62,7 @@ class JamaahResourceTest extends TestCase
                 'nama' => '  Ahmad Fauzi  ',
                 'no_wa' => null,
                 'jenis_kelamin' => JenisKelamin::LakiLaki->value,
-                'di_bukit_palma' => true,
-                'blok' => 'C-5',
+                'alamat' => 'Bukit Palma Blok C5/55',
                 'email' => 'Ahmad.Fauzi@Gmail.com',
                 'catatan' => 'Pengurus aktif sejak 2024',
             ])
@@ -76,9 +75,9 @@ class JamaahResourceTest extends TestCase
         $this->assertNull($ahmad->user_id);
         $this->assertNull($ahmad->no_wa);
         $this->assertSame(JenisKelamin::LakiLaki, $ahmad->jenis_kelamin);
-        $this->assertTrue($ahmad->di_bukit_palma);
-        $this->assertSame('C-5', $ahmad->blok);
-        $this->assertNull($ahmad->alamat);
+        $this->assertSame('Bukit Palma Blok C5/55', $ahmad->alamat);
+        $this->assertSame(Wilayah::DalamPerum, $ahmad->wilayah);
+        $this->assertFalse($ahmad->wilayah_manual);
         $this->assertSame('ahmad.fauzi@gmail.com', $ahmad->email);
         $this->assertSame('Pengurus aktif sejak 2024', $ahmad->catatan);
 
@@ -89,7 +88,6 @@ class JamaahResourceTest extends TestCase
                 'nama' => 'Siti Aminah',
                 'no_wa' => '6281355556666',
                 'jenis_kelamin' => JenisKelamin::Perempuan->value,
-                'di_bukit_palma' => false,
                 'alamat' => 'Jl. Raya Menganti No. 12',
                 'email' => null,
             ])
@@ -98,40 +96,26 @@ class JamaahResourceTest extends TestCase
             ->assertNotified();
 
         $siti = Jamaah::query()->where('nama', 'Siti Aminah')->firstOrFail();
-        $this->assertFalse($siti->di_bukit_palma);
-        $this->assertNull($siti->blok);
         $this->assertSame('Jl. Raya Menganti No. 12', $siti->alamat);
+        $this->assertSame(Wilayah::LuarPerum, $siti->wilayah);
 
-        // Validasi email unik dan isian alamat wajib sesuai pilihan.
+        // Validasi email unik dan alamat wajib.
         Livewire::actingAs($this->petugas)
             ->test(CreateJamaah::class)
             ->fillForm([
                 'nama' => 'Duplikat Email',
                 'jenis_kelamin' => JenisKelamin::LakiLaki->value,
-                'di_bukit_palma' => true,
-                'blok' => '',
+                'alamat' => '',
                 'email' => 'Ahmad.Fauzi@Gmail.com',
             ])
             ->call('create')
-            ->assertHasFormErrors(['blok', 'email' => 'unique']);
+            ->assertHasFormErrors(['alamat', 'email' => 'unique']);
 
-        Livewire::actingAs($this->petugas)
-            ->test(CreateJamaah::class)
-            ->fillForm([
-                'nama' => 'Luar Tanpa Alamat',
-                'jenis_kelamin' => JenisKelamin::Perempuan->value,
-                'di_bukit_palma' => false,
-                'alamat' => '',
-            ])
-            ->call('create')
-            ->assertHasFormErrors(['alamat']);
-
-        // Mengubah data jamaah dari Bukit Palma menjadi di luar Bukit Palma membersihkan blok.
+        // Mengubah alamat memperbarui Wilayah otomatis.
         Livewire::actingAs($this->petugas)
             ->test(EditJamaah::class, ['record' => $ahmad->getRouteKey()])
             ->assertOk()
             ->fillForm([
-                'di_bukit_palma' => false,
                 'alamat' => 'Jl. CitraLand Utama 8',
                 'email' => 'ahmad.baru@gmail.com',
             ])
@@ -140,9 +124,8 @@ class JamaahResourceTest extends TestCase
             ->assertNotified();
 
         $ahmad->refresh();
-        $this->assertFalse($ahmad->di_bukit_palma);
-        $this->assertNull($ahmad->blok);
         $this->assertSame('Jl. CitraLand Utama 8', $ahmad->alamat);
+        $this->assertSame(Wilayah::LuarPerum, $ahmad->wilayah);
         $this->assertSame('ahmad.baru@gmail.com', $ahmad->email);
 
         // Tabel menampilkan data, pencarian nama/WA, dan filter Punya akun.
@@ -188,8 +171,7 @@ class JamaahResourceTest extends TestCase
                 'nama' => 'Hasan Basri',
                 'no_wa' => '0812-3456-7890',
                 'jenis_kelamin' => JenisKelamin::LakiLaki->value,
-                'di_bukit_palma' => true,
-                'blok' => 'A-1',
+                'alamat' => 'Bukit Palma Blok A1/1',
             ])
             ->call('create')
             ->assertHasNoFormErrors()
@@ -224,8 +206,7 @@ class JamaahResourceTest extends TestCase
                 'nama' => 'Nomor Salah',
                 'no_wa' => '12345',
                 'jenis_kelamin' => JenisKelamin::LakiLaki->value,
-                'di_bukit_palma' => true,
-                'blok' => 'A-2',
+                'alamat' => 'Bukit Palma Blok A2/2',
             ])
             ->call('create')
             ->assertHasFormErrors(['no_wa']);
@@ -406,8 +387,6 @@ class JamaahResourceTest extends TestCase
             'user_id' => null,
             'nama' => 'Budi Santoso',
             'jenis_kelamin' => JenisKelamin::LakiLaki,
-            'di_bukit_palma' => true,
-            'blok' => 'B-2',
             'alamat' => null,
             'no_wa' => null,
             'email' => null,
@@ -425,8 +404,6 @@ class JamaahResourceTest extends TestCase
             'user_id' => $userAkun->id,
             'nama' => 'budi santoso',
             'jenis_kelamin' => JenisKelamin::Perempuan,
-            'di_bukit_palma' => false,
-            'blok' => 'X-9',
             'alamat' => 'Jl. Luar 5',
             'no_wa' => '6281234567890',
             'email' => 'budi@gmail.com',
@@ -474,8 +451,8 @@ class JamaahResourceTest extends TestCase
         $tetap->refresh();
         $this->assertSame($userAkun->id, $tetap->user_id);
         $this->assertSame('Budi Santoso', $tetap->nama);
-        $this->assertSame('B-2', $tetap->blok);
         $this->assertSame('Jl. Luar 5', $tetap->alamat);
+        $this->assertSame(Wilayah::LuarPerum, $tetap->wilayah);
         $this->assertSame('6281234567890', $tetap->no_wa);
         $this->assertSame('budi@gmail.com', $tetap->email);
         $this->assertSame("Catatan lama\nCatatan akun", $tetap->catatan);

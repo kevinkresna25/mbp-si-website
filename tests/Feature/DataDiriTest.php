@@ -7,6 +7,7 @@ use App\Enums\JenisKelamin;
 use App\Enums\JenisRekening;
 use App\Enums\Role;
 use App\Enums\StatusKonfirmasi;
+use App\Enums\Wilayah;
 use App\Models\Dana;
 use App\Models\Jamaah;
 use App\Models\KanalDonasi;
@@ -96,8 +97,7 @@ class DataDiriTest extends TestCase
             ->test('pages::akun')
             ->set('no_wa', '081234567890')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
-            ->set('tempat_tinggal', 'bukit_palma')
-            ->set('blok', 'A-3')
+            ->set('alamat', 'Bukit Palma Blok A3/1')
             ->call('simpan')
             ->assertHasNoErrors()
             ->assertRedirect(url('/panel'));
@@ -139,8 +139,7 @@ class DataDiriTest extends TestCase
             ->test('pages::akun')
             ->set('no_wa', '0812-3456-7890')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
-            ->set('tempat_tinggal', 'bukit_palma')
-            ->set('blok', 'C-5')
+            ->set('alamat', 'Bukit Palma Blok C5/55')
             ->call('simpan')
             ->assertHasNoErrors()
             ->assertRedirect(route('akun'));
@@ -150,9 +149,9 @@ class DataDiriTest extends TestCase
         $this->assertSame('Ahmad Fauzi', $jamaah->nama);
         $this->assertSame('6281234567890', $jamaah->no_wa);
         $this->assertSame(JenisKelamin::LakiLaki, $jamaah->jenis_kelamin);
-        $this->assertTrue($jamaah->di_bukit_palma);
-        $this->assertSame('C-5', $jamaah->blok);
-        $this->assertNull($jamaah->alamat);
+        $this->assertSame('Bukit Palma Blok C5/55', $jamaah->alamat);
+        $this->assertSame(Wilayah::DalamPerum, $jamaah->wilayah);
+        $this->assertFalse($jamaah->wilayah_manual);
         $this->assertSame('ahmad@gmail.com', $jamaah->email);
 
         $this->actingAs($user->fresh())
@@ -168,7 +167,6 @@ class DataDiriTest extends TestCase
         Livewire::actingAs($user->fresh())
             ->test('pages::akun')
             ->set('nama', 'Ahmad Fauzi S.')
-            ->set('tempat_tinggal', 'luar')
             ->set('alamat', 'Jl. Raya Menganti No. 10')
             ->call('simpan')
             ->assertHasNoErrors()
@@ -177,9 +175,9 @@ class DataDiriTest extends TestCase
 
         $jamaah->refresh();
         $this->assertSame('Ahmad Fauzi S.', $jamaah->nama);
-        $this->assertFalse($jamaah->di_bukit_palma);
-        $this->assertNull($jamaah->blok);
         $this->assertSame('Jl. Raya Menganti No. 10', $jamaah->alamat);
+        $this->assertSame(Wilayah::LuarPerum, $jamaah->wilayah);
+        $this->assertFalse($jamaah->wilayah_manual);
     }
 
     public function test_nama_terisi_dari_google(): void
@@ -199,7 +197,7 @@ class DataDiriTest extends TestCase
             ->assertSee('Budi Google');
     }
 
-    public function test_wa_opsional(): void
+    public function test_wa_tidak_valid_ditolak(): void
     {
         $user = User::factory()->tanpaDataDiri()->create([
             'name' => 'Siti Aisyah',
@@ -209,61 +207,10 @@ class DataDiriTest extends TestCase
             ->test('pages::akun')
             ->set('no_wa', '12345')
             ->set('jenis_kelamin', JenisKelamin::Perempuan->value)
-            ->set('tempat_tinggal', 'luar')
             ->set('alamat', 'Jl. Menganti 12')
             ->call('simpan')
             ->assertHasErrors(['no_wa'])
             ->assertSee('Nomor WhatsApp tidak valid.');
-
-        $this->assertSame(0, Jamaah::query()->count());
-
-        Livewire::actingAs($user)
-            ->test('pages::akun')
-            ->set('no_wa', '')
-            ->set('jenis_kelamin', JenisKelamin::Perempuan->value)
-            ->set('tempat_tinggal', 'luar')
-            ->set('alamat', 'Jl. Menganti 12')
-            ->call('simpan')
-            ->assertHasNoErrors()
-            ->assertRedirect(route('akun'));
-
-        $jamaah = $user->fresh()->jamaah;
-        $this->assertNotNull($jamaah);
-        $this->assertNull($jamaah->no_wa);
-        $this->assertFalse($jamaah->di_bukit_palma);
-        $this->assertSame('Jl. Menganti 12', $jamaah->alamat);
-    }
-
-    public function test_blok_wajib_bila_bukit_palma(): void
-    {
-        $user = User::factory()->tanpaDataDiri()->create();
-
-        Livewire::actingAs($user)
-            ->test('pages::akun')
-            ->set('jenis_kelamin', '')
-            ->set('tempat_tinggal', 'bukit_palma')
-            ->set('blok', 'C-1')
-            ->call('simpan')
-            ->assertHasErrors(['jenis_kelamin'])
-            ->assertSee('Jenis kelamin wajib dipilih.');
-
-        Livewire::actingAs($user)
-            ->test('pages::akun')
-            ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
-            ->set('tempat_tinggal', 'bukit_palma')
-            ->set('blok', '')
-            ->call('simpan')
-            ->assertHasErrors(['blok'])
-            ->assertSee('Blok dan nomor rumah wajib diisi.');
-
-        Livewire::actingAs($user)
-            ->test('pages::akun')
-            ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
-            ->set('tempat_tinggal', 'luar')
-            ->set('alamat', '')
-            ->call('simpan')
-            ->assertHasErrors(['alamat'])
-            ->assertSee('Alamat wajib diisi.');
 
         $this->assertSame(0, Jamaah::query()->count());
     }
@@ -486,8 +433,7 @@ class DataDiriTest extends TestCase
             ->test('pages::akun')
             ->set('no_wa', '12345')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
-            ->set('tempat_tinggal', 'bukit_palma')
-            ->set('blok', 'C-5')
+            ->set('alamat', 'Bukit Palma Blok C5/55')
             ->call('simpan')
             ->assertHasErrors(['no_wa']);
 
@@ -513,13 +459,19 @@ class DataDiriTest extends TestCase
         $halaman = $this->actingAs($user)
             ->get(route('akun'))
             ->assertOk()
-            ->assertSee('Disarankan diisi agar pengurus bisa menghubungi Anda.')
-            ->assertDontSee('Disarankan, supaya pengurus bisa menghubungi Anda dan membantu merapikan data Anda.')
-            ->assertDontSee('placeholder="Mis. C-5"', false)
-            ->assertSee('id="blok-help"', false)
-            ->assertSee('Mis. C-5');
+            ->assertSee('Dipakai pengurus untuk menghubungi Anda.')
+            ->assertDontSee('(opsional)')
+            ->assertDontSee('Disarankan diisi agar pengurus bisa menghubungi Anda.')
+            ->assertDontSee('placeholder=', false)
+            ->assertSee('id="alamat-help"', false)
+            ->assertSee('Contoh: Bukit Palma Blok C5 No. 55');
 
         $konten = $halaman->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/<input\b(?=[^>]*id="no_wa")(?=[^>]*required)(?=[^>]*aria-describedby="no_wa-help")[^>]*>/',
+            $konten,
+        );
 
         foreach (JenisKelamin::cases() as $pilihan) {
             $this->assertMatchesRegularExpression(
@@ -529,7 +481,7 @@ class DataDiriTest extends TestCase
         }
 
         $this->assertMatchesRegularExpression(
-            '/<input\b(?=[^>]*id="blok")(?=[^>]*aria-describedby="blok-help")[^>]*>/',
+            '/<input\b(?=[^>]*id="alamat")(?=[^>]*autocomplete="street-address")(?=[^>]*required)(?=[^>]*aria-describedby="alamat-help")[^>]*>/',
             $konten,
         );
 
@@ -555,6 +507,7 @@ class DataDiriTest extends TestCase
 
         $galatJenisKelamin = Livewire::actingAs($user)
             ->test('pages::akun')
+            ->set('no_wa', '081234567890')
             ->set('jenis_kelamin', '')
             ->call('simpan')
             ->assertHasErrors(['jenis_kelamin']);
@@ -563,29 +516,17 @@ class DataDiriTest extends TestCase
             $galatJenisKelamin->html(),
         );
 
-        $galatBlok = Livewire::actingAs($user)
-            ->test('pages::akun')
-            ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
-            ->set('tempat_tinggal', 'bukit_palma')
-            ->set('blok', '')
-            ->call('simpan')
-            ->assertHasErrors(['blok']);
-        $this->assertMatchesRegularExpression(
-            '/<input\b(?=[^>]*id="blok")(?=[^>]*aria-invalid="true")(?=[^>]*aria-describedby="blok-help blok-error")[^>]*>/',
-            $galatBlok->html(),
-        );
-        $this->assertMatchesRegularExpression(
-            '/<p\b(?=[^>]*id="blok-error")(?=[^>]*\btext-base\b)(?![^>]*\btext-sm\b)[^>]*>/',
-            $galatBlok->html(),
-        );
-
         $galatAlamat = Livewire::actingAs($user)
             ->test('pages::akun')
+            ->set('no_wa', '081234567890')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
-            ->set('tempat_tinggal', 'luar')
             ->set('alamat', '')
             ->call('simpan')
             ->assertHasErrors(['alamat']);
+        $this->assertMatchesRegularExpression(
+            '/<input\b(?=[^>]*id="alamat")(?=[^>]*aria-invalid="true")(?=[^>]*aria-describedby="alamat-help alamat-error")[^>]*>/',
+            $galatAlamat->html(),
+        );
         $this->assertMatchesRegularExpression(
             '/<p\b(?=[^>]*id="alamat-error")(?=[^>]*\btext-base\b)(?![^>]*\btext-sm\b)[^>]*>/',
             $galatAlamat->html(),

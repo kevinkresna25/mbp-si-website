@@ -54,18 +54,16 @@ class DataJamaahTest extends TestCase
             'nama' => '  Ahmad Fauzi  ',
             'no_wa' => '0812-3456-7890',
             'jenis_kelamin' => 'laki_laki',
-            'di_bukit_palma' => true,
-            'blok' => ' C-5 ',
-            'alamat' => 'Abaikan alamat luar',
+            'alamat' => '  Bukit Palma Blok C5/55  ',
         ]);
 
         $this->assertSame($user->id, $jamaah->user_id);
         $this->assertSame('Ahmad Fauzi', $jamaah->nama);
         $this->assertSame('6281234567890', $jamaah->no_wa);
         $this->assertSame(JenisKelamin::LakiLaki, $jamaah->jenis_kelamin);
-        $this->assertTrue($jamaah->di_bukit_palma);
-        $this->assertSame('C-5', $jamaah->blok);
-        $this->assertNull($jamaah->alamat);
+        $this->assertSame('Bukit Palma Blok C5/55', $jamaah->alamat);
+        $this->assertSame(Wilayah::DalamPerum, $jamaah->wilayah);
+        $this->assertFalse($jamaah->wilayah_manual);
         $this->assertSame('ahmad.fauzi@gmail.com', $jamaah->email);
         $this->assertTrue($user->fresh()->jamaah->is($jamaah));
     }
@@ -81,19 +79,15 @@ class DataJamaahTest extends TestCase
             'nama' => 'Siti Lama',
             'no_wa' => '6281111111111',
             'jenis_kelamin' => JenisKelamin::Perempuan,
-            'di_bukit_palma' => true,
-            'blok' => 'A-1',
-            'alamat' => null,
+            'alamat' => 'Bukit Palma Blok A1/1',
             'email' => 'email.pengurus@gmail.com',
             'catatan' => 'Catatan rahasia pengurus',
         ]);
 
         $diperbarui = app(DataJamaah::class)->simpanDataDiri($user, [
             'nama' => 'Siti Rahmawati',
-            'no_wa' => '   ',
+            'no_wa' => '0822-2222-2222',
             'jenis_kelamin' => JenisKelamin::Perempuan,
-            'di_bukit_palma' => false,
-            'blok' => 'Z-99',
             'alamat' => 'Jl. Raya Menganti No. 10',
             'email' => 'ubah@gmail.com',
             'catatan' => 'Usaha ubah catatan',
@@ -102,35 +96,33 @@ class DataJamaahTest extends TestCase
         $this->assertSame($awal->id, $diperbarui->id);
         $this->assertSame(1, Jamaah::query()->count());
         $this->assertSame('Siti Rahmawati', $diperbarui->nama);
-        $this->assertNull($diperbarui->no_wa);
-        $this->assertFalse($diperbarui->di_bukit_palma);
-        $this->assertNull($diperbarui->blok);
+        $this->assertSame('6282222222222', $diperbarui->no_wa);
         $this->assertSame('Jl. Raya Menganti No. 10', $diperbarui->alamat);
+        $this->assertSame(Wilayah::LuarPerum, $diperbarui->wilayah);
         $this->assertSame('email.pengurus@gmail.com', $diperbarui->email);
         $this->assertSame('Catatan rahasia pengurus', $diperbarui->catatan);
     }
 
-    public function test_alamat_wajib_sesuai_pilihan(): void
+    public function test_simpan_data_diri_validasi_wajib_dan_batas_panjang(): void
     {
         $user = User::factory()->tanpaDataDiri()->create();
         $dataJamaah = app(DataJamaah::class);
 
         $dasar = [
             'nama' => 'Budi Santoso',
-            'no_wa' => null,
+            'no_wa' => '081234567890',
             'jenis_kelamin' => JenisKelamin::LakiLaki,
-            'di_bukit_palma' => true,
-            'blok' => 'B-12',
-            'alamat' => null,
+            'alamat' => 'Bukit Palma Blok B12/1',
         ];
 
         $kasusPesanPersis = [
             ['data' => [...$dasar, 'nama' => '   '], 'pesan' => 'Nama wajib diisi.'],
+            ['data' => [...$dasar, 'no_wa' => null], 'pesan' => 'Nomor WhatsApp wajib diisi.'],
+            ['data' => [...$dasar, 'no_wa' => '   '], 'pesan' => 'Nomor WhatsApp wajib diisi.'],
+            ['data' => [...$dasar, 'no_wa' => '12345'], 'pesan' => 'Nomor WhatsApp tidak valid.'],
             ['data' => [...$dasar, 'jenis_kelamin' => null], 'pesan' => 'Jenis kelamin wajib dipilih.'],
             ['data' => [...$dasar, 'jenis_kelamin' => 'lainnya'], 'pesan' => 'Jenis kelamin wajib dipilih.'],
-            ['data' => [...$dasar, 'di_bukit_palma' => true, 'blok' => ''], 'pesan' => 'Blok dan nomor rumah wajib diisi.'],
-            ['data' => [...$dasar, 'di_bukit_palma' => false, 'blok' => null, 'alamat' => '   '], 'pesan' => 'Alamat wajib diisi.'],
-            ['data' => [...$dasar, 'no_wa' => '12345'], 'pesan' => 'Nomor WhatsApp tidak valid.'],
+            ['data' => [...$dasar, 'alamat' => '   '], 'pesan' => 'Alamat wajib diisi.'],
         ];
 
         foreach ($kasusPesanPersis as $kasus) {
@@ -144,8 +136,7 @@ class DataJamaahTest extends TestCase
 
         $kasusPanjang = [
             [...$dasar, 'nama' => str_repeat('a', 101)],
-            [...$dasar, 'di_bukit_palma' => true, 'blok' => str_repeat('b', 21)],
-            [...$dasar, 'di_bukit_palma' => false, 'alamat' => str_repeat('c', 256)],
+            [...$dasar, 'alamat' => str_repeat('c', 256)],
         ];
 
         foreach ($kasusPanjang as $payload) {
@@ -166,8 +157,7 @@ class DataJamaahTest extends TestCase
             'user_id' => null,
             'nama' => 'Ahmad Lama',
             'email' => 'Ahmad@Gmail.com',
-            'di_bukit_palma' => true,
-            'blok' => 'D-12',
+            'alamat' => 'Bukit Palma Blok D12/1',
             'catatan' => 'Pengurus sudah mencatat sebelumnya',
         ]);
 
@@ -273,9 +263,7 @@ class DataJamaahTest extends TestCase
             'user_id' => null,
             'nama' => 'Budi Santoso',
             'jenis_kelamin' => JenisKelamin::LakiLaki,
-            'di_bukit_palma' => true,
-            'blok' => 'B-2',
-            'alamat' => null,
+            'alamat' => 'Bukit Palma Blok B2/2',
             'no_wa' => null,
             'email' => null,
             'catatan' => 'Catatan lama',
@@ -285,8 +273,6 @@ class DataJamaahTest extends TestCase
             'user_id' => $userAkun->id,
             'nama' => 'Budi S.',
             'jenis_kelamin' => JenisKelamin::Perempuan,
-            'di_bukit_palma' => false,
-            'blok' => 'X-9',
             'alamat' => 'Jl. Luar 5',
             'no_wa' => '6281234567890',
             'email' => 'budi@gmail.com',
@@ -302,9 +288,8 @@ class DataJamaahTest extends TestCase
         $this->assertSame($userAkun->id, $hasil->user_id);
         $this->assertSame('Budi Santoso', $hasil->nama);
         $this->assertSame(JenisKelamin::LakiLaki, $hasil->jenis_kelamin);
-        $this->assertTrue($hasil->di_bukit_palma);
-        $this->assertSame('B-2', $hasil->blok);
-        $this->assertSame('Jl. Luar 5', $hasil->alamat);
+        $this->assertSame('Bukit Palma Blok B2/2', $hasil->alamat);
+        $this->assertSame(Wilayah::DalamPerum, $hasil->wilayah);
         $this->assertSame('6281234567890', $hasil->no_wa);
         $this->assertSame('budi@gmail.com', $hasil->email);
         $this->assertSame("Catatan lama\nCatatan dari akun", $hasil->catatan);

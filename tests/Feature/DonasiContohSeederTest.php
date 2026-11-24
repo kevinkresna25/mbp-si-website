@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
 use App\Enums\StatusKonfirmasi;
+use App\Enums\Wilayah;
 use App\Models\Dana;
 use App\Models\Jamaah;
 use App\Models\Kampanye;
@@ -100,6 +101,18 @@ class DonasiContohSeederTest extends TestCase
         $this->assertNotNull($user2);
         $this->assertNotNull($user1->jamaah);
         $this->assertNotNull($user2->jamaah);
+        $this->assertTrue($user1->jamaah->dataDiriLengkap());
+        $this->assertTrue($user2->jamaah->dataDiriLengkap());
+
+        $wilayahTerisi = Jamaah::query()
+            ->get()
+            ->pluck('wilayah')
+            ->map(fn (Wilayah $wilayah): string => $wilayah->value)
+            ->unique()
+            ->values()
+            ->all();
+        sort($wilayahTerisi);
+        $this->assertSame(['dalam_perum', 'luar_perum', 'perlu_dicek'], $wilayahTerisi);
 
         $bendahara = User::query()->where('email', 'bendahara.contoh@example.com')->firstOrFail();
 

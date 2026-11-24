@@ -7,6 +7,7 @@ use App\Enums\JenisKelamin;
 use App\Enums\JenisRekening;
 use App\Enums\Role;
 use App\Enums\StatusKonfirmasi;
+use App\Enums\Wilayah;
 use App\Models\Dana;
 use App\Models\Jamaah;
 use App\Models\Kampanye;
@@ -355,22 +356,28 @@ class DonasiSkemaTest extends TestCase
         ]);
     }
 
-    public function test_alamat_lengkap(): void
+    public function test_data_diri_lengkap_jamaah(): void
     {
-        $dalam = Jamaah::factory()->create([
-            'di_bukit_palma' => true,
-            'blok' => 'C-5',
-            'alamat' => null,
-        ]);
+        $user = User::factory()->create();
+        $jamaah = $user->jamaah;
 
-        $luar = Jamaah::factory()->create([
-            'di_bukit_palma' => false,
-            'blok' => null,
-            'alamat' => 'Jl. Raya Menganti No. 12',
-        ]);
+        $this->assertNotNull($jamaah);
+        $this->assertTrue($jamaah->dataDiriLengkap());
+        $this->assertMatchesRegularExpression('/^62\d{8,13}$/', (string) $jamaah->no_wa);
+        $this->assertStringStartsWith('Bukit Palma Blok C5/', (string) $jamaah->alamat);
+        $this->assertSame(Wilayah::DalamPerum, $jamaah->wilayah);
 
-        $this->assertSame('Perumahan Bukit Palma C-5', $dalam->alamatLengkap());
-        $this->assertSame('Jl. Raya Menganti No. 12', $luar->alamatLengkap());
+        $tanpaWa = Jamaah::factory()->create(['no_wa' => null]);
+        $tanpaJenisKelamin = Jamaah::factory()->create(['jenis_kelamin' => null]);
+        $tanpaAlamat = Jamaah::factory()->create(['alamat' => null]);
+        $alamatSpasi = Jamaah::factory()->create(['alamat' => '   ']);
+        $namaSpasi = Jamaah::factory()->create(['nama' => '   ']);
+
+        $this->assertFalse($tanpaWa->dataDiriLengkap());
+        $this->assertFalse($tanpaJenisKelamin->dataDiriLengkap());
+        $this->assertFalse($tanpaAlamat->dataDiriLengkap());
+        $this->assertFalse($alamatSpasi->dataDiriLengkap());
+        $this->assertFalse($namaSpasi->dataDiriLengkap());
     }
 
     public function test_enum_dan_relasi_kanal_konfirmasi(): void
