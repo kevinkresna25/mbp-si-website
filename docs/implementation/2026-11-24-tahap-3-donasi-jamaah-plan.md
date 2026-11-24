@@ -570,6 +570,7 @@ Aturan:
 - R1: SELESAI | commit 43e7576 | `sh scripts/vm-test.sh --filter DonasiPublikTest` → Tests: 11 passed (147 assertions); `sh scripts/vm-test.sh` → Tests: 258 passed (3268 assertions), Pint PASS 153 files | merah dulu: 1 failed, 10 passed (`Nominal (Rp)` belum ada)
 - R2: SELESAI | commit a868699 | `sh scripts/vm-test.sh --filter "DonasiPublikTest|DataDiriTest"` → Tests: 25 passed (282 assertions); `sh scripts/vm-test.sh` → Tests: 260 passed (3292 assertions), Pint PASS 153 files | merah dulu: 2 failed, 23 passed (`wire:loading.attr="aria-disabled"` masih dipakai, `<p role="status">` dan ringkasan `$errors->all()` di `role="alert"` belum ada)
 - R3: SELESAI | commit 54d2846 | `sh scripts/vm-test.sh --filter "DataDiriTest|GoogleLoginTest"` → Tests: 29 passed (238 assertions); `sh scripts/vm-test.sh` → Tests: 261 passed (3305 assertions), Pint PASS 153 files | merah dulu: 3 failed, 26 passed (tautan kop masih nama user, `id="status-akun"` dan `aria-label` tombol Batalkan belum ada)
+- R4: SELESAI | commit d948b0a | `sh scripts/vm-test.sh --filter "DonasiPublikTest|DataDiriTest|BerandaTest"` → Tests: 35 passed (388 assertions); `sh scripts/vm-test.sh` → Tests: 262 passed (3358 assertions), Pint PASS 153 files | merah dulu: 6 failed, 29 passed (teks lama beranda, `aria-valuetext`, opsi kosong/format kanal, `aria-label`/`min-w-40` Salin nomor, bantuan/required akun, dan `text-base` galat)
 
 ## Review
 
