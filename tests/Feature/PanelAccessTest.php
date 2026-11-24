@@ -89,7 +89,71 @@ class PanelAccessTest extends TestCase
         $this->assertStringStartsWith('oklch(', (string) ($colors['gray'][50] ?? ''));
 
         $button = Blade::render('<x-filament::button color="primary">Simpan</x-filament::button>');
-        $this->assertMatchesRegularExpression('/fi-bg-color-(\d+)/', $button, $button);
-        $this->assertMatchesRegularExpression('/fi-text-color-(\d+)/', $button, $button);
+        $primary = $colors['primary'];
+
+        $this->assertKontrasTombol($button, $primary, '(?:^|[\s"])fi-bg-color-(\d+)', '(?:^|[\s"])fi-text-color-(\d+)');
+        $this->assertKontrasTombol($button, $primary, 'dark:fi-bg-color-(\d+)', 'dark:fi-text-color-(\d+)', wajib: false);
+    }
+
+    /**
+     * @param  array<int, string>  $palet
+     */
+    private function assertKontrasTombol(
+        string $button,
+        array $palet,
+        string $polaBg,
+        string $polaTeks,
+        bool $wajib = true,
+    ): void {
+        $adaBg = preg_match('/'.$polaBg.'/', $button, $bgMatch) === 1;
+        $adaTeks = preg_match('/'.$polaTeks.'/', $button, $textMatch) === 1;
+
+        if (! $wajib && (! $adaBg || ! $adaTeks)) {
+            return;
+        }
+
+        $this->assertTrue($adaBg && $adaTeks, "Kelas warna tombol tidak ditemukan:\n{$button}");
+
+        $bgShade = (int) $bgMatch[1];
+        $textShade = (int) $textMatch[1];
+
+        $bgLum = $bgShade === 0 ? 1.0 : $this->luminansiOklch((string) ($palet[$bgShade] ?? ''));
+        $textLum = $textShade === 0 ? 1.0 : $this->luminansiOklch((string) ($palet[$textShade] ?? ''));
+        $kontras = (max($bgLum, $textLum) + 0.05) / (min($bgLum, $textLum) + 0.05);
+
+        $this->assertGreaterThanOrEqual(
+            4.5,
+            $kontras,
+            "Kontras tombol utama ({$bgShade} vs {$textShade}) hanya {$kontras}:1\n{$button}",
+        );
+    }
+
+    private function luminansiOklch(string $nilai): float
+    {
+        if (! preg_match('/^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+|none)\s*\)$/', trim($nilai), $cocok)) {
+            $this->fail("Format warna tidak dikenali: {$nilai}");
+        }
+
+        $l = str_ends_with($cocok[1], '%') ? ((float) rtrim($cocok[1], '%')) / 100.0 : (float) $cocok[1];
+        $c = (float) $cocok[2];
+        $h = $cocok[3] === 'none' ? 0.0 : (float) $cocok[3];
+
+        $hRad = deg2rad($h);
+        $a = $c * cos($hRad);
+        $b = $c * sin($hRad);
+
+        $l_ = $l + 0.3963377774 * $a + 0.2158037573 * $b;
+        $m_ = $l - 0.1055613458 * $a - 0.0638541728 * $b;
+        $s_ = $l - 0.0894841775 * $a - 1.2914855480 * $b;
+
+        $lm = $l_ ** 3;
+        $mm = $m_ ** 3;
+        $sm = $s_ ** 3;
+
+        $r = max(0.0, min(1.0, +4.0767416621 * $lm - 3.3077115913 * $mm + 0.2309699292 * $sm));
+        $g = max(0.0, min(1.0, -1.2684380046 * $lm + 2.6097574011 * $mm - 0.3413193965 * $sm));
+        $bl = max(0.0, min(1.0, -0.0041960863 * $lm - 0.7034186147 * $mm + 1.7076147010 * $sm));
+
+        return 0.2126 * $r + 0.7152 * $g + 0.0722 * $bl;
     }
 }
