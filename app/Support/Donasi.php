@@ -38,7 +38,7 @@ class Donasi
      */
     public function kirim(array $data, User $oleh): KonfirmasiDonasi
     {
-        if (! $oleh->jamaah()->exists()) {
+        if (! $oleh->dataDiriLengkap()) {
             throw new DonasiException('Lengkapi Data Diri dulu.');
         }
 

@@ -31,10 +31,10 @@ new class extends Component
     public function mount(): void
     {
         $user = Auth::user();
-        $jamaah = $user->jamaah;
+        $jamaah = $this->jamaah;
 
         if ($jamaah !== null) {
-            $this->nama = $jamaah->nama;
+            $this->nama = filled($jamaah->nama) ? $jamaah->nama : $user->name;
             $this->no_wa = $jamaah->no_wa ?? '';
             $this->jenis_kelamin = $jamaah->jenis_kelamin?->value ?? '';
             $this->alamat = $jamaah->alamat ?? '';
@@ -53,13 +53,19 @@ new class extends Component
             ->first();
     }
 
+    #[Computed]
+    public function dataDiriLengkap(): bool
+    {
+        return $this->jamaah?->dataDiriLengkap() ?? false;
+    }
+
     /**
      * @return Collection<int, KonfirmasiDonasi>
      */
     #[Computed]
     public function riwayatDonasi(): Collection
     {
-        if ($this->jamaah === null) {
+        if (! $this->dataDiriLengkap) {
             return collect();
         }
 
@@ -77,7 +83,7 @@ new class extends Component
         $this->pesanStatus = '';
         $this->pesanGalat = '';
 
-        $pertamaKali = $this->jamaah === null;
+        $belumLengkap = ! $this->dataDiriLengkap;
 
         try {
             $jamaah = app(DataJamaah::class)->simpanDataDiri(Auth::user(), [
@@ -96,9 +102,9 @@ new class extends Component
         $this->no_wa = $jamaah->no_wa ?? '';
         $this->jenis_kelamin = $jamaah->jenis_kelamin?->value ?? '';
         $this->alamat = $jamaah->alamat ?? '';
-        unset($this->jamaah);
+        unset($this->jamaah, $this->dataDiriLengkap);
 
-        if ($pertamaKali) {
+        if ($belumLengkap) {
             session()->flash('status', 'Data Diri tersimpan.');
             $this->redirectIntended(route('akun'));
 
@@ -131,7 +137,7 @@ new class extends Component
     public function render(): mixed
     {
         return $this->view()
-            ->title($this->jamaah !== null ? 'Akun Saya' : 'Lengkapi Data Diri');
+            ->title($this->dataDiriLengkap ? 'Akun Saya' : 'Lengkapi Data Diri');
     }
 
     private function kolomUntukGalat(string $pesan): string
@@ -155,7 +161,7 @@ new class extends Component
 
 <div class="mx-auto max-w-2xl space-y-10">
     <header class="space-y-2">
-        @if ($this->jamaah === null)
+        @if (! $this->dataDiriLengkap)
             <h1 class="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
                 Lengkapi Data Diri
             </h1>
@@ -186,14 +192,14 @@ new class extends Component
     </div>
 
     <section
-        @if ($this->jamaah !== null)
+        @if ($this->dataDiriLengkap)
             aria-labelledby="data-diri-heading"
         @else
             aria-label="Formulir Data Diri"
         @endif
         class="space-y-5"
     >
-        @if ($this->jamaah !== null)
+        @if ($this->dataDiriLengkap)
             <h2 id="data-diri-heading" class="text-xl font-bold text-neutral-900">
                 {!! $lengkung !!}Data Diri
             </h2>
@@ -326,7 +332,7 @@ new class extends Component
         </form>
     </section>
 
-    @if ($this->jamaah !== null)
+    @if ($this->dataDiriLengkap)
         <section aria-labelledby="riwayat-donasi-heading" class="space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 id="riwayat-donasi-heading" class="text-xl font-bold text-neutral-900">

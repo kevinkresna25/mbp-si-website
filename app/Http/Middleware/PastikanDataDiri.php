@@ -12,7 +12,7 @@ class PastikanDataDiri
     {
         $user = $request->user();
 
-        if ($user === null || $user->jamaah()->exists()) {
+        if ($user === null || $user->dataDiriLengkap()) {
             return $next($request);
         }
 

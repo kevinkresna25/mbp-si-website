@@ -54,7 +54,7 @@ class GoogleAuthController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 
-        if (! $user->jamaah()->exists()) {
+        if (! $user->dataDiriLengkap()) {
             return redirect()->route('akun');
         }
 
