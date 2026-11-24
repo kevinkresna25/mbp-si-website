@@ -95,6 +95,7 @@ new #[Title('Infaq dan Donasi')] class extends Component
                                 aria-valuemin="0"
                                 aria-valuemax="100"
                                 aria-valuenow="{{ $item['persen'] }}"
+                                aria-valuetext="{{ Rupiah::format($item['terkumpul']) }} terkumpul dari target {{ Rupiah::format($kampanye->target) }}"
                                 aria-labelledby="kampanye-{{ $kampanye->id }}-judul"
                                 class="h-2 w-full overflow-hidden rounded-full bg-neutral-200"
                             >
@@ -136,7 +137,7 @@ new #[Title('Infaq dan Donasi')] class extends Component
                     <li wire:key="kanal-{{ $kanal->id }}" class="space-y-3 py-6">
                         <div class="space-y-1">
                             <h3 class="text-lg font-bold text-neutral-900">{{ $kanal->nama }}</h3>
-                            <p class="text-sm text-neutral-600">Untuk Dana {{ $kanal->dana->nama }}</p>
+                            <p class="text-base text-neutral-600">Untuk Dana {{ $kanal->dana->nama }}</p>
                         </div>
 
                         @if (filled($kanal->nomor_rekening))
@@ -174,7 +175,7 @@ new #[Title('Infaq dan Donasi')] class extends Component
                                         <span class="tabular-nums">{{ $kanal->nomor_rekening }}</span>
                                     </p>
                                     @if (filled($kanal->atas_nama))
-                                        <p class="text-sm text-neutral-600">a.n. {{ $kanal->atas_nama }}</p>
+                                        <p class="text-base text-neutral-600">a.n. {{ $kanal->atas_nama }}</p>
                                     @endif
                                 </div>
 
@@ -184,7 +185,8 @@ new #[Title('Infaq dan Donasi')] class extends Component
                                         hidden
                                         x-bind:hidden="!bisaSalin"
                                         x-on:click="salin()"
-                                        class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                                        aria-label="Salin nomor {{ filled($kanal->bank) ? $kanal->bank.' '.$kanal->nomor_rekening : $kanal->nomor_rekening }}"
+                                        class="inline-flex min-h-11 min-w-40 cursor-pointer items-center justify-center rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
                                     >
                                         <span x-text="tersalin ? 'Nomor tersalin' : 'Salin nomor'">Salin nomor</span>
                                     </button>
@@ -197,7 +199,7 @@ new #[Title('Infaq dan Donasi')] class extends Component
                                     <p class="font-semibold text-neutral-900">{{ $kanal->bank }}</p>
                                 @endif
                                 @if (filled($kanal->atas_nama))
-                                    <p class="text-sm text-neutral-600">a.n. {{ $kanal->atas_nama }}</p>
+                                    <p class="text-base text-neutral-600">a.n. {{ $kanal->atas_nama }}</p>
                                 @endif
                             </div>
                         @endif

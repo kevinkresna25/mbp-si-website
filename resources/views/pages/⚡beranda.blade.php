@@ -264,6 +264,7 @@ new class extends Component
                     aria-valuemin="0"
                     aria-valuemax="100"
                     aria-valuenow="{{ $this->kampanye['persen'] }}"
+                    aria-valuetext="{{ $this->kampanye['terkumpul'] }} terkumpul dari target {{ $this->kampanye['target'] }}"
                     aria-labelledby="kampanye-beranda-judul"
                     class="mt-3 h-2 w-full overflow-hidden rounded-full bg-neutral-200"
                 >
@@ -271,7 +272,7 @@ new class extends Component
                 </div>
 
                 <p class="mt-2.5 text-neutral-600 tabular-nums">
-                    {{ $this->kampanye['terkumpul'] }} dari {{ $this->kampanye['target'] }}{{ $this->kampanye['tercapai'] ? ' · Target tercapai' : '' }}
+                    <span class="font-semibold text-neutral-900">{{ $this->kampanye['terkumpul'] }}</span> terkumpul dari target <span class="font-semibold text-neutral-900">{{ $this->kampanye['target'] }}</span>{{ $this->kampanye['tercapai'] ? ' · Target tercapai' : '' }}
                 </p>
             </div>
         @endif

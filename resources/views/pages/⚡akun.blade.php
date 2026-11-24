@@ -240,7 +240,7 @@ new class extends Component
                     class="{{ $kelasInput }}"
                 >
                 @error('nama')
-                    <p id="nama-error" class="mt-1.5 text-sm font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
+                    <p id="nama-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
                         {{ $message }}
                     </p>
                 @enderror
@@ -262,10 +262,10 @@ new class extends Component
                     class="{{ $kelasInput }}"
                 >
                 <p id="no_wa-help" class="mt-1.5 text-sm text-neutral-600">
-                    Disarankan, supaya pengurus bisa menghubungi Anda dan membantu merapikan data Anda.
+                    Disarankan diisi agar pengurus bisa menghubungi Anda.
                 </p>
                 @error('no_wa')
-                    <p id="no_wa-error" class="mt-1.5 text-sm font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
+                    <p id="no_wa-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
                         {{ $message }}
                     </p>
                 @enderror
@@ -280,6 +280,7 @@ new class extends Component
                                 type="radio"
                                 name="jenis_kelamin"
                                 value="{{ $pilihan->value }}"
+                                required
                                 wire:model="jenis_kelamin"
                                 class="size-4"
                             >
@@ -288,7 +289,7 @@ new class extends Component
                     @endforeach
                 </div>
                 @error('jenis_kelamin')
-                    <p id="jenis_kelamin-error" class="mt-1.5 text-sm font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
+                    <p id="jenis_kelamin-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
                         {{ $message }}
                     </p>
                 @enderror
@@ -330,13 +331,16 @@ new class extends Component
                         name="blok"
                         type="text"
                         required
-                        placeholder="Mis. C-5"
                         wire:model="blok"
-                        @error('blok') aria-invalid="true" aria-describedby="blok-error" @enderror
+                        aria-describedby="{{ $errors->has('blok') ? 'blok-help blok-error' : 'blok-help' }}"
+                        @error('blok') aria-invalid="true" @enderror
                         class="{{ $kelasInput }}"
                     >
+                    <p id="blok-help" class="mt-1.5 text-sm text-neutral-600">
+                        Mis. C-5
+                    </p>
                     @error('blok')
-                        <p id="blok-error" class="mt-1.5 text-sm font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
+                        <p id="blok-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
                             {{ $message }}
                         </p>
                     @enderror
@@ -357,7 +361,7 @@ new class extends Component
                         class="{{ $kelasInput }}"
                     >
                     @error('alamat')
-                        <p id="alamat-error" class="mt-1.5 text-sm font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
+                        <p id="alamat-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
                             {{ $message }}
                         </p>
                     @enderror

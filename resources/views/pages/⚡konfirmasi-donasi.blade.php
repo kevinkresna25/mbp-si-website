@@ -38,12 +38,8 @@ new #[Title('Konfirmasi Donasi')] class extends Component
             $cocok = $daftarKanal->firstWhere('id', (int) $kanalQuery);
             if ($cocok !== null) {
                 $this->kanal_donasi_id = (string) $cocok->id;
-
-                return;
             }
         }
-
-        $this->kanal_donasi_id = (string) $daftarKanal->first()->id;
     }
 
     /**
@@ -178,14 +174,15 @@ new #[Title('Konfirmasi Donasi')] class extends Component
                     @error('kanal_donasi_id') aria-invalid="true" aria-describedby="kanal_donasi_id-error" @enderror
                     class="{{ $kelasInput }}"
                 >
+                    <option value="">Pilih kanal yang Anda pakai</option>
                     @foreach ($this->daftarKanal as $kanal)
                         <option value="{{ $kanal->id }}" @selected((string) $kanal->id === $kanal_donasi_id)>
-                            {{ $kanal->nama }} — {{ $kanal->dana->nama }}
+                            {{ $kanal->nama }} (Dana {{ $kanal->dana->nama }})
                         </option>
                     @endforeach
                 </select>
                 @error('kanal_donasi_id')
-                    <p id="kanal_donasi_id-error" class="mt-1.5 text-sm font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
+                    <p id="kanal_donasi_id-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
                         {{ $message }}
                     </p>
                 @enderror
@@ -214,7 +211,7 @@ new #[Title('Konfirmasi Donasi')] class extends Component
                     Contoh: 50000 atau 50.000
                 </p>
                 @error('nominal')
-                    <p id="nominal-error" class="mt-1.5 text-sm font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
+                    <p id="nominal-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
                         {{ $message }}
                     </p>
                 @enderror
@@ -235,7 +232,7 @@ new #[Title('Konfirmasi Donasi')] class extends Component
                     class="{{ $kelasInput }} tabular-nums"
                 >
                 @error('tanggal_transfer')
-                    <p id="tanggal_transfer-error" class="mt-1.5 text-sm font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
+                    <p id="tanggal_transfer-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
                         {{ $message }}
                     </p>
                 @enderror
@@ -263,7 +260,7 @@ new #[Title('Konfirmasi Donasi')] class extends Component
                     <span wire:loading wire:target="bukti">Mengunggah berkas…</span>
                 </p>
                 @error('bukti')
-                    <p id="bukti-error" class="mt-1.5 text-sm font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
+                    <p id="bukti-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
                         {{ $message }}
                     </p>
                 @enderror
@@ -287,7 +284,7 @@ new #[Title('Konfirmasi Donasi')] class extends Component
                     Mis. atas nama siapa donasi ini. Hanya dibaca Bendahara.
                 </p>
                 @error('catatan')
-                    <p id="catatan-error" class="mt-1.5 text-sm font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
+                    <p id="catatan-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
                         {{ $message }}
                     </p>
                 @enderror
