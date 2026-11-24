@@ -66,6 +66,11 @@
                                 <a href="{{ route('keuangan') }}" wire:navigate @if (request()->routeIs('keuangan')) aria-current="page" @endif class="{{ $tautan }}">Keuangan</a>
                             </li>
                         @endif
+                        @if (Route::has('donasi'))
+                            <li>
+                                <a href="{{ route('donasi') }}" wire:navigate @if (request()->routeIs('donasi*')) aria-current="page" @endif class="{{ $tautan }}">Donasi</a>
+                            </li>
+                        @endif
 
                         @auth
                             @if (auth()->user()->isPengurus() && Route::has('filament.panel.pages.dashboard'))

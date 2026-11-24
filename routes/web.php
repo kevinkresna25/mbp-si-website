@@ -9,6 +9,10 @@ Route::livewire('/', 'pages::beranda')->name('beranda');
 Route::livewire('/profil', 'pages::profil')->name('profil');
 Route::livewire('/jadwal-sholat', 'pages::jadwal-sholat')->name('jadwal-sholat');
 Route::livewire('/keuangan', 'pages::keuangan')->name('keuangan');
+Route::livewire('/donasi', 'pages::donasi')->name('donasi');
+Route::livewire('/donasi/konfirmasi', 'pages::konfirmasi-donasi')
+    ->middleware(['auth', 'data-diri'])
+    ->name('donasi.konfirmasi');
 
 Route::get('/donasi/qris/{kanal}', [DonasiController::class, 'qris'])
     ->name('donasi.qris');
