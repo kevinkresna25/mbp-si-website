@@ -13,10 +13,12 @@ use App\Models\Transaksi;
 use App\Models\TutupBuku;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use ValueError;
 
 class Keuangan
 {
@@ -566,10 +568,18 @@ class Keuangan
     private function parseDanValidasiTanggal(string $tanggal): CarbonImmutable
     {
         $timezone = config('app.timezone');
-        $parsed = CarbonImmutable::parse($tanggal, $timezone)
-            ->setTimezone($timezone)
-            ->startOfDay();
 
+        try {
+            $parsed = CarbonImmutable::createFromFormat('!Y-m-d', $tanggal, $timezone);
+        } catch (InvalidFormatException|ValueError) {
+            $parsed = false;
+        }
+
+        if (! $parsed instanceof CarbonImmutable || $parsed->format('Y-m-d') !== $tanggal) {
+            throw new KeuanganException('Tanggal tidak valid.');
+        }
+
+        $parsed = $parsed->startOfDay();
         $hariIni = now()->toImmutable()->startOfDay();
 
         if ($parsed->greaterThan($hariIni)) {
