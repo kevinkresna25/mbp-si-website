@@ -1,0 +1,495 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\JenisKelamin;
+use App\Enums\Role;
+use App\Filament\Resources\Jamaah\JamaahResource;
+use App\Filament\Resources\Jamaah\Pages\CreateJamaah;
+use App\Filament\Resources\Jamaah\Pages\EditJamaah;
+use App\Filament\Resources\Jamaah\Pages\ListJamaah;
+use App\Models\Jamaah;
+use App\Models\User;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Select;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class JamaahResourceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $petugas;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->petugas = User::factory()->withRoles(Role::DataJamaah)->create([
+            'name' => 'Petugas Jamaah',
+        ]);
+    }
+
+    public function test_data_jamaah_membuat_jamaah_tanpa_akun(): void
+    {
+        $this->assertSame('Jamaah', JamaahResource::getNavigationGroup());
+        $this->assertSame('Jamaah', JamaahResource::getNavigationLabel());
+        $this->assertSame('Jamaah', JamaahResource::getModelLabel());
+        $this->assertSame('Jamaah', JamaahResource::getPluralModelLabel());
+        $this->assertArrayHasKey('index', JamaahResource::getPages());
+        $this->assertArrayHasKey('create', JamaahResource::getPages());
+        $this->assertArrayHasKey('edit', JamaahResource::getPages());
+        $this->assertArrayNotHasKey('view', JamaahResource::getPages());
+
+        $this->actingAs($this->petugas)
+            ->get(JamaahResource::getUrl('index'))
+            ->assertOk()
+            ->assertSee('Jamaah');
+
+        $this->actingAs($this->petugas)
+            ->get(JamaahResource::getUrl('create'))
+            ->assertOk()
+            ->assertSee('Bila diisi dengan Gmail jamaah, akunnya tertaut otomatis saat ia login.')
+            ->assertSee('Hanya terlihat pengurus.');
+
+        Livewire::actingAs($this->petugas)
+            ->test(CreateJamaah::class)
+            ->fillForm([
+                'nama' => '  Ahmad Fauzi  ',
+                'no_wa' => null,
+                'jenis_kelamin' => JenisKelamin::LakiLaki->value,
+                'di_bukit_palma' => true,
+                'blok' => 'C-5',
+                'email' => 'Ahmad.Fauzi@Gmail.com',
+                'catatan' => 'Pengurus aktif sejak 2024',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified()
+            ->assertRedirect();
+
+        $ahmad = Jamaah::query()->where('nama', 'Ahmad Fauzi')->firstOrFail();
+        $this->assertNull($ahmad->user_id);
+        $this->assertNull($ahmad->no_wa);
+        $this->assertSame(JenisKelamin::LakiLaki, $ahmad->jenis_kelamin);
+        $this->assertTrue($ahmad->di_bukit_palma);
+        $this->assertSame('C-5', $ahmad->blok);
+        $this->assertNull($ahmad->alamat);
+        $this->assertSame('ahmad.fauzi@gmail.com', $ahmad->email);
+        $this->assertSame('Pengurus aktif sejak 2024', $ahmad->catatan);
+
+        // Membuat jamaah yang tinggal di luar Bukit Palma.
+        Livewire::actingAs($this->petugas)
+            ->test(CreateJamaah::class)
+            ->fillForm([
+                'nama' => 'Siti Aminah',
+                'no_wa' => '6281355556666',
+                'jenis_kelamin' => JenisKelamin::Perempuan->value,
+                'di_bukit_palma' => false,
+                'alamat' => 'Jl. Raya Menganti No. 12',
+                'email' => null,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $siti = Jamaah::query()->where('nama', 'Siti Aminah')->firstOrFail();
+        $this->assertFalse($siti->di_bukit_palma);
+        $this->assertNull($siti->blok);
+        $this->assertSame('Jl. Raya Menganti No. 12', $siti->alamat);
+
+        // Validasi email unik dan isian alamat wajib sesuai pilihan.
+        Livewire::actingAs($this->petugas)
+            ->test(CreateJamaah::class)
+            ->fillForm([
+                'nama' => 'Duplikat Email',
+                'jenis_kelamin' => JenisKelamin::LakiLaki->value,
+                'di_bukit_palma' => true,
+                'blok' => '',
+                'email' => 'Ahmad.Fauzi@Gmail.com',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['blok', 'email' => 'unique']);
+
+        Livewire::actingAs($this->petugas)
+            ->test(CreateJamaah::class)
+            ->fillForm([
+                'nama' => 'Luar Tanpa Alamat',
+                'jenis_kelamin' => JenisKelamin::Perempuan->value,
+                'di_bukit_palma' => false,
+                'alamat' => '',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['alamat']);
+
+        // Mengubah data jamaah dari Bukit Palma menjadi di luar Bukit Palma membersihkan blok.
+        Livewire::actingAs($this->petugas)
+            ->test(EditJamaah::class, ['record' => $ahmad->getRouteKey()])
+            ->assertOk()
+            ->fillForm([
+                'di_bukit_palma' => false,
+                'alamat' => 'Jl. CitraLand Utama 8',
+                'email' => 'ahmad.baru@gmail.com',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $ahmad->refresh();
+        $this->assertFalse($ahmad->di_bukit_palma);
+        $this->assertNull($ahmad->blok);
+        $this->assertSame('Jl. CitraLand Utama 8', $ahmad->alamat);
+        $this->assertSame('ahmad.baru@gmail.com', $ahmad->email);
+
+        // Tabel menampilkan data, pencarian nama/WA, dan filter Punya akun.
+        Livewire::actingAs($this->petugas)
+            ->test(ListJamaah::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$this->petugas->jamaah, $ahmad, $siti])
+            ->assertSee('Jl. CitraLand Utama 8')
+            ->assertSee('Jl. Raya Menganti No. 12')
+            ->assertSee('6281355556666')
+            ->assertSee('Laki-laki')
+            ->assertSee('Perempuan')
+            ->assertTableColumnStateSet('punya_akun', 'Ya', record: $this->petugas->jamaah)
+            ->assertTableColumnStateSet('punya_akun', 'Tidak', record: $ahmad)
+            ->searchTable('Siti Aminah')
+            ->assertCanSeeTableRecords([$siti])
+            ->assertCanNotSeeTableRecords([$ahmad, $this->petugas->jamaah])
+            ->searchTable('081355556666')
+            ->assertCanSeeTableRecords([$siti])
+            ->assertCanNotSeeTableRecords([$ahmad])
+            ->searchTable()
+            ->filterTable('punya_akun', true)
+            ->assertCanSeeTableRecords([$this->petugas->jamaah])
+            ->assertCanNotSeeTableRecords([$ahmad, $siti])
+            ->filterTable('punya_akun', false)
+            ->assertCanSeeTableRecords([$ahmad, $siti])
+            ->assertCanNotSeeTableRecords([$this->petugas->jamaah]);
+
+        // Menghapus catatan jamaah tanpa akun lewat aksi baris.
+        Livewire::actingAs($this->petugas)
+            ->test(ListJamaah::class)
+            ->callAction(TestAction::make('delete')->table($siti))
+            ->assertNotified();
+
+        $this->assertDatabaseMissing('jamaah', ['id' => $siti->id]);
+    }
+
+    public function test_wa_dinormalisasi(): void
+    {
+        Livewire::actingAs($this->petugas)
+            ->test(CreateJamaah::class)
+            ->fillForm([
+                'nama' => 'Hasan Basri',
+                'no_wa' => '0812-3456-7890',
+                'jenis_kelamin' => JenisKelamin::LakiLaki->value,
+                'di_bukit_palma' => true,
+                'blok' => 'A-1',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $hasan = Jamaah::query()->where('nama', 'Hasan Basri')->firstOrFail();
+        $this->assertSame('6281234567890', $hasan->no_wa);
+
+        Livewire::actingAs($this->petugas)
+            ->test(EditJamaah::class, ['record' => $hasan->getRouteKey()])
+            ->fillForm([
+                'no_wa' => '+62 813 9876 5432',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('6281398765432', $hasan->fresh()->no_wa);
+
+        Livewire::actingAs($this->petugas)
+            ->test(EditJamaah::class, ['record' => $hasan->getRouteKey()])
+            ->fillForm([
+                'no_wa' => '   ',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertNull($hasan->fresh()->no_wa);
+
+        Livewire::actingAs($this->petugas)
+            ->test(CreateJamaah::class)
+            ->fillForm([
+                'nama' => 'Nomor Salah',
+                'no_wa' => '12345',
+                'jenis_kelamin' => JenisKelamin::LakiLaki->value,
+                'di_bukit_palma' => true,
+                'blok' => 'A-2',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['no_wa']);
+
+        $this->assertDatabaseMissing('jamaah', ['nama' => 'Nomor Salah']);
+    }
+
+    public function test_pimpinan_hanya_melihat(): void
+    {
+        $pimpinan = User::factory()->withRoles(Role::Pimpinan)->create();
+        $jamaah = Jamaah::factory()->create(['user_id' => null, 'nama' => 'Jamaah Terlihat']);
+
+        $this->actingAs($pimpinan)
+            ->get(JamaahResource::getUrl('index'))
+            ->assertOk()
+            ->assertSee('Jamaah Terlihat');
+
+        $this->actingAs($pimpinan)
+            ->get(JamaahResource::getUrl('create'))
+            ->assertForbidden();
+
+        $this->actingAs($pimpinan)
+            ->get(JamaahResource::getUrl('edit', ['record' => $jamaah]))
+            ->assertForbidden();
+
+        $komponen = Livewire::actingAs($pimpinan)
+            ->test(ListJamaah::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$jamaah])
+            ->assertActionHidden('create')
+            ->assertActionHidden(TestAction::make('edit')->table($jamaah))
+            ->assertActionHidden(TestAction::make('delete')->table($jamaah))
+            ->assertActionHidden(TestAction::make('gabungkan')->table($jamaah));
+
+        // Memanggil mountAction gabungkan secara langsung sebagai Pimpinan ditolak policy.
+        try {
+            $komponen->call('mountAction', 'gabungkan', [], [
+                'table' => true,
+                'recordKey' => (string) $jamaah->getKey(),
+            ]);
+        } catch (AuthorizationException) {
+        }
+
+        $this->assertSame([], $komponen->get('mountedActions'));
+
+        Livewire::actingAs($pimpinan)->test(CreateJamaah::class)->assertForbidden();
+        Livewire::actingAs($pimpinan)->test(EditJamaah::class, ['record' => $jamaah->getRouteKey()])->assertForbidden();
+    }
+
+    public function test_peran_lain_403(): void
+    {
+        $jamaahTarget = Jamaah::factory()->create(['user_id' => null]);
+
+        $penggunaDitolak = [
+            User::factory()->withRoles(Role::Bendahara)->create(),
+            User::factory()->withRoles(Role::StafKeuangan)->create(),
+            User::factory()->withRoles(Role::Admin)->create(),
+            User::factory()->withRoles(Role::PanitiaZakat)->create(),
+            User::factory()->create(),
+        ];
+
+        foreach ($penggunaDitolak as $pengguna) {
+            $this->actingAs($pengguna)
+                ->get(JamaahResource::getUrl('index'))
+                ->assertForbidden();
+
+            $this->actingAs($pengguna)
+                ->get(JamaahResource::getUrl('create'))
+                ->assertForbidden();
+
+            $this->actingAs($pengguna)
+                ->get(JamaahResource::getUrl('edit', ['record' => $jamaahTarget]))
+                ->assertForbidden();
+
+            Livewire::actingAs($pengguna)->test(ListJamaah::class)->assertForbidden();
+            Livewire::actingAs($pengguna)->test(CreateJamaah::class)->assertForbidden();
+            Livewire::actingAs($pengguna)->test(EditJamaah::class, ['record' => $jamaahTarget->getRouteKey()])->assertForbidden();
+        }
+    }
+
+    public function test_badge_mungkin_sama(): void
+    {
+        $samaNamaA = Jamaah::factory()->create(['user_id' => null, 'nama' => 'Ahmad Sutrisno', 'no_wa' => null]);
+        $samaNamaB = Jamaah::factory()->create(['user_id' => null, 'nama' => 'ahmad sutrisno ', 'no_wa' => null]);
+
+        $samaWaA = Jamaah::factory()->create(['user_id' => null, 'nama' => 'Citra Dewi', 'no_wa' => '6281111222233']);
+        $samaWaB = Jamaah::factory()->create(['user_id' => null, 'nama' => 'C. Dewi', 'no_wa' => '6281111222233']);
+
+        $unik = Jamaah::factory()->create(['user_id' => null, 'nama' => 'Unik Sendiri', 'no_wa' => '6289999888877']);
+
+        Livewire::actingAs($this->petugas)
+            ->test(ListJamaah::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$samaNamaA, $samaNamaB, $samaWaA, $samaWaB, $unik])
+            ->assertTableColumnStateSet('mungkin_sama', 'Mungkin sama', record: $samaNamaA)
+            ->assertTableColumnStateSet('mungkin_sama', 'Mungkin sama', record: $samaNamaB)
+            ->assertTableColumnStateSet('mungkin_sama', 'Mungkin sama', record: $samaWaA)
+            ->assertTableColumnStateSet('mungkin_sama', 'Mungkin sama', record: $samaWaB)
+            ->assertTableColumnStateSet('mungkin_sama', null, record: $unik)
+            ->assertTableColumnStateSet('mungkin_sama', null, record: $this->petugas->jamaah)
+            ->filterTable('mungkin_sama')
+            ->assertCanSeeTableRecords([$samaNamaA, $samaNamaB, $samaWaA, $samaWaB])
+            ->assertCanNotSeeTableRecords([$unik, $this->petugas->jamaah]);
+    }
+
+    public function test_gabungkan_lewat_aksi(): void
+    {
+        $userAkun = User::factory()->tanpaDataDiri()->create(['email' => 'budi@gmail.com']);
+
+        $tetap = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Budi Santoso',
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'di_bukit_palma' => true,
+            'blok' => 'B-2',
+            'alamat' => null,
+            'no_wa' => null,
+            'email' => null,
+            'catatan' => 'Catatan lama',
+        ]);
+
+        // Nama secara alfabetis lebih awal, namun tidak cocok dengan $tetap sehingga harus di bawah kandidat yang cocok.
+        $tidakCocok = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'AAA Alfabet Awal',
+            'no_wa' => '6285555555555',
+        ]);
+
+        $cocok = Jamaah::factory()->create([
+            'user_id' => $userAkun->id,
+            'nama' => 'budi santoso',
+            'jenis_kelamin' => JenisKelamin::Perempuan,
+            'di_bukit_palma' => false,
+            'blok' => 'X-9',
+            'alamat' => 'Jl. Luar 5',
+            'no_wa' => '6281234567890',
+            'email' => 'budi@gmail.com',
+            'catatan' => 'Catatan akun',
+        ]);
+
+        $komponen = Livewire::actingAs($this->petugas)
+            ->test(ListJamaah::class)
+            ->mountAction(TestAction::make('gabungkan')->table($tetap))
+            ->assertMountedActionModalSee("Gabungkan ke {$tetap->nama}")
+            ->assertMountedActionModalSee("Data yang dipilih akan dihapus. Isian yang kosong di {$tetap->nama} diisi dari data itu, dan akunnya (bila ada) pindah ke {$tetap->nama}.");
+
+        // Verifikasi Select kandidat: mengecualikan diri sendiri, kandidat cocok di urutan atas, dan pencarian nama/WA bekerja.
+        $select = $komponen->instance()->getMountedActionSchema(0)->getFlatComponents()['lain_id'] ?? null;
+        $this->assertInstanceOf(Select::class, $select);
+
+        $opsiAwal = $select->getOptions();
+        $kunciOpsi = array_keys($opsiAwal);
+        $this->assertNotContains($tetap->id, $kunciOpsi);
+        $this->assertContains($cocok->id, $kunciOpsi);
+        $this->assertContains($tidakCocok->id, $kunciOpsi);
+        $this->assertLessThan(
+            array_search($tidakCocok->id, $kunciOpsi, true),
+            array_search($cocok->id, $kunciOpsi, true),
+        );
+
+        $hasilCariWa = $select->getSearchResults('081234567890');
+        $this->assertArrayHasKey($cocok->id, $hasilCariWa);
+        $this->assertArrayNotHasKey($tidakCocok->id, $hasilCariWa);
+
+        $hasilCariNama = $select->getSearchResults('Alfabet');
+        $this->assertArrayHasKey($tidakCocok->id, $hasilCariNama);
+        $this->assertArrayNotHasKey($cocok->id, $hasilCariNama);
+
+        $komponen
+            ->fillForm([
+                'lain_id' => $cocok->id,
+            ])
+            ->callMountedAction()
+            ->assertHasNoFormErrors()
+            ->assertNotified()
+            ->assertCanNotSeeTableRecords([$cocok]);
+
+        $this->assertDatabaseMissing('jamaah', ['id' => $cocok->id]);
+
+        $tetap->refresh();
+        $this->assertSame($userAkun->id, $tetap->user_id);
+        $this->assertSame('Budi Santoso', $tetap->nama);
+        $this->assertSame('B-2', $tetap->blok);
+        $this->assertSame('Jl. Luar 5', $tetap->alamat);
+        $this->assertSame('6281234567890', $tetap->no_wa);
+        $this->assertSame('budi@gmail.com', $tetap->email);
+        $this->assertSame("Catatan lama\nCatatan akun", $tetap->catatan);
+    }
+
+    public function test_gabungkan_dua_akun_tampil_notifikasi(): void
+    {
+        $userA = User::factory()->create(['name' => 'Jamaah Akun A']);
+        $userB = User::factory()->create(['name' => 'Jamaah Akun B']);
+
+        $jamaahA = $userA->jamaah;
+        $jamaahB = $userB->jamaah;
+
+        Livewire::actingAs($this->petugas)
+            ->test(ListJamaah::class)
+            ->callAction(TestAction::make('gabungkan')->table($jamaahA), data: [
+                'lain_id' => $jamaahB->id,
+            ])
+            ->assertHasNoFormErrors()
+            ->assertActionHalted(TestAction::make('gabungkan')->table($jamaahA))
+            ->assertNotified('Kedua data sudah punya akun; tidak bisa digabung.');
+
+        $this->assertDatabaseHas('jamaah', ['id' => $jamaahA->id, 'user_id' => $userA->id]);
+        $this->assertDatabaseHas('jamaah', ['id' => $jamaahB->id, 'user_id' => $userB->id]);
+    }
+
+    public function test_email_terkunci_bila_punya_akun(): void
+    {
+        $userAkun = User::factory()->create(['email' => 'asli@gmail.com']);
+        $jamaahDenganAkun = $userAkun->jamaah;
+
+        Livewire::actingAs($this->petugas)
+            ->test(EditJamaah::class, ['record' => $jamaahDenganAkun->getRouteKey()])
+            ->assertOk()
+            ->assertFormFieldDisabled('email')
+            ->fillForm([
+                'nama' => 'Nama Diubah Pengurus',
+                'email' => 'palsu@gmail.com',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $jamaahDenganAkun->refresh();
+        $this->assertSame('Nama Diubah Pengurus', $jamaahDenganAkun->nama);
+        $this->assertSame('asli@gmail.com', $jamaahDenganAkun->email);
+
+        $jamaahTanpaAkun = Jamaah::factory()->create([
+            'user_id' => null,
+            'email' => 'lama@gmail.com',
+        ]);
+
+        Livewire::actingAs($this->petugas)
+            ->test(EditJamaah::class, ['record' => $jamaahTanpaAkun->getRouteKey()])
+            ->assertOk()
+            ->assertFormFieldEnabled('email')
+            ->fillForm([
+                'email' => 'Baru@Gmail.com',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('baru@gmail.com', $jamaahTanpaAkun->fresh()->email);
+    }
+
+    public function test_tidak_ada_ekspor(): void
+    {
+        $jamaah = Jamaah::factory()->create(['user_id' => null]);
+
+        $komponen = Livewire::actingAs($this->petugas)
+            ->test(ListJamaah::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$jamaah])
+            ->assertActionDoesNotExist('export')
+            ->assertActionDoesNotExist('ekspor')
+            ->assertActionDoesNotExist(TestAction::make(DeleteBulkAction::class)->table()->bulk())
+            ->assertDontSee('Ekspor')
+            ->assertDontSee('Export');
+
+        $this->assertSame([], $komponen->instance()->getTable()->getToolbarActions());
+        $this->assertFalse(Gate::forUser($this->petugas)->allows('deleteAny', Jamaah::class));
+    }
+}
