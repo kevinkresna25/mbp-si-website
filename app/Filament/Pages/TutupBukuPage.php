@@ -14,6 +14,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use UnitEnum;
 
 /**
@@ -37,6 +38,12 @@ class TutupBukuPage extends Page
 
     protected string $view = 'filament.pages.tutup-buku-page';
 
+    #[Locked]
+    public ?int $tahunTutupBuku = null;
+
+    #[Locked]
+    public ?int $bulanTutupBuku = null;
+
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -44,10 +51,27 @@ class TutupBukuPage extends Page
         return $user instanceof User && $user->hasRole(Role::Bendahara);
     }
 
+    public function mount(): void
+    {
+        $this->muatPeriodeBisaDitutup();
+    }
+
     #[Computed]
     public function periodeBisaDitutup(): ?CarbonImmutable
     {
-        return app(Keuangan::class)->bulanBisaDitutup();
+        if ($this->tahunTutupBuku === null || $this->bulanTutupBuku === null) {
+            return null;
+        }
+
+        return CarbonImmutable::create(
+            $this->tahunTutupBuku,
+            $this->bulanTutupBuku,
+            1,
+            0,
+            0,
+            0,
+            config('app.timezone'),
+        );
     }
 
     #[Computed]
@@ -83,30 +107,30 @@ class TutupBukuPage extends Page
                 ->modalSubmitActionLabel('Tutup Buku')
                 ->action(function (Action $action): void {
                     $user = auth()->user();
-                    $periode = $this->periodeBisaDitutup;
+                    $tahun = $this->tahunTutupBuku;
+                    $bulan = $this->bulanTutupBuku;
+                    $namaPeriode = $this->namaPeriodeBisaDitutup;
 
-                    if (! $user instanceof User || $periode === null) {
+                    if (! $user instanceof User || $tahun === null || $bulan === null || $namaPeriode === null) {
                         $action->halt();
 
                         return;
                     }
 
                     try {
-                        app(Keuangan::class)->tutupBuku($periode->year, $periode->month, $user);
+                        app(Keuangan::class)->tutupBuku($tahun, $bulan, $user);
                     } catch (KeuanganException $e) {
                         Notification::make()
                             ->danger()
                             ->title($e->getMessage())
                             ->send();
 
-                        $action->halt();
+                        $this->muatPeriodeBisaDitutup();
 
                         return;
                     }
 
-                    $namaPeriode = $periode->locale('id')->translatedFormat('F Y');
-
-                    unset($this->periodeBisaDitutup, $this->namaPeriodeBisaDitutup, $this->riwayatTutupBuku);
+                    $this->muatPeriodeBisaDitutup();
 
                     Notification::make()
                         ->success()
@@ -114,5 +138,15 @@ class TutupBukuPage extends Page
                         ->send();
                 }),
         ];
+    }
+
+    private function muatPeriodeBisaDitutup(): void
+    {
+        $periode = app(Keuangan::class)->bulanBisaDitutup();
+
+        $this->tahunTutupBuku = $periode?->year;
+        $this->bulanTutupBuku = $periode?->month;
+
+        unset($this->periodeBisaDitutup, $this->namaPeriodeBisaDitutup, $this->riwayatTutupBuku);
     }
 }
