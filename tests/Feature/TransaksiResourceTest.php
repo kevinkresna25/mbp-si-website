@@ -745,16 +745,15 @@ class TransaksiResourceTest extends TestCase
 
         Livewire::actingAs($staf)
             ->test(ListTransaksi::class)
-            ->callAction(TestAction::make('koreksi')->table($pengganti), data: [
-                'tanggal' => '2026-11-22',
-                'kategori_id' => $infaqJumat->id,
-                'dana_id' => $operasional->id,
-                'rekening_id' => $kasTunai->id,
+            ->mountAction(TestAction::make('koreksi')->table($pengganti))
+            ->fillForm(['bukti' => []])
+            ->fillForm([
                 'nominal' => 475000,
                 'keterangan' => 'Coba path palsu saat koreksi',
                 'alasan' => 'Coba ganti bukti dengan string lain',
                 'bukti' => ['palsu' => 'bukti-transaksi/lain.pdf'],
             ])
+            ->callMountedAction()
             ->assertActionHalted(TestAction::make('koreksi')->table($pengganti))
             ->assertNotified('Berkas bukti tidak valid.');
 
