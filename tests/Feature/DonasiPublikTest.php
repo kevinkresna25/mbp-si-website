@@ -1,0 +1,489 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\JenisKategori;
+use App\Enums\JenisRekening;
+use App\Enums\Role;
+use App\Enums\StatusKonfirmasi;
+use App\Models\Dana;
+use App\Models\Kampanye;
+use App\Models\KanalDonasi;
+use App\Models\Kategori;
+use App\Models\KonfirmasiDonasi;
+use App\Models\Rekening;
+use App\Models\User;
+use App\Support\Donasi;
+use App\Support\Keuangan;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class DonasiPublikTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $bendahara;
+
+    private Dana $pembangunan;
+
+    private Dana $operasional;
+
+    private Rekening $bsi;
+
+    private Kategori $infaqTransfer;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Carbon::setTestNow('2026-11-24 10:00:00');
+
+        $this->bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $this->pembangunan = Dana::query()->where('kode', 'pembangunan')->firstOrFail();
+        $this->operasional = Dana::query()->where('kode', 'operasional')->firstOrFail();
+        $this->bsi = Rekening::create([
+            'nama' => 'BSI Masjid',
+            'jenis' => JenisRekening::Bank,
+            'nomor' => '7001234567',
+        ]);
+        $this->infaqTransfer = Kategori::query()
+            ->where('jenis', JenisKategori::Pemasukan)
+            ->where('nama', 'Infaq Transfer')
+            ->firstOrFail();
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
+    public function test_donasi_tanpa_kanal_dan_kampanye(): void
+    {
+        $response = $this->get(route('donasi'));
+
+        $response->assertOk()
+            ->assertSee('<title>Infaq dan Donasi — Masjid Bukit Palma</title>', false)
+            ->assertSee('Infaq dan Donasi')
+            ->assertSee('Kanal donasi belum tersedia.')
+            ->assertSee('Sudah transfer?')
+            ->assertSee('Konfirmasi membantu Bendahara mencocokkan donasi Anda. Tidak wajib.')
+            ->assertSee('Konfirmasi Donasi')
+            ->assertSee('href="'.route('donasi.konfirmasi').'"', false)
+            ->assertDontSee('Target tercapai, alhamdulillah.')
+            ->assertDontSee('Angka diperbarui setiap ada donasi tercatat, sebelum Tutup Buku.');
+    }
+
+    public function test_menampilkan_kanal_aktif_saja(): void
+    {
+        Storage::fake('local');
+
+        $qrisPembangunan = UploadedFile::fake()->image('qris-pembangunan.png')->store('kanal-qris', 'local');
+        $qrisSaja = UploadedFile::fake()->image('qris-saja.png')->store('kanal-qris', 'local');
+
+        $kanalUrutanDua = $this->buatKanal([
+            'nama' => 'Transfer Operasional',
+            'dana_id' => $this->operasional->id,
+            'bank' => 'BSI',
+            'nomor_rekening' => '7009998887',
+            'atas_nama' => 'Masjid Bukit Palma',
+            'urutan' => 2,
+            'aktif' => true,
+        ]);
+
+        $kanalUrutanSatu = $this->buatKanal([
+            'nama' => 'Infaq Pembangunan',
+            'dana_id' => $this->pembangunan->id,
+            'bank' => 'BSI',
+            'nomor_rekening' => '7001234567',
+            'atas_nama' => 'Takmir Bukit Palma',
+            'qris' => $qrisPembangunan,
+            'urutan' => 1,
+            'aktif' => true,
+        ]);
+
+        $this->buatKanal([
+            'nama' => 'Kanal Lama Nonaktif',
+            'dana_id' => $this->operasional->id,
+            'bank' => 'BSI',
+            'nomor_rekening' => '7000000000',
+            'atas_nama' => 'Rekening Lama',
+            'urutan' => 0,
+            'aktif' => false,
+        ]);
+
+        $kanalQrisSaja = $this->buatKanal([
+            'nama' => 'QRIS Operasional',
+            'dana_id' => $this->operasional->id,
+            'bank' => null,
+            'nomor_rekening' => null,
+            'atas_nama' => 'Masjid Bukit Palma',
+            'qris' => $qrisSaja,
+            'urutan' => 3,
+            'aktif' => true,
+        ]);
+
+        $response = $this->get(route('donasi'));
+
+        $response->assertOk()
+            ->assertSeeInOrder([$kanalUrutanSatu->nama, $kanalUrutanDua->nama, $kanalQrisSaja->nama])
+            ->assertSee('Untuk Dana Pembangunan')
+            ->assertSee('Untuk Dana Operasional')
+            ->assertSee('BSI')
+            ->assertSee('7001234567')
+            ->assertSee('7009998887')
+            ->assertSee('a.n. Takmir Bukit Palma')
+            ->assertSee('a.n. Masjid Bukit Palma')
+            ->assertSee('Salin nomor')
+            ->assertSee('Nomor tersalin')
+            ->assertSee('aria-live="polite"', false)
+            ->assertSee('navigator.clipboard.writeText', false)
+            ->assertSee(route('donasi.qris', $kanalUrutanSatu), false)
+            ->assertSee('alt="QRIS Infaq Pembangunan"', false)
+            ->assertSee(route('donasi.qris', $kanalQrisSaja), false)
+            ->assertSee('alt="QRIS QRIS Operasional"', false)
+            ->assertDontSee('Kanal Lama Nonaktif')
+            ->assertDontSee('7000000000')
+            ->assertDontSee('Rekening Lama')
+            ->assertDontSee('Kanal donasi belum tersedia.');
+    }
+
+    public function test_menampilkan_kampanye_dan_target_tercapai(): void
+    {
+        Storage::fake('local');
+
+        $gambarKampanye = UploadedFile::fake()->image('atap-menara.jpg')->store('kampanye', 'local');
+
+        $kampanyeTercapai = Kampanye::create([
+            'judul' => 'Atap dan Menara',
+            'keterangan' => 'Pembangunan atap dan menara masjid.',
+            'dana_id' => $this->pembangunan->id,
+            'target' => 450_000_000,
+            'terkumpul_awal' => 440_000_000,
+            'mulai' => '2026-11-01',
+            'selesai' => null,
+            'gambar' => $gambarKampanye,
+            'urutan' => 1,
+            'aktif' => true,
+        ]);
+
+        app(Keuangan::class)->catat([
+            'tanggal' => '2026-11-15',
+            'kategori_id' => $this->infaqTransfer->id,
+            'dana_id' => $this->pembangunan->id,
+            'rekening_id' => $this->bsi->id,
+            'nominal' => 15_000_000,
+        ], $this->bendahara);
+
+        Kampanye::create([
+            'judul' => 'Renovasi Tempat Wudhu',
+            'keterangan' => 'Perbaikan keran dan lantai wudhu.',
+            'dana_id' => $this->operasional->id,
+            'target' => 100_000_000,
+            'terkumpul_awal' => 25_000_000,
+            'mulai' => '2026-11-01',
+            'selesai' => '2026-12-31',
+            'gambar' => null,
+            'urutan' => 2,
+            'aktif' => true,
+        ]);
+
+        Kampanye::create([
+            'judul' => 'Kampanye Tidak Aktif',
+            'dana_id' => $this->pembangunan->id,
+            'target' => 50_000_000,
+            'mulai' => '2026-11-01',
+            'aktif' => false,
+        ]);
+
+        $response = $this->get(route('donasi'));
+
+        $response->assertOk()
+            ->assertSeeInOrder(['Atap dan Menara', 'Renovasi Tempat Wudhu'])
+            ->assertSee('Pembangunan atap dan menara masjid.')
+            ->assertSee(route('donasi.kampanye.gambar', $kampanyeTercapai), false)
+            ->assertSee('alt="Atap dan Menara"', false)
+            ->assertSee('loading="lazy"', false)
+            ->assertSee('role="progressbar"', false)
+            ->assertSee('aria-valuenow="100"', false)
+            ->assertSee('Rp455.000.000 terkumpul dari target Rp450.000.000')
+            ->assertSee('Target tercapai, alhamdulillah.')
+            ->assertSee('Angka diperbarui setiap ada donasi tercatat, sebelum Tutup Buku.')
+            ->assertSee('aria-valuenow="25"', false)
+            ->assertSee('Rp25.000.000 terkumpul dari target Rp100.000.000')
+            ->assertDontSee('Kampanye Tidak Aktif');
+    }
+
+    public function test_tidak_memuat_nama_donatur_dan_catatan(): void
+    {
+        Storage::fake('local');
+
+        $donatur = User::factory()->create(['name' => 'Pak Rahasia']);
+        $kanal = $this->buatKanal();
+
+        Kampanye::create([
+            'judul' => 'Atap dan Menara',
+            'dana_id' => $this->pembangunan->id,
+            'target' => 450_000_000,
+            'mulai' => '2026-11-01',
+            'aktif' => true,
+        ]);
+
+        $konfirmasi = app(Donasi::class)->kirim([
+            'kanal_donasi_id' => $kanal->id,
+            'nominal' => 500_000,
+            'tanggal_transfer' => '2026-11-23',
+            'bukti' => 'bukti-donasi/rahasia1.jpg',
+            'catatan' => 'Untuk almarhum X',
+        ], $donatur);
+
+        app(Donasi::class)->terima($konfirmasi, [
+            'tanggal' => '2026-11-23',
+            'nominal' => 500_000,
+            'kategori_id' => $this->infaqTransfer->id,
+        ], $this->bendahara);
+
+        app(Keuangan::class)->catat([
+            'tanggal' => '2026-11-24',
+            'kategori_id' => $this->infaqTransfer->id,
+            'dana_id' => $this->pembangunan->id,
+            'rekening_id' => $this->bsi->id,
+            'nominal' => 250_000,
+            'keterangan' => 'Mutasi Bu Y',
+        ], $this->bendahara);
+
+        $response = $this->get(route('donasi'));
+
+        $response->assertOk()
+            ->assertSee('Rp750.000 terkumpul dari target Rp450.000.000')
+            ->assertDontSee('Pak Rahasia')
+            ->assertDontSee('Untuk almarhum X')
+            ->assertDontSee('Mutasi Bu Y')
+            ->assertDontSee('Konfirmasi Donasi #');
+    }
+
+    public function test_konfirmasi_tamu_ke_masuk(): void
+    {
+        $this->get(route('donasi.konfirmasi'))
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_konfirmasi_tanpa_data_diri_ke_akun(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create();
+        $kanal = $this->buatKanal();
+
+        $url = route('donasi.konfirmasi', ['kanal' => $kanal->id]);
+
+        $response = $this->actingAs($user)->get($url);
+
+        $response->assertRedirect(route('akun'))
+            ->assertSessionHas('status', 'Lengkapi Data Diri dulu untuk melanjutkan.')
+            ->assertSessionHas('url.intended', $url);
+    }
+
+    public function test_kirim_konfirmasi_dengan_bukti(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $jamaah = User::factory()->create();
+
+        $kanalSatu = $this->buatKanal([
+            'nama' => 'Kanal Pertama',
+            'urutan' => 1,
+            'aktif' => true,
+        ]);
+        $kanalDua = $this->buatKanal([
+            'nama' => 'Kanal Kedua',
+            'dana_id' => $this->operasional->id,
+            'urutan' => 2,
+            'aktif' => true,
+        ]);
+        $kanalNonaktif = $this->buatKanal([
+            'nama' => 'Kanal Nonaktif',
+            'aktif' => false,
+        ]);
+
+        $this->actingAs($jamaah)
+            ->get(route('donasi.konfirmasi', ['kanal' => $kanalDua->id]))
+            ->assertOk()
+            ->assertSee('<title>Konfirmasi Donasi — Masjid Bukit Palma</title>', false)
+            ->assertSee($kanalSatu->nama)
+            ->assertSee($kanalDua->nama)
+            ->assertDontSee($kanalNonaktif->nama)
+            ->assertSee('Foto atau tangkapan layar bukti transfer. JPG, PNG, WebP, atau PDF, paling besar 5 MB.')
+            ->assertSee('Mis. atas nama siapa donasi ini. Hanya dibaca Bendahara.');
+
+        $buktiJpg = UploadedFile::fake()->image('struk-transfer.jpg');
+
+        Livewire::actingAs($jamaah)
+            ->withQueryParams(['kanal' => (string) $kanalDua->id])
+            ->test('pages::konfirmasi-donasi')
+            ->assertSet('kanal_donasi_id', (string) $kanalDua->id)
+            ->assertSet('tanggal_transfer', '2026-11-24')
+            ->set('nominal', '250000')
+            ->set('tanggal_transfer', '2026-11-23')
+            ->set('bukti', $buktiJpg)
+            ->set('catatan', 'Infaq dari keluarga')
+            ->call('simpan')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('akun'))
+            ->assertSessionHas('status', 'Konfirmasi terkirim. Bendahara akan memeriksanya.');
+
+        $konfirmasi = KonfirmasiDonasi::query()->firstOrFail();
+        $this->assertSame($jamaah->id, $konfirmasi->user_id);
+        $this->assertSame($kanalDua->id, $konfirmasi->kanal_donasi_id);
+        $this->assertSame(250_000, $konfirmasi->nominal);
+        $this->assertSame('2026-11-23', $konfirmasi->tanggal_transfer->format('Y-m-d'));
+        $this->assertSame('Infaq dari keluarga', $konfirmasi->catatan);
+        $this->assertSame(StatusKonfirmasi::Menunggu, $konfirmasi->status);
+        $this->assertStringStartsWith('bukti-donasi/', $konfirmasi->bukti);
+        $this->assertStringNotContainsString('struk-transfer.jpg', $konfirmasi->bukti);
+        Storage::disk('local')->assertExists($konfirmasi->bukti);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+
+        // PDF juga diterima.
+        $buktiPdf = UploadedFile::fake()->create('resi.pdf', 200, 'application/pdf');
+
+        Livewire::actingAs($jamaah)
+            ->test('pages::konfirmasi-donasi')
+            ->assertSet('kanal_donasi_id', (string) $kanalSatu->id)
+            ->set('nominal', '100000')
+            ->set('bukti', $buktiPdf)
+            ->call('simpan')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('akun'));
+
+        $konfirmasiPdf = KonfirmasiDonasi::query()->latest('id')->firstOrFail();
+        $this->assertStringEndsWith('.pdf', $konfirmasiPdf->bukti);
+        Storage::disk('local')->assertExists($konfirmasiPdf->bukti);
+    }
+
+    public function test_bukti_exe_dan_terlalu_besar_ditolak(): void
+    {
+        Storage::fake('local');
+
+        $jamaah = User::factory()->create();
+        $kanal = $this->buatKanal();
+
+        $exe = UploadedFile::fake()->create('virus.exe', 100, 'application/x-msdownload');
+        $terlaluBesar = UploadedFile::fake()->create('besar.jpg', 5500, 'image/jpeg');
+
+        Livewire::actingAs($jamaah)
+            ->test('pages::konfirmasi-donasi')
+            ->set('kanal_donasi_id', (string) $kanal->id)
+            ->set('nominal', '100000')
+            ->set('tanggal_transfer', '2026-11-24')
+            ->set('bukti', $exe)
+            ->call('simpan')
+            ->assertHasErrors(['bukti']);
+
+        Livewire::actingAs($jamaah)
+            ->test('pages::konfirmasi-donasi')
+            ->set('kanal_donasi_id', (string) $kanal->id)
+            ->set('nominal', '100000')
+            ->set('tanggal_transfer', '2026-11-24')
+            ->set('bukti', $terlaluBesar)
+            ->call('simpan')
+            ->assertHasErrors(['bukti']);
+
+        Livewire::actingAs($jamaah)
+            ->test('pages::konfirmasi-donasi')
+            ->set('kanal_donasi_id', (string) $kanal->id)
+            ->set('nominal', '100000')
+            ->set('tanggal_transfer', '2026-11-24')
+            ->call('simpan')
+            ->assertHasErrors(['bukti']);
+
+        $this->assertSame(0, KonfirmasiDonasi::query()->count());
+        $this->assertSame([], Storage::disk('local')->allFiles('bukti-donasi'));
+    }
+
+    public function test_batas_lima_menghapus_berkas_yang_baru_disimpan(): void
+    {
+        Storage::fake('local');
+
+        $jamaah = User::factory()->create();
+        $kanal = $this->buatKanal();
+        $donasi = app(Donasi::class);
+
+        for ($i = 1; $i <= 5; $i++) {
+            $donasi->kirim([
+                'kanal_donasi_id' => $kanal->id,
+                'nominal' => 50_000 * $i,
+                'tanggal_transfer' => '2026-11-24',
+                'bukti' => "bukti-donasi/awal{$i}.jpg",
+                'catatan' => null,
+            ], $jamaah);
+        }
+
+        $buktiBaru = UploadedFile::fake()->image('keenam.jpg');
+
+        Livewire::actingAs($jamaah)
+            ->test('pages::konfirmasi-donasi')
+            ->set('kanal_donasi_id', (string) $kanal->id)
+            ->set('nominal', '300000')
+            ->set('tanggal_transfer', '2026-11-24')
+            ->set('bukti', $buktiBaru)
+            ->call('simpan')
+            ->assertHasErrors()
+            ->assertNoRedirect()
+            ->assertSee('Masih ada 5 konfirmasi yang menunggu diperiksa. Tunggu sampai Bendahara memeriksanya.');
+
+        $this->assertSame(5, KonfirmasiDonasi::query()->where('user_id', $jamaah->id)->count());
+        $this->assertSame([], Storage::disk('local')->allFiles('bukti-donasi'));
+    }
+
+    public function test_kop_memuat_tautan_donasi(): void
+    {
+        $beranda = $this->get(route('beranda'));
+        $beranda->assertOk();
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('donasi'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Donasi\s*<\/a>/',
+            $beranda->getContent(),
+        );
+
+        $halamanDonasi = $this->get(route('donasi'));
+        $halamanDonasi->assertOk();
+        $this->assertSame(1, substr_count($halamanDonasi->getContent(), 'aria-current="page"'));
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('donasi'), '/').'")(?=[^>]*aria-current="page")[^>]*>\s*Donasi\s*<\/a>/',
+            $halamanDonasi->getContent(),
+        );
+
+        $jamaah = User::factory()->create();
+        $this->buatKanal();
+
+        $halamanKonfirmasi = $this->actingAs($jamaah)->get(route('donasi.konfirmasi'));
+        $halamanKonfirmasi->assertOk();
+        $this->assertSame(1, substr_count($halamanKonfirmasi->getContent(), 'aria-current="page"'));
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('donasi'), '/').'")(?=[^>]*aria-current="page")[^>]*>\s*Donasi\s*<\/a>/',
+            $halamanKonfirmasi->getContent(),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $atribut
+     */
+    private function buatKanal(array $atribut = []): KanalDonasi
+    {
+        return KanalDonasi::create(array_merge([
+            'nama' => 'Infaq Pembangunan',
+            'dana_id' => $this->pembangunan->id,
+            'rekening_id' => $this->bsi->id,
+            'kategori_id' => $this->infaqTransfer->id,
+            'bank' => 'BSI',
+            'nomor_rekening' => '7001234567',
+            'atas_nama' => 'Masjid Bukit Palma',
+            'urutan' => 1,
+            'aktif' => true,
+        ], $atribut));
+    }
+}
