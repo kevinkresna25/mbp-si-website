@@ -10,7 +10,6 @@ use App\Filament\Resources\Jamaah\Pages\EditJamaah;
 use App\Filament\Resources\Jamaah\Pages\ListJamaah;
 use App\Models\Jamaah;
 use App\Models\User;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -370,29 +369,28 @@ class JamaahResourceTest extends TestCase
             ->test(ListJamaah::class)
             ->mountAction(TestAction::make('gabungkan')->table($tetap))
             ->assertMountedActionModalSee("Gabungkan ke {$tetap->nama}")
-            ->assertMountedActionModalSee("Data yang dipilih akan dihapus. Isian yang kosong di {$tetap->nama} diisi dari data itu, dan akunnya (bila ada) pindah ke {$tetap->nama}.");
+            ->assertMountedActionModalSee("Data yang dipilih akan dihapus. Isian yang kosong di {$tetap->nama} diisi dari data itu, dan akunnya (bila ada) pindah ke {$tetap->nama}.")
+            ->assertFormFieldExists('lain_id', function (Select $select) use ($tetap, $cocok, $tidakCocok): bool {
+                $opsiAwal = $select->getOptions();
+                $kunciOpsi = array_keys($opsiAwal);
+                $this->assertNotContains($tetap->id, $kunciOpsi);
+                $this->assertContains($cocok->id, $kunciOpsi);
+                $this->assertContains($tidakCocok->id, $kunciOpsi);
+                $this->assertLessThan(
+                    array_search($tidakCocok->id, $kunciOpsi, true),
+                    array_search($cocok->id, $kunciOpsi, true),
+                );
 
-        // Verifikasi Select kandidat: mengecualikan diri sendiri, kandidat cocok di urutan atas, dan pencarian nama/WA bekerja.
-        $select = $komponen->instance()->getMountedActionSchema(0)->getFlatComponents()['lain_id'] ?? null;
-        $this->assertInstanceOf(Select::class, $select);
+                $hasilCariWa = $select->getSearchResults('081234567890');
+                $this->assertArrayHasKey($cocok->id, $hasilCariWa);
+                $this->assertArrayNotHasKey($tidakCocok->id, $hasilCariWa);
 
-        $opsiAwal = $select->getOptions();
-        $kunciOpsi = array_keys($opsiAwal);
-        $this->assertNotContains($tetap->id, $kunciOpsi);
-        $this->assertContains($cocok->id, $kunciOpsi);
-        $this->assertContains($tidakCocok->id, $kunciOpsi);
-        $this->assertLessThan(
-            array_search($tidakCocok->id, $kunciOpsi, true),
-            array_search($cocok->id, $kunciOpsi, true),
-        );
+                $hasilCariNama = $select->getSearchResults('Alfabet');
+                $this->assertArrayHasKey($tidakCocok->id, $hasilCariNama);
+                $this->assertArrayNotHasKey($cocok->id, $hasilCariNama);
 
-        $hasilCariWa = $select->getSearchResults('081234567890');
-        $this->assertArrayHasKey($cocok->id, $hasilCariWa);
-        $this->assertArrayNotHasKey($tidakCocok->id, $hasilCariWa);
-
-        $hasilCariNama = $select->getSearchResults('Alfabet');
-        $this->assertArrayHasKey($tidakCocok->id, $hasilCariNama);
-        $this->assertArrayNotHasKey($cocok->id, $hasilCariNama);
+                return true;
+            });
 
         $komponen
             ->fillForm([
@@ -485,11 +483,12 @@ class JamaahResourceTest extends TestCase
             ->assertCanSeeTableRecords([$jamaah])
             ->assertActionDoesNotExist('export')
             ->assertActionDoesNotExist('ekspor')
-            ->assertActionDoesNotExist(TestAction::make(DeleteBulkAction::class)->table()->bulk())
             ->assertDontSee('Ekspor')
-            ->assertDontSee('Export');
+            ->assertDontSee('Export')
+            ->assertDontSeeHtml('fi-ta-selection-checkbox');
 
         $this->assertSame([], $komponen->instance()->getTable()->getToolbarActions());
+        $this->assertSame([], $komponen->instance()->getTable()->getHeaderActions());
         $this->assertFalse(Gate::forUser($this->petugas)->allows('deleteAny', Jamaah::class));
     }
 }
