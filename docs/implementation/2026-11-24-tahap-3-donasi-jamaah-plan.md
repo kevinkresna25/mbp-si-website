@@ -72,6 +72,11 @@ Aturan:
 | Panel | Warna (utama emas, abu hangat), logo, font Plus Jakarta Sans lokal, terang/gelap, tata letak bawaan. |
 | Di luar tahap | Daftar kajian di beranda (tahap 4), hapus akun sendiri (tahap 4), ekspor, email/WA notifikasi, payment gateway. |
 
+- Jawaban Claude untuk Task 4 BLOCKED: ya, ubah `GoogleLoginTest` (baris 56 → `route('akun')`; baris 194 → user
+  yang sudah punya Jamaah tetap ke URL intended, ditambah satu tes bahwa user tanpa Jamaah ke `akun` dan intended
+  tetap tersimpan) dan dua tes `DataJamaahTest` yang disebut (ekspektasi redirect → `route('akun')`). Berkas Task 4
+  sudah ditambah.
+
 ## Review Focus
 
 1. Jamaah memanggil aksi Livewire/route yang bukan untuknya: membatalkan Konfirmasi milik orang lain, membuka
@@ -279,7 +284,9 @@ Aturan:
 - **Berkas:** `app/Http/Middleware/PastikanDataDiri.php`, `bootstrap/app.php` (alias `data-diri`),
   `app/Providers/Filament/PengurusPanelProvider.php` (`authMiddleware`), `app/Http/Controllers/GoogleAuthController.php`,
   `routes/web.php`, `resources/views/pages/⚡akun.blade.php`, `resources/views/layouts/app.blade.php`,
-  `tests/Feature/DataDiriTest.php`
+  `tests/Feature/DataDiriTest.php`; `tests/Feature/GoogleLoginTest.php` dan `tests/Feature/DataJamaahTest.php` boleh diubah **hanya**
+  pada ekspektasi redirect sesudah callback (user tanpa Jamaah → `route('akun')` dengan `url.intended` tetap di
+  session; tes intended URL memakai user yang sudah punya Jamaah, atau mengharapkan `akun` + intended tersimpan)
 - **Interfaces:**
   - `PastikanDataDiri`: user login tanpa Jamaah → simpan URL yang diminta sebagai `url.intended` lalu redirect
     ke route `akun` dengan flash `status` = `Lengkapi Data Diri dulu untuk melanjutkan.` Tamu dan user dengan
