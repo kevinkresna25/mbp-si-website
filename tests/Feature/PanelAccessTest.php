@@ -92,7 +92,9 @@ class PanelAccessTest extends TestCase
         $primary = $colors['primary'];
 
         $this->assertKontrasTombol($button, $primary, '(?:^|[\s"])fi-bg-color-(\d+)', '(?:^|[\s"])fi-text-color-(\d+)');
+        $this->assertKontrasTombol($button, $primary, '(?:^|[\s"])hover:fi-bg-color-(\d+)', '(?:^|[\s"])hover:fi-text-color-(\d+)', wajib: false);
         $this->assertKontrasTombol($button, $primary, 'dark:fi-bg-color-(\d+)', 'dark:fi-text-color-(\d+)', wajib: false);
+        $this->assertKontrasTombol($button, $primary, 'dark:hover:fi-bg-color-(\d+)', 'dark:hover:fi-text-color-(\d+)', wajib: false);
     }
 
     /**
