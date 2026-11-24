@@ -38,7 +38,7 @@ Aturan:
 - **Satu pola:** panel = Filament 5 (`/filamentphp/filament/v5.1.1` di context7), halaman publik = Livewire 4
   page component (`Route::livewire`, berkas `resources/views/pages/⚡<nama>.blade.php`), Laravel 13. Tanpa paket
   Composer/npm baru. context7 dipanggil langsung sebagai alat MCP; jangan membaca berkas skema di
-  `~\.geminintigravity-cli\mcp\` (dulu ditolak izin dan menghentikan run).
+  `~/.gemini/antigravity-cli/mcp/` (dulu ditolak izin dan menghentikan run).
 - **Berkas unggahan:** semua di disk `local` (privat, `storage/app/private`), nama acak (`hashName()` /
   bawaan Filament), tidak pernah di disk `public` dan tidak memakai `storage:link`. Gambar publik (QRIS, gambar
   Kampanye) disajikan lewat route (Task 5) seperti `KeuanganController@bukti`. Filament `FileUpload` selalu
