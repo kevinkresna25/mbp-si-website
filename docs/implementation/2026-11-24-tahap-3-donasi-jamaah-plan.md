@@ -568,6 +568,7 @@ Aturan:
 - Task 11: SELESAI | commit 60c71df | `sh scripts/vm-test.sh --filter DonasiContohSeederTest` → Tests: 5 passed (112 assertions); `sh scripts/vm-test.sh` → Tests: 257 passed (3230 assertions), Pint PASS 153 files | merah dulu: 5 failed (Target class [Database\Seeders\DonasiContohSeeder] does not exist)
 - Task 12: SELESAI | commit a637a60 | `sh scripts/vm-test.sh` → Tests: 257 passed (3230 assertions), Pint PASS 153 files
 - R1: SELESAI | commit 43e7576 | `sh scripts/vm-test.sh --filter DonasiPublikTest` → Tests: 11 passed (147 assertions); `sh scripts/vm-test.sh` → Tests: 258 passed (3268 assertions), Pint PASS 153 files | merah dulu: 1 failed, 10 passed (`Nominal (Rp)` belum ada)
+- R2: SELESAI | commit a868699 | `sh scripts/vm-test.sh --filter "DonasiPublikTest|DataDiriTest"` → Tests: 25 passed (282 assertions); `sh scripts/vm-test.sh` → Tests: 260 passed (3292 assertions), Pint PASS 153 files | merah dulu: 2 failed, 23 passed (`wire:loading.attr="aria-disabled"` masih dipakai, `<p role="status">` dan ringkasan `$errors->all()` di `role="alert"` belum ada)
 
 ## Review
 
