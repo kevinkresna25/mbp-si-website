@@ -10,6 +10,11 @@ class CreateJamaah extends CreateRecord
 {
     protected static string $resource = JamaahResource::class;
 
+    protected function beforeValidate(): void
+    {
+        $this->data = JamaahForm::normalisasiInput($this->data ?? []);
+    }
+
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>

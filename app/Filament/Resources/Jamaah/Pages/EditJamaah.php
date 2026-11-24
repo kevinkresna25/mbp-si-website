@@ -19,6 +19,11 @@ class EditJamaah extends EditRecord
         ];
     }
 
+    protected function beforeValidate(): void
+    {
+        $this->data = JamaahForm::normalisasiInput($this->data ?? []);
+    }
+
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>

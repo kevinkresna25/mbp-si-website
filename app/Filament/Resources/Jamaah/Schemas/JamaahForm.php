@@ -61,7 +61,7 @@ class JamaahForm
                         falseLabel: 'Di luar Bukit Palma',
                     )
                     ->inline()
-                    ->default(true)
+                    ->default(1)
                     ->live()
                     ->required(),
                 TextInput::make('blok')
@@ -100,6 +100,21 @@ class JamaahForm
                     ->nullable()
                     ->helperText('Hanya terlihat pengurus.'),
             ]);
+    }
+
+    /**
+     * Menormalkan nilai input form sebelum validasi (boolean ke nilai radio 1/0).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function normalisasiInput(array $data): array
+    {
+        if (is_bool($data['di_bukit_palma'] ?? null)) {
+            $data['di_bukit_palma'] = $data['di_bukit_palma'] ? 1 : 0;
+        }
+
+        return $data;
     }
 
     /**
