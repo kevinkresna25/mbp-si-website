@@ -1,0 +1,730 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Arah;
+use App\Enums\JenisRekening;
+use App\Enums\JenisTransaksi;
+use App\Enums\Role;
+use App\Filament\Resources\Transaksi\Pages\ListTransaksi;
+use App\Filament\Resources\Transaksi\TransaksiResource;
+use App\Models\Dana;
+use App\Models\Kategori;
+use App\Models\Rekening;
+use App\Models\Transaksi;
+use App\Models\User;
+use App\Support\Keuangan;
+use Carbon\Carbon;
+use Filament\Actions\Testing\TestAction;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class TransaksiResourceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Carbon::setTestNow('2026-11-24 10:00:00');
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
+    public function test_staf_mencatat_lewat_aksi(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create(['name' => 'Staf Amanah']);
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $this->assertSame('Keuangan', TransaksiResource::getNavigationGroup());
+        $this->assertSame(1, TransaksiResource::getNavigationSort());
+        $this->assertSame('Transaksi', TransaksiResource::getPluralModelLabel());
+        $this->assertArrayHasKey('index', TransaksiResource::getPages());
+        $this->assertArrayNotHasKey('create', TransaksiResource::getPages());
+        $this->assertArrayNotHasKey('edit', TransaksiResource::getPages());
+        $this->assertArrayNotHasKey('view', TransaksiResource::getPages());
+
+        $this->actingAs($staf)
+            ->get(TransaksiResource::getUrl('index'))
+            ->assertOk()
+            ->assertSee('Transaksi');
+
+        Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->assertOk()
+            ->callAction('catat', data: [
+                'tanggal' => '2026-11-24',
+                'kategori_id' => $infaqJumat->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 500000,
+                'keterangan' => 'Infaq Jumat pekan 4',
+            ])
+            ->assertHasNoFormErrors()
+            ->assertNotified()
+            ->assertSee('Infaq Kotak Jumat')
+            ->assertSee('Rp500.000')
+            ->assertSee('Staf Amanah');
+
+        $transaksi = Transaksi::query()->firstOrFail();
+        $this->assertSame(JenisTransaksi::Biasa, $transaksi->jenis);
+        $this->assertSame(Arah::Masuk, $transaksi->arah);
+        $this->assertSame(500000, $transaksi->nominal);
+        $this->assertSame($staf->id, $transaksi->dibuat_oleh);
+        $this->assertSame('Infaq Jumat pekan 4', $transaksi->keterangan);
+        $this->assertSame(500000, app(Keuangan::class)->saldo($operasional->id, $kasTunai->id));
+    }
+
+    public function test_pesan_saldo_tidak_cukup_tampil(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+        $listrik = $this->kategori('Listrik dan Air');
+
+        app(Keuangan::class)->catat([
+            'tanggal' => '2026-11-20',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 300000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $staf);
+
+        Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->callAction('catat', data: [
+                'tanggal' => '2026-11-24',
+                'kategori_id' => $listrik->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 500000,
+                'keterangan' => 'Tagihan PLN',
+            ])
+            ->assertOk()
+            ->assertActionHalted('catat')
+            ->assertNotified('Saldo Operasional di Kas Tunai tidak cukup. Tersedia Rp300.000.');
+
+        $this->assertSame(1, Transaksi::query()->count());
+        $this->assertSame(300000, app(Keuangan::class)->saldo($operasional->id, $kasTunai->id));
+    }
+
+    public function test_staf_tidak_melihat_aksi_saldo_awal_dan_pindah_dana(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+
+        Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->assertActionVisible('catat')
+            ->assertActionVisible('transfer')
+            ->assertActionHidden('saldoAwal')
+            ->assertActionHidden('pindahDana');
+
+        Livewire::actingAs($bendahara)
+            ->test(ListTransaksi::class)
+            ->assertActionVisible('catat')
+            ->assertActionVisible('transfer')
+            ->assertActionVisible('saldoAwal')
+            ->assertActionVisible('pindahDana');
+    }
+
+    public function test_pimpinan_tidak_melihat_aksi_tulis(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $pimpinan = User::factory()->withRoles(Role::Pimpinan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $transaksi = app(Keuangan::class)->catat([
+            'tanggal' => '2026-10-15',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 500000,
+            'keterangan' => 'Infaq Oktober',
+            'bukti' => null,
+        ], $bendahara);
+
+        app(Keuangan::class)->tutupBuku(2026, 10, $bendahara);
+
+        $this->actingAs($pimpinan)
+            ->get(TransaksiResource::getUrl('index'))
+            ->assertOk();
+
+        Livewire::actingAs($pimpinan)
+            ->test(ListTransaksi::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$transaksi])
+            ->assertActionHidden('catat')
+            ->assertActionHidden('transfer')
+            ->assertActionHidden('pindahDana')
+            ->assertActionHidden('saldoAwal')
+            ->assertActionHidden(TestAction::make('koreksi')->table($transaksi))
+            ->assertActionHidden(TestAction::make('batalkan')->table($transaksi))
+            ->assertActionHidden(TestAction::make('penyesuaian')->table($transaksi));
+    }
+
+    public function test_batalkan_lewat_aksi_baris(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $transaksi = app(Keuangan::class)->catat([
+            'tanggal' => '2026-11-24',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 250000,
+            'keterangan' => 'Salah catat nominal',
+            'bukti' => null,
+        ], $staf);
+
+        Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->assertCanSeeTableRecords([$transaksi])
+            ->callAction(TestAction::make('batalkan')->table($transaksi), data: [
+                'alasan' => 'Input ganda',
+            ])
+            ->assertHasNoFormErrors()
+            ->assertNotified()
+            ->assertCanNotSeeTableRecords([$transaksi])
+            ->filterTable('tampilkan_dibatalkan')
+            ->assertCanSeeTableRecords([$transaksi])
+            ->assertSee('Dibatalkan');
+
+        $transaksi->refresh();
+        $this->assertTrue($transaksi->isDibatalkan());
+        $this->assertSame('Input ganda', $transaksi->alasan_batal);
+        $this->assertSame($staf->id, $transaksi->dibatalkan_oleh);
+        $this->assertSame(0, app(Keuangan::class)->saldo($operasional->id, $kasTunai->id));
+    }
+
+    public function test_koreksi_lewat_aksi_baris(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+        $infaqHarian = $this->kategori('Infaq Kotak Harian');
+
+        $lama = app(Keuangan::class)->catat([
+            'tanggal' => '2026-11-22',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 400000,
+            'keterangan' => 'Catatan awal',
+            'bukti' => null,
+        ], $staf);
+
+        Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->mountAction(TestAction::make('koreksi')->table($lama))
+            ->assertSchemaStateSet([
+                'tanggal' => '2026-11-22',
+                'kategori_id' => $infaqJumat->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 400000,
+                'keterangan' => 'Catatan awal',
+            ])
+            ->fillForm([
+                'tanggal' => '2026-11-23',
+                'kategori_id' => $infaqHarian->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 450000,
+                'keterangan' => 'Catatan setelah koreksi',
+                'alasan' => 'Salah kategori dan nominal',
+            ])
+            ->callMountedAction()
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $lama->refresh();
+        $this->assertTrue($lama->isDibatalkan());
+        $this->assertSame('Salah kategori dan nominal', $lama->alasan_batal);
+
+        $pengganti = Transaksi::query()->where('rujukan_id', $lama->id)->firstOrFail();
+        $this->assertFalse($pengganti->isDibatalkan());
+        $this->assertSame($infaqHarian->id, $pengganti->kategori_id);
+        $this->assertSame(450000, $pengganti->nominal);
+        $this->assertSame('2026-11-23', $pengganti->tanggal->format('Y-m-d'));
+        $this->assertSame(450000, app(Keuangan::class)->saldo($operasional->id, $kasTunai->id));
+    }
+
+    public function test_batalkan_tersembunyi_untuk_milik_orang_lain(): void
+    {
+        $stafA = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $stafB = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $transaksi = app(Keuangan::class)->catat([
+            'tanggal' => '2026-11-24',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 150000,
+            'keterangan' => 'Input Staf A',
+            'bukti' => null,
+        ], $stafA);
+
+        Livewire::actingAs($stafB)
+            ->test(ListTransaksi::class)
+            ->assertActionHidden(TestAction::make('batalkan')->table($transaksi))
+            ->assertActionHidden(TestAction::make('koreksi')->table($transaksi));
+
+        Livewire::actingAs($bendahara)
+            ->test(ListTransaksi::class)
+            ->assertActionVisible(TestAction::make('batalkan')->table($transaksi))
+            ->assertActionVisible(TestAction::make('koreksi')->table($transaksi));
+    }
+
+    public function test_staf_memanggil_batalkan_milik_orang_lain_ditolak(): void
+    {
+        $stafA = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $stafB = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $transaksi = app(Keuangan::class)->catat([
+            'tanggal' => '2026-11-24',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 200000,
+            'keterangan' => 'Input Staf A',
+            'bukti' => null,
+        ], $stafA);
+
+        $komponen = Livewire::actingAs($stafB)->test(ListTransaksi::class);
+
+        try {
+            $komponen->call('mountAction', 'batalkan', [], [
+                'table' => true,
+                'recordKey' => (string) $transaksi->getKey(),
+            ]);
+        } catch (AuthorizationException) {
+        }
+
+        $this->assertSame([], $komponen->get('mountedActions'));
+        $this->assertFalse($transaksi->fresh()->isDibatalkan());
+
+        $ditolakKeuangan = false;
+        try {
+            app(Keuangan::class)->batalkan($transaksi, 'Coba batalkan milik orang lain', $stafB);
+        } catch (AuthorizationException) {
+            $ditolakKeuangan = true;
+        }
+
+        $this->assertTrue($ditolakKeuangan);
+        $this->assertFalse($transaksi->fresh()->isDibatalkan());
+    }
+
+    public function test_upload_bukti_tersimpan_di_disk_local(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+        $file = UploadedFile::fake()->image('nota.jpg');
+
+        Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->callAction('catat', data: [
+                'tanggal' => '2026-11-24',
+                'kategori_id' => $infaqJumat->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 300000,
+                'keterangan' => 'Dengan foto nota',
+                'bukti' => $file,
+            ])
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $transaksi = Transaksi::query()->firstOrFail();
+        $this->assertNotNull($transaksi->bukti);
+        $this->assertStringStartsWith('bukti-transaksi/', $transaksi->bukti);
+        $this->assertStringNotContainsString('nota.jpg', $transaksi->bukti);
+        Storage::disk('local')->assertExists($transaksi->bukti);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_bukti_pdf_diterima_dan_exe_ditolak(): void
+    {
+        Storage::fake('local');
+
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $pdf = UploadedFile::fake()->create('kwitansi.pdf', 100, 'application/pdf');
+        $exe = UploadedFile::fake()->create('virus.exe', 100, 'application/x-msdownload');
+        $terlaluBesar = UploadedFile::fake()->create('besar.pdf', 2500, 'application/pdf');
+
+        Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->callAction('catat', data: [
+                'tanggal' => '2026-11-24',
+                'kategori_id' => $infaqJumat->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 150000,
+                'bukti' => $pdf,
+            ])
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $transaksi = Transaksi::query()->firstOrFail();
+        $this->assertNotNull($transaksi->bukti);
+        $this->assertStringEndsWith('.pdf', $transaksi->bukti);
+        Storage::disk('local')->assertExists($transaksi->bukti);
+
+        Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->callAction('catat', data: [
+                'tanggal' => '2026-11-24',
+                'kategori_id' => $infaqJumat->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 150000,
+                'bukti' => $exe,
+            ])
+            ->assertHasFormErrors(['bukti']);
+
+        Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->callAction('catat', data: [
+                'tanggal' => '2026-11-24',
+                'kategori_id' => $infaqJumat->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 150000,
+                'bukti' => $terlaluBesar,
+            ])
+            ->assertHasFormErrors(['bukti']);
+
+        $this->assertSame(1, Transaksi::query()->count());
+    }
+
+    public function test_bukti_bisa_dibuka_pengurus_keuangan(): void
+    {
+        Storage::fake('local');
+
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $pimpinan = User::factory()->withRoles(Role::Pimpinan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $path = UploadedFile::fake()->create('nota.pdf', 50, 'application/pdf')->store('bukti-transaksi', 'local');
+
+        $keuangan = app(Keuangan::class);
+        $transaksiDenganBukti = $keuangan->catat([
+            'tanggal' => '2026-11-24',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 100000,
+            'keterangan' => null,
+            'bukti' => $path,
+        ], $staf);
+
+        $transaksiTanpaBukti = $keuangan->catat([
+            'tanggal' => '2026-11-24',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 100000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $staf);
+
+        $transaksiHilangBerkas = $keuangan->catat([
+            'tanggal' => '2026-11-24',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 100000,
+            'keterangan' => null,
+            'bukti' => 'bukti-transaksi/tidak-ada.pdf',
+        ], $staf);
+
+        foreach ([$staf, $bendahara, $pimpinan] as $pengguna) {
+            $this->actingAs($pengguna)
+                ->get(route('keuangan.bukti', $transaksiDenganBukti))
+                ->assertOk()
+                ->assertHeader('X-Content-Type-Options', 'nosniff');
+        }
+
+        $this->actingAs($bendahara)
+            ->get(route('keuangan.bukti', $transaksiTanpaBukti))
+            ->assertNotFound();
+
+        $this->actingAs($bendahara)
+            ->get(route('keuangan.bukti', $transaksiHilangBerkas))
+            ->assertNotFound();
+    }
+
+    public function test_bukti_ditolak_untuk_jamaah_dan_admin(): void
+    {
+        Storage::fake('local');
+
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $jamaah = User::factory()->create();
+        $admin = User::factory()->withRoles(Role::Admin)->create();
+        $panitiaZakat = User::factory()->withRoles(Role::PanitiaZakat)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $path = UploadedFile::fake()->image('nota.jpg')->store('bukti-transaksi', 'local');
+
+        $transaksi = app(Keuangan::class)->catat([
+            'tanggal' => '2026-11-24',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 100000,
+            'keterangan' => null,
+            'bukti' => $path,
+        ], $staf);
+
+        foreach ([$jamaah, $admin, $panitiaZakat] as $pengguna) {
+            $this->actingAs($pengguna)
+                ->get(route('keuangan.bukti', $transaksi))
+                ->assertForbidden();
+        }
+    }
+
+    public function test_bukti_tamu_diarahkan_ke_masuk(): void
+    {
+        Storage::fake('local');
+
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+        $path = UploadedFile::fake()->image('nota.jpg')->store('bukti-transaksi', 'local');
+
+        $transaksi = app(Keuangan::class)->catat([
+            'tanggal' => '2026-11-24',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 100000,
+            'keterangan' => null,
+            'bukti' => $path,
+        ], $staf);
+
+        $this->get(route('keuangan.bukti', $transaksi))
+            ->assertRedirect('/masuk');
+    }
+
+    public function test_transfer_pindah_dana_saldo_awal_dan_penyesuaian_lewat_aksi(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $pembangunan = $this->dana('pembangunan');
+        $kasTunai = $this->kasTunai();
+        $bsi = Rekening::create([
+            'nama' => 'BSI',
+            'jenis' => JenisRekening::Bank,
+        ]);
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $keuangan = app(Keuangan::class);
+        $lamaOktober = $keuangan->catat([
+            'tanggal' => '2026-10-15',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 500000,
+            'keterangan' => 'Infaq Oktober',
+            'bukti' => null,
+        ], $staf);
+        $keuangan->tutupBuku(2026, 10, $bendahara);
+
+        Livewire::actingAs($bendahara)
+            ->test(ListTransaksi::class)
+            ->assertActionVisible(TestAction::make('penyesuaian')->table($lamaOktober))
+            ->callAction('saldoAwal', data: [
+                'tanggal' => '2026-11-01',
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 1000000,
+            ])
+            ->assertHasNoFormErrors()
+            ->assertNotified()
+            ->callAction('transfer', data: [
+                'tanggal' => '2026-11-10',
+                'dana_id' => $operasional->id,
+                'dari_rekening_id' => $kasTunai->id,
+                'ke_rekening_id' => $bsi->id,
+                'nominal' => 400000,
+                'keterangan' => 'Setor ke bank',
+            ])
+            ->assertHasNoFormErrors()
+            ->assertNotified()
+            ->callAction('pindahDana', data: [
+                'tanggal' => '2026-11-15',
+                'dari_dana_id' => $operasional->id,
+                'ke_dana_id' => $pembangunan->id,
+                'rekening_id' => $bsi->id,
+                'nominal' => 150000,
+                'alasan' => 'Talangan material',
+            ])
+            ->assertHasNoFormErrors()
+            ->assertNotified()
+            ->callAction(TestAction::make('penyesuaian')->table($lamaOktober), data: [
+                'tanggal' => '2026-11-24',
+                'arah' => Arah::Keluar->value,
+                'kategori_id' => $infaqJumat->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 50000,
+                'alasan' => 'Kelebihan hitung Oktober',
+            ])
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $this->assertSame(1050000, $keuangan->saldo($operasional->id, $kasTunai->id));
+        $this->assertSame(250000, $keuangan->saldo($operasional->id, $bsi->id));
+        $this->assertSame(150000, $keuangan->saldo($pembangunan->id, $bsi->id));
+
+        $penyesuaian = Transaksi::query()
+            ->where('jenis', JenisTransaksi::Penyesuaian)
+            ->firstOrFail();
+        $this->assertSame($lamaOktober->id, $penyesuaian->rujukan_id);
+        $this->assertSame(Arah::Keluar, $penyesuaian->arah);
+
+        Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->assertActionHidden(TestAction::make('penyesuaian')->table($lamaOktober));
+
+        Livewire::actingAs($bendahara)
+            ->test(ListTransaksi::class)
+            ->assertActionHidden(TestAction::make('penyesuaian')->table($penyesuaian));
+    }
+
+    public function test_tabel_urut_filter_dan_aksi_bukti(): void
+    {
+        Storage::fake('local');
+
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $admin = User::factory()->withRoles(Role::Admin)->create();
+        $operasional = $this->dana('operasional');
+        $pembangunan = $this->dana('pembangunan');
+        $kasTunai = $this->kasTunai();
+        $bsi = Rekening::create([
+            'nama' => 'BSI',
+            'jenis' => JenisRekening::Bank,
+        ]);
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+        $path = UploadedFile::fake()->image('bukti.jpg')->store('bukti-transaksi', 'local');
+
+        $keuangan = app(Keuangan::class);
+        $t1 = $keuangan->catat([
+            'tanggal' => '2026-10-15',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 100000,
+            'keterangan' => 'Pertama Oktober',
+            'bukti' => null,
+        ], $bendahara);
+
+        $t2 = $keuangan->catat([
+            'tanggal' => '2026-11-20',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $pembangunan->id,
+            'rekening_id' => $bsi->id,
+            'nominal' => 200000,
+            'keterangan' => 'Kedua November',
+            'bukti' => $path,
+        ], $bendahara);
+
+        $t3 = $keuangan->catat([
+            'tanggal' => '2026-11-20',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 300000,
+            'keterangan' => 'Ketiga November',
+            'bukti' => null,
+        ], $bendahara);
+
+        $this->actingAs($admin)
+            ->get(TransaksiResource::getUrl('index'))
+            ->assertForbidden();
+
+        Livewire::actingAs($admin)
+            ->test(ListTransaksi::class)
+            ->assertForbidden();
+
+        Livewire::actingAs($bendahara)
+            ->test(ListTransaksi::class)
+            ->assertCanSeeTableRecords([$t3, $t2, $t1], inOrder: true)
+            ->assertActionHidden(TestAction::make('bukti')->table($t1))
+            ->assertActionVisible(TestAction::make('bukti')->table($t2))
+            ->assertActionHasUrl(TestAction::make('bukti')->table($t2), route('keuangan.bukti', $t2))
+            ->filterTable('dana_id', $pembangunan->id)
+            ->assertCanSeeTableRecords([$t2])
+            ->assertCanNotSeeTableRecords([$t1, $t3])
+            ->resetTableFilters()
+            ->filterTable('rekening_id', $bsi->id)
+            ->assertCanSeeTableRecords([$t2])
+            ->assertCanNotSeeTableRecords([$t1, $t3])
+            ->resetTableFilters()
+            ->filterTable('bulan', '2026-10')
+            ->assertCanSeeTableRecords([$t1])
+            ->assertCanNotSeeTableRecords([$t2, $t3])
+            ->resetTableFilters()
+            ->filterTable('jenis', JenisTransaksi::Biasa->value)
+            ->assertCanSeeTableRecords([$t1, $t2, $t3]);
+    }
+
+    private function dana(string $kode): Dana
+    {
+        return Dana::query()->where('kode', $kode)->firstOrFail();
+    }
+
+    private function kasTunai(): Rekening
+    {
+        return Rekening::query()->where('nama', 'Kas Tunai')->firstOrFail();
+    }
+
+    private function kategori(string $nama): Kategori
+    {
+        return Kategori::query()->where('nama', $nama)->firstOrFail();
+    }
+}
