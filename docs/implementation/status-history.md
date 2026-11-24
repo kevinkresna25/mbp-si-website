@@ -42,3 +42,18 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   tanpa putusan (diperiksa Claude).
 - Deploy uji `4a5b5e3` + data contoh; cadangan `~/backups/mbp-{db,storage}-pre-tahap-2-keuangan-20261124-020449.*`,
   image `mbp-website:pre-tahap-2-keuangan`.
+
+## 2026-11-24 — Arah visual dan beranda
+
+- Grilling arah visual (skill `impeccable`, halaman pilihan): susunan "Shaf" dengan warna dari render bangunan baru
+  (grafit, putih hangat, satu lampu emas; hijau hanya di logo), mode terang + gelap (ikut perangkat, tombol di menu),
+  Plus Jakarta Sans 18px. Kontrak arah di `.impeccable/surfaces/resources-views-pages-beranda-blade-php.md`.
+- Dibangun Claude (bukan AG; arah visual milik `impeccable`): token `light-dark()` di `app.css` (skala neutral
+  dipetakan ke skala hangat dan dibalik di mode gelap, jadi semua halaman publik ikut tema), layout dengan menu
+  popover + tombol tema, beranda (sholat berikutnya + hitung mundur, shaf lima lengkung dengan lampu emas yang
+  bergeser, saldo kas per akhir bulan Tutup Buku). `BerandaTest` (5 tes) ditulis lebih dulu.
+- Review: finish reviewer `impeccable` (7 perbaikan: kontras shaf mode gelap, ukuran huruf shaf, penanda menu
+  grafit, cacat zoom 200%, kop 320px, sambungan sudut panel); semua selesai. Terbuka: label "data contoh" di deploy
+  uji (keputusan pemilik). `DESIGN.md` + `.impeccable/design.json` ditulis documenter dari hasil build.
+- Suite VM: 153 passed, Pint PASS. Deploy uji berulang selama review; cadangan
+  `~/backups/mbp-{db,storage}-pre-desain-beranda-20261124-071419.*`, image `mbp-website:pre-desain-beranda`.

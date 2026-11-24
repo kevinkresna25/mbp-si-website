@@ -66,3 +66,6 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   `~/backups/mbp-db-pre-tahap-2-keuangan-20261124-020449.sql.gz` dan
   `~/backups/mbp-storage-pre-tahap-2-keuangan-20261124-020449.tar.gz`. Data contoh: `php artisan db:seed
   --class=KeuanganContohSeeder --force` (menolak jalan bila sudah ada Transaksi).
+- 2026-11-24 arah visual + beranda (`main` sesudah `4a5b5e3`, beberapa deploy selama review): image
+  `mbp-website:pre-desain-beranda` (= `4a5b5e3`), cadangan `~/backups/mbp-db-pre-desain-beranda-20261124-071419.sql.gz`
+  dan `~/backups/mbp-storage-pre-desain-beranda-20261124-071419.tar.gz`. Image `pre-tahap-2-keuangan` belum dihapus.

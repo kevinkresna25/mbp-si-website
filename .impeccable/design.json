@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-24T12:00:00Z",
+  "title": "Design System: Masjid Bukit Palma",
+  "extensions": {
+    "colorMeta": {
+      "emas": { "role": "primary", "displayName": "Emas Lampu", "canonical": "#d7aa58", "tonalRamp": ["oklch(25% 0.04 80)", "oklch(35% 0.06 80)", "oklch(45% 0.08 80)", "oklch(55% 0.1 80)", "oklch(65% 0.11 80)", "oklch(76.5% 0.115 80)", "oklch(86% 0.075 82)", "oklch(95% 0.03 85)"] },
+      "grafit": { "role": "secondary", "displayName": "Dinding Grafit", "canonical": "light-dark(#1f2126, #111215)", "tonalRamp": ["#111215", "#15161a", "#1f2126", "#2b2d33", "#33363c", "#44464c", "#5e6066", "#9a968e"] },
+      "grafit-garis": { "role": "secondary", "displayName": "Garis Grafit", "canonical": "light-dark(#1f2126, #3a3d44)" },
+      "grafit-hover": { "role": "secondary", "displayName": "Grafit Sorot", "canonical": "#33363c" },
+      "teks-di-grafit": { "role": "secondary", "displayName": "Teks di Grafit", "canonical": "#f6f3ee" },
+      "teks-di-grafit-redup": { "role": "secondary", "displayName": "Teks Redup di Grafit", "canonical": "#c9c5bd" },
+      "ambang": { "role": "neutral", "displayName": "Garis Ambang", "canonical": "light-dark(#1f2126, #5a5d64)" },
+      "aktif": { "role": "neutral", "displayName": "Lengkung Aktif", "canonical": "light-dark(#1f2126, #f2efe9)" },
+      "aktif-teks": { "role": "neutral", "displayName": "Teks Lengkung Aktif", "canonical": "light-dark(#f6f3ee, #1f2126)" },
+      "gelombang-garis": { "role": "neutral", "displayName": "Garis Atap Gelombang", "canonical": "light-dark(transparent, #5a5d64)" },
+      "white": { "role": "neutral", "displayName": "Putih Permukaan", "canonical": "light-dark(#ffffff, #1a1b1f)" },
+      "neutral-50": { "role": "neutral", "displayName": "Putih Hangat", "canonical": "light-dark(#f6f3ee, #202227)", "tonalRamp": ["#15161a", "#1f2126", "#44464c", "#686660", "#9a968e", "#cdc7bc", "#e4dfd6", "#f6f3ee"] },
+      "neutral-100": { "role": "neutral", "displayName": "Kisi Muda", "canonical": "light-dark(#ece8e1, #282a30)" },
+      "neutral-200": { "role": "neutral", "displayName": "Kisi", "canonical": "light-dark(#e4dfd6, #33363c)" },
+      "neutral-300": { "role": "neutral", "displayName": "Batu Muda", "canonical": "light-dark(#cdc7bc, #4a4d54)" },
+      "neutral-400": { "role": "neutral", "displayName": "Batu", "canonical": "light-dark(#9a968e, #7d7f85)" },
+      "neutral-600": { "role": "neutral", "displayName": "Redup", "canonical": "light-dark(#5e6066, #b9b6b0)" },
+      "neutral-700": { "role": "neutral", "displayName": "Tinta Lembut", "canonical": "light-dark(#44464c, #d3cfc8)" },
+      "neutral-900": { "role": "neutral", "displayName": "Tinta", "canonical": "light-dark(#1f2126, #f2efe9)" },
+      "alas-logo": { "role": "neutral", "displayName": "Alas Logo", "canonical": "#fbfaf7" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Jam sholat berikutnya di panel grafit; satu per halaman." },
+      "figure": { "displayName": "Figure", "purpose": "Nominal kas, selalu dengan bulan dan status Tutup Buku." },
+      "headline": { "displayName": "Headline", "purpose": "Nama waktu sholat di panel." },
+      "title": { "displayName": "Title", "purpose": "Judul bagian, didahului penanda lengkung." },
+      "body": { "displayName": "Body", "purpose": "Teks dan keterangan; 1rem = 18px karena akar 112,5%." },
+      "label": { "displayName": "Label", "purpose": "Teks tombol utama; sisa waktu memakai ukuran sama dengan bobot 600." }
+    },
+    "shadows": [
+      { "name": "popover", "value": "0 12px 32px -8px rgb(0 0 0 / 0.25)", "purpose": "Hanya menu popover di layar sempit." }
+    ],
+    "motion": [
+      { "name": "lampu-geser", "value": "translate 0.8s cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Lampu emas bergeser ke lengkung berikutnya saat waktu sholat lewat." },
+      { "name": "lampu-nyala", "value": "scale 0.6s cubic-bezier(0.16, 1, 0.3, 1), dari scale 0 1", "purpose": "Lampu menyala dari tengah saat halaman dibuka." },
+      { "name": "menu", "value": "opacity, translate 0.18s ease-out (dari -0.5rem)", "purpose": "Popover menu muncul dan hilang." }
+    ],
+    "breakpoints": [
+      { "name": "shaf", "value": "340px" },
+      { "name": "lokasi-kop", "value": "400px" },
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Tombol Utama",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Satu aksi utama per bagian; bentuk atap lengkung, grafit.",
+      "html": "<a href=\"#\" class=\"ds-btn-utama\">Lihat jadwal bulan ini</a>",
+      "css": ".ds-btn-utama { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0 1.5rem; border-radius: 1.75rem 1.75rem 0.75rem 0.75rem; background: var(--color-grafit, #1f2126); color: #f6f3ee; box-shadow: 0 0 0 1px var(--color-grafit-garis, #1f2126); font: 700 1.125rem/1.556 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; text-decoration: none; } .ds-btn-utama:hover { background: #33363c; } .ds-btn-utama:focus-visible { outline: 3px solid var(--color-neutral-900, #1f2126); outline-offset: 2px; }"
+    },
+    {
+      "name": "Tombol Menu",
+      "kind": "button",
+      "refersTo": "button-menu",
+      "description": "Membuka menu popover di layar sempit.",
+      "html": "<button type=\"button\" class=\"ds-btn-menu\"><svg aria-hidden=\"true\" viewBox=\"0 0 20 20\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M3 6h14M3 10h14M3 14h14\"/></svg><span>Menu</span></button>",
+      "css": ".ds-btn-menu { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.875rem; border: 2px solid var(--color-neutral-900, #1f2126); border-radius: 999px; background: transparent; color: var(--color-neutral-900, #1f2126); font: 600 1rem 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; cursor: pointer; } .ds-btn-menu:focus-visible { outline: 2px solid var(--color-neutral-900, #1f2126); outline-offset: 2px; }"
+    },
+    {
+      "name": "Tautan Navigasi",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Baris menu; halaman aktif ditandai garis bawah grafit, bukan emas.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Beranda</a><a href=\"#\">Profil</a><a href=\"#\">Jadwal Sholat</a><a href=\"#\">Keuangan</a></nav>",
+      "css": ".ds-nav { display: flex; gap: 0.25rem; font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; } .ds-nav a { display: block; padding: 0.625rem 0.75rem; border-radius: 0.5rem; color: var(--color-neutral-700, #44464c); text-decoration: none; } .ds-nav a:hover { background: var(--color-neutral-100, #ece8e1); color: var(--color-neutral-900, #1f2126); } .ds-nav a:focus-visible { outline: 2px solid var(--color-neutral-900, #1f2126); outline-offset: 2px; } .ds-nav a[aria-current=page] { font-weight: 700; color: var(--color-neutral-900, #1f2126); text-decoration: underline 2px; text-underline-offset: 8px; }"
+    },
+    {
+      "name": "Shaf dan Lampu",
+      "kind": "custom",
+      "refersTo": "lengkung",
+      "description": "Lima waktu sholat sebagai lengkung di atas garis ambang; lampu emas di bawah yang sedang berlaku.",
+      "html": "<div class=\"ds-shaf-wrap\"><ol class=\"ds-shaf\"><li class=\"ds-lengkung\" data-lewat><span class=\"jam\">03:40</span><span>Subuh</span></li><li class=\"ds-lengkung\" data-lewat><span class=\"jam\">11:18</span><span>Dzuhur</span></li><li class=\"ds-lengkung\" aria-current=\"time\"><span class=\"jam\">14:42</span><span>Ashar</span></li><li class=\"ds-lengkung\"><span class=\"jam\">17:33</span><span>Maghrib</span></li><li class=\"ds-lengkung\"><span class=\"jam\">18:48</span><span>Isya</span></li></ol><div class=\"ds-ambang\"><span class=\"ds-lampu\" style=\"--i: 2\"></span></div></div>",
+      "css": ".ds-shaf-wrap { --celah: 0.375rem; font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; } .ds-shaf { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--celah); margin: 0; padding: 0; list-style: none; } .ds-lengkung { display: flex; flex-direction: column; align-items: center; gap: 0.125rem; padding: 1.75rem 0 0.75rem; border: 1.5px solid var(--color-neutral-400, #9a968e); border-bottom: 0; border-radius: 999px 999px 0 0; background: var(--color-white, #fff); color: var(--color-neutral-900, #1f2126); font-size: 0.9rem; } .ds-lengkung .jam { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; } .ds-lengkung[data-lewat] { background: transparent; border-color: var(--color-neutral-300, #cdc7bc); color: var(--color-neutral-600, #5e6066); } .ds-lengkung[aria-current=time] { background: var(--color-aktif, #1f2126); border-color: var(--color-aktif, #1f2126); color: var(--color-aktif-teks, #f6f3ee); } .ds-ambang { position: relative; height: 4px; background: var(--color-ambang, #1f2126); } .ds-lampu { position: absolute; inset-block: 0; left: 0; width: calc((100% - 4 * var(--celah)) / 5); background: var(--color-emas, #d7aa58); translate: calc(var(--i) * (100% + var(--celah))) 0; transition: translate 0.8s cubic-bezier(0.16, 1, 0.3, 1); } @media (prefers-reduced-motion: reduce) { .ds-lampu { transition: none; } }"
+    },
+    {
+      "name": "Panel Jam",
+      "kind": "card",
+      "refersTo": "panel-jam",
+      "description": "Bidang grafit berkisi dengan atap gelombang; jam sholat berikutnya dan sisa waktunya dalam emas.",
+      "html": "<section class=\"ds-panel\"><svg aria-hidden=\"true\" viewBox=\"0 0 400 48\" preserveAspectRatio=\"none\" class=\"ds-atap\"><path d=\"M0 0H400V12C330 46 262 40 196 24C130 8 62 6 0 30Z\" fill=\"currentColor\"/></svg><h2>Ashar</h2><p class=\"jam\">14:42</p><p class=\"sisa\">14 menit lagi</p><p class=\"tgl\">Selasa, 24 November 2026 · WIB</p></section>",
+      "css": ".ds-panel { position: relative; overflow: hidden; padding: 4rem 2.25rem 2.25rem; border-radius: 0 0 1.5rem 1.5rem; background-color: var(--color-grafit, #1f2126); background-image: repeating-linear-gradient(180deg, transparent 0 17px, rgb(255 255 255 / 0.05) 17px 18px); color: #f6f3ee; font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; } .ds-atap { position: absolute; left: 0; right: 0; top: -1px; width: 100%; height: 2.5rem; color: var(--color-neutral-50, #f6f3ee); } .ds-panel h2 { margin: 0; font-size: 1.5rem; font-weight: 700; } .ds-panel .jam { margin: 0.25rem 0 0; font-size: clamp(2.75rem, 23vw, 5.5rem); line-height: 1; font-weight: 700; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; } .ds-panel .sisa { margin: 1rem 0 0; font-size: 1.125rem; font-weight: 600; color: var(--color-emas, #d7aa58); } .ds-panel .tgl { margin: 1.5rem 0 0; color: #c9c5bd; }"
+    },
+    {
+      "name": "Judul Bagian",
+      "kind": "custom",
+      "refersTo": "title",
+      "description": "Judul bagian dengan penanda lengkung kecil; satu-satunya hiasan judul.",
+      "html": "<h2 class=\"ds-judul\"><svg aria-hidden=\"true\" viewBox=\"0 0 16 12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M2 12V8a6 6 0 0 1 12 0v4\"/></svg>Jadwal Sholat Hari Ini</h2>",
+      "css": ".ds-judul { margin: 0; font: 700 1.25rem/1.4 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; color: var(--color-neutral-900, #1f2126); } .ds-judul svg { display: inline; width: 0.8em; height: 0.8em; margin-right: 0.5rem; vertical-align: -0.05em; }"
+    },
+    {
+      "name": "Ringkasan Kas",
+      "kind": "custom",
+      "refersTo": "figure",
+      "description": "Nominal dengan bulan dan status Tutup Buku, dibatasi garis atas-bawah tanpa kartu.",
+      "html": "<a href=\"#\" class=\"ds-kas\"><span class=\"angka\">Rp75.750.000</span><span class=\"ket\">Saldo semua Dana per 31 Oktober 2026 · sudah Tutup Buku</span><span class=\"tautan\">Lihat laporan keuangan</span></a>",
+      "css": ".ds-kas { display: block; padding: 1.25rem 0; border-block: 1px solid var(--color-neutral-200, #e4dfd6); color: var(--color-neutral-900, #1f2126); text-decoration: none; font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; } .ds-kas span { display: block; } .ds-kas .angka { font-size: clamp(1.25rem, 10vw, 2.25rem); font-weight: 700; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .ds-kas .ket { margin-top: 0.25rem; color: var(--color-neutral-600, #5e6066); } .ds-kas .tautan { display: inline-block; margin-top: 0.75rem; font-weight: 600; text-decoration: underline 2px var(--color-neutral-300, #cdc7bc); text-underline-offset: 6px; } .ds-kas:hover .tautan { text-decoration-color: var(--color-emas, #d7aa58); } .ds-kas:focus-visible { outline: 2px solid var(--color-neutral-900, #1f2126); outline-offset: 4px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Shaf di Bawah Satu Lampu",
+    "overview": "Halaman disusun seperti shaf: tiap lengkung satu waktu sholat, tiap baris satu urusan, semuanya berdiri di atas satu garis ambang. Warnanya diambil dari bangunan baru masjid, bukan dari logo: fasad putih hangat berkisi, dinding grafit, dan satu garis lampu emas yang hanya menyala untuk hal yang sedang berlaku. Hasilnya tenang dan jarang hiasan; perhatian jatuh ke angka (jam, sisa waktu, saldo) karena hampir tidak ada hal lain yang bersaing.\n\nKepadatannya rendah dan hierarkinya dibangun dengan ukuran, bukan warna atau bingkai. Satu keluarga huruf, satu warna aksen, satu bentuk khas (lengkung beratap bulat yang berdiri di atas garis), dan satu gerakan (lampu bergeser). Pembacanya semua umur, kebanyakan lansia dan keluarga di HP, jadi teks dasar 18px, target sentuh lebar, dan keadaan tidak pernah dibedakan oleh warna saja (lengkung yang lewat juga memudar, yang aktif juga terisi penuh).\n\nMode terang dan gelap sama-sama kelas satu. Skala `neutral-*` dan `white` dari Tailwind dipetakan ulang ke skala hangat dan dibalik di mode gelap, sehingga halaman yang hanya memakai skala itu (profil, jadwal sholat, keuangan, masuk) ikut tema tanpa diubah. Panel grafit tetap gelap di kedua mode. Laporan versi cetak (`resources/views/keuangan/cetak.blade.php`) berdiri sendiri dan selalu terang. Susunan baku website masjid (foto besar, sapaan, kartu menu berikon) ditolak.",
+    "keyCharacteristics": [
+      "Putih hangat dan grafit sebagai dua bidang; emas hanya untuk satu hal yang sedang berlaku.",
+      "Bentuk lengkung (atas bulat, kaki berdiri di garis) dipakai ulang di shaf, tombol utama, dan penanda judul bagian.",
+      "Satu keluarga huruf, Plus Jakarta Sans, dengan angka tabular untuk setiap jam dan nominal.",
+      "Datar: kedalaman dari bidang grafit dan garis tipis, bukan bayangan.",
+      "Tema mengikuti perangkat, bisa diganti dari menu, pilihan disimpan di perangkat."
+    ],
+    "rules": [
+      { "name": "Aturan Satu Lampu", "body": "Emas menandai satu hal saja per layar: yang sedang berlaku (sekarang, waktu sholat berikutnya: lampu di ambang dan sisa waktunya). Emas bukan warna tombol, bukan hiasan, bukan latar kartu.", "section": "colors" },
+      { "name": "Aturan Emas Tidak Menjadi Teks di Atas Terang", "body": "Emas tampil sebagai garis, sebagai isian dengan teks grafit, atau sebagai teks di atas grafit. Teks emas di atas putih hangat hanya mencapai sekitar 1,9:1.", "section": "colors" },
+      { "name": "Aturan Hijau Milik Logo", "body": "Hijau logo (#009840, #006838) hanya muncul di logo, dalam warna aslinya, di atas alas terang. Hijau bukan warna halaman.", "section": "colors" },
+      { "name": "Aturan Skala yang Berbalik", "body": "Bidang dan teks yang ikut tema memakai `neutral-*` atau `white`, bukan hex tetap. Hex tetap hanya untuk yang tidak berbalik: teks di atas grafit dan alas logo.", "section": "colors" },
+      { "name": "Aturan Hierarki Lewat Ukuran", "body": "Tingkatan dibedakan oleh ukuran dan bobot dari satu keluarga huruf. Tidak ada huruf kedua, tidak ada teks huruf besar semua sebagai label.", "section": "typography" },
+      { "name": "Aturan Angka Tabular", "body": "Setiap jam dan nominal memakai angka tabular supaya tidak bergoyang saat berganti.", "section": "typography" },
+      { "name": "Aturan Datar Kecuali yang Melayang", "body": "Bayangan hanya untuk lapisan yang benar-benar melayang di atas halaman (popover). Kartu, tombol, dan panel tidak berbayang.", "section": "elevation" },
+      { "name": "Aturan Lengkung", "body": "Yang bulat adalah atap, bukan seluruh kotak. Bentuk baru yang ingin terasa satu keluarga mengambil atas bulat dengan kaki yang lebih tegas, bukan pil atau kotak membulat rata.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do pakai `neutral-*` dan `white` untuk semua bidang dan teks yang ikut tema, supaya halaman baru ikut mode gelap tanpa kerja tambahan.",
+      "Do pakai emas hanya untuk satu hal yang sedang berlaku di layar, sebagai garis, isian dengan teks grafit, atau teks di atas grafit.",
+      "Do buka setiap judul bagian dengan penanda lengkung yang sama.",
+      "Do tulis setiap jam dan nominal dengan angka tabular, dan setiap angka keuangan dengan bulan dan status Tutup Buku-nya.",
+      "Do bungkus setiap gerakan dengan `prefers-reduced-motion: no-preference`; gerakan memakai `translate`/`scale` ease-out eksponensial 0.6–0.8s, menu 0.18s.",
+      "Do tampilkan logo dalam warna aslinya di atas alas terang, di kedua mode."
+    ],
+    "donts": [
+      "Don't susun beranda sebagai foto besar, sapaan, dan kartu menu berikon.",
+      "Don't pakai teks emas di atas latar terang, atau emas sebagai warna tombol dan hiasan.",
+      "Don't pakai hijau logo sebagai warna halaman.",
+      "Don't pakai bayangan pada kartu, tombol, atau panel; bayangan hanya untuk popover.",
+      "Don't pakai hex tetap untuk bidang atau teks yang seharusnya berbalik di mode gelap.",
+      "Don't pakai foto stok atau gambar kubah; bangunan masjid ini tidak berkubah dan belum ada foto asli."
+    ]
+  }
+}

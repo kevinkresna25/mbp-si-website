@@ -88,21 +88,19 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** tahap 2 (Keuangan) selesai dan di `main`: Dana/Rekening/Kategori, Transaksi (Transfer, Pindah Dana,
-  Saldo Awal, Pembatalan, Koreksi, Penyesuaian), Tutup Buku, laporan bulanan + versi cetak, foto nota privat,
-  halaman publik `/keuangan`. Tahap 1 (Fondasi) sebelumnya. Tampilan publik sengaja netral (belum ada `DESIGN.md`).
-- **Deploy uji:** `4a5b5e3` di `https://masjid.thelol.me` (2026-11-24) + data contoh `KeuanganContohSeeder`
+- **Posisi:** tahap 2 (Keuangan) dan arah visual selesai di `main`. Arah visual (2026-11-24): `DESIGN.md` (+
+  `.impeccable/design.json`), susunan Shaf + warna bangunan baru (grafit, putih hangat, satu lampu emas), terang +
+  gelap, Plus Jakarta Sans 18px; beranda sudah dibangun, halaman publik lain ikut tema lewat skala neutral yang
+  dipetakan ulang. Panel Filament belum ikut warna (rencana di `DESIGN.md`).
+- **Deploy uji:** `main` terbaru di `https://masjid.thelol.me` (2026-11-24) + data contoh `KeuanganContohSeeder`
   (September–Oktober 2026 Tutup Buku). Login Google jalan (OAuth client milik pemilik, mode *Testing*: akun lain
   harus didaftarkan sebagai test user); akun pemilik sudah Admin, belum punya Peran Bendahara.
-- **Rollback terbaru:** image `mbp-website:pre-tahap-2-keuangan` (= `c4da733`) + cadangan
-  `~/backups/mbp-*-pre-tahap-2-keuangan-20261124-020449.*` (resep di skill `vm-deploy`).
-- **▶ Berikutnya:** arah visual sudah diputuskan (2026-11-24): susunan Shaf + warna bangunan baru (grafit, putih
-  hangat, satu lampu emas), terang + gelap, Plus Jakarta Sans 18px. Kontrak arah di
-  `.impeccable/surfaces/resources-views-pages-beranda-blade-php.md`, sketsa acuan lokal (di-ignore)
-  `.impeccable/mocks/decision/shaf-terang.html`/`shaf-gelap.html`. Sisa: bangun beranda (skill `impeccable`,
-  `build-phase start --direction seed:e057125a27879da0`), finish review, lalu `DESIGN.md`; sesudah itu grilling
-  **tahap 3 Donasi + Jamaah** (termasuk kampanye donasi pembangunan). Bahan tahap 3: modul Donasi dan Jamaah di spec rilis 1, ADR 0003
-  (Konfirmasi Donasi satu-satunya antrean verifikasi).
+- **Rollback terbaru:** image `mbp-website:pre-desain-beranda` (= `4a5b5e3`) + cadangan
+  `~/backups/mbp-*-pre-desain-beranda-20261124-071419.*` (resep di skill `vm-deploy`).
+- **▶ Berikutnya:** grilling **tahap 3 Donasi + Jamaah** (termasuk kampanye donasi pembangunan dari poster, kajian
+  dan tombol Infaq di beranda, warna panel Filament). Bahan: modul Donasi dan Jamaah di spec rilis 1, ADR 0003
+  (Konfirmasi Donasi satu-satunya antrean verifikasi), `DESIGN.md`. **Butuh pemilik:** label "data contoh" di deploy
+  uji (temuan finish review).
 - **Antrean:** halaman Kebijakan Privasi (syarat Publish OAuth Google) diangkat di grilling tahap 4. **Butuh
   pemilik:** daftar Rekening asli dan nomornya dari Bendahara (lewat panel); uji sekali di subdomain Hostinger;
   perbesar disk vmtest (~3,6 GB bebas, cukup untuk satu deploy lagi); `git push` (lokal jauh di depan `origin`).
