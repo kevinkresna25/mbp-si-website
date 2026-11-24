@@ -24,7 +24,9 @@
       "mcp(codebase-memory-mcp/get_file_outline)",
       "mcp(codebase-memory-mcp/detect_changes)",
       "mcp(codebase-memory-mcp/index_repository)",
-      "mcp(context7/*)"
+      "mcp(context7/*)",
+      "read_file(C:/Users/Kevin Kresna/.gemini/antigravity-cli/mcp/**)",
+      "read_file(C:/Users/Kevin%20Kresna/.gemini/antigravity-cli/mcp/**)"
     ],
     "deny": [
       "command(regex:git (push|merge|rebase|reset|clean|stash|cherry-pick|revert|tag|remote)( |$).*)",
