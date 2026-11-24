@@ -210,6 +210,7 @@ Aturan:
 - Task 1: SELESAI | commit d9256d7 | `scripts/vm-test.sh --filter "RupiahParseTest|DonasiPublikTest"` → Tests: 47 passed (233 assertions); suite penuh → Tests: 297 passed (3410 assertions), Pint PASS 154 files | merah dulu: Call to undefined method App\Support\Rupiah::parse() dan 5000000 !== 50000
 - Task 2: SELESAI | commit ee06332 | `scripts/vm-test.sh --filter DeteksiWilayahTest` → Tests: 43 passed (49 assertions); suite penuh → Tests: 340 passed (3459 assertions), Pint PASS 157 files | merah dulu: Class "App\Enums\Wilayah" not found
 - Task 3: SELESAI | commit f8f49c7 | `scripts/vm-test.sh` → Tests: 347 passed (3570 assertions), Pint PASS 159 files; grep `di_bukit_palma|alamatLengkap|tempat_tinggal` → 0 hasil | merah dulu: 8 failed (missing no_wa error, wilayah null, Field 'di_bukit_palma' doesn't have a default value, missing helper text, missing kolom wilayah)
+- Task 4: SELESAI | commit ba964b9 | `scripts/vm-test.sh` → Tests: 354 passed (3684 assertions), Pint PASS 159 files | merah dulu: 6 failed (Call to undefined method App\Models\User::dataDiriLengkap(), redirect ke / bukan /akun saat catatan tertaut belum lengkap, Donasi::kirim menerima data tidak lengkap)
 
 ## Review
 
