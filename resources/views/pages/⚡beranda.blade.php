@@ -149,7 +149,7 @@ new class extends Component
 
     {{-- Panel grafit: tepi atas melengkung seperti atap gelombang bangunan, garis kisi seperti fasad. --}}
     <section aria-labelledby="sholat-berikutnya" class="panel-jam relative overflow-hidden bg-grafit px-5 pt-16 pb-9 min-[340px]:px-6 text-[#f6f3ee] sm:rounded-b-3xl sm:px-9 lg:row-span-2">
-        <svg aria-hidden="true" viewBox="0 0 400 48" preserveAspectRatio="none" class="absolute inset-x-0 -top-px h-10 w-full text-white sm:text-neutral-50">
+        <svg aria-hidden="true" viewBox="0 0 400 48" preserveAspectRatio="none" class="absolute -inset-x-px -top-px h-10 w-[calc(100%+2px)] max-w-none text-white sm:text-neutral-50">
             <path d="M0 0H400V12C330 46 262 40 196 24C130 8 62 6 0 30Z" fill="currentColor"/>
             <path d="M400 12C330 46 262 40 196 24C130 8 62 6 0 30" fill="none" stroke="var(--color-gelombang-garis)" stroke-width="2" vector-effect="non-scaling-stroke"/>
         </svg>
