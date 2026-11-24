@@ -374,12 +374,13 @@ class DataDiriTest extends TestCase
         $this->assertSame(StatusKonfirmasi::Diterima, $diterima->fresh()->status);
     }
 
-    public function test_kop_menampilkan_nama_ke_akun(): void
+    public function test_kop_menampilkan_akun_saya(): void
     {
         $tamu = $this->get(route('beranda'));
         $tamu->assertOk();
         $tamu->assertSee('href="'.route('login').'"', false);
         $tamu->assertDontSee('href="'.route('akun').'"', false);
+        $tamu->assertDontSee('Akun Saya');
         $tamu->assertDontSee('Keluar');
 
         $user = User::factory()->create(['name' => 'Siti Aminah']);
@@ -387,10 +388,10 @@ class DataDiriTest extends TestCase
         $beranda = $this->actingAs($user)->get(route('beranda'));
         $beranda->assertOk();
         $beranda->assertSee('Keluar');
-        $beranda->assertDontSee('(Siti Aminah)');
+        $beranda->assertDontSee('Siti Aminah');
         $beranda->assertDontSee('href="'.route('login').'"', false);
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('akun'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Siti Aminah\s*<\/a>/',
+            '/<a\b(?=[^>]*href="'.preg_quote(route('akun'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Akun Saya\s*<\/a>/',
             $beranda->getContent(),
         );
 
@@ -398,7 +399,7 @@ class DataDiriTest extends TestCase
         $akun->assertOk();
         $this->assertSame(1, substr_count($akun->getContent(), 'aria-current="page"'));
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('akun'), '/').'")(?=[^>]*aria-current="page")[^>]*>\s*Siti Aminah\s*<\/a>/',
+            '/<a\b(?=[^>]*href="'.preg_quote(route('akun'), '/').'")(?=[^>]*aria-current="page")[^>]*>\s*Akun Saya\s*<\/a>/',
             $akun->getContent(),
         );
     }
@@ -452,6 +453,77 @@ class DataDiriTest extends TestCase
         $this->assertStringContainsString('Nomor WhatsApp tidak valid.', $cocok[1]);
 
         $komponen->assertSeeHtml('id="no_wa-error"');
+    }
+
+    public function test_aksesibilitas_batalkan_dan_fokus_status_akun(): void
+    {
+        $kanal = $this->buatKanal();
+        $user = User::factory()->create();
+
+        $pertama = KonfirmasiDonasi::create([
+            'user_id' => $user->id,
+            'kanal_donasi_id' => $kanal->id,
+            'nominal' => 125_000,
+            'tanggal_transfer' => '2026-11-24',
+            'bukti' => 'bukti-donasi/batal1.jpg',
+            'status' => StatusKonfirmasi::Menunggu,
+        ]);
+
+        KonfirmasiDonasi::create([
+            'user_id' => $user->id,
+            'kanal_donasi_id' => $kanal->id,
+            'nominal' => 50_000,
+            'tanggal_transfer' => '2026-11-20',
+            'bukti' => 'bukti-donasi/batal2.jpg',
+            'status' => StatusKonfirmasi::Menunggu,
+        ]);
+
+        $diterima = KonfirmasiDonasi::create([
+            'user_id' => $user->id,
+            'kanal_donasi_id' => $kanal->id,
+            'nominal' => 200_000,
+            'tanggal_transfer' => '2026-11-19',
+            'bukti' => 'bukti-donasi/diterima2.jpg',
+            'status' => StatusKonfirmasi::Diterima,
+        ]);
+
+        $halaman = $this->actingAs($user)
+            ->get(route('akun'))
+            ->assertOk();
+
+        $konten = $halaman->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/<div\b(?=[^>]*id="status-akun")(?=[^>]*tabindex="-1")(?=[^>]*role="status")[^>]*>(?:\s|<!--.*?-->)*<\/div>/s',
+            $konten,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/<button\b(?=[^>]*wire:click="batalkan\('.$pertama->id.'\)")(?=[^>]*wire:confirm="Batalkan konfirmasi donasi ini\?")(?=[^>]*aria-label="Batalkan konfirmasi donasi Rp125\.000, 24 November 2026")[^>]*>\s*Batalkan\s*<\/button>/s',
+            $konten,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/<button\b(?=[^>]*wire:confirm="Batalkan konfirmasi donasi ini\?")(?=[^>]*aria-label="Batalkan konfirmasi donasi Rp50\.000, 20 November 2026")[^>]*>\s*Batalkan\s*<\/button>/s',
+            $konten,
+        );
+
+        $batalBerhasil = Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->call('batalkan', $pertama->id)
+            ->assertHasNoErrors()
+            ->assertJs("document.getElementById('status-akun')?.focus()");
+
+        $this->assertMatchesRegularExpression(
+            '/<div\b(?=[^>]*id="status-akun")(?=[^>]*tabindex="-1")(?=[^>]*role="status")[^>]*>.*?Konfirmasi donasi dibatalkan\..*?<\/div>/s',
+            $batalBerhasil->html(),
+        );
+
+        Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->call('batalkan', $diterima->id)
+            ->assertNoJs()
+            ->assertSee('Konfirmasi ini sudah diperiksa atau dibatalkan.');
     }
 
     private function buatKanal(): KanalDonasi
