@@ -563,6 +563,7 @@ Aturan:
 - Task 6: SELESAI | commit 7bb3337 | `sh scripts/vm-test.sh --filter KonfirmasiDonasiResourceTest` → Tests: 11 passed (194 assertions); `sh scripts/vm-test.sh` → Tests: 227 passed (2697 assertions), Pint PASS 143 files | merah dulu: 11 failed (`App\Filament\Resources\KonfirmasiDonasi\KonfirmasiDonasiResource` / `ListKonfirmasiDonasi` tidak ada, `Route [donasi.bukti]` not defined)
 - Task 7: SELESAI | commit 84678d6 | `sh scripts/vm-test.sh --filter JamaahResourceTest` → Tests: 9 passed (265 assertions); `sh scripts/vm-test.sh` → Tests: 236 passed (2962 assertions), Pint PASS 150 files | merah dulu: 9 failed (`App\Filament\Resources\Jamaah\JamaahResource` tidak ada, `ListJamaah` / `CreateJamaah` / `EditJamaah` tidak ditemukan)
 - Task 8: SELESAI | commit 81b4f98 | `sh scripts/vm-test.sh --filter "DonasiPublikTest|PublicPagesTest"` → Tests: 14 passed (131 assertions); `sh scripts/vm-test.sh` → Tests: 246 passed (3072 assertions), Pint PASS 151 files | merah dulu: 10 failed (`Route [donasi]` / `Route [donasi.konfirmasi]` not defined, `Unable to find component: [pages::konfirmasi-donasi]`)
+- Task 9: SELESAI | commit 86a9d41 | `sh scripts/vm-test.sh --filter BerandaTest` → Tests: 8 passed (43 assertions); `sh scripts/vm-test.sh` → Tests: 249 passed (3095 assertions), Pint PASS 151 files | merah dulu: 3 failed, 5 passed (`Infaq dan Donasi` belum ada di beranda)
 
 ## Review
 
