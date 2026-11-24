@@ -2,6 +2,8 @@
 
 - **Branch:** `tahap-2-keuangan` (dibuat Claude dari `main` `ec9db0c`)
 - **Status:** selesai, di-review (code review standar + spesifikasi, review keamanan manual, review aksesibilitas `/keuangan`); R1–R6 selesai; suite VM `7eaed47`: 148 passed, Pint PASS. Perbaikan kontras label oleh Claude (`9d5e00f`).
+- **Hasil:** merge lokal ke `main` (`4a5b5e3`, fast-forward; suite VM di `main`: 148 passed, Pint PASS). Deploy uji
+  `https://masjid.thelol.me` di `4a5b5e3` (2026-11-24) + `KeuanganContohSeeder` (September–Oktober 2026 sudah Tutup Buku).
 - **Keputusan sumber:** grilling tahap 2 (2026-11-24, Q1–Q19, ringkasannya di bawah), ADR
   `docs/adr/0003-keuangan-dana-rekening-tanpa-hapus.md`, spec `docs/superpowers/specs/2026-11-23-rilis-1-design.md`
   (modul 1 Keuangan, tabel Peran), glosarium `CONTEXT.md` bagian "Keuangan".

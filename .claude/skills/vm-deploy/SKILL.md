@@ -62,3 +62,7 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
 - 2026-11-24 deploy pertama versi baru (`c4da733`, tahap 1): belum ada image `pre-*` (tidak ada versi
   sebelumnya). Versi lama (folder + volume SQLite/storage) diarsipkan atas persetujuan pemilik di
   `~/backups/mbp-legacy-20261123-212844.tar.gz` lalu dihapus dari VM.
+- 2026-11-24 tahap 2 Keuangan (`4a5b5e3`): image `mbp-website:pre-tahap-2-keuangan` (= `c4da733`), cadangan
+  `~/backups/mbp-db-pre-tahap-2-keuangan-20261124-020449.sql.gz` dan
+  `~/backups/mbp-storage-pre-tahap-2-keuangan-20261124-020449.tar.gz`. Data contoh: `php artisan db:seed
+  --class=KeuanganContohSeeder --force` (menolak jalan bila sudah ada Transaksi).

@@ -88,15 +88,17 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** tahap 1 (Fondasi) selesai dan di `main`: Peran, login Google, `mbp:admin`, panel `/panel`
-  (Pengguna, Pengaturan Jadwal Sholat), beranda, profil, jadwal sholat. Tampilan publik sengaja netral (belum ada
-  `DESIGN.md`).
-- **Deploy uji:** `c4da733` di `https://masjid.thelol.me` (2026-11-24). Login Google jalan (OAuth client milik
-  pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user); akun pemilik sudah Admin.
-- **Rollback terbaru:** — (deploy pertama; versi lama di `~/backups/mbp-legacy-20261123-212844.tar.gz`).
-- **▶ Berikutnya:** grilling **tahap 2 Keuangan** (dipilih pemilik 2026-11-24), lalu skill `autopilot`. Bahan:
-  modul Keuangan di spec rilis 1 dan ADR 0003; daftar Dana, Rekening, Kategori dari pemilik; laporan lama
-  `https://bukitpalma.masjidku.net/#keuangan` (pemilik menyebutnya jadul) sebagai rujukan.
-- **Antrean:** arah visual (`DESIGN.md`, `impeccable`) sebelum tahap 3; halaman Kebijakan Privasi (syarat
-  Publish OAuth Google) diangkat di grilling tahap 4. **Butuh pemilik:** uji sekali di subdomain Hostinger;
-  perbesar disk vmtest (~3,8 GB bebas) sebelum deploy tahap 2; `git push` (lokal jauh di depan `origin`).
+- **Posisi:** tahap 2 (Keuangan) selesai dan di `main`: Dana/Rekening/Kategori, Transaksi (Transfer, Pindah Dana,
+  Saldo Awal, Pembatalan, Koreksi, Penyesuaian), Tutup Buku, laporan bulanan + versi cetak, foto nota privat,
+  halaman publik `/keuangan`. Tahap 1 (Fondasi) sebelumnya. Tampilan publik sengaja netral (belum ada `DESIGN.md`).
+- **Deploy uji:** `4a5b5e3` di `https://masjid.thelol.me` (2026-11-24) + data contoh `KeuanganContohSeeder`
+  (September–Oktober 2026 Tutup Buku). Login Google jalan (OAuth client milik pemilik, mode *Testing*: akun lain
+  harus didaftarkan sebagai test user); akun pemilik sudah Admin, belum punya Peran Bendahara.
+- **Rollback terbaru:** image `mbp-website:pre-tahap-2-keuangan` (= `c4da733`) + cadangan
+  `~/backups/mbp-*-pre-tahap-2-keuangan-20261124-020449.*` (resep di skill `vm-deploy`).
+- **▶ Berikutnya:** grilling **arah visual** (`DESIGN.md`, skill `impeccable`; antrean "sebelum tahap 3"), lalu
+  grilling **tahap 3 Donasi + Jamaah**. Bahan tahap 3: modul Donasi dan Jamaah di spec rilis 1, ADR 0003
+  (Konfirmasi Donasi satu-satunya antrean verifikasi).
+- **Antrean:** halaman Kebijakan Privasi (syarat Publish OAuth Google) diangkat di grilling tahap 4. **Butuh
+  pemilik:** daftar Rekening asli dan nomornya dari Bendahara (lewat panel); uji sekali di subdomain Hostinger;
+  perbesar disk vmtest (~3,6 GB bebas, cukup untuk satu deploy lagi); `git push` (lokal jauh di depan `origin`).
