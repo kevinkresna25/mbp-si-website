@@ -53,7 +53,7 @@ class GoogleLoginTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('beranda'));
+        $response->assertRedirect(route('akun'));
 
         $user = User::query()->where('email', 'ahmad@gmail.com')->first();
 
@@ -183,6 +183,10 @@ class GoogleLoginTest extends TestCase
 
     public function test_intended_url_is_respected_after_login(): void
     {
+        User::factory()->create([
+            'email' => 'intended@gmail.com',
+        ]);
+
         Socialite::fake('google', $this->fakeGoogleUser([
             'id' => 'google-intended',
             'email' => 'intended@gmail.com',
@@ -192,6 +196,21 @@ class GoogleLoginTest extends TestCase
             ->get(route('auth.google.callback'));
 
         $response->assertRedirect(route('profil'));
+        $this->assertAuthenticated();
+    }
+
+    public function test_user_tanpa_data_diri_diarahkan_ke_akun_dengan_intended_tersimpan(): void
+    {
+        Socialite::fake('google', $this->fakeGoogleUser([
+            'id' => 'google-intended-baru',
+            'email' => 'intended-baru@gmail.com',
+        ]));
+
+        $response = $this->withSession(['url.intended' => route('profil')])
+            ->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('akun'));
+        $response->assertSessionHas('url.intended', route('profil'));
         $this->assertAuthenticated();
     }
 

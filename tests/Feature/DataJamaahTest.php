@@ -212,7 +212,7 @@ class DataJamaahTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('beranda'));
+        $response->assertRedirect(route('akun'));
 
         $user = User::query()->where('email', 'ahmad.baru@gmail.com')->firstOrFail();
         $this->assertNull($user->jamaah);
@@ -240,7 +240,7 @@ class DataJamaahTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('beranda'));
+        $response->assertRedirect(route('akun'));
 
         $userBaru = User::query()->where('email', 'target@gmail.com')->firstOrFail();
         $this->assertNull($userBaru->jamaah);

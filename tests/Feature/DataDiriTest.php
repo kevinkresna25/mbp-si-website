@@ -1,0 +1,435 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\JenisKategori;
+use App\Enums\JenisKelamin;
+use App\Enums\JenisRekening;
+use App\Enums\Role;
+use App\Enums\StatusKonfirmasi;
+use App\Models\Dana;
+use App\Models\Jamaah;
+use App\Models\KanalDonasi;
+use App\Models\Kategori;
+use App\Models\KonfirmasiDonasi;
+use App\Models\Rekening;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\User as SocialiteUser;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class DataDiriTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Carbon::setTestNow('2026-11-24 10:00:00');
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
+    public function test_login_pertama_tanpa_data_diri_ke_akun(): void
+    {
+        Socialite::fake('google', SocialiteUser::fake([
+            'id' => 'google-baru-1',
+            'name' => 'Jamaah Baru',
+            'email' => 'baru@gmail.com',
+            'avatar' => 'https://example.com/baru.jpg',
+            'email_verified' => true,
+        ]));
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('akun'));
+
+        $user = User::query()->where('email', 'baru@gmail.com')->firstOrFail();
+        $this->assertNull($user->jamaah);
+
+        $this->actingAs($user)
+            ->get(route('akun'))
+            ->assertOk()
+            ->assertSee('<title>Lengkapi Data Diri — Masjid Bukit Palma</title>', false)
+            ->assertSee('Lengkapi Data Diri')
+            ->assertSee('Isi sekali saja. Data ini dipakai pengurus untuk mengenal dan menghubungi jamaah.')
+            ->assertDontSee('Riwayat Donasi');
+    }
+
+    public function test_panel_dikunci_sampai_data_diri_terisi(): void
+    {
+        $pengurus = User::factory()->withRoles(Role::Bendahara)->tanpaDataDiri()->create([
+            'name' => 'Bendahara Baru',
+        ]);
+        $jamaahBiasa = User::factory()->tanpaDataDiri()->create();
+
+        $this->get('/panel')
+            ->assertRedirect(route('login'));
+
+        $this->actingAs($jamaahBiasa)
+            ->get('/panel')
+            ->assertForbidden();
+
+        $terkunci = $this->actingAs($pengurus)->get('/panel');
+
+        $terkunci->assertRedirect(route('akun'));
+        $terkunci->assertSessionHas('status', 'Lengkapi Data Diri dulu untuk melanjutkan.');
+        $terkunci->assertSessionHas('url.intended', url('/panel'));
+
+        $this->actingAs($pengurus)
+            ->get('/panel/transaksi')
+            ->assertRedirect(route('akun'))
+            ->assertSessionHas('url.intended', url('/panel/transaksi'));
+
+        session()->put('url.intended', url('/panel'));
+
+        Livewire::actingAs($pengurus)
+            ->test('pages::akun')
+            ->set('no_wa', '081234567890')
+            ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
+            ->set('tempat_tinggal', 'bukit_palma')
+            ->set('blok', 'A-3')
+            ->call('simpan')
+            ->assertHasNoErrors()
+            ->assertRedirect(url('/panel'));
+
+        $this->actingAs($pengurus->fresh())
+            ->get('/panel')
+            ->assertOk()
+            ->assertSee('Masjid Bukit Palma');
+    }
+
+    public function test_halaman_publik_tetap_terbuka_tanpa_data_diri(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create();
+
+        $this->actingAs($user)->get('/')->assertOk();
+        $this->actingAs($user)->get('/profil')->assertOk();
+        $this->actingAs($user)->get('/keuangan')->assertOk();
+        $this->actingAs($user)->get('/jadwal-sholat')->assertOk();
+    }
+
+    public function test_keluar_tetap_bisa(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create();
+
+        $response = $this->actingAs($user)->post(route('logout'));
+
+        $response->assertRedirect(route('beranda'));
+        $this->assertGuest();
+    }
+
+    public function test_simpan_data_diri_lewat_form(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Ahmad Fauzi',
+            'email' => 'ahmad@gmail.com',
+        ]);
+
+        Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('no_wa', '0812-3456-7890')
+            ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
+            ->set('tempat_tinggal', 'bukit_palma')
+            ->set('blok', 'C-5')
+            ->call('simpan')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('akun'));
+
+        $jamaah = Jamaah::query()->where('user_id', $user->id)->firstOrFail();
+
+        $this->assertSame('Ahmad Fauzi', $jamaah->nama);
+        $this->assertSame('6281234567890', $jamaah->no_wa);
+        $this->assertSame(JenisKelamin::LakiLaki, $jamaah->jenis_kelamin);
+        $this->assertTrue($jamaah->di_bukit_palma);
+        $this->assertSame('C-5', $jamaah->blok);
+        $this->assertNull($jamaah->alamat);
+        $this->assertSame('ahmad@gmail.com', $jamaah->email);
+
+        $this->actingAs($user->fresh())
+            ->get(route('akun'))
+            ->assertOk()
+            ->assertSee('<title>Akun Saya — Masjid Bukit Palma</title>', false)
+            ->assertSee('Akun Saya')
+            ->assertSee('Data Diri')
+            ->assertSee('Riwayat Donasi')
+            ->assertSee('Simpan')
+            ->assertSee('Belum ada konfirmasi donasi.');
+
+        Livewire::actingAs($user->fresh())
+            ->test('pages::akun')
+            ->set('nama', 'Ahmad Fauzi S.')
+            ->set('tempat_tinggal', 'luar')
+            ->set('alamat', 'Jl. Raya Menganti No. 10')
+            ->call('simpan')
+            ->assertHasNoErrors()
+            ->assertNoRedirect()
+            ->assertSee('Data Diri diperbarui.');
+
+        $jamaah->refresh();
+        $this->assertSame('Ahmad Fauzi S.', $jamaah->nama);
+        $this->assertFalse($jamaah->di_bukit_palma);
+        $this->assertNull($jamaah->blok);
+        $this->assertSame('Jl. Raya Menganti No. 10', $jamaah->alamat);
+    }
+
+    public function test_nama_terisi_dari_google(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Budi Google',
+        ]);
+
+        Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->assertSet('nama', 'Budi Google');
+
+        $this->actingAs($user)
+            ->get(route('akun'))
+            ->assertOk()
+            ->assertSee('value="Budi Google"', false);
+    }
+
+    public function test_wa_opsional(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Siti Aisyah',
+        ]);
+
+        Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('no_wa', '12345')
+            ->set('jenis_kelamin', JenisKelamin::Perempuan->value)
+            ->set('tempat_tinggal', 'luar')
+            ->set('alamat', 'Jl. Menganti 12')
+            ->call('simpan')
+            ->assertHasErrors(['no_wa'])
+            ->assertSee('Nomor WhatsApp tidak valid.');
+
+        $this->assertSame(0, Jamaah::query()->count());
+
+        Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('no_wa', '')
+            ->set('jenis_kelamin', JenisKelamin::Perempuan->value)
+            ->set('tempat_tinggal', 'luar')
+            ->set('alamat', 'Jl. Menganti 12')
+            ->call('simpan')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('akun'));
+
+        $jamaah = $user->fresh()->jamaah;
+        $this->assertNotNull($jamaah);
+        $this->assertNull($jamaah->no_wa);
+        $this->assertFalse($jamaah->di_bukit_palma);
+        $this->assertSame('Jl. Menganti 12', $jamaah->alamat);
+    }
+
+    public function test_blok_wajib_bila_bukit_palma(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create();
+
+        Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('jenis_kelamin', '')
+            ->set('tempat_tinggal', 'bukit_palma')
+            ->set('blok', 'C-1')
+            ->call('simpan')
+            ->assertHasErrors(['jenis_kelamin'])
+            ->assertSee('Jenis kelamin wajib dipilih.');
+
+        Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
+            ->set('tempat_tinggal', 'bukit_palma')
+            ->set('blok', '')
+            ->call('simpan')
+            ->assertHasErrors(['blok'])
+            ->assertSee('Blok dan nomor rumah wajib diisi.');
+
+        Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
+            ->set('tempat_tinggal', 'luar')
+            ->set('alamat', '')
+            ->call('simpan')
+            ->assertHasErrors(['alamat'])
+            ->assertSee('Alamat wajib diisi.');
+
+        $this->assertSame(0, Jamaah::query()->count());
+    }
+
+    public function test_riwayat_hanya_milik_sendiri(): void
+    {
+        $kanal = $this->buatKanal();
+        $userA = User::factory()->create();
+        $userB = User::factory()->create();
+
+        Carbon::setTestNow('2026-11-23 09:00:00');
+        KonfirmasiDonasi::create([
+            'user_id' => $userA->id,
+            'kanal_donasi_id' => $kanal->id,
+            'nominal' => 150_000,
+            'tanggal_transfer' => '2026-11-20',
+            'bukti' => 'bukti-donasi/lama123.jpg',
+            'status' => StatusKonfirmasi::Diterima,
+        ]);
+
+        Carbon::setTestNow('2026-11-24 09:00:00');
+        KonfirmasiDonasi::create([
+            'user_id' => $userA->id,
+            'kanal_donasi_id' => $kanal->id,
+            'nominal' => 75_000,
+            'tanggal_transfer' => '2026-11-22',
+            'bukti' => 'bukti-donasi/baru123.jpg',
+            'status' => StatusKonfirmasi::Ditolak,
+            'alasan_tolak' => 'Foto bukti buram',
+        ]);
+
+        KonfirmasiDonasi::create([
+            'user_id' => $userB->id,
+            'kanal_donasi_id' => $kanal->id,
+            'nominal' => 999_000,
+            'tanggal_transfer' => '2026-11-23',
+            'bukti' => 'bukti-donasi/milikb123.jpg',
+            'status' => StatusKonfirmasi::Menunggu,
+        ]);
+
+        $response = $this->actingAs($userA)->get(route('akun'));
+
+        $response->assertOk()
+            ->assertSee('Infaq Pembangunan')
+            ->assertSeeInOrder(['Rp75.000', 'Ditolak', 'Foto bukti buram', 'Rp150.000', 'Diterima'])
+            ->assertDontSee('999.000')
+            ->assertDontSee('Belum ada konfirmasi donasi.');
+    }
+
+    public function test_batalkan_dari_riwayat(): void
+    {
+        $kanal = $this->buatKanal();
+        $userA = User::factory()->create();
+        $userB = User::factory()->create();
+
+        $menunggu = KonfirmasiDonasi::create([
+            'user_id' => $userA->id,
+            'kanal_donasi_id' => $kanal->id,
+            'nominal' => 100_000,
+            'tanggal_transfer' => '2026-11-24',
+            'bukti' => 'bukti-donasi/menunggu1.jpg',
+            'status' => StatusKonfirmasi::Menunggu,
+        ]);
+
+        $diterima = KonfirmasiDonasi::create([
+            'user_id' => $userA->id,
+            'kanal_donasi_id' => $kanal->id,
+            'nominal' => 200_000,
+            'tanggal_transfer' => '2026-11-21',
+            'bukti' => 'bukti-donasi/diterima1.jpg',
+            'status' => StatusKonfirmasi::Diterima,
+        ]);
+
+        $milikB = KonfirmasiDonasi::create([
+            'user_id' => $userB->id,
+            'kanal_donasi_id' => $kanal->id,
+            'nominal' => 300_000,
+            'tanggal_transfer' => '2026-11-24',
+            'bukti' => 'bukti-donasi/milikb1.jpg',
+            'status' => StatusKonfirmasi::Menunggu,
+        ]);
+
+        $this->actingAs($userA)
+            ->get(route('akun'))
+            ->assertOk()
+            ->assertSee('Batalkan')
+            ->assertSee('wire:confirm', false);
+
+        Livewire::actingAs($userA)
+            ->test('pages::akun')
+            ->call('batalkan', $menunggu->id)
+            ->assertHasNoErrors();
+
+        $this->assertSame(StatusKonfirmasi::Dibatalkan, $menunggu->fresh()->status);
+
+        Livewire::actingAs($userA)
+            ->test('pages::akun')
+            ->call('batalkan', $milikB->id)
+            ->assertForbidden();
+
+        $this->assertSame(StatusKonfirmasi::Menunggu, $milikB->fresh()->status);
+
+        Livewire::actingAs($userA)
+            ->test('pages::akun')
+            ->call('batalkan', $diterima->id)
+            ->assertSee('Konfirmasi ini sudah diperiksa atau dibatalkan.');
+
+        $this->assertSame(StatusKonfirmasi::Diterima, $diterima->fresh()->status);
+    }
+
+    public function test_kop_menampilkan_nama_ke_akun(): void
+    {
+        $tamu = $this->get(route('beranda'));
+        $tamu->assertOk();
+        $tamu->assertSee('href="'.route('login').'"', false);
+        $tamu->assertDontSee('href="'.route('akun').'"', false);
+        $tamu->assertDontSee('Keluar');
+
+        $user = User::factory()->create(['name' => 'Siti Aminah']);
+
+        $beranda = $this->actingAs($user)->get(route('beranda'));
+        $beranda->assertOk();
+        $beranda->assertSee('Keluar');
+        $beranda->assertDontSee('(Siti Aminah)');
+        $beranda->assertDontSee('href="'.route('login').'"', false);
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('akun'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Siti Aminah\s*<\/a>/',
+            $beranda->getContent(),
+        );
+
+        $akun = $this->actingAs($user)->get(route('akun'));
+        $akun->assertOk();
+        $this->assertSame(1, substr_count($akun->getContent(), 'aria-current="page"'));
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('akun'), '/').'")(?=[^>]*aria-current="page")[^>]*>\s*Siti Aminah\s*<\/a>/',
+            $akun->getContent(),
+        );
+    }
+
+    public function test_tamu_ke_akun_diarahkan_ke_masuk(): void
+    {
+        $this->get(route('akun'))
+            ->assertRedirect(route('login'));
+    }
+
+    private function buatKanal(): KanalDonasi
+    {
+        $dana = Dana::query()->where('kode', 'pembangunan')->firstOrFail();
+        $rekening = Rekening::create([
+            'nama' => 'BSI Masjid',
+            'jenis' => JenisRekening::Bank,
+            'nomor' => '7001234567',
+        ]);
+        $kategori = Kategori::query()
+            ->where('jenis', JenisKategori::Pemasukan)
+            ->where('nama', 'Infaq Transfer')
+            ->firstOrFail();
+
+        return KanalDonasi::create([
+            'nama' => 'Infaq Pembangunan',
+            'dana_id' => $dana->id,
+            'rekening_id' => $rekening->id,
+            'kategori_id' => $kategori->id,
+            'bank' => 'BSI',
+            'nomor_rekening' => '7001234567',
+            'atas_nama' => 'Masjid Bukit Palma',
+            'aktif' => true,
+        ]);
+    }
+}
