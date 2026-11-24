@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Jamaah\Pages;
 
 use App\Filament\Resources\Jamaah\JamaahResource;
-use App\Filament\Resources\Jamaah\Schemas\JamaahForm;
 use App\Models\Jamaah;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -19,11 +18,6 @@ class EditJamaah extends EditRecord
         ];
     }
 
-    protected function beforeValidate(): void
-    {
-        $this->data = JamaahForm::normalisasiInput($this->data ?? []);
-    }
-
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -35,6 +29,6 @@ class EditJamaah extends EditRecord
             unset($data['email']);
         }
 
-        return JamaahForm::bersihkanAlamat($data);
+        return $data;
     }
 }

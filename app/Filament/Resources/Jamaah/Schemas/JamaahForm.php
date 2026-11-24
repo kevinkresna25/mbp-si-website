@@ -10,7 +10,6 @@ use Closure;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -52,37 +51,17 @@ class JamaahForm
                         ->mapWithKeys(fn (JenisKelamin $jenisKelamin): array => [$jenisKelamin->value => $jenisKelamin->label()])
                         ->all())
                     ->formatStateUsing(fn (JenisKelamin|string|null $state): ?string => $state instanceof JenisKelamin ? $state->value : $state)
+                    ->dehydrateStateUsing(fn (JenisKelamin|string|null $state): ?string => filled($state)
+                        ? ($state instanceof JenisKelamin ? $state->value : $state)
+                        : null)
                     ->inline()
-                    ->required(),
-                Radio::make('di_bukit_palma')
-                    ->label('Tempat tinggal')
-                    ->boolean(
-                        trueLabel: 'Perumahan Bukit Palma',
-                        falseLabel: 'Di luar Bukit Palma',
-                    )
-                    ->inline()
-                    ->default(1)
-                    ->live()
-                    ->required(),
-                TextInput::make('blok')
-                    ->label('Blok dan nomor rumah')
-                    ->placeholder('Mis. C-5')
-                    ->trim()
-                    ->maxLength(20)
-                    ->visible(fn (Get $get): bool => self::adalahBukitPalma($get('di_bukit_palma')))
-                    ->required(fn (Get $get): bool => self::adalahBukitPalma($get('di_bukit_palma')))
-                    ->dehydrateStateUsing(fn (?string $state, Get $get): ?string => self::adalahBukitPalma($get('di_bukit_palma')) && filled($state)
-                        ? trim($state)
-                        : null),
+                    ->nullable(),
                 TextInput::make('alamat')
                     ->label('Alamat')
+                    ->required()
                     ->trim()
                     ->maxLength(255)
-                    ->visible(fn (Get $get): bool => ! self::adalahBukitPalma($get('di_bukit_palma')))
-                    ->required(fn (Get $get): bool => ! self::adalahBukitPalma($get('di_bukit_palma')))
-                    ->dehydrateStateUsing(fn (?string $state, Get $get): ?string => ! self::adalahBukitPalma($get('di_bukit_palma')) && filled($state)
-                        ? trim($state)
-                        : null),
+                    ->helperText('Contoh: Bukit Palma Blok C5/55'),
                 TextInput::make('email')
                     ->label('Email')
                     ->email()
@@ -100,45 +79,5 @@ class JamaahForm
                     ->nullable()
                     ->helperText('Hanya terlihat pengurus.'),
             ]);
-    }
-
-    /**
-     * Menormalkan nilai input form sebelum validasi (boolean ke nilai radio 1/0).
-     *
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    public static function normalisasiInput(array $data): array
-    {
-        if (is_bool($data['di_bukit_palma'] ?? null)) {
-            $data['di_bukit_palma'] = $data['di_bukit_palma'] ? 1 : 0;
-        }
-
-        return $data;
-    }
-
-    /**
-     * Memastikan hanya kolom alamat sesuai pilihan tempat tinggal yang terisi.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    public static function bersihkanAlamat(array $data): array
-    {
-        $diBukitPalma = self::adalahBukitPalma($data['di_bukit_palma'] ?? false);
-        $data['di_bukit_palma'] = $diBukitPalma;
-
-        if ($diBukitPalma) {
-            $data['alamat'] = null;
-        } else {
-            $data['blok'] = null;
-        }
-
-        return $data;
-    }
-
-    private static function adalahBukitPalma(mixed $nilai): bool
-    {
-        return filter_var($nilai, FILTER_VALIDATE_BOOLEAN);
     }
 }

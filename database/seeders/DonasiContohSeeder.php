@@ -115,8 +115,7 @@ class DonasiContohSeeder extends Seeder
                     'nama' => 'Akun Jamaah Contoh 1',
                     'no_wa' => '080000000003',
                     'jenis_kelamin' => JenisKelamin::LakiLaki,
-                    'di_bukit_palma' => true,
-                    'blok' => 'X-02',
+                    'alamat' => 'Bukit Palma Blok C5/2',
                 ]);
 
                 $jamaah2 = $this->siapkanUserJamaah($dataJamaah, [
@@ -124,7 +123,6 @@ class DonasiContohSeeder extends Seeder
                     'nama' => 'Akun Jamaah Contoh 2',
                     'no_wa' => '080000000004',
                     'jenis_kelamin' => JenisKelamin::Perempuan,
-                    'di_bukit_palma' => false,
                     'alamat' => 'Jl. Contoh No. 2, Surabaya',
                 ]);
 
@@ -160,26 +158,20 @@ class DonasiContohSeeder extends Seeder
                 'nama' => 'Jamaah Contoh Satu',
                 'no_wa' => $waSama,
                 'jenis_kelamin' => JenisKelamin::LakiLaki,
-                'di_bukit_palma' => true,
-                'blok' => 'X-01',
-                'alamat' => null,
+                'alamat' => 'Bukit Palma Blok C5/1',
                 'catatan' => 'Data contoh jamaah tanpa akun.',
             ],
             [
                 'nama' => 'Jamaah Contoh Dua',
                 'no_wa' => $waSama,
                 'jenis_kelamin' => JenisKelamin::LakiLaki,
-                'di_bukit_palma' => true,
-                'blok' => 'X-01',
-                'alamat' => null,
+                'alamat' => 'Bukit Palma',
                 'catatan' => 'Data contoh dengan nomor WA sama untuk uji Gabungkan.',
             ],
             [
                 'nama' => 'Jamaah Contoh Tiga',
                 'no_wa' => $waLain,
                 'jenis_kelamin' => JenisKelamin::Perempuan,
-                'di_bukit_palma' => false,
-                'blok' => null,
                 'alamat' => 'Jl. Contoh No. 1, Surabaya',
                 'catatan' => 'Data contoh jamaah di luar Bukit Palma.',
             ],
@@ -189,7 +181,7 @@ class DonasiContohSeeder extends Seeder
     }
 
     /**
-     * @param  array{email: string, nama: string, no_wa: string, jenis_kelamin: JenisKelamin, di_bukit_palma: bool, blok?: string, alamat?: string}  $data
+     * @param  array{email: string, nama: string, no_wa: string, jenis_kelamin: JenisKelamin, alamat: string}  $data
      */
     private function siapkanUserJamaah(DataJamaah $dataJamaah, array $data): User
     {

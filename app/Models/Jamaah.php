@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\JenisKelamin;
+use App\Enums\Wilayah;
+use App\Support\DeteksiWilayah;
 use Database\Factories\JamaahFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -19,9 +21,9 @@ use Illuminate\Support\Str;
     'nama',
     'no_wa',
     'jenis_kelamin',
-    'di_bukit_palma',
-    'blok',
     'alamat',
+    'wilayah',
+    'wilayah_manual',
     'email',
     'catatan',
 ])]
@@ -33,13 +35,31 @@ class Jamaah extends Model
     protected $table = 'jamaah';
 
     /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'wilayah_manual' => false,
+    ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $jamaah): void {
+            if ((! $jamaah->exists || $jamaah->isDirty('alamat')) && ! $jamaah->isDirty('wilayah')) {
+                $jamaah->wilayah = DeteksiWilayah::dari($jamaah->alamat);
+                $jamaah->wilayah_manual = false;
+            }
+        });
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
             'jenis_kelamin' => JenisKelamin::class,
-            'di_bukit_palma' => 'boolean',
+            'wilayah' => Wilayah::class,
+            'wilayah_manual' => 'boolean',
         ];
     }
 
@@ -84,12 +104,11 @@ class Jamaah extends Model
         });
     }
 
-    public function alamatLengkap(): string
+    public function dataDiriLengkap(): bool
     {
-        if ($this->di_bukit_palma) {
-            return trim('Perumahan Bukit Palma '.($this->blok ?? ''));
-        }
-
-        return (string) ($this->alamat ?? '');
+        return filled($this->nama)
+            && filled($this->no_wa)
+            && filled($this->jenis_kelamin)
+            && filled($this->alamat);
     }
 }

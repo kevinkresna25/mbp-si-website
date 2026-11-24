@@ -54,9 +54,8 @@ class JamaahTable
                 TextColumn::make('jenis_kelamin')
                     ->label('Jenis kelamin')
                     ->formatStateUsing(fn (JenisKelamin|string|null $state): string => self::parseJenisKelamin($state)?->label() ?? '—'),
-                TextColumn::make('alamat_lengkap')
+                TextColumn::make('alamat')
                     ->label('Alamat')
-                    ->state(fn (Jamaah $record): string => $record->alamatLengkap())
                     ->placeholder('—'),
                 TextColumn::make('punya_akun')
                     ->label('Punya akun')
@@ -222,9 +221,8 @@ class JamaahTable
             $bagian[] = $calon->no_wa;
         }
 
-        $alamat = $calon->alamatLengkap();
-        if ($alamat !== '') {
-            $bagian[] = $alamat;
+        if (filled($calon->alamat)) {
+            $bagian[] = $calon->alamat;
         }
 
         if ($calon->user_id !== null) {

@@ -20,11 +20,9 @@ class JamaahFactory extends Factory
     {
         return [
             'nama' => fake()->name(),
-            'no_wa' => null,
+            'no_wa' => '62800'.fake()->unique()->numerify('#######'),
             'jenis_kelamin' => fake()->randomElement(JenisKelamin::cases()),
-            'di_bukit_palma' => true,
-            'blok' => fake()->randomElement(['A', 'B', 'C', 'D', 'E']).'-'.fake()->numberBetween(1, 30),
-            'alamat' => null,
+            'alamat' => 'Bukit Palma Blok C5/'.fake()->numberBetween(1, 99),
         ];
     }
 }

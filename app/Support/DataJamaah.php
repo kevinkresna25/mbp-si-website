@@ -14,8 +14,6 @@ class DataJamaah
 {
     private const int MAX_NAMA = 100;
 
-    private const int MAX_BLOK = 20;
-
     private const int MAX_ALAMAT = 255;
 
     /**
@@ -45,7 +43,7 @@ class DataJamaah
     /**
      * Membuat atau memperbarui Data Diri Jamaah milik pengguna tanpa mengubah email maupun catatan pengurus.
      *
-     * @param  array{nama?: ?string, no_wa?: ?string, jenis_kelamin?: JenisKelamin|string|null, di_bukit_palma?: mixed, blok?: ?string, alamat?: ?string}  $data
+     * @param  array{nama?: ?string, no_wa?: ?string, jenis_kelamin?: JenisKelamin|string|null, alamat?: ?string}  $data
      */
     public function simpanDataDiri(User $oleh, array $data): Jamaah
     {
@@ -58,39 +56,27 @@ class DataJamaah
         }
 
         $noWa = $this->normalisasiWa(isset($data['no_wa']) ? (string) $data['no_wa'] : null);
-        $jenisKelamin = $this->parseJenisKelamin($data['jenis_kelamin'] ?? null);
-        $diBukitPalma = filter_var($data['di_bukit_palma'] ?? false, FILTER_VALIDATE_BOOLEAN);
-
-        $blok = null;
-        $alamat = null;
-
-        if ($diBukitPalma) {
-            $blok = trim((string) ($data['blok'] ?? ''));
-            if ($blok === '') {
-                throw new DonasiException('Blok dan nomor rumah wajib diisi.');
-            }
-            if (mb_strlen($blok) > self::MAX_BLOK) {
-                throw new DonasiException('Blok dan nomor rumah paling banyak 20 karakter.');
-            }
-        } else {
-            $alamat = trim((string) ($data['alamat'] ?? ''));
-            if ($alamat === '') {
-                throw new DonasiException('Alamat wajib diisi.');
-            }
-            if (mb_strlen($alamat) > self::MAX_ALAMAT) {
-                throw new DonasiException('Alamat paling banyak 255 karakter.');
-            }
+        if ($noWa === null) {
+            throw new DonasiException('Nomor WhatsApp wajib diisi.');
         }
 
-        $jamaah = DB::transaction(function () use ($oleh, $nama, $noWa, $jenisKelamin, $diBukitPalma, $blok, $alamat): Jamaah {
+        $jenisKelamin = $this->parseJenisKelamin($data['jenis_kelamin'] ?? null);
+
+        $alamat = trim((string) ($data['alamat'] ?? ''));
+        if ($alamat === '') {
+            throw new DonasiException('Alamat wajib diisi.');
+        }
+        if (mb_strlen($alamat) > self::MAX_ALAMAT) {
+            throw new DonasiException('Alamat paling banyak 255 karakter.');
+        }
+
+        $jamaah = DB::transaction(function () use ($oleh, $nama, $noWa, $jenisKelamin, $alamat): Jamaah {
             User::query()->whereKey($oleh->id)->lockForUpdate()->firstOrFail();
 
             $atribut = [
                 'nama' => $nama,
                 'no_wa' => $noWa,
                 'jenis_kelamin' => $jenisKelamin,
-                'di_bukit_palma' => $diBukitPalma,
-                'blok' => $blok,
                 'alamat' => $alamat,
             ];
 
@@ -185,18 +171,22 @@ class DataJamaah
                 ->filter(fn (?string $item): bool => filled($item))
                 ->implode("\n");
 
+            $ambilAlamatLain = ! filled($tetapKunci->alamat) && filled($lainKunci->alamat);
+
             $atribut = [
                 'user_id' => $tetapKunci->user_id ?? $lainKunci->user_id,
                 'no_wa' => filled($tetapKunci->no_wa) ? $tetapKunci->no_wa : $lainKunci->no_wa,
-                'blok' => filled($tetapKunci->blok) ? $tetapKunci->blok : $lainKunci->blok,
-                'alamat' => filled($tetapKunci->alamat) ? $tetapKunci->alamat : $lainKunci->alamat,
+                'jenis_kelamin' => $tetapKunci->jenis_kelamin ?? $lainKunci->jenis_kelamin,
+                'alamat' => $ambilAlamatLain ? $lainKunci->alamat : $tetapKunci->alamat,
+                'wilayah' => $ambilAlamatLain ? $lainKunci->wilayah : $tetapKunci->wilayah,
+                'wilayah_manual' => $ambilAlamatLain ? $lainKunci->wilayah_manual : $tetapKunci->wilayah_manual,
                 'email' => filled($tetapKunci->email) ? $tetapKunci->email : $lainKunci->email,
                 'catatan' => $catatanGabung !== '' ? $catatanGabung : null,
             ];
 
             // Hapus catatan lain terlebih dahulu agar pemindahan user_id dan email tidak bentrok dengan indeks unik.
             $lainKunci->delete();
-            $tetapKunci->update($atribut);
+            $tetapKunci->updateQuietly($atribut);
 
             return $tetapKunci->refresh();
         });

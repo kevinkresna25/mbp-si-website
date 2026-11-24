@@ -22,10 +22,6 @@ new class extends Component
 
     public string $jenis_kelamin = '';
 
-    public string $tempat_tinggal = 'bukit_palma';
-
-    public string $blok = '';
-
     public string $alamat = '';
 
     public string $pesanStatus = '';
@@ -40,9 +36,7 @@ new class extends Component
         if ($jamaah !== null) {
             $this->nama = $jamaah->nama;
             $this->no_wa = $jamaah->no_wa ?? '';
-            $this->jenis_kelamin = $jamaah->jenis_kelamin->value;
-            $this->tempat_tinggal = $jamaah->di_bukit_palma ? 'bukit_palma' : 'luar';
-            $this->blok = $jamaah->blok ?? '';
+            $this->jenis_kelamin = $jamaah->jenis_kelamin?->value ?? '';
             $this->alamat = $jamaah->alamat ?? '';
 
             return;
@@ -90,8 +84,6 @@ new class extends Component
                 'nama' => $this->nama,
                 'no_wa' => $this->no_wa,
                 'jenis_kelamin' => $this->jenis_kelamin,
-                'di_bukit_palma' => $this->tempat_tinggal === 'bukit_palma',
-                'blok' => $this->blok,
                 'alamat' => $this->alamat,
             ]);
         } catch (DonasiException $e) {
@@ -102,7 +94,7 @@ new class extends Component
 
         $this->nama = $jamaah->nama;
         $this->no_wa = $jamaah->no_wa ?? '';
-        $this->blok = $jamaah->blok ?? '';
+        $this->jenis_kelamin = $jamaah->jenis_kelamin?->value ?? '';
         $this->alamat = $jamaah->alamat ?? '';
         unset($this->jamaah);
 
@@ -148,7 +140,6 @@ new class extends Component
             str_starts_with($pesan, 'Nama ') => 'nama',
             str_contains($pesan, 'WhatsApp') => 'no_wa',
             str_starts_with($pesan, 'Jenis kelamin') => 'jenis_kelamin',
-            str_starts_with($pesan, 'Blok') => 'blok',
             str_starts_with($pesan, 'Alamat') => 'alamat',
             default => 'nama',
         };
@@ -248,7 +239,7 @@ new class extends Component
 
             <div>
                 <label for="no_wa" class="block font-semibold text-neutral-900">
-                    Nomor WhatsApp <span class="font-normal text-neutral-600">(opsional)</span>
+                    Nomor WhatsApp
                 </label>
                 <input
                     id="no_wa"
@@ -256,13 +247,14 @@ new class extends Component
                     type="tel"
                     inputmode="tel"
                     autocomplete="tel"
+                    required
                     wire:model="no_wa"
                     aria-describedby="{{ $errors->has('no_wa') ? 'no_wa-help no_wa-error' : 'no_wa-help' }}"
                     @error('no_wa') aria-invalid="true" @enderror
                     class="{{ $kelasInput }}"
                 >
                 <p id="no_wa-help" class="mt-1.5 text-sm text-neutral-600">
-                    Disarankan diisi agar pengurus bisa menghubungi Anda.
+                    Dipakai pengurus untuk menghubungi Anda.
                 </p>
                 @error('no_wa')
                     <p id="no_wa-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
@@ -295,78 +287,30 @@ new class extends Component
                 @enderror
             </fieldset>
 
-            <fieldset>
-                <legend class="font-semibold text-neutral-900">Tempat tinggal</legend>
-                <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                    <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-neutral-900 has-[:checked]:border-neutral-900 has-[:checked]:font-semibold">
-                        <input
-                            type="radio"
-                            name="tempat_tinggal"
-                            value="bukit_palma"
-                            wire:model.live="tempat_tinggal"
-                            class="size-4"
-                        >
-                        <span>Perumahan Bukit Palma</span>
-                    </label>
-                    <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-neutral-900 has-[:checked]:border-neutral-900 has-[:checked]:font-semibold">
-                        <input
-                            type="radio"
-                            name="tempat_tinggal"
-                            value="luar"
-                            wire:model.live="tempat_tinggal"
-                            class="size-4"
-                        >
-                        <span>Di luar Bukit Palma</span>
-                    </label>
-                </div>
-            </fieldset>
-
-            @if ($tempat_tinggal === 'bukit_palma')
-                <div>
-                    <label for="blok" class="block font-semibold text-neutral-900">
-                        Blok dan nomor rumah
-                    </label>
-                    <input
-                        id="blok"
-                        name="blok"
-                        type="text"
-                        required
-                        wire:model="blok"
-                        aria-describedby="{{ $errors->has('blok') ? 'blok-help blok-error' : 'blok-help' }}"
-                        @error('blok') aria-invalid="true" @enderror
-                        class="{{ $kelasInput }}"
-                    >
-                    <p id="blok-help" class="mt-1.5 text-sm text-neutral-600">
-                        Mis. C-5
+            <div>
+                <label for="alamat" class="block font-semibold text-neutral-900">
+                    Alamat
+                </label>
+                <input
+                    id="alamat"
+                    name="alamat"
+                    type="text"
+                    autocomplete="street-address"
+                    required
+                    wire:model="alamat"
+                    aria-describedby="{{ $errors->has('alamat') ? 'alamat-help alamat-error' : 'alamat-help' }}"
+                    @error('alamat') aria-invalid="true" @enderror
+                    class="{{ $kelasInput }}"
+                >
+                <p id="alamat-help" class="mt-1.5 text-sm text-neutral-600">
+                    Contoh: Bukit Palma Blok C5 No. 55
+                </p>
+                @error('alamat')
+                    <p id="alamat-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
+                        {{ $message }}
                     </p>
-                    @error('blok')
-                        <p id="blok-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
-                            {{ $message }}
-                        </p>
-                    @enderror
-                </div>
-            @else
-                <div>
-                    <label for="alamat" class="block font-semibold text-neutral-900">
-                        Alamat
-                    </label>
-                    <input
-                        id="alamat"
-                        name="alamat"
-                        type="text"
-                        autocomplete="street-address"
-                        required
-                        wire:model="alamat"
-                        @error('alamat') aria-invalid="true" aria-describedby="alamat-error" @enderror
-                        class="{{ $kelasInput }}"
-                    >
-                    @error('alamat')
-                        <p id="alamat-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
-                            {{ $message }}
-                        </p>
-                    @enderror
-                </div>
-            @endif
+                @enderror
+            </div>
 
             <div class="pt-2">
                 <button
