@@ -18,10 +18,16 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class TransaksiForm
 {
     private const int MAX_NOMINAL = 1_000_000_000_000;
+
+    /** @var list<string>|null */
+    private static ?array $buktiBaruTersimpan = null;
 
     /**
      * @return list<Component>
@@ -146,9 +152,14 @@ class TransaksiForm
             return;
         }
 
+        $sebelum = self::$buktiBaruTersimpan;
+        self::$buktiBaruTersimpan = [];
+
         try {
             $operasi($user);
         } catch (KeuanganException $e) {
+            self::hapusBuktiBaru();
+
             Notification::make()
                 ->danger()
                 ->title($e->getMessage())
@@ -157,6 +168,12 @@ class TransaksiForm
             $action->halt();
 
             return;
+        } catch (Throwable $e) {
+            self::hapusBuktiBaru();
+
+            throw $e;
+        } finally {
+            self::$buktiBaruTersimpan = $sebelum;
         }
 
         Notification::make()
@@ -172,14 +189,69 @@ class TransaksiForm
     public static function ekstrakDataBiasa(array $data): array
     {
         return [
+            ...self::ekstrakDasar($data),
+            'keterangan' => filled($data['keterangan'] ?? null) ? (string) $data['keterangan'] : null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{tanggal: string, kategori_id: int, dana_id: int, rekening_id: int, arah: string, nominal: int, bukti: ?string}
+     */
+    public static function ekstrakDataPenyesuaian(array $data): array
+    {
+        return [
+            ...self::ekstrakDasar($data),
+            'arah' => (string) $data['arah'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{tanggal: string, kategori_id: int, dana_id: int, rekening_id: int, nominal: int, bukti: ?string}
+     */
+    private static function ekstrakDasar(array $data): array
+    {
+        return [
             'tanggal' => (string) $data['tanggal'],
             'kategori_id' => (int) $data['kategori_id'],
             'dana_id' => (int) $data['dana_id'],
             'rekening_id' => (int) $data['rekening_id'],
             'nominal' => (int) $data['nominal'],
-            'keterangan' => filled($data['keterangan'] ?? null) ? (string) $data['keterangan'] : null,
-            'bukti' => filled($data['bukti'] ?? null) ? (string) $data['bukti'] : null,
+            'bukti' => self::simpanBukti($data['bukti'] ?? null),
         ];
+    }
+
+    private static function simpanBukti(mixed $bukti): ?string
+    {
+        if ($bukti instanceof UploadedFile) {
+            $path = $bukti->storeAs('bukti-transaksi', $bukti->hashName(), [
+                'disk' => 'local',
+                'visibility' => 'private',
+            ]);
+
+            if (! is_string($path) || $path === '') {
+                throw new KeuanganException('Berkas bukti gagal disimpan.');
+            }
+
+            if (self::$buktiBaruTersimpan !== null) {
+                self::$buktiBaruTersimpan[] = $path;
+            }
+
+            return $path;
+        }
+
+        return filled($bukti) ? (string) $bukti : null;
+    }
+
+    private static function hapusBuktiBaru(): void
+    {
+        if (self::$buktiBaruTersimpan === null || self::$buktiBaruTersimpan === []) {
+            return;
+        }
+
+        Storage::disk('local')->delete(self::$buktiBaruTersimpan);
+        self::$buktiBaruTersimpan = [];
     }
 
     private static function tanggalField(): DatePicker
@@ -236,6 +308,7 @@ class TransaksiForm
             ->disk('local')
             ->directory('bukti-transaksi')
             ->visibility('private')
+            ->storeFiles(false)
             ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
             ->maxSize(2048)
             ->nullable();

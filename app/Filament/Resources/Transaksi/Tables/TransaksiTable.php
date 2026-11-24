@@ -200,15 +200,7 @@ class TransaksiTable
                             $action,
                             fn (User $user): Transaksi => app(Keuangan::class)->penyesuaian(
                                 $record,
-                                [
-                                    'tanggal' => (string) $data['tanggal'],
-                                    'kategori_id' => (int) $data['kategori_id'],
-                                    'dana_id' => (int) $data['dana_id'],
-                                    'rekening_id' => (int) $data['rekening_id'],
-                                    'arah' => (string) $data['arah'],
-                                    'nominal' => (int) $data['nominal'],
-                                    'bukti' => filled($data['bukti'] ?? null) ? (string) $data['bukti'] : null,
-                                ],
+                                TransaksiForm::ekstrakDataPenyesuaian($data),
                                 (string) $data['alasan'],
                                 $user,
                             ),
