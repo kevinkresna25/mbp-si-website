@@ -806,7 +806,7 @@ class Keuangan
             return null;
         }
 
-        if (! is_string($bukti) || ! preg_match('/^bukti-transaksi\/[A-Za-z0-9]{1,100}\.(jpg|jpeg|png|pdf)$/D', $bukti)) {
+        if (! is_string($bukti) || ! preg_match('/^(bukti-transaksi|bukti-donasi)\/[A-Za-z0-9]{1,100}\.(jpg|jpeg|png|webp|pdf)$/D', $bukti)) {
             throw new KeuanganException('Berkas bukti tidak valid.');
         }
 
