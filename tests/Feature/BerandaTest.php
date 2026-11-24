@@ -92,7 +92,7 @@ class BerandaTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Laporan keuangan tampil sesudah Tutup Buku pertama');
-        $response->assertDontSee('sudah Tutup Buku');
+        $response->assertDontSee('Saldo semua Dana');
     }
 
     public function test_halaman_mendukung_mode_terang_dan_gelap(): void
