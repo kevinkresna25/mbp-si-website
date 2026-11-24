@@ -919,6 +919,43 @@ class TransaksiResourceTest extends TestCase
             ->assertCanSeeTableRecords([$t1, $t2, $t3]);
     }
 
+    public function test_filter_bulan_benar_di_akhir_bulan(): void
+    {
+        Carbon::setTestNow('2026-03-31 10:00');
+
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $keuangan = app(Keuangan::class);
+        $februari = $keuangan->catat([
+            'tanggal' => '2026-02-10',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 100000,
+            'keterangan' => 'Infaq Februari',
+            'bukti' => null,
+        ], $bendahara);
+
+        $maret = $keuangan->catat([
+            'tanggal' => '2026-03-05',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 200000,
+            'keterangan' => 'Infaq Maret',
+            'bukti' => null,
+        ], $bendahara);
+
+        Livewire::actingAs($bendahara)
+            ->test(ListTransaksi::class)
+            ->filterTable('bulan', '2026-02')
+            ->assertCanSeeTableRecords([$februari])
+            ->assertCanNotSeeTableRecords([$maret]);
+    }
+
     private function dana(string $kode): Dana
     {
         return Dana::query()->where('kode', $kode)->firstOrFail();
