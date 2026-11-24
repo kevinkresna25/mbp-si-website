@@ -1,0 +1,438 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\JenisKelamin;
+use App\Enums\Role;
+use App\Exceptions\DonasiException;
+use App\Models\Jamaah;
+use App\Models\User;
+use App\Support\DataJamaah;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\User as SocialiteUser;
+use Tests\TestCase;
+
+class DataJamaahTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_normalisasi_wa(): void
+    {
+        $dataJamaah = app(DataJamaah::class);
+
+        $this->assertSame('6281234567890', $dataJamaah->normalisasiWa('0812-3456-7890'));
+        $this->assertSame('6281234567890', $dataJamaah->normalisasiWa('+62 812 3456 7890'));
+        $this->assertSame('6281234567890', $dataJamaah->normalisasiWa('81234567890'));
+        $this->assertSame('6281234567890', $dataJamaah->normalisasiWa(' 6281234567890 '));
+
+        $this->assertNull($dataJamaah->normalisasiWa(null));
+        $this->assertNull($dataJamaah->normalisasiWa(''));
+        $this->assertNull($dataJamaah->normalisasiWa('   '));
+
+        foreach (['12345', '0812345', 'abc', '---', '62812345678901234'] as $tidakValid) {
+            try {
+                $dataJamaah->normalisasiWa($tidakValid);
+                $this->fail("Nomor '{$tidakValid}' seharusnya ditolak.");
+            } catch (DonasiException $e) {
+                $this->assertSame('Nomor WhatsApp tidak valid.', $e->getMessage());
+            }
+        }
+    }
+
+    public function test_simpan_data_diri_membuat_jamaah_dengan_email_akun(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Ahmad Fauzi',
+            'email' => 'Ahmad.Fauzi@Gmail.com',
+        ]);
+
+        $jamaah = app(DataJamaah::class)->simpanDataDiri($user, [
+            'nama' => '  Ahmad Fauzi  ',
+            'no_wa' => '0812-3456-7890',
+            'jenis_kelamin' => 'laki_laki',
+            'di_bukit_palma' => true,
+            'blok' => ' C-5 ',
+            'alamat' => 'Abaikan alamat luar',
+        ]);
+
+        $this->assertSame($user->id, $jamaah->user_id);
+        $this->assertSame('Ahmad Fauzi', $jamaah->nama);
+        $this->assertSame('6281234567890', $jamaah->no_wa);
+        $this->assertSame(JenisKelamin::LakiLaki, $jamaah->jenis_kelamin);
+        $this->assertTrue($jamaah->di_bukit_palma);
+        $this->assertSame('C-5', $jamaah->blok);
+        $this->assertNull($jamaah->alamat);
+        $this->assertSame('ahmad.fauzi@gmail.com', $jamaah->email);
+        $this->assertTrue($user->fresh()->jamaah->is($jamaah));
+    }
+
+    public function test_simpan_data_diri_tidak_mengubah_catatan(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create([
+            'email' => 'siti@gmail.com',
+        ]);
+
+        $awal = Jamaah::factory()->create([
+            'user_id' => $user->id,
+            'nama' => 'Siti Lama',
+            'no_wa' => '6281111111111',
+            'jenis_kelamin' => JenisKelamin::Perempuan,
+            'di_bukit_palma' => true,
+            'blok' => 'A-1',
+            'alamat' => null,
+            'email' => 'email.pengurus@gmail.com',
+            'catatan' => 'Catatan rahasia pengurus',
+        ]);
+
+        $diperbarui = app(DataJamaah::class)->simpanDataDiri($user, [
+            'nama' => 'Siti Rahmawati',
+            'no_wa' => '   ',
+            'jenis_kelamin' => JenisKelamin::Perempuan,
+            'di_bukit_palma' => false,
+            'blok' => 'Z-99',
+            'alamat' => 'Jl. Raya Menganti No. 10',
+            'email' => 'ubah@gmail.com',
+            'catatan' => 'Usaha ubah catatan',
+        ]);
+
+        $this->assertSame($awal->id, $diperbarui->id);
+        $this->assertSame(1, Jamaah::query()->count());
+        $this->assertSame('Siti Rahmawati', $diperbarui->nama);
+        $this->assertNull($diperbarui->no_wa);
+        $this->assertFalse($diperbarui->di_bukit_palma);
+        $this->assertNull($diperbarui->blok);
+        $this->assertSame('Jl. Raya Menganti No. 10', $diperbarui->alamat);
+        $this->assertSame('email.pengurus@gmail.com', $diperbarui->email);
+        $this->assertSame('Catatan rahasia pengurus', $diperbarui->catatan);
+    }
+
+    public function test_alamat_wajib_sesuai_pilihan(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create();
+        $dataJamaah = app(DataJamaah::class);
+
+        $dasar = [
+            'nama' => 'Budi Santoso',
+            'no_wa' => null,
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'di_bukit_palma' => true,
+            'blok' => 'B-12',
+            'alamat' => null,
+        ];
+
+        $kasusPesanPersis = [
+            ['data' => [...$dasar, 'nama' => '   '], 'pesan' => 'Nama wajib diisi.'],
+            ['data' => [...$dasar, 'jenis_kelamin' => null], 'pesan' => 'Jenis kelamin wajib dipilih.'],
+            ['data' => [...$dasar, 'jenis_kelamin' => 'lainnya'], 'pesan' => 'Jenis kelamin wajib dipilih.'],
+            ['data' => [...$dasar, 'di_bukit_palma' => true, 'blok' => ''], 'pesan' => 'Blok dan nomor rumah wajib diisi.'],
+            ['data' => [...$dasar, 'di_bukit_palma' => false, 'blok' => null, 'alamat' => '   '], 'pesan' => 'Alamat wajib diisi.'],
+            ['data' => [...$dasar, 'no_wa' => '12345'], 'pesan' => 'Nomor WhatsApp tidak valid.'],
+        ];
+
+        foreach ($kasusPesanPersis as $kasus) {
+            try {
+                $dataJamaah->simpanDataDiri($user, $kasus['data']);
+                $this->fail("Seharusnya melempar DonasiException: {$kasus['pesan']}");
+            } catch (DonasiException $e) {
+                $this->assertSame($kasus['pesan'], $e->getMessage());
+            }
+        }
+
+        $kasusPanjang = [
+            [...$dasar, 'nama' => str_repeat('a', 101)],
+            [...$dasar, 'di_bukit_palma' => true, 'blok' => str_repeat('b', 21)],
+            [...$dasar, 'di_bukit_palma' => false, 'alamat' => str_repeat('c', 256)],
+        ];
+
+        foreach ($kasusPanjang as $payload) {
+            try {
+                $dataJamaah->simpanDataDiri($user, $payload);
+                $this->fail('Isian melebihi batas karakter seharusnya ditolak.');
+            } catch (DonasiException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+
+        $this->assertSame(0, Jamaah::query()->count());
+    }
+
+    public function test_login_menautkan_jamaah_dengan_email_sama(): void
+    {
+        $jamaahLama = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Ahmad Lama',
+            'email' => 'Ahmad@Gmail.com',
+            'di_bukit_palma' => true,
+            'blok' => 'D-12',
+            'catatan' => 'Pengurus sudah mencatat sebelumnya',
+        ]);
+
+        Socialite::fake('google', $this->fakeGoogleUser([
+            'id' => 'google-ahmad-1',
+            'name' => 'Ahmad Google',
+            'email' => 'ahmad@gmail.com',
+        ]));
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('beranda'));
+
+        $user = User::query()->where('email', 'ahmad@gmail.com')->firstOrFail();
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->jamaah);
+        $this->assertTrue($user->jamaah->is($jamaahLama));
+        $this->assertSame(1, Jamaah::query()->count());
+        $this->assertSame('Pengurus sudah mencatat sebelumnya', $jamaahLama->fresh()->catatan);
+    }
+
+    public function test_login_tidak_menautkan_lewat_wa_atau_nama(): void
+    {
+        $jamaahWa = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Ahmad Jamaah',
+            'no_wa' => '6281234567890',
+            'email' => null,
+        ]);
+
+        $jamaahEmailBeda = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Ahmad Jamaah',
+            'no_wa' => null,
+            'email' => 'lain@gmail.com',
+        ]);
+
+        Socialite::fake('google', $this->fakeGoogleUser([
+            'id' => 'google-ahmad-2',
+            'name' => 'Ahmad Jamaah',
+            'email' => 'ahmad.baru@gmail.com',
+        ]));
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('beranda'));
+
+        $user = User::query()->where('email', 'ahmad.baru@gmail.com')->firstOrFail();
+        $this->assertNull($user->jamaah);
+        $this->assertNull($jamaahWa->fresh()->user_id);
+        $this->assertNull($jamaahEmailBeda->fresh()->user_id);
+    }
+
+    public function test_login_tidak_mengambil_jamaah_yang_sudah_punya_akun(): void
+    {
+        $pemilikLama = User::factory()->tanpaDataDiri()->create([
+            'email' => 'pemilik.lama@gmail.com',
+        ]);
+
+        $jamaahSudahBertaut = Jamaah::factory()->create([
+            'user_id' => $pemilikLama->id,
+            'nama' => 'Pemilik Lama',
+            'email' => 'target@gmail.com',
+        ]);
+
+        Socialite::fake('google', $this->fakeGoogleUser([
+            'id' => 'google-target',
+            'name' => 'Pengguna Baru',
+            'email' => 'target@gmail.com',
+        ]));
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('beranda'));
+
+        $userBaru = User::query()->where('email', 'target@gmail.com')->firstOrFail();
+        $this->assertNull($userBaru->jamaah);
+        $this->assertSame($pemilikLama->id, $jamaahSudahBertaut->fresh()->user_id);
+
+        // User yang sudah punya Jamaah juga tidak menautkan catatan lain meski email cocok.
+        $penggunaLain = User::factory()->create([
+            'email' => 'ganda@gmail.com',
+        ]);
+        $penggunaLain->jamaah->update(['email' => null]);
+
+        $catatanTanpaAkun = Jamaah::factory()->create([
+            'user_id' => null,
+            'email' => 'ganda@gmail.com',
+        ]);
+
+        $this->assertNull(app(DataJamaah::class)->tautkanLewatEmail($penggunaLain));
+        $this->assertNull($catatanTanpaAkun->fresh()->user_id);
+    }
+
+    public function test_gabungkan_memindahkan_akun_dan_mengisi_kosong(): void
+    {
+        $petugas = User::factory()->withRoles(Role::DataJamaah)->create();
+        $userAkun = User::factory()->tanpaDataDiri()->create([
+            'email' => 'budi@gmail.com',
+        ]);
+
+        $tetap = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Budi Santoso',
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'di_bukit_palma' => true,
+            'blok' => 'B-2',
+            'alamat' => null,
+            'no_wa' => null,
+            'email' => null,
+            'catatan' => 'Catatan lama',
+        ]);
+
+        $lain = Jamaah::factory()->create([
+            'user_id' => $userAkun->id,
+            'nama' => 'Budi S.',
+            'jenis_kelamin' => JenisKelamin::Perempuan,
+            'di_bukit_palma' => false,
+            'blok' => 'X-9',
+            'alamat' => 'Jl. Luar 5',
+            'no_wa' => '6281234567890',
+            'email' => 'budi@gmail.com',
+            'catatan' => 'Catatan dari akun',
+        ]);
+
+        $dataJamaah = app(DataJamaah::class);
+        $hasil = $dataJamaah->gabungkan($tetap, $lain, $petugas);
+
+        $this->assertSame($tetap->id, $hasil->id);
+        $this->assertDatabaseMissing('jamaah', ['id' => $lain->id]);
+
+        $this->assertSame($userAkun->id, $hasil->user_id);
+        $this->assertSame('Budi Santoso', $hasil->nama);
+        $this->assertSame(JenisKelamin::LakiLaki, $hasil->jenis_kelamin);
+        $this->assertTrue($hasil->di_bukit_palma);
+        $this->assertSame('B-2', $hasil->blok);
+        $this->assertSame('Jl. Luar 5', $hasil->alamat);
+        $this->assertSame('6281234567890', $hasil->no_wa);
+        $this->assertSame('budi@gmail.com', $hasil->email);
+        $this->assertSame("Catatan lama\nCatatan dari akun", $hasil->catatan);
+        $this->assertTrue($userAkun->fresh()->jamaah->is($hasil));
+
+        try {
+            $dataJamaah->gabungkan($hasil, $hasil, $petugas);
+            $this->fail('Menggabungkan catatan dengan dirinya sendiri seharusnya ditolak.');
+        } catch (DonasiException $e) {
+            $this->assertSame('Pilih dua data yang berbeda.', $e->getMessage());
+        }
+
+        // Isian yang sudah terisi di catatan tetap tidak tertimpa, dan catatan tunggal tidak menambah baris baru.
+        $cadangan = Jamaah::factory()->create([
+            'user_id' => null,
+            'no_wa' => '6289999999999',
+            'email' => 'lain@gmail.com',
+            'catatan' => null,
+        ]);
+
+        $hasilKedua = $dataJamaah->gabungkan($hasil, $cadangan, $petugas);
+        $this->assertSame('6281234567890', $hasilKedua->no_wa);
+        $this->assertSame('budi@gmail.com', $hasilKedua->email);
+        $this->assertSame("Catatan lama\nCatatan dari akun", $hasilKedua->catatan);
+    }
+
+    public function test_gabungkan_dua_akun_ditolak(): void
+    {
+        $petugas = User::factory()->withRoles(Role::DataJamaah)->create();
+        $userA = User::factory()->create();
+        $userB = User::factory()->create();
+
+        $jamaahA = $userA->jamaah;
+        $jamaahB = $userB->jamaah;
+
+        try {
+            app(DataJamaah::class)->gabungkan($jamaahA, $jamaahB, $petugas);
+            $this->fail('Menggabungkan dua catatan yang sama-sama punya akun seharusnya ditolak.');
+        } catch (DonasiException $e) {
+            $this->assertSame('Kedua data sudah punya akun; tidak bisa digabung.', $e->getMessage());
+        }
+
+        $this->assertDatabaseHas('jamaah', ['id' => $jamaahA->id, 'user_id' => $userA->id]);
+        $this->assertDatabaseHas('jamaah', ['id' => $jamaahB->id, 'user_id' => $userB->id]);
+    }
+
+    public function test_gabungkan_hanya_data_jamaah(): void
+    {
+        $dataJamaahUser = User::factory()->withRoles(Role::DataJamaah)->create();
+        $pimpinan = User::factory()->withRoles(Role::Pimpinan)->create();
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $admin = User::factory()->withRoles(Role::Admin)->create();
+        $jamaahBiasa = User::factory()->create();
+
+        $tetap = Jamaah::factory()->create(['user_id' => null]);
+        $lain = Jamaah::factory()->create(['user_id' => null]);
+
+        $this->assertTrue(Gate::forUser($dataJamaahUser)->allows('viewAny', Jamaah::class));
+        $this->assertTrue(Gate::forUser($dataJamaahUser)->allows('view', $tetap));
+        $this->assertTrue(Gate::forUser($dataJamaahUser)->allows('create', Jamaah::class));
+        $this->assertTrue(Gate::forUser($dataJamaahUser)->allows('update', $tetap));
+        $this->assertTrue(Gate::forUser($dataJamaahUser)->allows('delete', $tetap));
+        $this->assertTrue(Gate::forUser($dataJamaahUser)->allows('gabungkan', $tetap));
+        $this->assertFalse(Gate::forUser($dataJamaahUser)->allows('deleteAny', Jamaah::class));
+
+        $this->assertTrue(Gate::forUser($pimpinan)->allows('viewAny', Jamaah::class));
+        $this->assertTrue(Gate::forUser($pimpinan)->allows('view', $tetap));
+        $this->assertFalse(Gate::forUser($pimpinan)->allows('create', Jamaah::class));
+        $this->assertFalse(Gate::forUser($pimpinan)->allows('update', $tetap));
+        $this->assertFalse(Gate::forUser($pimpinan)->allows('delete', $tetap));
+        $this->assertFalse(Gate::forUser($pimpinan)->allows('gabungkan', $tetap));
+        $this->assertFalse(Gate::forUser($pimpinan)->allows('deleteAny', Jamaah::class));
+
+        foreach ([$bendahara, $admin, $jamaahBiasa] as $tanpaAkses) {
+            $this->assertFalse(Gate::forUser($tanpaAkses)->allows('viewAny', Jamaah::class));
+            $this->assertFalse(Gate::forUser($tanpaAkses)->allows('view', $tetap));
+            $this->assertFalse(Gate::forUser($tanpaAkses)->allows('create', Jamaah::class));
+            $this->assertFalse(Gate::forUser($tanpaAkses)->allows('update', $tetap));
+            $this->assertFalse(Gate::forUser($tanpaAkses)->allows('delete', $tetap));
+            $this->assertFalse(Gate::forUser($tanpaAkses)->allows('gabungkan', $tetap));
+            $this->assertFalse(Gate::forUser($tanpaAkses)->allows('deleteAny', Jamaah::class));
+        }
+
+        try {
+            app(DataJamaah::class)->gabungkan($tetap, $lain, $pimpinan);
+            $this->fail('Pimpinan seharusnya ditolak menggabungkan Jamaah.');
+        } catch (AuthorizationException) {
+            $this->addToAssertionCount(1);
+        }
+
+        $this->assertDatabaseHas('jamaah', ['id' => $lain->id]);
+    }
+
+    public function test_mungkin_sama_wa_atau_nama(): void
+    {
+        $namaA = Jamaah::factory()->create(['nama' => 'Ahmad Sutrisno', 'no_wa' => null]);
+        $namaB = Jamaah::factory()->create(['nama' => 'ahmad sutrisno ', 'no_wa' => null]);
+
+        $waA = Jamaah::factory()->create(['nama' => 'Citra Dewi', 'no_wa' => '6281111222233']);
+        $waB = Jamaah::factory()->create(['nama' => 'C. Dewi', 'no_wa' => '6281111222233']);
+
+        $unikTanpaWa1 = Jamaah::factory()->create(['nama' => 'Unik Satu', 'no_wa' => null]);
+        $unikTanpaWa2 = Jamaah::factory()->create(['nama' => 'Unik Dua', 'no_wa' => null]);
+        $unikDenganWa = Jamaah::factory()->create(['nama' => 'Unik Tiga', 'no_wa' => '6289999888877']);
+
+        $hasil = Jamaah::query()->mungkinSama()->orderBy('id')->pluck('id')->all();
+
+        $diharapkan = [$namaA->id, $namaB->id, $waA->id, $waB->id];
+        sort($diharapkan);
+
+        $this->assertSame($diharapkan, $hasil);
+        $this->assertNotContains($unikTanpaWa1->id, $hasil);
+        $this->assertNotContains($unikTanpaWa2->id, $hasil);
+        $this->assertNotContains($unikDenganWa->id, $hasil);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function fakeGoogleUser(array $overrides = []): SocialiteUser
+    {
+        $attributes = array_merge([
+            'id' => '123456789',
+            'name' => 'Jamaah Uji',
+            'email' => 'jamaah@gmail.com',
+            'avatar' => 'https://example.com/avatar.jpg',
+            'email_verified' => true,
+        ], $overrides);
+
+        return SocialiteUser::fake($attributes);
+    }
+}
