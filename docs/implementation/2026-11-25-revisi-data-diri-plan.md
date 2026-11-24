@@ -207,6 +207,7 @@ Aturan:
 
 - Task 1: BLOCKED | Interfaces menerima "angka polos dengan akhiran opsional `,00` atau `.00`" (sehingga `5.00` terbaca `5`), tetapi Langkah 1 memasukkan `5.00` ke `test_nominal_yang_ditolak` (`null`) sementara `50000.00` tetap diterima. Pilihan: (A) akhiran `.00` (atau juga `,00`?) pada angka polos hanya diterima bila angka sebelumnya minimal 4 digit sehingga `5.00`/`50.00`/`500.00` ditolak, atau (B) semua angka polos dengan akhiran `,00`/`.00` diterima (`5.00` → `5`) dan `5.00` dihapus/diganti dari `test_nominal_yang_ditolak`?
 - Jawaban Claude untuk Task 1 BLOCKED: pilihan A, untuk `,00` dan `.00`: pada angka polos akhiran hanya diterima bila angka sebelumnya minimal 4 digit (`5.00`, `50,00`, `500.00` → null; `5000.00` → 5000). Interfaces Task 1 sudah disesuaikan.
+- Task 1: SELESAI | commit d9256d7 | `scripts/vm-test.sh --filter "RupiahParseTest|DonasiPublikTest"` → Tests: 47 passed (233 assertions); suite penuh → Tests: 297 passed (3410 assertions), Pint PASS 154 files | merah dulu: Call to undefined method App\Support\Rupiah::parse() dan 5000000 !== 50000
 
 ## Review
 
