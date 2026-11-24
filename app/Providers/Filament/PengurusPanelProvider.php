@@ -34,8 +34,20 @@ class PengurusPanelProvider extends PanelProvider
             ->brandLogoHeight('2.5rem')
             ->favicon(asset('favicon.ico'))
             ->colors([
-                // Digeser dari #d7aa58 agar kontras teks tombol utama Filament di mode gelap >= 4.5:1.
-                'primary' => '#c2943e',
+                // Palet emas eksplisit (400 = #d7aa58; 600 = #8c6417 agar kontras tombol >= 4.5:1 di terang & gelap).
+                'primary' => [
+                    50 => '#fbf7ee',
+                    100 => '#f5ecda',
+                    200 => '#ebd9b3',
+                    300 => '#e2c385',
+                    400 => '#d7aa58',
+                    500 => '#c49540',
+                    600 => '#8c6417',
+                    700 => '#735110',
+                    800 => '#593e0c',
+                    900 => '#422e09',
+                    950 => '#2b1e05',
+                ],
                 'gray' => [
                     50 => '#f6f3ee',
                     100 => '#ece8e1',
