@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Kampanye;
 use App\Support\JadwalSholat;
 use App\Support\Keuangan;
 use App\Support\LaporanBulanan;
@@ -98,6 +99,34 @@ new class extends Component
         return [
             'total' => Rupiah::format(array_sum(array_column($laporan['dana'], 'saldo_akhir_bulan'))),
             'per' => $bulan->endOfMonth()->locale('id')->translatedFormat('j F Y'),
+        ];
+    }
+
+    /**
+     * Kampanye teratas yang sedang tampil di beranda.
+     *
+     * @return array{judul: string, terkumpul: string, target: string, tercapai: bool, persen: int}|null
+     */
+    #[Computed]
+    public function kampanye(): ?array
+    {
+        $kampanye = Kampanye::tampil()->first();
+
+        if ($kampanye === null) {
+            return null;
+        }
+
+        $terkumpul = $kampanye->terkumpul();
+        $persen = $kampanye->target > 0
+            ? min(100, (int) floor($terkumpul * 100 / $kampanye->target))
+            : 0;
+
+        return [
+            'judul' => $kampanye->judul,
+            'terkumpul' => Rupiah::format($terkumpul),
+            'target' => Rupiah::format($kampanye->target),
+            'tercapai' => $terkumpul >= $kampanye->target,
+            'persen' => $persen,
         ];
     }
 
@@ -224,5 +253,38 @@ new class extends Component
                 Laporan keuangan tampil sesudah Tutup Buku pertama.
             </p>
         @endif
+    </section>
+
+    <section aria-labelledby="infaq-donasi" class="px-4 sm:px-0">
+        <h2 id="infaq-donasi" class="text-xl font-bold">{!! $lengkung !!}Infaq dan Donasi</h2>
+
+        @if ($this->kampanye)
+            <div class="mt-4 border-y border-neutral-200 py-5">
+                <h3 id="kampanye-beranda-judul" class="font-bold text-neutral-900">{{ $this->kampanye['judul'] }}</h3>
+
+                <div
+                    role="progressbar"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow="{{ $this->kampanye['persen'] }}"
+                    aria-labelledby="kampanye-beranda-judul"
+                    class="mt-3 h-2 w-full overflow-hidden rounded-full bg-neutral-200"
+                >
+                    <div class="h-full rounded-full bg-emas" style="width: {{ $this->kampanye['persen'] }}%"></div>
+                </div>
+
+                <p class="mt-2.5 text-neutral-600 tabular-nums">
+                    {{ $this->kampanye['terkumpul'] }} dari {{ $this->kampanye['target'] }}{{ $this->kampanye['tercapai'] ? ' · Target tercapai' : '' }}
+                </p>
+            </div>
+        @endif
+
+        <a
+            href="{{ route('donasi') }}"
+            wire:navigate
+            class="mt-6 flex min-h-12 items-center justify-center rounded-[1.75rem_1.75rem_0.75rem_0.75rem] bg-grafit px-6 text-center text-lg font-bold text-[#f6f3ee] ring-1 ring-grafit-garis hover:bg-[#33363c] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 sm:w-fit"
+        >
+            Infaq sekarang
+        </a>
     </section>
 </div>
