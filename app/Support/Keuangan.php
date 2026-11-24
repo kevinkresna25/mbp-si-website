@@ -706,6 +706,7 @@ class Keuangan
         $nominal = (int) ($data['nominal'] ?? 0);
         $this->validasiNominal($nominal);
         $tanggal = $this->parseDanValidasiTanggal((string) ($data['tanggal'] ?? ''));
+        $bukti = $this->validasiBukti($data['bukti'] ?? null);
 
         return [
             'nominal' => $nominal,
@@ -714,8 +715,21 @@ class Keuangan
             'rekening_id' => (int) $data['rekening_id'],
             'kategori_id' => (int) $data['kategori_id'],
             'keterangan' => $data['keterangan'] ?? null,
-            'bukti' => $data['bukti'] ?? null,
+            'bukti' => $bukti,
         ];
+    }
+
+    private function validasiBukti(mixed $bukti): ?string
+    {
+        if ($bukti === null) {
+            return null;
+        }
+
+        if (! is_string($bukti) || ! preg_match('/^bukti-transaksi\/[A-Za-z0-9]{1,100}\.(jpg|jpeg|png|pdf)$/D', $bukti)) {
+            throw new KeuanganException('Berkas bukti tidak valid.');
+        }
+
+        return $bukti;
     }
 
     /**

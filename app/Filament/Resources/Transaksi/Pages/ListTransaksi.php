@@ -27,7 +27,7 @@ class ListTransaksi extends ListRecords
                     TransaksiForm::jalankan(
                         $action,
                         fn (User $user): Transaksi => app(Keuangan::class)->catat(
-                            TransaksiForm::ekstrakDataBiasa($data),
+                            TransaksiForm::ekstrakDataBiasa($data, null),
                             $user,
                         ),
                         'Transaksi berhasil dicatat.',

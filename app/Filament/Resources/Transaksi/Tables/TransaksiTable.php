@@ -155,7 +155,7 @@ class TransaksiTable
                             $action,
                             fn (User $user): Transaksi => app(Keuangan::class)->koreksi(
                                 $record,
-                                TransaksiForm::ekstrakDataBiasa($data),
+                                TransaksiForm::ekstrakDataBiasa($data, $record->bukti),
                                 (string) $data['alasan'],
                                 $user,
                             ),
@@ -200,7 +200,7 @@ class TransaksiTable
                             $action,
                             fn (User $user): Transaksi => app(Keuangan::class)->penyesuaian(
                                 $record,
-                                TransaksiForm::ekstrakDataPenyesuaian($data),
+                                TransaksiForm::ekstrakDataPenyesuaian($data, null),
                                 (string) $data['alasan'],
                                 $user,
                             ),

@@ -186,10 +186,10 @@ class TransaksiForm
      * @param  array<string, mixed>  $data
      * @return array{tanggal: string, kategori_id: int, dana_id: int, rekening_id: int, nominal: int, keterangan: ?string, bukti: ?string}
      */
-    public static function ekstrakDataBiasa(array $data): array
+    public static function ekstrakDataBiasa(array $data, ?string $buktiLama = null): array
     {
         return [
-            ...self::ekstrakDasar($data),
+            ...self::ekstrakDasar($data, $buktiLama),
             'keterangan' => filled($data['keterangan'] ?? null) ? (string) $data['keterangan'] : null,
         ];
     }
@@ -198,10 +198,10 @@ class TransaksiForm
      * @param  array<string, mixed>  $data
      * @return array{tanggal: string, kategori_id: int, dana_id: int, rekening_id: int, arah: string, nominal: int, bukti: ?string}
      */
-    public static function ekstrakDataPenyesuaian(array $data): array
+    public static function ekstrakDataPenyesuaian(array $data, ?string $buktiLama = null): array
     {
         return [
-            ...self::ekstrakDasar($data),
+            ...self::ekstrakDasar($data, $buktiLama),
             'arah' => (string) $data['arah'],
         ];
     }
@@ -210,7 +210,7 @@ class TransaksiForm
      * @param  array<string, mixed>  $data
      * @return array{tanggal: string, kategori_id: int, dana_id: int, rekening_id: int, nominal: int, bukti: ?string}
      */
-    private static function ekstrakDasar(array $data): array
+    private static function ekstrakDasar(array $data, ?string $buktiLama = null): array
     {
         return [
             'tanggal' => (string) $data['tanggal'],
@@ -218,11 +218,11 @@ class TransaksiForm
             'dana_id' => (int) $data['dana_id'],
             'rekening_id' => (int) $data['rekening_id'],
             'nominal' => (int) $data['nominal'],
-            'bukti' => self::simpanBukti($data['bukti'] ?? null),
+            'bukti' => self::simpanBukti($data['bukti'] ?? null, $buktiLama),
         ];
     }
 
-    private static function simpanBukti(mixed $bukti): ?string
+    private static function simpanBukti(mixed $bukti, ?string $buktiLama = null): ?string
     {
         if ($bukti instanceof UploadedFile) {
             $path = $bukti->storeAs('bukti-transaksi', $bukti->hashName(), [
@@ -241,7 +241,15 @@ class TransaksiForm
             return $path;
         }
 
-        return filled($bukti) ? (string) $bukti : null;
+        if ($bukti === null || $bukti === '' || $bukti === []) {
+            return null;
+        }
+
+        if (is_string($bukti) && $buktiLama !== null && $buktiLama !== '' && $bukti === $buktiLama) {
+            return $bukti;
+        }
+
+        throw new KeuanganException('Berkas bukti tidak valid.');
     }
 
     private static function hapusBuktiBaru(): void
