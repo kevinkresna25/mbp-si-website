@@ -663,7 +663,7 @@ class TransaksiResourceTest extends TestCase
                     'rekening_id' => $kasTunai->id,
                     'nominal' => 100000,
                     'keterangan' => 'Coba path palsu',
-                    'bukti' => $pathPalsu,
+                    'bukti' => ['palsu' => $pathPalsu],
                 ])
                 ->assertActionHalted('catat')
                 ->assertNotified('Berkas bukti tidak valid.');
@@ -694,7 +694,7 @@ class TransaksiResourceTest extends TestCase
                     'rekening_id' => $kasTunai->id,
                     'nominal' => 50000,
                     'alasan' => 'Coba path palsu penyesuaian',
-                    'bukti' => $pathPalsu,
+                    'bukti' => ['palsu' => $pathPalsu],
                 ])
                 ->assertActionHalted(TestAction::make('penyesuaian')->table($lamaOktober))
                 ->assertNotified('Berkas bukti tidak valid.');
@@ -753,7 +753,7 @@ class TransaksiResourceTest extends TestCase
                 'nominal' => 475000,
                 'keterangan' => 'Coba path palsu saat koreksi',
                 'alasan' => 'Coba ganti bukti dengan string lain',
-                'bukti' => 'bukti-transaksi/lain.pdf',
+                'bukti' => ['palsu' => 'bukti-transaksi/lain.pdf'],
             ])
             ->assertActionHalted(TestAction::make('koreksi')->table($pengganti))
             ->assertNotified('Berkas bukti tidak valid.');
