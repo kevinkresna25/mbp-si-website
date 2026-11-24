@@ -557,6 +557,7 @@ Aturan:
   tetap tersimpan) dan dua tes `DataJamaahTest` yang disebut (ekspektasi redirect → `route('akun')`). Berkas Task 4
   sudah ditambah.
 - Di luar cakupan terlihat: `tests/Feature/DataJamaahTest.php` baris 215 (`test_login_tidak_menautkan_lewat_wa_atau_nama`) dan baris 243 (`test_login_tidak_mengambil_jamaah_yang_sudah_punya_akun`) juga menguji redirect `route('beranda')` untuk user baru tanpa Jamaah sesudah callback Google, sehingga ikut terdampak oleh perubahan Task 4 (tidak disentuh).
+- Task 4: SELESAI | commit 4547497 | `sh scripts/vm-test.sh --filter "DataDiriTest|PanelAccessTest|PublicPagesTest|GoogleLoginTest"` → Tests: 35 passed (246 assertions); `sh scripts/vm-test.sh` → Tests: 206 passed (2171 assertions), Pint PASS 123 files | merah dulu: 14 failed, 24 passed (`Route [akun] not defined`)
 
 ## Review
 
