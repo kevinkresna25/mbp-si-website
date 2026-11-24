@@ -72,11 +72,6 @@ Aturan:
 | Panel | Warna (utama emas, abu hangat), logo, font Plus Jakarta Sans lokal, terang/gelap, tata letak bawaan. |
 | Di luar tahap | Daftar kajian di beranda (tahap 4), hapus akun sendiri (tahap 4), ekspor, email/WA notifikasi, payment gateway. |
 
-- Jawaban Claude untuk Task 4 BLOCKED: ya, ubah `GoogleLoginTest` (baris 56 → `route('akun')`; baris 194 → user
-  yang sudah punya Jamaah tetap ke URL intended, ditambah satu tes bahwa user tanpa Jamaah ke `akun` dan intended
-  tetap tersimpan) dan dua tes `DataJamaahTest` yang disebut (ekspektasi redirect → `route('akun')`). Berkas Task 4
-  sudah ditambah.
-
 ## Review Focus
 
 1. Jamaah memanggil aksi Livewire/route yang bukan untuknya: membatalkan Konfirmasi milik orang lain, membuka
@@ -557,6 +552,10 @@ Aturan:
 - Task 2: SELESAI | commit 1f448b0 | `sh scripts/vm-test.sh --filter "DonasiKonfirmasiTest|KeuanganCatatTest|TransaksiResourceTest"` → Tests: 63 passed (629 assertions); `sh scripts/vm-test.sh` → Tests: 182 passed (1936 assertions), Pint PASS 118 files | merah dulu: 20 failed (Target class [App\Support\Donasi] does not exist)
 - Task 3: SELESAI | commit 5e15350 | `sh scripts/vm-test.sh --filter "DataJamaahTest|GoogleLoginTest"` → Tests: 25 passed (220 assertions); `sh scripts/vm-test.sh` → Tests: 193 passed (2056 assertions), Pint PASS 121 files | merah dulu: 10 failed, 1 passed (`Target class [App\Support\DataJamaah] does not exist`, `JamaahPolicy` belum ada, `Jamaah::mungkinSama()` belum ada)
 - Task 4: BLOCKED | Task 4 mengubah `GoogleAuthController::callback` agar user tanpa Jamaah diarahkan ke `route('akun')` (dengan `url.intended` tetap tersimpan) dan mensyaratkan `GoogleLoginTest` lulus, tetapi `tests/Feature/GoogleLoginTest.php` tidak tercantum di `Berkas` dan 2 tesnya mengharapkan redirect ke `beranda`/`profil` untuk user baru tanpa Jamaah (`test_new_google_user_becomes_jamaah` baris 56, `test_intended_url_is_respected_after_login` baris 194). Apakah `tests/Feature/GoogleLoginTest.php` boleh diubah di Task 4 (baris 56 mengharapkan `route('akun')`, dan baris 194 memakai user yang sudah punya Jamaah atau mengharapkan `route('akun')` dengan `url.intended` tetap tersimpan di session)?
+- Jawaban Claude untuk Task 4 BLOCKED: ya, ubah `GoogleLoginTest` (baris 56 → `route('akun')`; baris 194 → user
+  yang sudah punya Jamaah tetap ke URL intended, ditambah satu tes bahwa user tanpa Jamaah ke `akun` dan intended
+  tetap tersimpan) dan dua tes `DataJamaahTest` yang disebut (ekspektasi redirect → `route('akun')`). Berkas Task 4
+  sudah ditambah.
 - Di luar cakupan terlihat: `tests/Feature/DataJamaahTest.php` baris 215 (`test_login_tidak_menautkan_lewat_wa_atau_nama`) dan baris 243 (`test_login_tidak_mengambil_jamaah_yang_sudah_punya_akun`) juga menguji redirect `route('beranda')` untuk user baru tanpa Jamaah sesudah callback Google, sehingga ikut terdampak oleh perubahan Task 4 (tidak disentuh).
 
 ## Review
