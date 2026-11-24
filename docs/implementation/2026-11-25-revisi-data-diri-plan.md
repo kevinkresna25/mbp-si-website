@@ -205,6 +205,8 @@ Aturan:
 
 ## Log eksekusi
 
+- Task 1: BLOCKED | Interfaces menerima "angka polos dengan akhiran opsional `,00` atau `.00`" (sehingga `5.00` terbaca `5`), tetapi Langkah 1 memasukkan `5.00` ke `test_nominal_yang_ditolak` (`null`) sementara `50000.00` tetap diterima. Pilihan: (A) akhiran `.00` (atau juga `,00`?) pada angka polos hanya diterima bila angka sebelumnya minimal 4 digit sehingga `5.00`/`50.00`/`500.00` ditolak, atau (B) semua angka polos dengan akhiran `,00`/`.00` diterima (`5.00` → `5`) dan `5.00` dihapus/diganti dari `test_nominal_yang_ditolak`?
+
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. -->
