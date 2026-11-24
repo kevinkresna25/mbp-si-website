@@ -559,6 +559,7 @@ Aturan:
 - Di luar cakupan terlihat: `tests/Feature/DataJamaahTest.php` baris 215 (`test_login_tidak_menautkan_lewat_wa_atau_nama`) dan baris 243 (`test_login_tidak_mengambil_jamaah_yang_sudah_punya_akun`) juga menguji redirect `route('beranda')` untuk user baru tanpa Jamaah sesudah callback Google, sehingga ikut terdampak oleh perubahan Task 4 (tidak disentuh).
 - Task 4: SELESAI | commit 4547497 | `sh scripts/vm-test.sh --filter "DataDiriTest|PanelAccessTest|PublicPagesTest|GoogleLoginTest"` → Tests: 35 passed (246 assertions); `sh scripts/vm-test.sh` → Tests: 206 passed (2171 assertions), Pint PASS 123 files | merah dulu: 14 failed, 24 passed (`Route [akun] not defined`)
 - Task 5: SELESAI | commit a6eb2ac | `sh scripts/vm-test.sh --filter DonasiMasterTest` → Tests: 10 passed (332 assertions); `sh scripts/vm-test.sh` → Tests: 216 passed (2503 assertions), Pint PASS 139 files | merah dulu: 10 failed (`KanalDonasiResource` / `CreateKanalDonasi` tidak ada, policy `delete` / `viewAny` belum ada, `Route [donasi.qris]` / `Route [donasi.kampanye.gambar]` not defined)
+- Task 6: SELESAI | commit 7bb3337 | `sh scripts/vm-test.sh --filter KonfirmasiDonasiResourceTest` → Tests: 11 passed (194 assertions); `sh scripts/vm-test.sh` → Tests: 227 passed (2697 assertions), Pint PASS 143 files | merah dulu: 11 failed (`App\Filament\Resources\KonfirmasiDonasi\KonfirmasiDonasiResource` / `ListKonfirmasiDonasi` tidak ada, `Route [donasi.bukti]` not defined)
 
 ## Review
 
