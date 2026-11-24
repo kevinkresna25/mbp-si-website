@@ -24,7 +24,8 @@ dari panel.
 
 Masjid perumahan yang guyub (jamaahnya saling kenal), terbuka soal keuangan (laporan bulanan per Dana tampil
 untuk publik sesudah Tutup Buku), dengan kegiatan dan kajian yang aktif. Bangunannya sendiri punya ciri yang
-ingin ditampilkan.
+ingin ditampilkan: bangunan baru (sedang dibangun, November 2026) bergaya modern tanpa kubah, dengan fasad
+putih bergelombang berkisi horizontal, dinding grafit berkaligrafi emas, garis lampu emas, dan menara ramping.
 
 ## Operating Context
 
@@ -33,6 +34,8 @@ ingin ditampilkan.
 - Donasi lewat transfer rekening dan QRIS ke Kanal Donasi; jamaah mengunggah Konfirmasi Donasi, Bendahara
   memverifikasi.
 - Pamflet masjid biasanya menampilkan rekening BSI.
+- Ada kampanye donasi pembangunan (lantai 3, atap, dan menara) dengan target dan rekening BSI khusus
+  pembangunan; dibahas di grilling tahap 3 Donasi.
 
 ## Capabilities and Constraints
 
@@ -40,19 +43,24 @@ ingin ditampilkan.
   Hostinger Premium: PHP saja, tanpa Node di server.
 - Pemilik ingin rasa aplikasi yang mulus: tanpa reload penuh, tanpa lag.
 - Bahasa antarmuka: Indonesia. Istilah domain mengikuti `CONTEXT.md`.
-- Rilis 1: mode terang saja untuk halaman publik (usulan, belum dikonfirmasi).
+- Mode terang dan gelap (keputusan pemilik 2026-11-24): mengikuti pengaturan perangkat, ada tombol ganti,
+  versi cetak laporan selalu terang.
 
 ## Brand Commitments
 
-- Masjid sudah punya logo dan warna resmi; berkasnya akan dikirim pemilik. Arah visual wajib mengikutinya.
-  **Belum diterima per 2026-11-24.**
+- Logo resmi diterima 2026-11-24 (`IMG/Logo/MBP.png`, `MBP_Transparant.png`): hijau #009840, hijau tua
+  #006838. Logo selalu tampil dengan warna aslinya (versi putih hanya di latar gelap).
+- Warna halaman diambil dari bangunan baru (grafit, putih hangat, lampu emas), bukan dari hijau logo;
+  disetujui pemilik 2026-11-24.
 - Permintaan pemilik: modern dan terkini, tapi tidak ribet untuk orang tua.
 
 ## Evidence on Hand
 
 - Data keuangan contoh (`KeuanganContohSeeder`), bukan data asli.
-- Belum ada foto masjid, foto kegiatan, logo, atau teks profil resmi di repo. Foto stok dan klaim yang
-  dikarang tidak dipakai.
+- Logo resmi (di luar repo, folder `IMG/Logo`). Render bangunan baru dan poster progres pembangunan
+  (`IMG/Referensi`).
+- Belum ada foto asli masjid, foto kegiatan, atau teks profil resmi. Foto stok dan klaim yang dikarang tidak
+  dipakai.
 
 ## Product Principles
 
