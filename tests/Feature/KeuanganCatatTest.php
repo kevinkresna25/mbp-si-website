@@ -853,6 +853,143 @@ class KeuanganCatatTest extends TestCase
         $this->assertSame(2, Transaksi::query()->count());
     }
 
+    public function test_pengeluaran_mundur_yang_membuat_bulan_lalu_minus_ditolak(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $pembangunan = $this->dana('pembangunan');
+        $kasTunai = $this->kasTunai();
+        $bsi = Rekening::create([
+            'nama' => 'BSI',
+            'jenis' => JenisRekening::Bank,
+        ]);
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+        $listrik = $this->kategori('Listrik dan Air');
+
+        $keuangan = app(Keuangan::class);
+        $keuangan->catat([
+            'tanggal' => '2026-11-20',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 500000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $staf);
+
+        try {
+            $keuangan->catat([
+                'tanggal' => '2026-10-10',
+                'kategori_id' => $listrik->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 300000,
+                'keterangan' => null,
+                'bukti' => null,
+            ], $staf);
+            $this->fail('Pengeluaran mundur yang membuat bulan lalu minus seharusnya ditolak.');
+        } catch (KeuanganException $e) {
+            $this->assertSame('Saldo Operasional di Kas Tunai akan minus pada akhir Oktober 2026.', $e->getMessage());
+        }
+
+        try {
+            $keuangan->transfer(
+                $operasional->id,
+                $kasTunai->id,
+                $bsi->id,
+                300000,
+                '2026-10-10',
+                null,
+                $staf,
+            );
+            $this->fail('Transfer mundur yang membuat bulan lalu minus seharusnya ditolak.');
+        } catch (KeuanganException $e) {
+            $this->assertSame('Saldo Operasional di Kas Tunai akan minus pada akhir Oktober 2026.', $e->getMessage());
+        }
+
+        // Pengeluaran di September yang masih menyisakan saldo September >= 0 namun membuat akhir Oktober minus juga ditolak.
+        $keuangan->catat([
+            'tanggal' => '2026-09-05',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $pembangunan->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 500000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $staf);
+        $keuangan->catat([
+            'tanggal' => '2026-10-10',
+            'kategori_id' => $listrik->id,
+            'dana_id' => $pembangunan->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 400000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $staf);
+        $keuangan->catat([
+            'tanggal' => '2026-11-20',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $pembangunan->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 300000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $staf);
+
+        try {
+            $keuangan->catat([
+                'tanggal' => '2026-09-15',
+                'kategori_id' => $listrik->id,
+                'dana_id' => $pembangunan->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 200000,
+                'keterangan' => null,
+                'bukti' => null,
+            ], $staf);
+            $this->fail('Pengeluaran September yang membuat akhir Oktober minus seharusnya ditolak.');
+        } catch (KeuanganException $e) {
+            $this->assertSame('Saldo Pembangunan di Kas Tunai akan minus pada akhir Oktober 2026.', $e->getMessage());
+        }
+
+        $this->assertSame(4, Transaksi::query()->count());
+        $this->assertSame(500000, $keuangan->saldo($operasional->id, $kasTunai->id));
+        $this->assertSame(400000, $keuangan->saldo($pembangunan->id, $kasTunai->id));
+    }
+
+    public function test_pengeluaran_mundur_yang_tertutup_pemasukan_sebelumnya_lolos(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+        $listrik = $this->kategori('Listrik dan Air');
+
+        $keuangan = app(Keuangan::class);
+        $keuangan->catat([
+            'tanggal' => '2026-10-05',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 500000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $staf);
+
+        $pengeluaran = $keuangan->catat([
+            'tanggal' => '2026-10-10',
+            'kategori_id' => $listrik->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 300000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $staf);
+
+        $this->assertSame(Arah::Keluar, $pengeluaran->arah);
+        $this->assertSame(2, Transaksi::query()->count());
+        $this->assertSame(200000, $keuangan->saldo($operasional->id, $kasTunai->id));
+    }
+
     private function dana(string $kode): Dana
     {
         return Dana::query()->where('kode', $kode)->firstOrFail();

@@ -796,6 +796,101 @@ class KeuanganKoreksiTest extends TestCase
         $this->assertSame(1, Transaksi::query()->count());
     }
 
+    public function test_batal_pemasukan_bulan_lalu_yang_membuat_akhir_bulan_minus_ditolak(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+        $listrik = $this->kategori('Listrik dan Air');
+
+        $keuangan = app(Keuangan::class);
+        $pemasukanOktober = $keuangan->catat([
+            'tanggal' => '2026-10-05',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 500000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $staf);
+
+        $keuangan->catat([
+            'tanggal' => '2026-10-10',
+            'kategori_id' => $listrik->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 300000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $staf);
+
+        $keuangan->catat([
+            'tanggal' => '2026-11-20',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 400000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $staf);
+
+        try {
+            $keuangan->batalkan($pemasukanOktober, 'Salah catat bulan lalu', $staf);
+            $this->fail('Pembatalan pemasukan bulan lalu yang membuat akhir bulan minus seharusnya ditolak.');
+        } catch (KeuanganException $e) {
+            $this->assertSame('Saldo Operasional di Kas Tunai akan minus pada akhir Oktober 2026.', $e->getMessage());
+        }
+
+        try {
+            $keuangan->koreksi($pemasukanOktober, [
+                'tanggal' => '2026-10-05',
+                'kategori_id' => $infaqJumat->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 200000,
+                'keterangan' => null,
+                'bukti' => null,
+            ], 'Nominal dikurangi terlalu kecil', $staf);
+            $this->fail('Koreksi pemasukan bulan lalu yang membuat akhir bulan minus seharusnya ditolak.');
+        } catch (KeuanganException $e) {
+            $this->assertSame('Saldo Operasional di Kas Tunai akan minus pada akhir Oktober 2026.', $e->getMessage());
+        }
+
+        try {
+            $keuangan->koreksi($pemasukanOktober, [
+                'tanggal' => '2026-11-01',
+                'kategori_id' => $infaqJumat->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 500000,
+                'keterangan' => null,
+                'bukti' => null,
+            ], 'Geser tanggal ke November', $staf);
+            $this->fail('Koreksi yang menggeser pemasukan ke bulan berikutnya dan membuat bulan lama minus seharusnya ditolak.');
+        } catch (KeuanganException $e) {
+            $this->assertSame('Saldo Operasional di Kas Tunai akan minus pada akhir Oktober 2026.', $e->getMessage());
+        }
+
+        $this->assertFalse($pemasukanOktober->fresh()->isDibatalkan());
+        $this->assertSame(3, Transaksi::query()->count());
+        $this->assertSame(600000, $keuangan->saldo($operasional->id, $kasTunai->id));
+
+        $pengganti = $keuangan->koreksi($pemasukanOktober, [
+            'tanggal' => '2026-10-05',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 350000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], 'Nominal yang benar Rp350.000', $staf);
+
+        $this->assertTrue($pemasukanOktober->fresh()->isDibatalkan());
+        $this->assertSame($pemasukanOktober->id, $pengganti->rujukan_id);
+        $this->assertSame(450000, $keuangan->saldo($operasional->id, $kasTunai->id));
+    }
+
     private function dana(string $kode): Dana
     {
         return Dana::query()->where('kode', $kode)->firstOrFail();
