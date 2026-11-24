@@ -441,6 +441,89 @@ class DonasiPublikTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles('bukti-donasi'));
     }
 
+    public function test_nominal_format_rupiah_diterima_dan_non_angka_ditolak(): void
+    {
+        Storage::fake('local');
+
+        $jamaah = User::factory()->create();
+        $kanal = $this->buatKanal();
+
+        $halaman = $this->actingAs($jamaah)
+            ->get(route('donasi.konfirmasi'))
+            ->assertOk()
+            ->assertSee('Nominal (Rp)')
+            ->assertSee('Contoh: 50000 atau 50.000')
+            ->assertSee('id="nominal-bantuan"', false)
+            ->assertDontSee('type="number"', false);
+
+        $this->assertMatchesRegularExpression(
+            '/<input\b(?=[^>]*id="nominal")(?=[^>]*type="text")(?=[^>]*inputmode="numeric")(?=[^>]*autocomplete="off")(?=[^>]*aria-describedby="nominal-bantuan")[^>]*>/',
+            $halaman->getContent(),
+        );
+
+        Livewire::actingAs($jamaah)
+            ->test('pages::konfirmasi-donasi')
+            ->set('kanal_donasi_id', (string) $kanal->id)
+            ->set('nominal', '50.000')
+            ->set('tanggal_transfer', '2026-11-24')
+            ->set('bukti', UploadedFile::fake()->image('struk-1.jpg'))
+            ->call('simpan')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('akun'));
+
+        $this->assertSame(50_000, KonfirmasiDonasi::query()->latest('id')->firstOrFail()->nominal);
+
+        Livewire::actingAs($jamaah)
+            ->test('pages::konfirmasi-donasi')
+            ->set('kanal_donasi_id', (string) $kanal->id)
+            ->set('nominal', 'Rp 1.250.000')
+            ->set('tanggal_transfer', '2026-11-24')
+            ->set('bukti', UploadedFile::fake()->image('struk-2.jpg'))
+            ->call('simpan')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('akun'));
+
+        $this->assertSame(1_250_000, KonfirmasiDonasi::query()->latest('id')->firstOrFail()->nominal);
+
+        Livewire::actingAs($jamaah)
+            ->test('pages::konfirmasi-donasi')
+            ->set('kanal_donasi_id', (string) $kanal->id)
+            ->set('nominal', '50,000')
+            ->set('tanggal_transfer', '2026-11-24')
+            ->set('bukti', UploadedFile::fake()->image('struk-3.jpg'))
+            ->call('simpan')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('akun'));
+
+        $this->assertSame(50_000, KonfirmasiDonasi::query()->latest('id')->firstOrFail()->nominal);
+
+        Livewire::actingAs($jamaah)
+            ->test('pages::konfirmasi-donasi')
+            ->set('kanal_donasi_id', (string) $kanal->id)
+            ->set('nominal', 'abc')
+            ->set('tanggal_transfer', '2026-11-24')
+            ->set('bukti', UploadedFile::fake()->image('struk-4.jpg'))
+            ->call('simpan')
+            ->assertHasErrors(['nominal' => 'required'])
+            ->assertHasNoErrors(['kanal_donasi_id', 'tanggal_transfer', 'bukti', 'catatan'])
+            ->assertSeeHtml('aria-invalid="true"')
+            ->assertSeeHtml('aria-describedby="nominal-bantuan nominal-error"')
+            ->assertSeeHtml('id="nominal-error"');
+
+        Livewire::actingAs($jamaah)
+            ->test('pages::konfirmasi-donasi')
+            ->set('kanal_donasi_id', (string) $kanal->id)
+            ->set('nominal', '')
+            ->set('tanggal_transfer', '2026-11-24')
+            ->set('bukti', UploadedFile::fake()->image('struk-5.jpg'))
+            ->call('simpan')
+            ->assertHasErrors(['nominal' => 'required'])
+            ->assertHasNoErrors(['kanal_donasi_id', 'tanggal_transfer', 'bukti', 'catatan']);
+
+        $this->assertSame(3, KonfirmasiDonasi::query()->count());
+        $this->assertCount(3, Storage::disk('local')->allFiles('bukti-donasi'));
+    }
+
     public function test_kop_memuat_tautan_donasi(): void
     {
         $beranda = $this->get(route('beranda'));
