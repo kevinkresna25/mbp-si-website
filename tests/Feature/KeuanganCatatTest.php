@@ -270,6 +270,35 @@ class KeuanganCatatTest extends TestCase
         $this->assertSame(0, Transaksi::query()->count());
     }
 
+    public function test_tanggal_tidak_valid_ditolak(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $keuangan = app(Keuangan::class);
+
+        foreach (['2026-02-30', 'besok', 'today', '2026-2-5'] as $tanggal) {
+            try {
+                $keuangan->catat([
+                    'tanggal' => $tanggal,
+                    'kategori_id' => $infaqJumat->id,
+                    'dana_id' => $operasional->id,
+                    'rekening_id' => $kasTunai->id,
+                    'nominal' => 100000,
+                    'keterangan' => null,
+                    'bukti' => null,
+                ], $staf);
+                $this->fail("Tanggal {$tanggal} seharusnya ditolak.");
+            } catch (KeuanganException $e) {
+                $this->assertSame('Tanggal tidak valid.', $e->getMessage());
+            }
+        }
+
+        $this->assertSame(0, Transaksi::query()->count());
+    }
+
     public function test_tanggal_di_bulan_tutup_buku_ditolak(): void
     {
         $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
