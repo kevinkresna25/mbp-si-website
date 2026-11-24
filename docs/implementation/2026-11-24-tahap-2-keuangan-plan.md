@@ -477,6 +477,7 @@ Aturan:
 - Task 7: SELESAI | commit 7500ab1 | `sh scripts/vm-test.sh --filter "KeuanganPublikTest|PublicPagesTest"` → Tests: 9 passed (88 assertions); `sh scripts/vm-test.sh` → Tests: 134 passed (1586 assertions), Pint PASS (102 files) | merah dulu: 5 failed (404 pada /keuangan, RouteNotFoundException Route [keuangan] not defined)
 - Task 8: SELESAI | commit ff577bb | `sh scripts/vm-test.sh --filter KeuanganContohSeederTest` → Tests: 5 passed (65 assertions); `sh scripts/vm-test.sh` → Tests: 139 passed (1651 assertions), Pint PASS (104 files) | merah dulu: 5 failed (Target class [Database\Seeders\KeuanganContohSeeder] does not exist.)
 - Task 9: SELESAI | commit 59f279d | `sh scripts/vm-test.sh` → Tests: 139 passed (1651 assertions), Pint PASS (104 files)
+- R2: SELESAI | commit f1d0cf6 | `sh scripts/vm-test.sh --filter TransaksiResourceTest` → Tests: 19 passed (328 assertions); `sh scripts/vm-test.sh` → Tests: 140 passed (1654 assertions), Pint PASS (104 files) | merah dulu: 1 failed, 18 passed (filter bulan 2026-02 melompat ke Maret saat 2026-03-31)
 
 ## Review
 
