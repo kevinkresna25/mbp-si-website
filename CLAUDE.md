@@ -88,21 +88,22 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** tahap 2 (Keuangan) dan arah visual selesai di `main`. Arah visual (2026-11-24): `DESIGN.md` (+
-  `.impeccable/design.json`), susunan Shaf + warna bangunan baru (grafit, putih hangat, satu lampu emas), terang +
-  gelap, Plus Jakarta Sans 18px; beranda sudah dibangun, halaman publik lain ikut tema lewat skala neutral yang
-  dipetakan ulang. Panel Filament belum ikut warna (rencana di `DESIGN.md`).
-- **Deploy uji:** `main` terbaru di `https://masjid.thelol.me` (2026-11-24) + data contoh `KeuanganContohSeeder`
-  (September–Oktober 2026 Tutup Buku). Login Google jalan (OAuth client milik pemilik, mode *Testing*: akun lain
-  harus didaftarkan sebagai test user); akun pemilik sudah Admin, belum punya Peran Bendahara.
-- **Rollback terbaru:** image `mbp-website:pre-desain-beranda` (= `4a5b5e3`) + cadangan
-  `~/backups/mbp-*-pre-desain-beranda-20261124-071419.*` (resep di skill `vm-deploy`).
-- **▶ Berikutnya:** grilling **tahap 3 Donasi + Jamaah** (termasuk kampanye donasi pembangunan dari poster, kajian
-  dan tombol Infaq di beranda, warna panel Filament). Bahan: modul Donasi dan Jamaah di
-  `docs/superpowers/specs/2026-11-23-rilis-1-design.md`, ADR 0003 (Konfirmasi Donasi satu-satunya antrean
-  verifikasi), ADR 0004 (batas rilis 1), kampanye pembangunan di `PRODUCT.md`, `DESIGN.md`. **Butuh pemilik:** label "data contoh" di deploy
-  uji (temuan finish review).
-- **Antrean:** halaman Kebijakan Privasi (syarat Publish OAuth Google) diangkat di grilling tahap 4. Penyesuaian
-  atau redesain UI/UX sesudah semua fitur rilis 1 ada (keputusan pemilik 2026-11-24; `DESIGN.md` dianggap hidup). **Butuh
-  pemilik:** daftar Rekening asli dan nomornya dari Bendahara (lewat panel); uji sekali di subdomain Hostinger;
-  perbesar disk vmtest (~4,2 GB bebas 2026-11-24, cukup untuk satu–dua deploy lagi); `git push` (lokal jauh di depan `origin`).
+- **Posisi:** tahap 3 (Donasi + Jamaah) selesai di `main` (`4072f20`, 2026-11-25): Kanal Donasi, Kampanye,
+  Konfirmasi Donasi (verifikasi Bendahara), Jamaah + Gabungkan (ADR 0005), gerbang Data Diri + `/akun`, `/donasi`,
+  bagian Infaq di beranda, panel Filament ikut warna emas + font lokal. Tahap 1–2 dan arah visual (`DESIGN.md`)
+  sudah lebih dulu.
+- **Deploy uji:** `4072f20` di `https://masjid.thelol.me` (2026-11-25) + data contoh `KeuanganContohSeeder` dan
+  `DonasiContohSeeder`. Login Google jalan (OAuth client milik pemilik, mode *Testing*: akun lain harus didaftarkan
+  sebagai test user); akun pemilik Admin, belum punya Peran Bendahara, dan akan diminta mengisi Data Diri sekali.
+- **Rollback terbaru:** image `mbp-website:pre-tahap-3-donasi-jamaah` (= `d84e695`) + cadangan
+  `~/backups/mbp-*-pre-tahap-3-donasi-jamaah-20261124-202207.*` (resep di skill `vm-deploy`).
+- **▶ Berikutnya:** grilling **tahap 4 Konten + Struktur Organisasi** (profil, kegiatan, pengumuman,
+  artikel/kajian termasuk daftar kajian di beranda, galeri, kontak, Struktur Organisasi bertingkat, halaman
+  Kebijakan Privasi untuk Publish OAuth Google). Bahan: modul Konten dan Struktur Organisasi di
+  `docs/superpowers/specs/2026-11-23-rilis-1-design.md`, `CONTEXT.md` (Struktur Organisasi, Unit, Jabatan),
+  `DESIGN.md`. **Butuh pemilik:** label "data contoh" di deploy uji; Kanal Donasi dan Kampanye asli (nomor BSI,
+  QRIS, target) diisi Bendahara lewat panel.
+- **Antrean:** penyesuaian atau redesain UI/UX sesudah semua fitur rilis 1 ada (keputusan pemilik 2026-11-24;
+  `DESIGN.md` dianggap hidup). **Butuh pemilik:** daftar Rekening asli dan nomornya dari Bendahara (lewat panel);
+  uji sekali di subdomain Hostinger; perbesar disk vmtest (~2,8 GB bebas 2026-11-25, cukup untuk satu deploy lagi);
+  `git push` (lokal jauh di depan `origin`).

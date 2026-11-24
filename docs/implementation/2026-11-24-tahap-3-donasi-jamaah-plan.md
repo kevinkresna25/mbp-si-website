@@ -547,6 +547,21 @@ Aturan:
   (target, terkumpul sebelum website, gambar) diisi Bendahara lewat panel.
 - **Butuh pemilik:** label "data contoh" di deploy uji (temuan finish review tahap sebelumnya, masih terbuka).
 
+## Hasil
+
+- 2026-11-25: merge lokal ke `main` (`4072f20`, fast-forward), suite VM 262 passed (3358 assertions), Pint PASS.
+  Deploy uji `https://masjid.thelol.me` + `DonasiContohSeeder`; migrasi `2026_11_24_000003` jalan. Cadangan
+  `~/backups/mbp-{db,storage}-pre-tahap-3-donasi-jamaah-20261124-202207.*`, image `mbp-website:pre-tahap-3-donasi-jamaah`
+  (= `d84e695`).
+- Review: code review (standar + spec) tanpa temuan Penting; perbaikan kecil oleh Claude (`68759da`). Review keamanan
+  (sub-agen, skill `security-review` gagal karena repo tanpa `origin/HEAD`) tanpa temuan. Review UI: R1–R4 selesai.
+- Dibiarkan (Kecil, dicatat): kolom "mungkin sama" dan kandidat Cocokkan menjalankan query per baris/per buka
+  modal; Jamaah yang punya akun bisa dihapus (akunnya lalu diminta Data Diri lagi); hex langsung di view mengikuti
+  pola beranda; `DonasiException` juga dipakai untuk galat Data Jamaah.
+- Belum teruji di browser nyata: alur login → Data Diri → Konfirmasi → verifikasi Bendahara (teruji lewat tes
+  Livewire/Filament saja). Akun yang sudah ada (termasuk akun pemilik) akan diminta mengisi Data Diri sekali saat
+  masuk berikutnya.
+
 ## Log eksekusi
 
 <!-- Diisi AG, satu baris per task, ditambah di bawah (jangan menyunting baris lama). -->

@@ -57,3 +57,20 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   uji (keputusan pemilik). `DESIGN.md` + `.impeccable/design.json` ditulis documenter dari hasil build.
 - Suite VM: 153 passed, Pint PASS. Deploy uji berulang selama review; cadangan
   `~/backups/mbp-{db,storage}-pre-desain-beranda-20261124-071419.*`, image `mbp-website:pre-desain-beranda`.
+
+## 2026-11-24/25 — Tahap 3 Donasi + Jamaah
+
+- Grilling (Q1–Q18): Kanal Donasi terikat satu Dana + satu Rekening bank; Konfirmasi Donasi manual (payment gateway
+  rilis 2) diverifikasi Bendahara (diterima / dicocokkan / ditolak), maks. 5 menunggu per akun; Kampanye = ajakan
+  dengan target, lewat target bar penuh dan donasi tetap jalan; Jamaah terpisah dari akun (ADR 0005), tautan
+  otomatis hanya lewat email Google yang sama, Gabungkan hanya oleh pengurus Data Jamaah; Data Diri wajib sekali
+  sesudah login pertama; panel ikut warna emas + font lokal.
+- AG: Task 1–12 (skema, `App\Support\Donasi` dan `App\Support\DataJamaah`, gerbang Data Diri + `/akun`, panel Kanal/
+  Kampanye/Konfirmasi/Jamaah, `/donasi` + `/donasi/konfirmasi`, bagian Infaq di beranda, tampilan panel, data contoh).
+- Review: code review tanpa temuan Penting (perbaikan kecil Claude); review keamanan tanpa temuan; review UI: R1
+  (nominal `50.000` terbaca 50), R2 (kirim ganda, status unggah dan galat tak diumumkan), R3 (fokus sesudah batal,
+  tautan `Akun Saya`), R4 (teks dan label). Semua selesai. Suite VM `4072f20`: 262 passed, Pint PASS.
+- Hambatan: kuota AG habis di Task 8 (jalan ulang sesudah reset ~3 jam); reviewer Task 8 berhenti karena membaca
+  berkas skema context7 (izin ditambah, rencana diperjelas); skill `security-review` gagal lagi (`origin/HEAD`).
+- Deploy uji `4072f20` + `DonasiContohSeeder`; cadangan `~/backups/mbp-{db,storage}-pre-tahap-3-donasi-jamaah-20261124-202207.*`,
+  image `mbp-website:pre-tahap-3-donasi-jamaah`; image `pre-desain-beranda` dihapus (disk ~2,8 GB bebas).
