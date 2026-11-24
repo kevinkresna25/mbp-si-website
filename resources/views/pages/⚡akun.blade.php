@@ -8,7 +8,6 @@ use App\Models\KonfirmasiDonasi;
 use App\Support\DataJamaah;
 use App\Support\Donasi;
 use App\Support\Rupiah;
-use DomainException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
