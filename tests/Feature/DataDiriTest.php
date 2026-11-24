@@ -428,7 +428,7 @@ class DataDiriTest extends TestCase
         );
 
         $this->assertMatchesRegularExpression(
-            '/<form\b[^>]*wire:submit="simpan"[^>]*>\s*<div\b[^>]*role="alert"[^>]*>\s*<\/div>/s',
+            '/<form\b[^>]*wire:submit="simpan"[^>]*>\s*<div\b[^>]*role="alert"[^>]*>(?:\s|<!--.*?-->)*<\/div>/s',
             $konten,
         );
 
