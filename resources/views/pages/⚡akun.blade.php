@@ -208,6 +208,22 @@ new class extends Component
         @endif
 
         <form wire:submit="simpan" novalidate class="space-y-5 border-y border-neutral-200 py-6">
+            <div role="alert" aria-atomic="true">
+                @if ($errors->any())
+                    @if ($errors->count() === 1)
+                        <p class="border-y border-[color:light-dark(#b91c1c,#fca5a5)] bg-white px-4 py-3 text-[color:light-dark(#b91c1c,#fca5a5)]">
+                            {{ $errors->first() }}
+                        </p>
+                    @else
+                        <ul class="list-disc space-y-1 border-y border-[color:light-dark(#b91c1c,#fca5a5)] bg-white py-3 pr-4 pl-9 text-[color:light-dark(#b91c1c,#fca5a5)]">
+                            @foreach ($errors->all() as $galat)
+                                <li>{{ $galat }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                @endif
+            </div>
+
             <div>
                 <label for="nama" class="block font-semibold text-neutral-900">
                     Nama
@@ -350,10 +366,12 @@ new class extends Component
             <div class="pt-2">
                 <button
                     type="submit"
-                    wire:loading.attr="aria-disabled"
-                    class="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-[1.75rem_1.75rem_0.75rem_0.75rem] bg-grafit px-6 text-center text-lg font-bold text-[#f6f3ee] ring-1 ring-grafit-garis hover:bg-[#33363c] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 sm:w-fit"
+                    wire:loading.attr="disabled"
+                    wire:target="simpan"
+                    class="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-[1.75rem_1.75rem_0.75rem_0.75rem] bg-grafit px-6 text-center text-lg font-bold text-[#f6f3ee] ring-1 ring-grafit-garis hover:bg-[#33363c] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 disabled:opacity-60 disabled:cursor-wait sm:w-fit"
                 >
-                    Simpan
+                    <span wire:loading.remove wire:target="simpan">Simpan</span>
+                    <span wire:loading wire:target="simpan">Menyimpan…</span>
                 </button>
             </div>
         </form>

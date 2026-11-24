@@ -151,11 +151,19 @@ new #[Title('Konfirmasi Donasi')] class extends Component
     @else
         <form wire:submit="simpan" novalidate class="space-y-5 border-y border-neutral-200 py-6">
             <div role="alert" aria-atomic="true">
-                @error('form')
-                    <p class="border-y border-[color:light-dark(#b91c1c,#fca5a5)] bg-white px-4 py-3 text-[color:light-dark(#b91c1c,#fca5a5)]">
-                        {{ $message }}
-                    </p>
-                @enderror
+                @if ($errors->any())
+                    @if ($errors->count() === 1)
+                        <p class="border-y border-[color:light-dark(#b91c1c,#fca5a5)] bg-white px-4 py-3 text-[color:light-dark(#b91c1c,#fca5a5)]">
+                            {{ $errors->first() }}
+                        </p>
+                    @else
+                        <ul class="list-disc space-y-1 border-y border-[color:light-dark(#b91c1c,#fca5a5)] bg-white py-3 pr-4 pl-9 text-[color:light-dark(#b91c1c,#fca5a5)]">
+                            @foreach ($errors->all() as $galat)
+                                <li>{{ $galat }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                @endif
             </div>
 
             <div>
@@ -251,8 +259,8 @@ new #[Title('Konfirmasi Donasi')] class extends Component
                 <p id="bukti-help" class="mt-1.5 text-sm text-neutral-600">
                     Foto atau tangkapan layar bukti transfer. JPG, PNG, WebP, atau PDF, paling besar 5 MB.
                 </p>
-                <p wire:loading wire:target="bukti" class="mt-1.5 text-sm text-neutral-600">
-                    Mengunggah berkas...
+                <p role="status" class="mt-1.5 text-sm text-neutral-600">
+                    <span wire:loading wire:target="bukti">Mengunggah berkas…</span>
                 </p>
                 @error('bukti')
                     <p id="bukti-error" class="mt-1.5 text-sm font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
@@ -288,10 +296,12 @@ new #[Title('Konfirmasi Donasi')] class extends Component
             <div class="pt-2">
                 <button
                     type="submit"
-                    wire:loading.attr="aria-disabled"
-                    class="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-[1.75rem_1.75rem_0.75rem_0.75rem] bg-grafit px-6 text-center text-lg font-bold text-[#f6f3ee] ring-1 ring-grafit-garis hover:bg-[#33363c] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 sm:w-fit"
+                    wire:loading.attr="disabled"
+                    wire:target="simpan,bukti"
+                    class="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-[1.75rem_1.75rem_0.75rem_0.75rem] bg-grafit px-6 text-center text-lg font-bold text-[#f6f3ee] ring-1 ring-grafit-garis hover:bg-[#33363c] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 disabled:opacity-60 disabled:cursor-wait sm:w-fit"
                 >
-                    Kirim Konfirmasi
+                    <span wire:loading.remove wire:target="simpan">Kirim Konfirmasi</span>
+                    <span wire:loading wire:target="simpan">Mengirim…</span>
                 </button>
             </div>
         </form>
