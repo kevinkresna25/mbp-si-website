@@ -209,6 +209,7 @@ Aturan:
 - Jawaban Claude untuk Task 1 BLOCKED: pilihan A, untuk `,00` dan `.00`: pada angka polos akhiran hanya diterima bila angka sebelumnya minimal 4 digit (`5.00`, `50,00`, `500.00` → null; `5000.00` → 5000). Interfaces Task 1 sudah disesuaikan.
 - Task 1: SELESAI | commit d9256d7 | `scripts/vm-test.sh --filter "RupiahParseTest|DonasiPublikTest"` → Tests: 47 passed (233 assertions); suite penuh → Tests: 297 passed (3410 assertions), Pint PASS 154 files | merah dulu: Call to undefined method App\Support\Rupiah::parse() dan 5000000 !== 50000
 - Task 2: SELESAI | commit ee06332 | `scripts/vm-test.sh --filter DeteksiWilayahTest` → Tests: 43 passed (49 assertions); suite penuh → Tests: 340 passed (3459 assertions), Pint PASS 157 files | merah dulu: Class "App\Enums\Wilayah" not found
+- Task 3: SELESAI | commit f8f49c7 | `scripts/vm-test.sh` → Tests: 347 passed (3570 assertions), Pint PASS 159 files; grep `di_bukit_palma|alamatLengkap|tempat_tinggal` → 0 hasil | merah dulu: 8 failed (missing no_wa error, wilayah null, Field 'di_bukit_palma' doesn't have a default value, missing helper text, missing kolom wilayah)
 
 ## Review
 
