@@ -719,6 +719,59 @@ class LaporanBulananTest extends TestCase
         $this->assertSame(2, TutupBuku::query()->count());
     }
 
+    public function test_tutup_buku_memakai_periode_di_modal(): void
+    {
+        $bendaharaA = User::factory()->withRoles(Role::Bendahara)->create(['name' => 'Bendahara Pertama']);
+        $bendaharaB = User::factory()->withRoles(Role::Bendahara)->create(['name' => 'Bendahara Kedua']);
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $keuangan = app(Keuangan::class);
+        $keuangan->catat([
+            'tanggal' => '2026-09-10',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 300000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $bendaharaA);
+        $keuangan->catat([
+            'tanggal' => '2026-10-15',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 400000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $bendaharaA);
+
+        $halaman = Livewire::actingAs($bendaharaA)
+            ->test(TutupBukuPage::class)
+            ->assertActionVisible('tutupBuku')
+            ->assertSee('Tutup Buku September 2026');
+
+        $keuangan->tutupBuku(2026, 9, $bendaharaB);
+
+        $halaman
+            ->mountAction('tutupBuku')
+            ->assertMountedActionModalSee('Sesudah ditutup, Transaksi September 2026 tidak bisa dibatalkan atau dikoreksi lagi. Kesalahan dicatat sebagai Transaksi Penyesuaian.')
+            ->callMountedAction()
+            ->assertNotified('Bulan yang bisa ditutup sekarang: Oktober 2026.');
+
+        $this->assertSame(1, TutupBuku::query()->count());
+        $this->assertDatabaseHas('tutup_buku', [
+            'tahun' => 2026,
+            'bulan' => 9,
+            'ditutup_oleh' => $bendaharaB->id,
+        ]);
+        $this->assertDatabaseMissing('tutup_buku', [
+            'tahun' => 2026,
+            'bulan' => 10,
+        ]);
+    }
+
     public function test_staf_tidak_bisa_membuka_tutup_buku(): void
     {
         $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
