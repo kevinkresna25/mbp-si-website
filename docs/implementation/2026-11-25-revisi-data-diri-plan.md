@@ -55,7 +55,7 @@ Aturan:
   `tests/Feature/DonasiPublikTest.php`, `tests/Unit/RupiahParseTest.php` (baru)
 - **Interfaces:** `Rupiah::parse(string $input): ?int`. Buang spasi (termasuk U+00A0) di tepi dan awalan `Rp`/`Rp.`
   (huruf besar/kecil bebas) beserta spasi sesudahnya. Terima hanya salah satu bentuk, selain itu `null`:
-  angka polos dengan akhiran opsional `,00` atau `.00`; ribuan titik `1.234.567` dengan akhiran opsional `,00` atau
+  angka polos tanpa akhiran; angka polos minimal 4 digit dengan akhiran `,00` atau `.00`; ribuan titik `1.234.567` dengan akhiran opsional `,00` atau
   `,-`; ribuan koma `1,234,567` dengan akhiran opsional `.00`. Lebih dari 15 digit → `null`.
 - **Langkah:**
   1. `RupiahParseTest::test_nominal_yang_diterima` (data provider): `50000`, `50.000`, `Rp50.000`, `Rp 50.000,00`,
@@ -206,6 +206,7 @@ Aturan:
 ## Log eksekusi
 
 - Task 1: BLOCKED | Interfaces menerima "angka polos dengan akhiran opsional `,00` atau `.00`" (sehingga `5.00` terbaca `5`), tetapi Langkah 1 memasukkan `5.00` ke `test_nominal_yang_ditolak` (`null`) sementara `50000.00` tetap diterima. Pilihan: (A) akhiran `.00` (atau juga `,00`?) pada angka polos hanya diterima bila angka sebelumnya minimal 4 digit sehingga `5.00`/`50.00`/`500.00` ditolak, atau (B) semua angka polos dengan akhiran `,00`/`.00` diterima (`5.00` → `5`) dan `5.00` dihapus/diganti dari `test_nominal_yang_ditolak`?
+- Jawaban Claude untuk Task 1 BLOCKED: pilihan A, untuk `,00` dan `.00`: pada angka polos akhiran hanya diterima bila angka sebelumnya minimal 4 digit (`5.00`, `50,00`, `500.00` → null; `5000.00` → 5000). Interfaces Task 1 sudah disesuaikan.
 
 ## Review
 
