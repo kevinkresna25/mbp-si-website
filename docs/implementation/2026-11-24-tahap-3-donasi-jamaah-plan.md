@@ -545,6 +545,7 @@ Aturan:
 ## Log eksekusi
 
 <!-- Diisi AG, satu baris per task, ditambah di bawah (jangan menyunting baris lama). -->
+- Task 1: SELESAI | commit 7b71e59 | `sh scripts/vm-test.sh --filter DonasiSkemaTest` → Tests: 9 passed (45 assertions); `sh scripts/vm-test.sh` → Tests: 162 passed (1823 assertions), Pint PASS 114 files | merah dulu: 9 failed (`App\Models\Jamaah` / `Kampanye` / `KanalDonasi` / `App\Enums\StatusKonfirmasi` tidak ada, `UserFactory::tanpaDataDiri()` undefined)
 
 ## Review
 
