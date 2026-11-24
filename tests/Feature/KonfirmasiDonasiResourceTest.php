@@ -194,7 +194,7 @@ class KonfirmasiDonasiResourceTest extends TestCase
             ->filterTable('kanal_donasi_id', $this->kanal->id)
             ->assertCanSeeTableRecords([$menungguLama])
             ->assertCanNotSeeTableRecords([$menungguBaru])
-            ->resetTableFilters()
+            ->removeTableFilters()
             ->assertCanSeeTableRecords([$menungguBaru, $menungguLama, $sudahDitolak, $sudahDiterima], inOrder: true)
             ->assertSee('Bendahara Utama')
             ->assertSee('Diterima')
@@ -337,6 +337,7 @@ class KonfirmasiDonasiResourceTest extends TestCase
         Storage::fake('local');
 
         $konfirmasi = $this->buatKonfirmasi($this->jamaahA, nominal: 175_000);
+        $konfirmasiSudahDiperiksa = $this->buatKonfirmasi($this->jamaahB, nominal: 125_000);
 
         Livewire::actingAs($this->bendahara)
             ->test(ListKonfirmasiDonasi::class)
@@ -350,10 +351,23 @@ class KonfirmasiDonasiResourceTest extends TestCase
             ->callAction(TestAction::make('tolak')->table($konfirmasi), data: [
                 'alasan' => '   ',
             ])
-            ->assertActionHalted(TestAction::make('tolak')->table($konfirmasi))
-            ->assertNotified('Alasan wajib diisi.');
+            ->assertHasFormErrors(['alasan']);
 
         $this->assertSame(StatusKonfirmasi::Menunggu, $konfirmasi->fresh()->status);
+
+        // Bila konfirmasi sudah diperiksa saat modal terbuka, DomainException tampil sebagai notifikasi dan modal tetap terbuka.
+        $komponen = Livewire::actingAs($this->bendahara)
+            ->test(ListKonfirmasiDonasi::class)
+            ->mountAction(TestAction::make('tolak')->table($konfirmasiSudahDiperiksa));
+
+        app(Donasi::class)->tolak($konfirmasiSudahDiperiksa, 'Ditolak oleh pemeriksa lain', $this->bendahara);
+
+        $komponen
+            ->fillForm(['alasan' => 'Coba tolak ulang'])
+            ->callMountedAction()
+            ->assertHasNoFormErrors()
+            ->assertActionHalted(TestAction::make('tolak')->table($konfirmasiSudahDiperiksa))
+            ->assertNotified('Konfirmasi ini sudah diperiksa.');
 
         Livewire::actingAs($this->bendahara)
             ->test(ListKonfirmasiDonasi::class)
@@ -387,7 +401,7 @@ class KonfirmasiDonasiResourceTest extends TestCase
         Livewire::actingAs($this->bendahara)
             ->test(ListKonfirmasiDonasi::class)
             ->mountAction(TestAction::make('cocokkan')->table($konfirmasi))
-            ->assertSee('Belum ada Transaksi yang cocok.');
+            ->assertMountedActionModalSee('Belum ada Transaksi yang cocok.');
 
         $keteranganPanjang = 'Mutasi QRIS BSI masuk rekening pembangunan masjid akhir pekan ini';
         $transaksi = app(Keuangan::class)->catat([
@@ -402,8 +416,8 @@ class KonfirmasiDonasiResourceTest extends TestCase
         Livewire::actingAs($this->bendahara)
             ->test(ListKonfirmasiDonasi::class)
             ->mountAction(TestAction::make('cocokkan')->table($konfirmasi))
-            ->assertSee('23 Nov 2026 · Rp300.000 · Infaq Transfer · '.Str::limit($keteranganPanjang, 40))
-            ->assertDontSee('akhir pekan ini')
+            ->assertMountedActionModalSee('23 Nov 2026 · Rp300.000 · Infaq Transfer · '.Str::limit($keteranganPanjang, 40))
+            ->assertMountedActionModalDontSee('akhir pekan ini')
             ->fillForm([
                 'transaksi_id' => $transaksi->id,
             ])
