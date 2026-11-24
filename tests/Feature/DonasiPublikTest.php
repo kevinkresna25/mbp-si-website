@@ -519,7 +519,9 @@ class DonasiPublikTest extends TestCase
             ->set('tanggal_transfer', '2026-11-24')
             ->set('bukti', UploadedFile::fake()->image('struk-4.jpg'))
             ->call('simpan')
-            ->assertHasErrors(['nominal' => 'required'])
+            ->assertHasErrors(['nominal'])
+            ->assertSee('Nominal tidak terbaca. Tulis angka bulat, mis. 50000 atau 50.000.')
+            ->assertSet('nominal', 'abc')
             ->assertHasNoErrors(['kanal_donasi_id', 'tanggal_transfer', 'bukti', 'catatan'])
             ->assertSeeHtml('aria-invalid="true"')
             ->assertSeeHtml('aria-describedby="nominal-bantuan nominal-error"')
@@ -537,6 +539,42 @@ class DonasiPublikTest extends TestCase
 
         $this->assertSame(3, KonfirmasiDonasi::query()->count());
         $this->assertCount(3, Storage::disk('local')->allFiles('bukti-donasi'));
+    }
+
+    public function test_nominal_desimal_nol_diterima_dan_desimal_pecahan_ditolak(): void
+    {
+        Storage::fake('local');
+
+        $jamaah = User::factory()->create();
+        $kanal = $this->buatKanal();
+
+        Livewire::actingAs($jamaah)
+            ->test('pages::konfirmasi-donasi')
+            ->set('kanal_donasi_id', (string) $kanal->id)
+            ->set('nominal', 'Rp50.000,00')
+            ->set('tanggal_transfer', '2026-11-24')
+            ->set('bukti', UploadedFile::fake()->image('struk-desimal-nol.jpg'))
+            ->call('simpan')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('akun'));
+
+        $this->assertSame(1, KonfirmasiDonasi::query()->count());
+        $this->assertSame(50_000, KonfirmasiDonasi::query()->latest('id')->firstOrFail()->nominal);
+
+        Livewire::actingAs($jamaah)
+            ->test('pages::konfirmasi-donasi')
+            ->set('kanal_donasi_id', (string) $kanal->id)
+            ->set('nominal', '50.000,50')
+            ->set('tanggal_transfer', '2026-11-24')
+            ->set('bukti', UploadedFile::fake()->image('struk-pecahan.jpg'))
+            ->call('simpan')
+            ->assertHasErrors(['nominal'])
+            ->assertSee('Nominal tidak terbaca. Tulis angka bulat, mis. 50000 atau 50.000.')
+            ->assertSet('nominal', '50.000,50')
+            ->assertHasNoErrors(['kanal_donasi_id', 'tanggal_transfer', 'bukti', 'catatan']);
+
+        $this->assertSame(1, KonfirmasiDonasi::query()->count());
+        $this->assertCount(1, Storage::disk('local')->allFiles('bukti-donasi'));
     }
 
     public function test_kop_memuat_tautan_donasi(): void
