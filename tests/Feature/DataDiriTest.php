@@ -195,7 +195,8 @@ class DataDiriTest extends TestCase
         $this->actingAs($user)
             ->get(route('akun'))
             ->assertOk()
-            ->assertSee('value="Budi Google"', false);
+            ->assertSee('wire:model="nama"', false)
+            ->assertSee('Budi Google');
     }
 
     public function test_wa_opsional(): void
