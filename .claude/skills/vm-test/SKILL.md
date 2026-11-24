@@ -44,7 +44,7 @@ selesai. Konfigurasi tes dari `phpunit.xml` (termasuk `APP_KEY` khusus tes) dan 
 
 ## Jebakan
 
-- Disk VM sempit (sisa ~3,8 GB, 2026-11-24, sesudah deploy uji). `scripts/vm-test.sh` menghapus volume
+- Disk VM sempit (sisa ~4,2 GB, 2026-11-24, sesudah deploy uji beranda; cek `df -h /` sebelum deploy). `scripts/vm-test.sh` menghapus volume
   MariaDB tesnya sendiri (`docker rm -fv`); `docker volume ls -qf dangling=true` yang bertambah sesudah tes
   berarti ada yang bocor. Image dasar dipakai ulang; image mbp yang tidak
   terpakai dihapus dengan nama persisnya. `docker system prune`, `docker image prune -a`, dan

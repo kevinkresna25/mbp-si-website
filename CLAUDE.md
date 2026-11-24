@@ -98,10 +98,11 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 - **Rollback terbaru:** image `mbp-website:pre-desain-beranda` (= `4a5b5e3`) + cadangan
   `~/backups/mbp-*-pre-desain-beranda-20261124-071419.*` (resep di skill `vm-deploy`).
 - **▶ Berikutnya:** grilling **tahap 3 Donasi + Jamaah** (termasuk kampanye donasi pembangunan dari poster, kajian
-  dan tombol Infaq di beranda, warna panel Filament). Bahan: modul Donasi dan Jamaah di spec rilis 1, ADR 0003
-  (Konfirmasi Donasi satu-satunya antrean verifikasi), `DESIGN.md`. **Butuh pemilik:** label "data contoh" di deploy
+  dan tombol Infaq di beranda, warna panel Filament). Bahan: modul Donasi dan Jamaah di
+  `docs/superpowers/specs/2026-11-23-rilis-1-design.md`, ADR 0003 (Konfirmasi Donasi satu-satunya antrean
+  verifikasi), ADR 0004 (batas rilis 1), kampanye pembangunan di `PRODUCT.md`, `DESIGN.md`. **Butuh pemilik:** label "data contoh" di deploy
   uji (temuan finish review).
 - **Antrean:** halaman Kebijakan Privasi (syarat Publish OAuth Google) diangkat di grilling tahap 4. Penyesuaian
   atau redesain UI/UX sesudah semua fitur rilis 1 ada (keputusan pemilik 2026-11-24; `DESIGN.md` dianggap hidup). **Butuh
   pemilik:** daftar Rekening asli dan nomornya dari Bendahara (lewat panel); uji sekali di subdomain Hostinger;
-  perbesar disk vmtest (~3,6 GB bebas, cukup untuk satu deploy lagi); `git push` (lokal jauh di depan `origin`).
+  perbesar disk vmtest (~4,2 GB bebas 2026-11-24, cukup untuk satu–dua deploy lagi); `git push` (lokal jauh di depan `origin`).
