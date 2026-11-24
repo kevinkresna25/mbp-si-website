@@ -133,6 +133,7 @@ new class extends Component
 
         unset($this->riwayatDonasi);
         $this->pesanStatus = 'Konfirmasi donasi dibatalkan.';
+        $this->js("document.getElementById('status-akun')?.focus()");
     }
 
     public function render(): mixed
@@ -177,7 +178,7 @@ new class extends Component
         @endif
     </header>
 
-    <div role="status" aria-live="polite" aria-atomic="true">
+    <div id="status-akun" tabindex="-1" role="status" aria-live="polite" aria-atomic="true" class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900">
         @if ($statusTampil !== '')
             <p class="border-y border-neutral-200 bg-white px-4 py-3 text-neutral-900">
                 {{ $statusTampil }}
@@ -429,6 +430,7 @@ new class extends Component
                                             type="button"
                                             wire:click="batalkan({{ $konfirmasi->id }})"
                                             wire:confirm="Batalkan konfirmasi donasi ini?"
+                                            aria-label="Batalkan konfirmasi donasi {{ Rupiah::format($konfirmasi->nominal) }}, {{ $konfirmasi->tanggal_transfer->locale('id')->translatedFormat('j F Y') }}"
                                             class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
                                         >
                                             Batalkan

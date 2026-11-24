@@ -81,7 +81,7 @@
 
                             @if (Route::has('akun'))
                                 <li>
-                                    <a href="{{ route('akun') }}" wire:navigate @if (request()->routeIs('akun')) aria-current="page" @endif class="{{ $tautan }}">{{ auth()->user()->name }}</a>
+                                    <a href="{{ route('akun') }}" wire:navigate @if (request()->routeIs('akun')) aria-current="page" @endif class="{{ $tautan }}">Akun Saya</a>
                                 </li>
                             @endif
 
