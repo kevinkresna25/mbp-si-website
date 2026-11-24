@@ -560,6 +560,7 @@ Aturan:
 - Task 4: SELESAI | commit 4547497 | `sh scripts/vm-test.sh --filter "DataDiriTest|PanelAccessTest|PublicPagesTest|GoogleLoginTest"` → Tests: 35 passed (246 assertions); `sh scripts/vm-test.sh` → Tests: 206 passed (2171 assertions), Pint PASS 123 files | merah dulu: 14 failed, 24 passed (`Route [akun] not defined`)
 - Task 5: SELESAI | commit a6eb2ac | `sh scripts/vm-test.sh --filter DonasiMasterTest` → Tests: 10 passed (332 assertions); `sh scripts/vm-test.sh` → Tests: 216 passed (2503 assertions), Pint PASS 139 files | merah dulu: 10 failed (`KanalDonasiResource` / `CreateKanalDonasi` tidak ada, policy `delete` / `viewAny` belum ada, `Route [donasi.qris]` / `Route [donasi.kampanye.gambar]` not defined)
 - Task 6: SELESAI | commit 7bb3337 | `sh scripts/vm-test.sh --filter KonfirmasiDonasiResourceTest` → Tests: 11 passed (194 assertions); `sh scripts/vm-test.sh` → Tests: 227 passed (2697 assertions), Pint PASS 143 files | merah dulu: 11 failed (`App\Filament\Resources\KonfirmasiDonasi\KonfirmasiDonasiResource` / `ListKonfirmasiDonasi` tidak ada, `Route [donasi.bukti]` not defined)
+- Task 7: SELESAI | commit 84678d6 | `sh scripts/vm-test.sh --filter JamaahResourceTest` → Tests: 9 passed (265 assertions); `sh scripts/vm-test.sh` → Tests: 236 passed (2962 assertions), Pint PASS 150 files | merah dulu: 9 failed (`App\Filament\Resources\Jamaah\JamaahResource` tidak ada, `ListJamaah` / `CreateJamaah` / `EditJamaah` tidak ditemukan)
 
 ## Review
 
