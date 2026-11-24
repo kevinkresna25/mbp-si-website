@@ -21,3 +21,8 @@ Route::post('/keluar', [GoogleAuthController::class, 'logout'])
 Route::get('/keuangan/bukti/{transaksi}', [KeuanganController::class, 'bukti'])
     ->middleware('auth')
     ->name('keuangan.bukti');
+
+Route::get('/keuangan/cetak/{tahun}/{bulan}', [KeuanganController::class, 'cetak'])
+    ->where(['tahun' => '[0-9]{4}', 'bulan' => '[0-9]{1,2}'])
+    ->middleware('auth')
+    ->name('keuangan.cetak');
