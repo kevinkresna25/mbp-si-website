@@ -474,6 +474,7 @@ Aturan:
 - R1: SELESAI | commit eaba506 | `sh scripts/vm-test.sh --filter TransaksiResourceTest` → Tests: 18 passed (325 assertions); `sh scripts/vm-test.sh` → Tests: 118 passed (1371 assertions), Pint PASS (97 files) | merah dulu: 3 failed (berkas yatim tertinggal di bukti-transaksi pada catat/koreksi/penyesuaian saat KeuanganException)
 - Task 6: SELESAI | commit 8fc7e0c | `sh scripts/vm-test.sh --filter LaporanBulananTest` → Tests: 11 passed (148 assertions); `sh scripts/vm-test.sh` → Tests: 129 passed (1519 assertions), Pint PASS (101 files) | merah dulu: 11 failed (Class "App\Support\LaporanBulanan" not found, Class "App\Filament\Pages\LaporanKeuangan" not found, Route [keuangan.cetak] not defined, Class "App\Filament\Pages\TutupBukuPage" not found)
 - Di luar cakupan terlihat: app/Filament/Resources/Transaksi/Tables/TransaksiTable.php:120 memakai CarbonImmutable::createFromFormat('Y-m', ...) tanpa awalan '!' sehingga pada tanggal 31 bulan tertentu bisa melompat ke bulan berikutnya (tidak disentuh)
+- Task 7: SELESAI | commit 7500ab1 | `sh scripts/vm-test.sh --filter "KeuanganPublikTest|PublicPagesTest"` → Tests: 9 passed (88 assertions); `sh scripts/vm-test.sh` → Tests: 134 passed (1586 assertions), Pint PASS (102 files) | merah dulu: 5 failed (404 pada /keuangan, RouteNotFoundException Route [keuangan] not defined)
 
 ## Review
 
