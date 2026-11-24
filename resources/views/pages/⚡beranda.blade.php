@@ -148,7 +148,7 @@ new class extends Component
     <h1 class="sr-only">{{ config('masjid.nama') }}</h1>
 
     {{-- Panel grafit: tepi atas melengkung seperti atap gelombang bangunan, garis kisi seperti fasad. --}}
-    <section aria-labelledby="sholat-berikutnya" class="panel-jam relative overflow-hidden bg-grafit px-6 pt-16 pb-9 text-[#f6f3ee] sm:rounded-3xl sm:px-9 lg:row-span-2">
+    <section aria-labelledby="sholat-berikutnya" class="panel-jam relative overflow-hidden bg-grafit px-5 pt-16 pb-9 min-[340px]:px-6 text-[#f6f3ee] sm:rounded-3xl sm:px-9 lg:row-span-2">
         <svg aria-hidden="true" viewBox="0 0 400 48" preserveAspectRatio="none" class="absolute inset-x-0 -top-px h-10 w-full text-white sm:text-neutral-50">
             <path d="M0 0H400V12C330 46 262 40 196 24C130 8 62 6 0 30Z" fill="currentColor"/>
         </svg>
@@ -157,7 +157,7 @@ new class extends Component
             <span class="sr-only">Sholat berikutnya: </span>
             <span x-text="target.nama">{{ $this->berikutnya['nama'] }}</span>
         </h2>
-        <p class="mt-1 text-[clamp(4.25rem,23vw,5.5rem)] leading-none font-bold tracking-tight tabular-nums">
+        <p class="mt-1 text-[clamp(2.75rem,23vw,5.5rem)] leading-none font-bold tracking-tight tabular-nums">
             <span x-text="target.jam">{{ $this->berikutnya['jam'] }}</span>
         </p>
         <p class="mt-4 text-lg font-semibold text-emas" x-text="sisa">{{ $this->sisaWaktu }}</p>
