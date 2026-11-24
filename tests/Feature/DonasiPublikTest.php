@@ -352,6 +352,7 @@ class DonasiPublikTest extends TestCase
         $buktiPdf = UploadedFile::fake()->create('resi.pdf', 200, 'application/pdf');
 
         Livewire::actingAs($jamaah)
+            ->withQueryParams([])
             ->test('pages::konfirmasi-donasi')
             ->assertSet('kanal_donasi_id', (string) $kanalSatu->id)
             ->set('nominal', '100000')

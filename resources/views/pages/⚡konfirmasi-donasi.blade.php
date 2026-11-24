@@ -169,7 +169,7 @@ new #[Title('Konfirmasi Donasi')] class extends Component
                     class="{{ $kelasInput }}"
                 >
                     @foreach ($this->daftarKanal as $kanal)
-                        <option value="{{ $kanal->id }}">
+                        <option value="{{ $kanal->id }}" @selected((string) $kanal->id === $kanal_donasi_id)>
                             {{ $kanal->nama }} — {{ $kanal->dana->nama }}
                         </option>
                     @endforeach
