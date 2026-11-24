@@ -1,0 +1,210 @@
+# Revisi Data Diri, Wilayah, dan nominal — rencana
+
+- **Branch:** `revisi-data-diri` (dibuat Claude dari `main` `7b46b53`)
+- **Status:** siap dikerjakan AG
+- **Keputusan sumber:** pemilik 2026-11-25 (revisi tahap 3, Q1–Q5, ringkasan di bawah). Mengubah keputusan tahap 3
+  tentang WA opsional, pilihan tempat tinggal, dan "form dilewati bila tertaut lewat email". ADR 0005 tetap.
+
+## Konteks untuk AG
+
+Tahap 3 sudah di `main` (Laravel 13, PHP 8.4, MariaDB 11.8, Livewire 4 page component di
+`resources/views/pages/⚡<nama>.blade.php`, Filament 5 di `/panel`). Baca dulu: `CONTEXT.md` bagian "Orang dan peran",
+`docs/adr/0005-jamaah-terpisah-dari-akun.md`, `app/Support/DataJamaah.php`, `app/Models/Jamaah.php`,
+`app/Filament/Resources/Jamaah/`, `resources/views/pages/⚡akun.blade.php`.
+
+Aturan:
+
+- Commit conventional commits tanpa atribusi AI; tanpa push. Tes ditulis dulu, gagal, lalu lulus, di VM.
+- Tanpa paket Composer/npm baru. Teks untuk pengguna bahasa Indonesia. Hanya berkas yang disebut task yang diubah;
+  temuan lain ditulis di log. Tes lama boleh diubah hanya bila ekspektasinya bertentangan dengan rencana ini.
+- Galat domain Data Jamaah memakai `App\Exceptions\DonasiException` (pola yang ada). Otorisasi lewat
+  `Gate::forUser($oleh)->authorize(...)`; perubahan bersamaan lewat `DB::transaction` + `lockForUpdate`.
+- Migrasi lama tidak disunting (sudah jalan di deploy uji). Tidak ada nomor atau nama orang asli di repo.
+- context7 dipanggil langsung sebagai alat MCP; jangan membaca berkas di `~/.gemini/antigravity-cli/`.
+- `modern-web-guidance` dilewati; review UI oleh Claude. Task UI membaca `better-accessibility` dari
+  `C:\Users\Kevin Kresna\.gemini\config\skills\better-accessibility\SKILL.md`.
+
+## Keputusan pemilik
+
+| Hal | Aturan |
+|---|---|
+| Jamaah login sendiri (`/akun`) | nama, WhatsApp, jenis kelamin, alamat: **semua wajib** |
+| Pengurus (panel) | nama dan alamat wajib; WhatsApp dan jenis kelamin opsional |
+| Alamat | satu kolom teks; pilihan Perumahan/di luar dan kolom blok dihapus |
+| Gerbang Data Diri | terbuka hanya bila keempat data terisi. Catatan tertaut lewat email atau akun lama yang belum lengkap diminta melengkapi; isian yang ada sudah terisi di form |
+| Nomor WA | boleh sama di beberapa catatan (sekeluarga) |
+| Wilayah | `Dalam perum`, `Luar perum`, `Perlu dicek`; ditebak dari alamat saat disimpan; pengurus bisa membetulkan; pilihan pengurus bertahan sampai alamat berubah |
+| Tampil | jumlah per Wilayah di dasbor panel + kolom dan filter di daftar Jamaah; hanya Peran Data Jamaah dan Pimpinan. Jamaah tidak melihat Wilayah |
+| Penulisan alamat perum | `Bukit Palma Blok C5 No. 55`, `Bukit Palma Blok C5/55`, `Blok C5/55`, `C5/55` |
+| Di luar revisi | impor CSV/Excel (menunggu jumlah data dari pemilik) |
+
+## Review Focus
+
+1. `Rp50.000,00` (salin dari m-banking) terbaca 50000, bukan 5000000; `50.000,50` dan `-50000` ditolak, tidak dibulatkan.
+2. Migrasi pada data yang ada: blok lama menjadi alamat, tidak ada alamat yang hilang, pilihan lama tetap terjaga.
+3. Alamat `Jl. Raya Benowo RT 03/05` bukan blok rumah → `Luar perum`.
+4. Catatan tertaut tanpa jenis kelamin: `/akun` terbuka tanpa galat dan menampilkan data staf yang ada.
+5. Jamaah menyimpan ulang Data Diri dengan alamat sama → Wilayah pilihan pengurus tidak berubah.
+
+## Task
+
+### Task 1: Nominal uang dibaca dengan benar
+
+- **Tujuan:** input nominal Konfirmasi Donasi tidak pernah berubah nilainya diam-diam.
+- **Berkas:** `app/Support/Rupiah.php`, `resources/views/pages/⚡konfirmasi-donasi.blade.php`,
+  `tests/Feature/DonasiPublikTest.php`, `tests/Unit/RupiahParseTest.php` (baru)
+- **Interfaces:** `Rupiah::parse(string $input): ?int`. Buang spasi (termasuk U+00A0) di tepi dan awalan `Rp`/`Rp.`
+  (huruf besar/kecil bebas) beserta spasi sesudahnya. Terima hanya salah satu bentuk, selain itu `null`:
+  angka polos dengan akhiran opsional `,00` atau `.00`; ribuan titik `1.234.567` dengan akhiran opsional `,00` atau
+  `,-`; ribuan koma `1,234,567` dengan akhiran opsional `.00`. Lebih dari 15 digit → `null`.
+- **Langkah:**
+  1. `RupiahParseTest::test_nominal_yang_diterima` (data provider): `50000`, `50.000`, `Rp50.000`, `Rp 50.000,00`,
+     `Rp. 50.000,-`, `50,000.00`, `50000.00`, `50.000` dengan spasi di tepi, `Rp` + U+00A0 + `50.000` → 50000;
+     `Rp 1.250.000` → 1250000. `test_nominal_yang_ditolak`: string kosong, `abc`, `50.000,50`, `-50000`,
+     `50.00.000`, `5.00`, `1.250,000`, `50rb`, `1234567890123456` → null. `DonasiPublikTest`: `Rp50.000,00`
+     tersimpan 50000; `50.000,50` memberi galat kolom `nominal`, tidak ada konfirmasi baru, dan isian tetap
+     `50.000,50`. Jalankan, harus GAGAL.
+  2. Implementasi. `simpan()` mengganti baris `preg_replace`: bila tidak kosong dan `parse` null →
+     `addError('nominal', 'Nominal tidak terbaca. Tulis angka bulat, mis. 50000 atau 50.000.')` dan berhenti; bila
+     terbaca, nilai hasil `parse` yang divalidasi. Kosong tetap galat `Nominal wajib diisi.`
+  3. Tes lulus.
+- **Kriteria selesai:** kedua kelas tes lulus.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "RupiahParseTest|DonasiPublikTest"`
+- **Di luar cakupan:** form Transaksi di panel.
+
+### Task 2: Deteksi Wilayah
+
+- **Tujuan:** satu fungsi murni yang menebak Wilayah dari teks alamat.
+- **Berkas:** `app/Enums/Wilayah.php` (baru), `app/Support/DeteksiWilayah.php` (baru),
+  `tests/Unit/DeteksiWilayahTest.php` (baru)
+- **Interfaces:** enum string `Wilayah`: `DalamPerum = 'dalam_perum'`, `LuarPerum = 'luar_perum'`,
+  `PerluDicek = 'perlu_dicek'`, `label(): string` (`Dalam perum` / `Luar perum` / `Perlu dicek`).
+  `DeteksiWilayah::dari(?string $alamat): Wilayah` (static). Huruf besar/kecil dan spasi ganda diabaikan.
+  - *Blok rumah* = opsional `Blok`/`Blk`, lalu 1–2 huruf (bukan `rt`, `rw`, `no`, `gg`, `jl`), opsional `-`/spasi,
+    1–3 angka, pemisah (`/`, `-`, spasi, atau `No`/`No.`/`Nomor`), 1–4 angka dengan opsional satu huruf; utuh
+    sebagai kata.
+  - Aturan berurutan, yang pertama cocok menang: kosong → PerluDicek; `Bukit Palma` langsung diikuti *blok rumah*
+    (boleh koma/spasi di antaranya) → DalamPerum; seluruh alamat hanya *blok rumah* → DalamPerum; memuat
+    `Bukit Palma` → PerluDicek; memuat *blok rumah* → PerluDicek; memuat kata `jl`, `jln`, `jalan`, `gg`, `gang`,
+    `perum`, `perumahan`, `apartemen`, `rusun`, `desa`, `dusun`, `kelurahan`, `kecamatan`, `kota`, `kabupaten` →
+    LuarPerum; selain itu PerluDicek.
+- **Langkah:**
+  1. Tes dengan data provider. Dalam: `Bukit Palma Blok C5 No. 55`, `Bukit Palma Blok C5/55`, `Blok C5/55`, `C5/55`,
+     `c5 no 55`, `Perumahan Bukit Palma C5/55, Pakal, Surabaya`, `BUKIT PALMA, BLOK AA-12/7B`. Luar:
+     `Jl. Raya Benowo 12`, `Jl. Raya Benowo RT 03/05`, `Gg 5/12 Sememi`, `Perumahan Lain No. 8`. Perlu dicek: string
+     kosong, null, `Bukit Palma`, `Jl. Bukit Palma 10`, `dekat Bukit Palma`, `Blok C5`, `Blok C5/55 RT 03 RW 05`,
+     `Jl. Benowo Blok C5/55`, `Surabaya`. Jalankan, harus GAGAL.
+  2. Implementasi. 3. Tes lulus.
+- **Kriteria selesai:** `DeteksiWilayahTest` lulus.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter DeteksiWilayahTest`
+
+### Task 3: Satu kolom alamat, Wilayah tersimpan, isian wajib baru
+
+- **Tujuan:** tabel, model, `DataJamaah`, form panel, `/akun`, factory, dan data contoh memakai alamat tunggal.
+- **Berkas:** `database/migrations/2026_11_25_000004_ubah_alamat_jamaah.php` (baru), `app/Models/Jamaah.php`,
+  `app/Support/DataJamaah.php`, `app/Filament/Resources/Jamaah/Schemas/JamaahForm.php`,
+  `app/Filament/Resources/Jamaah/Pages/CreateJamaah.php`, `app/Filament/Resources/Jamaah/Pages/EditJamaah.php`,
+  `app/Filament/Resources/Jamaah/Tables/JamaahTable.php` (hanya pengganti `alamatLengkap()`),
+  `resources/views/pages/⚡akun.blade.php`, `database/factories/JamaahFactory.php`,
+  `database/seeders/DonasiContohSeeder.php`, tes yang menyebut `di_bukit_palma`/`blok`/WA opsional
+  (`DataDiriTest`, `DataJamaahTest`, `DonasiSkemaTest`, `JamaahResourceTest`, `DonasiContohSeederTest`),
+  `tests/Feature/MigrasiAlamatJamaahTest.php` (baru)
+- **Interfaces:**
+  - Migrasi `up`: tambah `wilayah` string(20) default `perlu_dicek` berindeks dan `wilayah_manual` boolean default
+    false; isi baris lama: `di_bukit_palma` benar → `alamat` = `Bukit Palma Blok <blok>` (tanpa ` Blok …` bila blok
+    kosong), `wilayah` `dalam_perum`, `wilayah_manual` true; salah → `alamat` tetap, `wilayah` `luar_perum`,
+    `wilayah_manual` true; lalu hapus `di_bukit_palma` dan `blok`; `jenis_kelamin` jadi nullable. `alamat` tetap
+    nullable. Memakai query builder, bukan model; `updated_at` tidak berubah. `down`: kembalikan kedua kolom
+    (`di_bukit_palma` = wilayah `dalam_perum`, `blok` null, `alamat` tetap), hapus kolom Wilayah, `jenis_kelamin`
+    kosong diisi `laki_laki` sebelum dibuat not null.
+  - `Jamaah`: fillable tanpa `di_bukit_palma`/`blok`, ditambah `wilayah`, `wilayah_manual`; cast `Wilayah` dan
+    boolean; `alamatLengkap()` dihapus. Event `saving`: bila baris baru atau `alamat` berubah, dan `wilayah` tidak
+    ikut diubah eksplisit → `wilayah = DeteksiWilayah::dari(alamat)`, `wilayah_manual = false`.
+    `dataDiriLengkap(): bool` = nama, no_wa, jenis_kelamin, alamat semua terisi (`filled`).
+  - `DataJamaah::simpanDataDiri(User, array{nama, no_wa, jenis_kelamin, alamat})`: semua wajib; pesan
+    `Nama wajib diisi.`, `Nomor WhatsApp wajib diisi.`, `Jenis kelamin wajib dipilih.`, `Alamat wajib diisi.`
+  - `DataJamaah::gabungkan`: `jenis_kelamin` kosong juga diisi dari `$lain`; bila `alamat` diambil dari `$lain`,
+    `wilayah` dan `wilayah_manual` ikut dari `$lain`.
+  - Form panel: `alamat` wajib (`TextInput`, ≤ 255, teks bantuan `Contoh: Bukit Palma Blok C5/55`), `jenis_kelamin`
+    tidak wajib dan kosong disimpan null, `no_wa` tetap opsional. Radio tempat tinggal, `blok`, `normalisasiInput`,
+    `bersihkanAlamat` dihapus beserta pemanggilnya; `EditJamaah` tetap membuang `email` bila berakun. Wilayah tidak
+    ada di form.
+  - `/akun`: urutan nama, WhatsApp (label tanpa `(opsional)`, `required`, bantuan `Dipakai pengurus untuk menghubungi
+    Anda.`), jenis kelamin, alamat (`required`, `autocomplete="street-address"`, bantuan ber-`aria-describedby`
+    `Contoh: Bukit Palma Blok C5 No. 55`). `jenis_kelamin` null-safe di `mount()`.
+  - `JamaahFactory`: `no_wa` unik bentuk `62…` palsu, `alamat` `Bukit Palma Blok C5/<angka>`. Seeder: alamat contoh
+    yang menghasilkan ketiga Wilayah; kedua akun contoh punya data lengkap.
+- **Langkah:**
+  1. Tes: `MigrasiAlamatJamaahTest` (rollback satu langkah, sisipkan baris lama lewat query builder: blok `C-5`, blok
+     kosong, dan alamat luar; migrasi; periksa alamat, wilayah, manual); `test_data_diri_wajib_keempat_isian`
+     (satu kasus per isian kosong), `test_form_panel_wa_dan_jenis_kelamin_opsional_alamat_wajib`,
+     `test_wilayah_dihitung_saat_alamat_berubah`, `test_wilayah_manual_bertahan_bila_alamat_sama`,
+     `test_wilayah_manual_dihitung_ulang_bila_alamat_berubah`, `test_gabungkan_membawa_wilayah_dan_jenis_kelamin`.
+     Jalankan, harus GAGAL.
+  2. Implementasi. 3. Sesuaikan tes lama. 4. Suite penuh lulus, dan
+     `git grep -nE "di_bukit_palma|alamatLengkap|tempat_tinggal" -- app resources database/factories database/seeders`
+     tanpa hasil.
+- **Kriteria selesai:** langkah 4.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh`
+- **Di luar cakupan:** gerbang (Task 4), kolom/filter/aksi/widget Wilayah (Task 5).
+
+### Task 4: Gerbang terbuka hanya bila Data Diri lengkap
+
+- **Tujuan:** akun dengan catatan belum lengkap diminta melengkapi, dengan data yang ada sudah terisi.
+- **Berkas:** `app/Models/User.php`, `app/Http/Middleware/PastikanDataDiri.php`,
+  `app/Http/Controllers/GoogleAuthController.php`, `app/Support/Donasi.php`, `resources/views/pages/⚡akun.blade.php`,
+  `tests/Feature/DataDiriTest.php`, `tests/Feature/GoogleLoginTest.php`, `tests/Feature/DataJamaahTest.php`,
+  `tests/Feature/DonasiKonfirmasiTest.php`
+- **Interfaces:** `User::dataDiriLengkap(): bool` (query segar, `false` tanpa Jamaah) dipakai middleware, callback
+  login, dan `Donasi::kirim` (pesan yang ada). `/akun`: catatan belum lengkap memakai judul `Lengkapi Data Diri` dan
+  perilaku isian pertama (`redirectIntended` sesudah simpan), Riwayat Donasi tersembunyi; nama dari catatan, atau nama
+  Google bila belum ada catatan. `simpanDataDiri` memperbarui catatan yang sama, tidak membuat catatan kedua.
+- **Langkah:**
+  1. Tes: `test_tertaut_email_belum_lengkap_diarahkan_ke_akun` (login Google, catatan staf tanpa WA → `/akun`, form
+     berisi alamat staf, catatan tetap satu sesudah simpan), `test_tertaut_email_lengkap_langsung_masuk`,
+     `test_akun_lama_tanpa_wa_diminta_melengkapi`, `test_catatan_tanpa_jenis_kelamin_membuka_akun`,
+     `test_pengurus_belum_lengkap_tidak_masuk_panel`, `test_kirim_konfirmasi_butuh_data_diri_lengkap`,
+     `test_halaman_publik_tetap_terbuka_bila_belum_lengkap` (`/`, `/donasi`). Jalankan, harus GAGAL.
+  2. Implementasi. 3. Suite penuh lulus.
+- **Kriteria selesai:** suite penuh lulus.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh`
+
+### Task 5: Wilayah di panel
+
+- **Tujuan:** Data Jamaah melihat, menyaring, dan membetulkan Wilayah; jumlahnya tampil di dasbor.
+- **Berkas:** `app/Support/DataJamaah.php`, `app/Filament/Resources/Jamaah/Tables/JamaahTable.php`,
+  `app/Filament/Widgets/WilayahJamaah.php` (baru), `tests/Feature/WilayahJamaahTest.php` (baru)
+- **Interfaces:**
+  - `DataJamaah::tetapkanWilayah(Jamaah $jamaah, ?Wilayah $wilayah, User $oleh): Jamaah`: otorisasi `update` pada
+    Jamaah; baris dikunci; `DalamPerum`/`LuarPerum` → `wilayah_manual` true; null → hasil deteksi, manual false;
+    `PerluDicek` → `DonasiException('Pilih Dalam perum atau Luar perum.')`.
+  - Tabel: kolom badge `Wilayah` (warna success / gray / warning menurut urutan enum), keterangan `Dibetulkan
+    pengurus` bila manual; `SelectFilter` `wilayah`; aksi `Ubah Wilayah` (Select `Dalam perum`, `Luar perum`,
+    `Ikuti deteksi alamat`), tampil dan diizinkan hanya bila boleh `update`.
+  - Widget `StatsOverviewWidget` tiga Stat dengan label Wilayah dan jumlahnya, satu query `GROUP BY`, tiap Stat
+    menaut ke daftar Jamaah tersaring; `canView()` = `Gate::allows('viewAny', Jamaah::class)`.
+- **Langkah:**
+  1. Tes: `test_data_jamaah_membetulkan_wilayah`, `test_ikuti_deteksi_mengembalikan_tebakan`,
+     `test_pimpinan_dan_peran_lain_tidak_bisa_ubah_wilayah` (Pimpinan, Bendahara, Admin; lewat `DataJamaah` langsung),
+     `test_perlu_dicek_tidak_bisa_dipilih_manual`, `test_filter_wilayah`, `test_widget_jumlah_per_wilayah`,
+     `test_widget_hanya_data_jamaah_dan_pimpinan` (Admin, Bendahara, Sekretariat tidak melihat). Jalankan, harus GAGAL.
+  2. Implementasi (API Filament 5 dicek di context7 `/filamentphp/filament/v5.1.1`). 3. Tes lulus.
+- **Kriteria selesai:** `WilayahJamaahTest` dan suite penuh lulus.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter WilayahJamaahTest`, lalu `sh scripts/vm-test.sh`
+
+### Task 6: Suite penuh
+
+- **Verifikasi (VM):** `sh scripts/vm-test.sh`
+- **Kriteria selesai:** 0 failed, Pint bersih; angka dicatat di log.
+
+## Langkah sesudah AG
+
+- Claude: verifikasi VM, code review, review keamanan (login, data pribadi, nominal), review UI `/akun`, merge lokal,
+  deploy uji (migrasi mengubah data: cadangan dulu, lalu bandingkan jumlah dan alamat sebelum/sesudah).
+- **Butuh pemilik:** jumlah data jamaah di buku/Excel (menentukan perlu impor CSV atau tidak).
+
+## Log eksekusi
+
+## Review
+
+<!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. -->

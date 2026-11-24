@@ -12,8 +12,13 @@ _Avoid_: user, member, anggota
 
 **Data Diri**:
 Isian tentang seorang Jamaah yang boleh ia lihat dan ubah sendiri: nama, nomor WhatsApp, jenis kelamin,
-alamat. Wajib diisi sekali sesudah login pertama sebelum fitur yang butuh login bisa dipakai. Catatan
-pengurus tentang Jamaah bukan bagian Data Diri.
+alamat. Jamaah yang login wajib melengkapi keempatnya sebelum fitur yang butuh login bisa dipakai; pengurus
+yang mencatat Jamaah hanya wajib mengisi nama dan alamat. Catatan pengurus tentang Jamaah bukan bagian Data Diri.
+
+**Wilayah**:
+Golongan tempat tinggal Jamaah: Dalam perum (Perumahan Bukit Palma), Luar perum, atau Perlu dicek. Ditebak dari
+alamat dan bisa dibetulkan pengurus; tidak diisi Jamaah.
+_Avoid_: area, zona, status tempat tinggal
 
 **Gabungkan**:
 Menyatukan dua catatan Jamaah yang ternyata orang yang sama (biasanya catatan lama dari pengurus dan catatan

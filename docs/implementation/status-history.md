@@ -69,7 +69,7 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   Kampanye/Konfirmasi/Jamaah, `/donasi` + `/donasi/konfirmasi`, bagian Infaq di beranda, tampilan panel, data contoh).
 - Review: code review tanpa temuan Penting (perbaikan kecil Claude); review keamanan tanpa temuan; review UI: R1
   (nominal `50.000` terbaca 50), R2 (kirim ganda, status unggah dan galat tak diumumkan), R3 (fokus sesudah batal,
-  tautan `Akun Saya`), R4 (teks dan label). Semua selesai. Suite VM `4072f20`: 262 passed, Pint PASS.
+  tautan `Akun Saya`), R4 (teks dan label). Semua selesai. Suite VM `9bb0e5b`: 262 passed (`4072f20` = + dokumen), Pint PASS.
 - Hambatan: kuota AG habis di Task 8 (jalan ulang sesudah reset ~3 jam); reviewer Task 8 berhenti karena membaca
   berkas skema context7 (izin ditambah, rencana diperjelas); skill `security-review` gagal lagi (`origin/HEAD`).
 - Deploy uji `4072f20` + `DonasiContohSeeder`; cadangan `~/backups/mbp-{db,storage}-pre-tahap-3-donasi-jamaah-20261124-202207.*`,

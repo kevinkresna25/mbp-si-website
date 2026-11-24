@@ -12,6 +12,7 @@
 - [2026-11-23 Tahap 1: Fondasi](implementation/2026-11-23-tahap-1-fondasi-plan.md)
 - [2026-11-24 Tahap 2: Keuangan](implementation/2026-11-24-tahap-2-keuangan-plan.md)
 - [2026-11-24 Tahap 3: Donasi + Jamaah](implementation/2026-11-24-tahap-3-donasi-jamaah-plan.md)
+- [2026-11-25 Revisi Data Diri, Wilayah, dan nominal](implementation/2026-11-25-revisi-data-diri-plan.md)
 
 ## Riwayat
 
