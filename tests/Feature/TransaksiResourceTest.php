@@ -640,6 +640,128 @@ class TransaksiResourceTest extends TestCase
         $this->assertCount(1, Storage::disk('local')->allFiles('bukti-transaksi'));
     }
 
+    public function test_path_bukti_palsu_ditolak(): void
+    {
+        Storage::fake('local');
+
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        Storage::disk('local')->put('livewire-tmp/x.jpg', 'rahasia');
+        Storage::disk('local')->put('bukti-transaksi/lain.pdf', 'pdf-orang-lain');
+
+        foreach (['livewire-tmp/x.jpg', 'bukti-transaksi/lain.pdf'] as $pathPalsu) {
+            Livewire::actingAs($staf)
+                ->test(ListTransaksi::class)
+                ->callAction('catat', data: [
+                    'tanggal' => '2026-11-24',
+                    'kategori_id' => $infaqJumat->id,
+                    'dana_id' => $operasional->id,
+                    'rekening_id' => $kasTunai->id,
+                    'nominal' => 100000,
+                    'keterangan' => 'Coba path palsu',
+                    'bukti' => $pathPalsu,
+                ])
+                ->assertActionHalted('catat')
+                ->assertNotified('Berkas bukti tidak valid.');
+        }
+
+        $this->assertSame(0, Transaksi::query()->count());
+
+        $keuangan = app(Keuangan::class);
+        $lamaOktober = $keuangan->catat([
+            'tanggal' => '2026-10-15',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 500000,
+            'keterangan' => 'Infaq Oktober',
+            'bukti' => null,
+        ], $bendahara);
+        $keuangan->tutupBuku(2026, 10, $bendahara);
+
+        foreach (['livewire-tmp/x.jpg', 'bukti-transaksi/lain.pdf'] as $pathPalsu) {
+            Livewire::actingAs($bendahara)
+                ->test(ListTransaksi::class)
+                ->callAction(TestAction::make('penyesuaian')->table($lamaOktober), data: [
+                    'tanggal' => '2026-11-24',
+                    'arah' => Arah::Masuk->value,
+                    'kategori_id' => $infaqJumat->id,
+                    'dana_id' => $operasional->id,
+                    'rekening_id' => $kasTunai->id,
+                    'nominal' => 50000,
+                    'alasan' => 'Coba path palsu penyesuaian',
+                    'bukti' => $pathPalsu,
+                ])
+                ->assertActionHalted(TestAction::make('penyesuaian')->table($lamaOktober))
+                ->assertNotified('Berkas bukti tidak valid.');
+        }
+
+        $this->assertSame(0, Transaksi::query()->where('jenis', JenisTransaksi::Penyesuaian)->count());
+    }
+
+    public function test_koreksi_mempertahankan_bukti_lama(): void
+    {
+        Storage::fake('local');
+
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+        $pathLama = UploadedFile::fake()->image('lama.jpg')->store('bukti-transaksi', 'local');
+        Storage::disk('local')->put('bukti-transaksi/lain.pdf', 'pdf-orang-lain');
+
+        $lama = app(Keuangan::class)->catat([
+            'tanggal' => '2026-11-22',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 400000,
+            'keterangan' => 'Infaq awal',
+            'bukti' => $pathLama,
+        ], $staf);
+
+        Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->mountAction(TestAction::make('koreksi')->table($lama))
+            ->fillForm([
+                'nominal' => 450000,
+                'alasan' => 'Perbaiki nominal tanpa ganti bukti',
+            ])
+            ->callMountedAction()
+            ->assertHasNoFormErrors()
+            ->assertNotified('Transaksi berhasil dikoreksi.');
+
+        $pengganti = Transaksi::query()->where('rujukan_id', $lama->id)->firstOrFail();
+        $this->assertSame($pathLama, $pengganti->bukti);
+        Storage::disk('local')->assertExists($pathLama);
+
+        $this->actingAs($staf)
+            ->get(route('keuangan.bukti', $pengganti))
+            ->assertOk();
+
+        Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->callAction(TestAction::make('koreksi')->table($pengganti), data: [
+                'tanggal' => '2026-11-22',
+                'kategori_id' => $infaqJumat->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 475000,
+                'keterangan' => 'Coba path palsu saat koreksi',
+                'alasan' => 'Coba ganti bukti dengan string lain',
+                'bukti' => 'bukti-transaksi/lain.pdf',
+            ])
+            ->assertActionHalted(TestAction::make('koreksi')->table($pengganti))
+            ->assertNotified('Berkas bukti tidak valid.');
+
+        $this->assertFalse($pengganti->fresh()->isDibatalkan());
+        $this->assertSame(2, Transaksi::query()->count());
+    }
+
     public function test_bukti_bisa_dibuka_pengurus_keuangan(): void
     {
         Storage::fake('local');
@@ -681,7 +803,7 @@ class TransaksiResourceTest extends TestCase
             'rekening_id' => $kasTunai->id,
             'nominal' => 100000,
             'keterangan' => null,
-            'bukti' => 'bukti-transaksi/tidak-ada.pdf',
+            'bukti' => 'bukti-transaksi/tidakada.pdf',
         ], $staf);
 
         foreach ([$staf, $bendahara, $pimpinan] as $pengguna) {

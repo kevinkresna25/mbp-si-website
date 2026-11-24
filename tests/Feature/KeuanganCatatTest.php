@@ -754,6 +754,105 @@ class KeuanganCatatTest extends TestCase
         $this->assertSame(500000, $keuangan->saldoRekening($kasTunai->id));
     }
 
+    public function test_path_bukti_di_luar_folder_ditolak(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $keuangan = app(Keuangan::class);
+
+        $pathTidakValid = [
+            'livewire-tmp/x.jpg',
+            '../rahasia.pdf',
+            'bukti-transaksi/../rahasia.pdf',
+            'bukti-transaksi/sub/nota.jpg',
+            'bukti-transaksi/nota.php',
+            'bukti-transaksi/nota.jpg.php',
+            'bukti-transaksi/tidak-ada.pdf',
+            'bukti-transaksi/.jpg',
+            '',
+            "bukti-transaksi/abc123.jpg\n",
+            'bukti-transaksi/' . str_repeat('a', 101) . '.jpg',
+        ];
+
+        foreach ($pathTidakValid as $path) {
+            try {
+                $keuangan->catat([
+                    'tanggal' => '2026-11-24',
+                    'kategori_id' => $infaqJumat->id,
+                    'dana_id' => $operasional->id,
+                    'rekening_id' => $kasTunai->id,
+                    'nominal' => 100000,
+                    'keterangan' => null,
+                    'bukti' => $path,
+                ], $staf);
+                $this->fail("Path bukti '{$path}' seharusnya ditolak.");
+            } catch (KeuanganException $e) {
+                $this->assertSame('Berkas bukti tidak valid.', $e->getMessage());
+            }
+        }
+
+        $this->assertSame(0, Transaksi::query()->count());
+
+        $lamaOktober = $keuangan->catat([
+            'tanggal' => '2026-10-15',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 200000,
+            'keterangan' => null,
+            'bukti' => 'bukti-transaksi/abc123XYZ.pdf',
+        ], $staf);
+
+        $keuangan->tutupBuku(2026, 10, $bendahara);
+
+        $lamaNovember = $keuangan->catat([
+            'tanggal' => '2026-11-20',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 150000,
+            'keterangan' => null,
+            'bukti' => 'bukti-transaksi/nota01.jpg',
+        ], $staf);
+
+        try {
+            $keuangan->koreksi($lamaNovember, [
+                'tanggal' => '2026-11-20',
+                'kategori_id' => $infaqJumat->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'nominal' => 175000,
+                'keterangan' => null,
+                'bukti' => 'livewire-tmp/x.jpg',
+            ], 'Coba path tidak valid di koreksi', $staf);
+            $this->fail('Koreksi dengan path bukti di luar folder seharusnya ditolak.');
+        } catch (KeuanganException $e) {
+            $this->assertSame('Berkas bukti tidak valid.', $e->getMessage());
+        }
+
+        try {
+            $keuangan->penyesuaian($lamaOktober, [
+                'tanggal' => '2026-11-24',
+                'kategori_id' => $infaqJumat->id,
+                'dana_id' => $operasional->id,
+                'rekening_id' => $kasTunai->id,
+                'arah' => Arah::Masuk,
+                'nominal' => 50000,
+                'bukti' => 'livewire-tmp/x.jpg',
+            ], 'Coba path tidak valid di penyesuaian', $bendahara);
+            $this->fail('Penyesuaian dengan path bukti di luar folder seharusnya ditolak.');
+        } catch (KeuanganException $e) {
+            $this->assertSame('Berkas bukti tidak valid.', $e->getMessage());
+        }
+
+        $this->assertFalse($lamaNovember->fresh()->isDibatalkan());
+        $this->assertSame(2, Transaksi::query()->count());
+    }
+
     private function dana(string $kode): Dana
     {
         return Dana::query()->where('kode', $kode)->firstOrFail();
