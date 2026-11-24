@@ -16,7 +16,6 @@ use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -28,7 +27,21 @@ class TransaksiTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['kategori', 'dana', 'rekening', 'pembuat']))
+            ->modifyQueryUsing(function (Builder $query) use ($table): Builder {
+                $query->with(['kategori', 'dana', 'rekening', 'pembuat']);
+
+                $tampilkanDibatalkan = (bool) data_get(
+                    $table->getLivewire()->getTableFilterState('tampilkan_dibatalkan'),
+                    'isActive',
+                    false,
+                );
+
+                if (! $tampilkanDibatalkan) {
+                    $query->whereNull('dibatalkan_at');
+                }
+
+                return $query;
+            })
             ->defaultSort(fn (Builder $query): Builder => $query->orderByDesc('tanggal')->orderByDesc('id'))
             ->columns([
                 TextColumn::make('tanggal')
@@ -112,11 +125,6 @@ class TransaksiTable
                 Filter::make('tampilkan_dibatalkan')
                     ->label('Tampilkan yang dibatalkan')
                     ->toggle()
-                    ->baseQuery(function (Builder $query, HasTable $livewire): Builder {
-                        $aktif = (bool) data_get($livewire->getTableFilterState('tampilkan_dibatalkan'), 'isActive', false);
-
-                        return $aktif ? $query : $query->whereNull('dibatalkan_at');
-                    })
                     ->query(fn (Builder $query): Builder => $query),
             ])
             ->recordActions([
