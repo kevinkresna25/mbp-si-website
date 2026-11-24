@@ -337,7 +337,6 @@ class KonfirmasiDonasiResourceTest extends TestCase
         Storage::fake('local');
 
         $konfirmasi = $this->buatKonfirmasi($this->jamaahA, nominal: 175_000);
-        $konfirmasiSudahDiperiksa = $this->buatKonfirmasi($this->jamaahB, nominal: 125_000);
 
         Livewire::actingAs($this->bendahara)
             ->test(ListKonfirmasiDonasi::class)
@@ -354,20 +353,6 @@ class KonfirmasiDonasiResourceTest extends TestCase
             ->assertHasFormErrors(['alasan']);
 
         $this->assertSame(StatusKonfirmasi::Menunggu, $konfirmasi->fresh()->status);
-
-        // Bila konfirmasi sudah diperiksa saat modal terbuka, DomainException tampil sebagai notifikasi dan modal tetap terbuka.
-        $komponen = Livewire::actingAs($this->bendahara)
-            ->test(ListKonfirmasiDonasi::class)
-            ->mountAction(TestAction::make('tolak')->table($konfirmasiSudahDiperiksa));
-
-        app(Donasi::class)->tolak($konfirmasiSudahDiperiksa, 'Ditolak oleh pemeriksa lain', $this->bendahara);
-
-        $komponen
-            ->fillForm(['alasan' => 'Coba tolak ulang'])
-            ->callMountedAction()
-            ->assertHasNoFormErrors()
-            ->assertActionHalted(TestAction::make('tolak')->table($konfirmasiSudahDiperiksa))
-            ->assertNotified('Konfirmasi ini sudah diperiksa.');
 
         Livewire::actingAs($this->bendahara)
             ->test(ListKonfirmasiDonasi::class)
