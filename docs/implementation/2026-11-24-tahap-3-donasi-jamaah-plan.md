@@ -567,6 +567,7 @@ Aturan:
 - Task 10: SELESAI | commit 8bf756e | `sh scripts/vm-test.sh --filter PanelAccessTest` → Tests: 7 passed (33 assertions); `sh scripts/vm-test.sh` → Tests: 252 passed (3118 assertions), Pint PASS 151 files | merah dulu: 2 failed, 4 passed (`images/logo-mbp.webp` dan `Plus Jakarta Sans` belum ada di `/panel`); `primary` tunggal `#d7aa58` membuat `dark:fi-bg-color-600` vs `dark:fi-text-color-0` hanya 4.03:1, digeser ke palet emas eksplisit (`400 = #d7aa58`, `500 = #c49540`, `600 = #8c6417`, `700 = #735110`, `800 = #593e0c`, `900 = #422e09`, `950 = #2b1e05`) agar semua keadaan tombol utama >= 4.5:1; `gray` memakai skala `neutral-*` `DESIGN.md`/`app.css` (`#f6f3ee`–`#15161a`)
 - Task 11: SELESAI | commit 60c71df | `sh scripts/vm-test.sh --filter DonasiContohSeederTest` → Tests: 5 passed (112 assertions); `sh scripts/vm-test.sh` → Tests: 257 passed (3230 assertions), Pint PASS 153 files | merah dulu: 5 failed (Target class [Database\Seeders\DonasiContohSeeder] does not exist)
 - Task 12: SELESAI | commit a637a60 | `sh scripts/vm-test.sh` → Tests: 257 passed (3230 assertions), Pint PASS 153 files
+- R1: SELESAI | commit 43e7576 | `sh scripts/vm-test.sh --filter DonasiPublikTest` → Tests: 11 passed (147 assertions); `sh scripts/vm-test.sh` → Tests: 258 passed (3268 assertions), Pint PASS 153 files | merah dulu: 1 failed, 10 passed (`Nominal (Rp)` belum ada)
 
 ## Review
 
