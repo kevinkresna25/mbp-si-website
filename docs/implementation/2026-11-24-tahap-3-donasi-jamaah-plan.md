@@ -571,3 +571,48 @@ Aturan:
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. -->
+
+Review UI Claude (2026-11-25, `better-interface` + `better-accessibility` + `antislop-ui`). Skill AG: `better-accessibility`
+dari `C:\Users\Kevin Kresna\.gemini\config\skills\better-accessibility\SKILL.md`. Tiap butir: tes dulu bila perilakunya
+bisa dites (Livewire `Livewire::test` / `assertSee` / `assertSeeHtml`), lalu `sh scripts/vm-test.sh` penuh. Tes lama boleh
+diubah hanya bila butir ini mengubah teks atau markup yang dicek tes itu. Berkas di luar yang disebut butir tidak disentuh.
+
+- R1 (Penting): `⚡konfirmasi-donasi.blade.php` kolom Nominal `type="number"`: jamaah mengetik `50.000` (titik ribuan)
+  dan browser membacanya 50 → Konfirmasi Rp50. → Ganti ke `type="text" inputmode="numeric" autocomplete="off"`. Di
+  `simpan()`, sebelum validasi, buang titik, koma, spasi, dan awalan `Rp` dari `nominal`
+  (`preg_replace('/[^0-9]/', '', ...)`); string kosong tetap gagal `required`. Label `Nominal (Rp)`, teks bantuan
+  `Contoh: 50000 atau 50.000` dengan `id="nominal-bantuan"` dan `aria-describedby` yang juga menunjuk id galat bila
+  ada. Tes: `nominal` `50.000` dan `Rp 1.250.000` tersimpan 50000 dan 1250000; `abc` ditolak.
+  Berkas: `resources/views/pages/⚡konfirmasi-donasi.blade.php`, `tests/Feature/DonasiPublikTest.php`. | status: terbuka
+- R2 (Penting): form Konfirmasi Donasi dan Data Diri: tombol kirim memakai `wire:loading.attr="aria-disabled"` (tidak
+  mencegah tekan ganda, tanpa tanda sedang proses); status unggah berkas dan galat per kolom tidak diumumkan pembaca
+  layar. → (a) Tombol: `wire:loading.attr="disabled"` dengan `wire:target="simpan,bukti"` (konfirmasi) /
+  `wire:target="simpan"` (akun); label `<span wire:loading.remove wire:target="simpan">…</span><span wire:loading
+  wire:target="simpan">Mengirim…</span>` (akun: `Menyimpan…`); gaya `disabled:opacity-60 disabled:cursor-wait`.
+  (b) Status unggah: wadah `<p role="status">` selalu ada, isinya `<span wire:loading wire:target="bukti">Mengunggah
+  berkas…</span>`. (c) Ringkasan galat: wadah `role="alert"` yang sudah ada di atas form konfirmasi menampilkan semua
+  `$errors->all()` (bukan hanya `form`); wadah yang sama ditambahkan di atas form akun. Galat per kolom tetap di
+  bawah kolomnya. Tes: markup `disabled` + `wire:target`, `role="status"`, dan galat validasi muncul di dalam wadah
+  `role="alert"`. Berkas: `resources/views/pages/⚡konfirmasi-donasi.blade.php`, `resources/views/pages/⚡akun.blade.php`,
+  `tests/Feature/DonasiPublikTest.php`, `tests/Feature/DataDiriTest.php`. | status: terbuka
+- R3 (Penting): `⚡akun.blade.php` Batalkan: sesudah berhasil tombolnya hilang dan fokus papan ketik jatuh ke `<body>`;
+  semua tombol bernama sama; kop menampilkan nama pengguna sebagai tautan akun (tujuannya tidak jelas, nama panjang
+  membungkus). → (a) Wadah pesan status akun diberi `id="status-akun" tabindex="-1" role="status"`; sesudah batal
+  berhasil `$this->js("document.getElementById('status-akun')?.focus()")`. (b) Tombol Batalkan: `aria-label="Batalkan
+  konfirmasi donasi <Rupiah nominal>, <tanggal transfer>"`, `wire:confirm="Batalkan konfirmasi donasi ini?"`. (c) Kop
+  (`layouts/app.blade.php`): teks tautan `Akun Saya` (route sama). Tes: label tombol, `wire:confirm`, `id="status-akun"`,
+  kop memuat `Akun Saya`. Berkas: `resources/views/pages/⚡akun.blade.php`, `resources/views/layouts/app.blade.php`,
+  `tests/Feature/DataDiriTest.php`, tes kop yang sudah ada bila mengecek nama. | status: terbuka
+- R4 (Kecil, satu butir): rapikan teks dan label. → (a) `⚡donasi.blade.php`: baris `Untuk Dana …` dan `a.n. …` serta
+  semua pesan galat di `⚡konfirmasi-donasi`/`⚡akun` dari `text-sm` ke `text-base`. (b) Pilihan Kanal di konfirmasi:
+  teks `<nama> (Dana <nama Dana>)` tanpa tanda pisah panjang; tambah `<option value="">Pilih kanal yang Anda
+  pakai</option>` dan jangan memilih Kanal pertama otomatis kecuali `?kanal=` ada. (c) Tombol `Salin nomor`:
+  `aria-label="Salin nomor <bank> <nomor>"`, `min-w-40 justify-center` agar lebarnya tidak melompat. (d) Garis kemajuan
+  di `/donasi` dan beranda: `aria-valuetext="<Rupiah terkumpul> terkumpul dari target <Rupiah target>"`; teks beranda
+  `<Rupiah terkumpul> terkumpul dari target <Rupiah target>` dengan angka `font-semibold text-neutral-900`. (e) Akun:
+  radio jenis kelamin `required`; contoh `Mis. C-5` pindah dari placeholder ke teks bantuan ber-`aria-describedby`;
+  bantuan WA `Disarankan diisi agar pengurus bisa menghubungi Anda.` Tes: sesuaikan tes yang mengecek teks lama, tambah
+  `assertSee` untuk `aria-valuetext` dan opsi kosong. Berkas: `resources/views/pages/⚡donasi.blade.php`,
+  `resources/views/pages/⚡konfirmasi-donasi.blade.php`, `resources/views/pages/⚡akun.blade.php`,
+  `resources/views/pages/⚡beranda.blade.php`, `tests/Feature/DonasiPublikTest.php`, `tests/Feature/DataDiriTest.php`,
+  `tests/Feature/BerandaTest.php`. | status: terbuka
