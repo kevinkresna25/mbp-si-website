@@ -117,7 +117,7 @@ class TransaksiTable
                             return $query;
                         }
 
-                        $awal = CarbonImmutable::createFromFormat('Y-m', $nilai, config('app.timezone'))->startOfMonth();
+                        $awal = CarbonImmutable::createFromFormat('!Y-m', $nilai, config('app.timezone'))->startOfMonth();
                         $akhir = $awal->endOfMonth();
 
                         return $query->whereBetween('tanggal', [$awal->format('Y-m-d'), $akhir->format('Y-m-d')]);
