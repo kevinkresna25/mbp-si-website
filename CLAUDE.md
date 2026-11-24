@@ -96,8 +96,12 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   harus didaftarkan sebagai test user); akun pemilik sudah Admin, belum punya Peran Bendahara.
 - **Rollback terbaru:** image `mbp-website:pre-tahap-2-keuangan` (= `c4da733`) + cadangan
   `~/backups/mbp-*-pre-tahap-2-keuangan-20261124-020449.*` (resep di skill `vm-deploy`).
-- **▶ Berikutnya:** grilling **arah visual** (`DESIGN.md`, skill `impeccable`; antrean "sebelum tahap 3"), lalu
-  grilling **tahap 3 Donasi + Jamaah**. Bahan tahap 3: modul Donasi dan Jamaah di spec rilis 1, ADR 0003
+- **▶ Berikutnya:** arah visual sudah diputuskan (2026-11-24): susunan Shaf + warna bangunan baru (grafit, putih
+  hangat, satu lampu emas), terang + gelap, Plus Jakarta Sans 18px. Kontrak arah di
+  `.impeccable/surfaces/resources-views-pages-beranda-blade-php.md`, sketsa acuan lokal (di-ignore)
+  `.impeccable/mocks/decision/shaf-terang.html`/`shaf-gelap.html`. Sisa: bangun beranda (skill `impeccable`,
+  `build-phase start --direction seed:e057125a27879da0`), finish review, lalu `DESIGN.md`; sesudah itu grilling
+  **tahap 3 Donasi + Jamaah** (termasuk kampanye donasi pembangunan). Bahan tahap 3: modul Donasi dan Jamaah di spec rilis 1, ADR 0003
   (Konfirmasi Donasi satu-satunya antrean verifikasi).
 - **Antrean:** halaman Kebijakan Privasi (syarat Publish OAuth Google) diangkat di grilling tahap 4. **Butuh
   pemilik:** daftar Rekening asli dan nomornya dari Bendahara (lewat panel); uji sekali di subdomain Hostinger;
