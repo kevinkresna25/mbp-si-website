@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-11-24T19:28:34.164Z",
+        "reason": "DESIGN.md: approved visual direction 2026-11-24 sets Plus Jakarta Sans 18px for the site; panel follows it"
+      }
+    ]
+  }
+}
