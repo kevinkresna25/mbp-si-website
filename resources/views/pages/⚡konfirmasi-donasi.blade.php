@@ -2,9 +2,11 @@
 
 use App\Models\KanalDonasi;
 use App\Support\Donasi;
+use App\Support\Rupiah;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -59,9 +61,26 @@ new #[Title('Konfirmasi Donasi')] class extends Component
     {
         $this->resetValidation();
 
-        $this->nominal = preg_replace('/[^0-9]/', '', $this->nominal) ?? '';
+        $nominalTerbaca = null;
+        $nominalKosong = preg_replace('/^[\s\x{00A0}]+|[\s\x{00A0}]+$/u', '', $this->nominal) === '';
 
-        $this->validate([
+        if (! $nominalKosong) {
+            $nominalTerbaca = Rupiah::parse($this->nominal);
+
+            if ($nominalTerbaca === null) {
+                $this->addError('nominal', 'Nominal tidak terbaca. Tulis angka bulat, mis. 50000 atau 50.000.');
+
+                return;
+            }
+        }
+
+        $validated = Validator::make([
+            'kanal_donasi_id' => $this->kanal_donasi_id,
+            'nominal' => $nominalTerbaca,
+            'tanggal_transfer' => $this->tanggal_transfer,
+            'bukti' => $this->bukti,
+            'catatan' => $this->catatan,
+        ], [
             'kanal_donasi_id' => ['required', 'integer', 'exists:kanal_donasi,id'],
             'nominal' => ['required', 'integer', 'min:1', 'max:1000000000'],
             'tanggal_transfer' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.now()->toDateString()],
@@ -83,7 +102,7 @@ new #[Title('Konfirmasi Donasi')] class extends Component
             'bukti.mimes' => 'Bukti transfer harus berformat JPG, PNG, WebP, atau PDF.',
             'bukti.max' => 'Ukuran bukti transfer paling besar 5 MB.',
             'catatan.max' => 'Catatan paling banyak 500 karakter.',
-        ]);
+        ])->validate();
 
         $path = $this->bukti->store('bukti-donasi', 'local');
 
@@ -95,8 +114,8 @@ new #[Title('Konfirmasi Donasi')] class extends Component
 
         try {
             app(Donasi::class)->kirim([
-                'kanal_donasi_id' => (int) $this->kanal_donasi_id,
-                'nominal' => (int) $this->nominal,
+                'kanal_donasi_id' => (int) $validated['kanal_donasi_id'],
+                'nominal' => (int) $validated['nominal'],
                 'tanggal_transfer' => $this->tanggal_transfer,
                 'bukti' => $path,
                 'catatan' => $this->catatan,
