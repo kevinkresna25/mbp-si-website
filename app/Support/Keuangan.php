@@ -60,7 +60,7 @@ class Keuangan
                 'dibuat_oleh' => $oleh->id,
             ]);
 
-            $this->pastikanSaldoCukup($pasanganSaldo);
+            $this->pastikanSaldoCukup($pasanganSaldo, $input['tanggal']);
 
             return $transaksi;
         });
@@ -97,7 +97,7 @@ class Keuangan
                 'dibuat_oleh' => $oleh->id,
             ]);
 
-            $this->pastikanSaldoCukup($pasanganSaldo);
+            $this->pastikanSaldoCukup($pasanganSaldo, $tanggalParsed);
 
             return $transaksi;
         });
@@ -164,7 +164,7 @@ class Keuangan
                 [...$dasar, 'arah' => Arah::Masuk, 'rekening_id' => $keRekening->id],
             );
 
-            $this->pastikanSaldoCukup($pasanganSaldo);
+            $this->pastikanSaldoCukup($pasanganSaldo, $tanggalParsed);
 
             return $hasil;
         });
@@ -236,7 +236,7 @@ class Keuangan
                 [...$dasar, 'arah' => Arah::Masuk, 'dana_id' => $keDana->id],
             );
 
-            $this->pastikanSaldoCukup($pasanganSaldo);
+            $this->pastikanSaldoCukup($pasanganSaldo, $tanggalParsed);
 
             return $hasil;
         });
@@ -295,7 +295,12 @@ class Keuangan
             $transaksi->update($dataBatal);
             $pasangan?->update($dataBatal);
 
-            $this->pastikanSaldoCukup($cekSaldo);
+            $tanggalMulai = $transaksi->tanggal;
+            if ($pasangan !== null && $pasangan->tanggal->lessThan($tanggalMulai)) {
+                $tanggalMulai = $pasangan->tanggal;
+            }
+
+            $this->pastikanSaldoCukup($cekSaldo, $tanggalMulai);
         });
 
         $t->refresh();
@@ -358,7 +363,11 @@ class Keuangan
                 'dibuat_oleh' => $oleh->id,
             ]);
 
-            $this->pastikanSaldoCukup($cekSaldo);
+            $bulanLama = $this->awalBulan($transaksiLama->tanggal);
+            $bulanBaru = $this->awalBulan($input['tanggal']);
+            $tanggalMulai = $bulanLama->lessThan($bulanBaru) ? $bulanLama : $bulanBaru;
+
+            $this->pastikanSaldoCukup($cekSaldo, $tanggalMulai);
 
             return $transaksiBaru;
         });
@@ -418,7 +427,7 @@ class Keuangan
                 'dibuat_oleh' => $oleh->id,
             ]);
 
-            $this->pastikanSaldoCukup($pasanganSaldo);
+            $this->pastikanSaldoCukup($pasanganSaldo, $input['tanggal']);
 
             return $transaksi;
         });
@@ -519,7 +528,14 @@ class Keuangan
             return false;
         }
 
-        $bulanTanggal = CarbonImmutable::create(
+        $bulanTanggal = $this->awalBulan($tanggal);
+
+        return $bulanTanggal->lessThanOrEqualTo($terakhirDitutup);
+    }
+
+    private function awalBulan(CarbonImmutable $tanggal): CarbonImmutable
+    {
+        return CarbonImmutable::create(
             $tanggal->year,
             $tanggal->month,
             1,
@@ -528,8 +544,6 @@ class Keuangan
             0,
             config('app.timezone'),
         );
-
-        return $bulanTanggal->lessThanOrEqualTo($terakhirDitutup);
     }
 
     private function hitungSaldo(?int $danaId, ?int $rekeningId): int
@@ -545,13 +559,15 @@ class Keuangan
         }
 
         $row = $query
-            ->selectRaw(
-                'COALESCE(SUM(CASE WHEN arah = ? THEN nominal ELSE 0 END), 0) as masuk, COALESCE(SUM(CASE WHEN arah = ? THEN nominal ELSE 0 END), 0) as keluar',
-                [Arah::Masuk->value, Arah::Keluar->value],
-            )
+            ->selectRaw($this->ekspresiMasukKeluar(), [Arah::Masuk->value, Arah::Keluar->value])
             ->first();
 
         return (int) ($row->masuk ?? 0) - (int) ($row->keluar ?? 0);
+    }
+
+    private function ekspresiMasukKeluar(): string
+    {
+        return 'COALESCE(SUM(CASE WHEN arah = ? THEN nominal ELSE 0 END), 0) as masuk, COALESCE(SUM(CASE WHEN arah = ? THEN nominal ELSE 0 END), 0) as keluar';
     }
 
     private function validasiNominal(int $nominal): void
@@ -655,7 +671,7 @@ class Keuangan
     /**
      * @param  list<array{dana: Dana, rekening: Rekening, saldo_sebelum: int}>  $pasangan
      */
-    private function pastikanSaldoCukup(array $pasangan): void
+    private function pastikanSaldoCukup(array $pasangan, CarbonImmutable $tanggalMulai): void
     {
         foreach ($pasangan as $item) {
             $dana = $item['dana'];
@@ -666,6 +682,71 @@ class Keuangan
 
                 throw new KeuanganException("Saldo {$dana->nama} di {$rekening->nama} tidak cukup. Tersedia {$tersedia}.");
             }
+        }
+
+        $bulanMulai = $this->awalBulan($tanggalMulai);
+        $bulanBerjalan = $this->awalBulan(now()->toImmutable());
+
+        foreach ($pasangan as $item) {
+            $this->pastikanSaldoAkhirBulanTidakMinus(
+                $item['dana'],
+                $item['rekening'],
+                $bulanMulai,
+                $bulanBerjalan,
+            );
+        }
+    }
+
+    private function pastikanSaldoAkhirBulanTidakMinus(
+        Dana $dana,
+        Rekening $rekening,
+        CarbonImmutable $bulanMulai,
+        CarbonImmutable $bulanBerjalan,
+    ): void {
+        if ($bulanMulai->greaterThan($bulanBerjalan)) {
+            return;
+        }
+
+        $awalStr = $bulanMulai->format('Y-m-d');
+        $akhirStr = $bulanBerjalan->endOfMonth()->format('Y-m-d');
+
+        $sebelum = Transaksi::berlaku()
+            ->toBase()
+            ->where('dana_id', $dana->id)
+            ->where('rekening_id', $rekening->id)
+            ->where('tanggal', '<', $awalStr)
+            ->selectRaw($this->ekspresiMasukKeluar(), [Arah::Masuk->value, Arah::Keluar->value])
+            ->first();
+
+        $saldoBerjalan = (int) ($sebelum->masuk ?? 0) - (int) ($sebelum->keluar ?? 0);
+
+        $perTanggal = Transaksi::berlaku()
+            ->toBase()
+            ->where('dana_id', $dana->id)
+            ->where('rekening_id', $rekening->id)
+            ->whereBetween('tanggal', [$awalStr, $akhirStr])
+            ->groupBy('tanggal')
+            ->orderBy('tanggal')
+            ->selectRaw('tanggal, '.$this->ekspresiMasukKeluar(), [Arah::Masuk->value, Arah::Keluar->value])
+            ->get();
+
+        $selisihPerBulan = [];
+        foreach ($perTanggal as $row) {
+            $ym = substr((string) $row->tanggal, 0, 7);
+            $selisihPerBulan[$ym] = ($selisihPerBulan[$ym] ?? 0) + (int) $row->masuk - (int) $row->keluar;
+        }
+
+        $bulan = $bulanMulai;
+        while ($bulan->lessThanOrEqualTo($bulanBerjalan)) {
+            $saldoBerjalan += $selisihPerBulan[$bulan->format('Y-m')] ?? 0;
+
+            if ($saldoBerjalan < 0) {
+                $namaBulan = $bulan->locale('id')->translatedFormat('F Y');
+
+                throw new KeuanganException("Saldo {$dana->nama} di {$rekening->nama} akan minus pada akhir {$namaBulan}.");
+            }
+
+            $bulan = $bulan->addMonthNoOverflow();
         }
     }
 
