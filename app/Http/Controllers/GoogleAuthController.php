@@ -54,6 +54,10 @@ class GoogleAuthController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 
+        if (! $user->jamaah()->exists()) {
+            return redirect()->route('akun');
+        }
+
         $defaultRedirect = $user->isPengurus()
             ? '/panel'
             : route('beranda');

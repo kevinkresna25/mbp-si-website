@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Http\Middleware\PastikanDataDiri;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -49,6 +50,7 @@ class PengurusPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                PastikanDataDiri::class,
             ]);
     }
 }

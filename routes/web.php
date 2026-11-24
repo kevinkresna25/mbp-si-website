@@ -9,6 +9,10 @@ Route::livewire('/profil', 'pages::profil')->name('profil');
 Route::livewire('/jadwal-sholat', 'pages::jadwal-sholat')->name('jadwal-sholat');
 Route::livewire('/keuangan', 'pages::keuangan')->name('keuangan');
 
+Route::livewire('/akun', 'pages::akun')
+    ->middleware('auth')
+    ->name('akun');
+
 Route::middleware('guest')->group(function (): void {
     Route::livewire('/masuk', 'pages::masuk')->name('login');
     Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');

@@ -74,12 +74,18 @@
                                 </li>
                             @endif
 
+                            @if (Route::has('akun'))
+                                <li>
+                                    <a href="{{ route('akun') }}" wire:navigate @if (request()->routeIs('akun')) aria-current="page" @endif class="{{ $tautan }}">{{ auth()->user()->name }}</a>
+                                </li>
+                            @endif
+
                             @if (Route::has('logout'))
                                 <li>
                                     <form method="POST" action="{{ route('logout') }}">
                                         @csrf
                                         <button type="submit" class="{{ $tautan }} w-full cursor-pointer text-left">
-                                            Keluar <span class="text-neutral-600">({{ auth()->user()->name }})</span>
+                                            Keluar
                                         </button>
                                     </form>
                                 </li>
