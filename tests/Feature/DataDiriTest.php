@@ -292,6 +292,34 @@ class DataDiriTest extends TestCase
         $this->assertTrue($user->dataDiriLengkap());
     }
 
+    public function test_kalimat_pengantar_lengkapi_data_diri_sesuai_keberadaan_catatan(): void
+    {
+        $tanpaCatatan = User::factory()->tanpaDataDiri()->create();
+
+        $this->actingAs($tanpaCatatan)
+            ->get(route('akun'))
+            ->assertOk()
+            ->assertSee('Lengkapi Data Diri')
+            ->assertSee('Isi sekali saja. Data ini dipakai pengurus untuk mengenal dan menghubungi jamaah.')
+            ->assertDontSee('Lengkapi data yang masih kosong, lalu periksa data yang sudah terisi.');
+
+        $denganCatatan = User::factory()->tanpaDataDiri()->create();
+        Jamaah::create([
+            'user_id' => $denganCatatan->id,
+            'nama' => 'Warga Tertaut',
+            'no_wa' => null,
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'alamat' => 'Bukit Palma Blok C5/10',
+        ]);
+
+        $this->actingAs($denganCatatan)
+            ->get(route('akun'))
+            ->assertOk()
+            ->assertSee('Lengkapi Data Diri')
+            ->assertSee('Lengkapi data yang masih kosong, lalu periksa data yang sudah terisi.')
+            ->assertDontSee('Isi sekali saja. Data ini dipakai pengurus untuk mengenal dan menghubungi jamaah.');
+    }
+
     public function test_halaman_publik_tetap_terbuka_bila_belum_lengkap(): void
     {
         $user = User::factory()->tanpaDataDiri()->create();
