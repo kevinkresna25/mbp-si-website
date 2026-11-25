@@ -35,7 +35,7 @@ class DataJamaah
         }
 
         if (preg_match('/^62\d{8,13}$/', $angka) !== 1) {
-            throw new DonasiException('Nomor WhatsApp tidak valid.');
+            throw new DonasiException('Nomor WhatsApp tidak valid. Tulis nomor yang diawali 08 atau 62, mis. 0812xxxxxxxx.');
         }
 
         return $angka;

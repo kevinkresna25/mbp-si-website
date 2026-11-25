@@ -260,7 +260,7 @@ new class extends Component
                     class="{{ $kelasInput }}"
                 >
                 <p id="no_wa-help" class="mt-1.5 text-sm text-neutral-600">
-                    Dipakai pengurus untuk menghubungi Anda.
+                    Dipakai pengurus untuk menghubungi Anda. Contoh: 0812xxxxxxxx
                 </p>
                 @error('no_wa')
                     <p id="no_wa-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
