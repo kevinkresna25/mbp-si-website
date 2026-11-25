@@ -818,6 +818,64 @@ class KegiatanResourceTest extends TestCase
         }
     }
 
+    public function test_edit_jadwal_panel_membersihkan_libur_mendatang_dan_filter_sisa_libur(): void
+    {
+        $kegiatan = Kegiatan::factory()->rutin([5, 7])->create([
+            'judul' => 'Kajian Dwi Hari',
+            'mulai' => '2026-11-01',
+            'sampai' => '2026-11-29',
+            'jam' => '05:30',
+            'badal' => null,
+        ]);
+
+        KegiatanLibur::create([
+            'kegiatan_id' => $kegiatan->id,
+            'tanggal' => '2026-11-20',
+            'alasan' => 'Libur lampau',
+        ]);
+        KegiatanLibur::create([
+            'kegiatan_id' => $kegiatan->id,
+            'tanggal' => '2026-11-27',
+            'alasan' => 'Libur Jumat',
+        ]);
+        KegiatanLibur::create([
+            'kegiatan_id' => $kegiatan->id,
+            'tanggal' => '2026-11-29',
+            'alasan' => 'Libur Ahad',
+        ]);
+
+        // Ubah ke hanya Ahad: 2026-11-27 terhapus, 2026-11-29 dan lampau tetap.
+        Livewire::actingAs($this->sekretariat)
+            ->test(EditKegiatan::class, ['record' => $kegiatan->getRouteKey()])
+            ->fillForm(['hari' => [7]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseMissing('kegiatan_libur', ['kegiatan_id' => $kegiatan->id, 'tanggal' => '2026-11-27']);
+        $this->assertDatabaseHas('kegiatan_libur', ['kegiatan_id' => $kegiatan->id, 'tanggal' => '2026-11-29']);
+        $this->assertDatabaseHas('kegiatan_libur', ['kegiatan_id' => $kegiatan->id, 'tanggal' => '2026-11-20']);
+
+        // Satu-satunya tanggal tersisa (2026-11-29) adalah Libur: tetap di filter Akan datang, tidak di Sudah lewat.
+        Livewire::actingAs($this->sekretariat)
+            ->test(ListKegiatan::class)
+            ->assertCanSeeTableRecords([$kegiatan])
+            ->filterTable('jadwal_status', 'sudah_lewat')
+            ->assertCanNotSeeTableRecords([$kegiatan]);
+
+        // Ubah rutin -> sekali: semua Libur mendatang terhapus, lampau tetap.
+        Livewire::actingAs($this->sekretariat)
+            ->test(EditKegiatan::class, ['record' => $kegiatan->getRouteKey()])
+            ->fillForm([
+                'rutin' => false,
+                'mulai' => '2026-12-06',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseMissing('kegiatan_libur', ['kegiatan_id' => $kegiatan->id, 'tanggal' => '2026-11-29']);
+        $this->assertDatabaseHas('kegiatan_libur', ['kegiatan_id' => $kegiatan->id, 'tanggal' => '2026-11-20']);
+    }
+
     private function buatHeaderPng(int $lebar, int $tinggi): string
     {
         $ihdrData = pack('NNCCCCC', $lebar, $tinggi, 8, 2, 0, 0, 0);

@@ -743,4 +743,172 @@ class JadwalKegiatanTest extends TestCase
         $this->assertCount(1, $queryKegiatan);
         $this->assertCount(1, $queryLibur);
     }
+
+    public function test_sudah_lewat_rutin_dengan_sisa_tanggal_hanya_libur(): void
+    {
+        $sekretariat = User::factory()->withRoles(Role::Sekretariat)->create();
+
+        $kegiatan = Kegiatan::factory()->rutin([7])->create([
+            'judul' => 'Kajian Ahad Sisa Libur',
+            'mulai' => '2026-11-01',
+            'sampai' => '2026-11-29',
+            'jam' => '05:30',
+            'badal' => null,
+        ]);
+
+        JadwalKegiatan::liburkan(
+            $kegiatan,
+            CarbonImmutable::parse('2026-11-29', 'Asia/Jakarta'),
+            'Renovasi masjid',
+            $sekretariat,
+        );
+
+        $this->assertNull(JadwalKegiatan::berikutnya($kegiatan));
+        $this->assertFalse(JadwalKegiatan::sudahLewat($kegiatan));
+
+        // Sesudah tanggal terakhir (29 Nov 05.30 + 2 jam = 07.30) lewat, barulah dianggap sudah lewat.
+        Carbon::setTestNow(Carbon::parse('2026-11-29 07:31:00', 'Asia/Jakarta'));
+        $this->assertTrue(JadwalKegiatan::sudahLewat($kegiatan));
+    }
+
+    public function test_terdekat_menyertakan_kegiatan_kemarin_dalam_batas_dua_jam(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-25 00:10:00', 'Asia/Jakarta'));
+
+        $sekaliKemarinLarut = Kegiatan::factory()->create([
+            'judul' => 'Mabit Malam Kemarin',
+            'rutin' => false,
+            'mulai' => '2026-11-24',
+            'jam' => '23:30',
+            'badal' => null,
+        ]);
+
+        $rutinKemarinLarut = Kegiatan::factory()->rutin([2])->create([
+            'judul' => 'Rutin Selasa Larut',
+            'mulai' => '2026-11-03',
+            'sampai' => '2026-11-24',
+            'jam' => '23:30',
+            'badal' => null,
+        ]);
+
+        $sekaliKemarinLewat = Kegiatan::factory()->create([
+            'judul' => 'Kajian Kemarin Selesai',
+            'rutin' => false,
+            'mulai' => '2026-11-24',
+            'jam' => '22:00',
+            'badal' => null,
+        ]);
+
+        $terdekat = JadwalKegiatan::terdekat(14, 10);
+
+        $this->assertSame(
+            ['Mabit Malam Kemarin', 'Rutin Selasa Larut'],
+            $terdekat->map(fn (JadwalItem $item): string => $item->kegiatan->judul)->all(),
+        );
+        $this->assertFalse(JadwalKegiatan::sudahLewat($sekaliKemarinLarut));
+        $this->assertFalse(JadwalKegiatan::sudahLewat($rutinKemarinLarut));
+        $this->assertTrue(JadwalKegiatan::sudahLewat($sekaliKemarinLewat));
+        $this->assertSame('2026-11-24 23:30', JadwalKegiatan::berikutnya($rutinKemarinLarut)?->mulai->format('Y-m-d H:i'));
+
+        Carbon::setTestNow(Carbon::parse('2026-11-25 01:31:00', 'Asia/Jakarta'));
+        $this->assertCount(0, JadwalKegiatan::terdekat(14, 10));
+        $this->assertTrue(JadwalKegiatan::sudahLewat($sekaliKemarinLarut));
+        $this->assertTrue(JadwalKegiatan::sudahLewat($rutinKemarinLarut));
+    }
+
+    public function test_ubah_jadwal_membersihkan_libur_mendatang_tidak_cocok(): void
+    {
+        $kegiatan = Kegiatan::factory()->rutin([5, 7])->create([
+            'mulai' => '2026-11-01',
+            'jam' => '05:30',
+            'badal' => null,
+        ]);
+
+        foreach ([
+            '2026-11-22', // Ahad lampau — tetap dipertahankan.
+            '2026-11-27', // Jumat mendatang.
+            '2026-11-29', // Ahad pekan 5 mendatang.
+            '2026-12-06', // Ahad pekan 1 mendatang.
+            '2026-12-13', // Ahad pekan 2 mendatang.
+        ] as $tanggal) {
+            KegiatanLibur::create([
+                'kegiatan_id' => $kegiatan->id,
+                'tanggal' => $tanggal,
+                'alasan' => 'Libur '.$tanggal,
+            ]);
+        }
+
+        // Hapus hari Jumat: hanya 2026-11-27 terhapus.
+        $kegiatan->update(['hari' => [7]]);
+
+        $this->assertSame(
+            ['2026-11-22', '2026-11-29', '2026-12-06', '2026-12-13'],
+            $kegiatan->libur()->orderBy('tanggal')->get()->map(fn (KegiatanLibur $item): string => $item->tanggal->format('Y-m-d'))->all(),
+        );
+
+        // Batasi ke pekan 2 dan 4 serta sampai 2026-12-15: 2026-11-29 dan 2026-12-06 terhapus; 2026-11-22 (lampau) dan 2026-12-13 tetap.
+        $kegiatan->update([
+            'pekan' => [2, 4],
+            'sampai' => '2026-12-15',
+        ]);
+
+        $this->assertSame(
+            ['2026-11-22', '2026-12-13'],
+            $kegiatan->libur()->orderBy('tanggal')->get()->map(fn (KegiatanLibur $item): string => $item->tanggal->format('Y-m-d'))->all(),
+        );
+
+        // Ubah rutin -> sekali: semua Libur mendatang terhapus, lampau tetap.
+        $kegiatan->update([
+            'rutin' => false,
+            'mulai' => '2026-12-13',
+            'sampai' => null,
+            'hari' => null,
+            'pekan' => null,
+        ]);
+
+        $this->assertSame(
+            ['2026-11-22'],
+            $kegiatan->libur()->orderBy('tanggal')->get()->map(fn (KegiatanLibur $item): string => $item->tanggal->format('Y-m-d'))->all(),
+        );
+    }
+
+    public function test_metode_format_dan_daftar_berikutnya_terpusat(): void
+    {
+        $sekretariat = User::factory()->withRoles(Role::Sekretariat)->create();
+
+        $this->assertSame('29 November 2026', JadwalKegiatan::formatTanggal(CarbonImmutable::parse('2026-11-29', 'Asia/Jakarta')));
+        $this->assertSame('Senin, 23 November 2026', JadwalKegiatan::formatTanggalDenganHari(CarbonImmutable::parse('2026-11-23', 'Asia/Jakarta')));
+        $this->assertSame('Selasa, 24 November 2026', JadwalKegiatan::formatTanggalDenganHari(CarbonImmutable::parse('2026-11-24', 'Asia/Jakarta')));
+        $this->assertSame('Rabu, 25 November 2026', JadwalKegiatan::formatTanggalDenganHari(CarbonImmutable::parse('2026-11-25', 'Asia/Jakarta')));
+        $this->assertSame('Kamis, 26 November 2026', JadwalKegiatan::formatTanggalDenganHari(CarbonImmutable::parse('2026-11-26', 'Asia/Jakarta')));
+        $this->assertSame('Jumat, 27 November 2026', JadwalKegiatan::formatTanggalDenganHari(CarbonImmutable::parse('2026-11-27', 'Asia/Jakarta')));
+        $this->assertSame('Sabtu, 28 November 2026', JadwalKegiatan::formatTanggalDenganHari(CarbonImmutable::parse('2026-11-28', 'Asia/Jakarta')));
+        $this->assertSame('Ahad, 29 November 2026', JadwalKegiatan::formatTanggalDenganHari(CarbonImmutable::parse('2026-11-29', 'Asia/Jakarta')));
+        $this->assertSame('Ahad, 29 November 2026 pukul 05.30', JadwalKegiatan::formatTanggalJam(CarbonImmutable::parse('2026-11-29 05:30', 'Asia/Jakarta')));
+
+        $kegiatanJam = new Kegiatan(['jam' => '05:30', 'badal' => null]);
+        $kegiatanBadal = new Kegiatan(['jam' => null, 'badal' => 'subuh']);
+        $waktu = CarbonImmutable::parse('2026-11-29 05:30', 'Asia/Jakarta');
+
+        $this->assertSame('05.30', JadwalKegiatan::formatWaktu($kegiatanJam, $waktu));
+        $this->assertSame('pukul 05.30', JadwalKegiatan::formatWaktu($kegiatanJam, $waktu, denganPukul: true));
+        $this->assertSame("ba'da Subuh", JadwalKegiatan::formatWaktu($kegiatanBadal, $waktu));
+        $this->assertSame("ba'da Subuh", JadwalKegiatan::formatWaktu($kegiatanBadal, $waktu, denganPukul: true));
+
+        $rutin = Kegiatan::factory()->rutin([7])->create([
+            'mulai' => '2026-11-01',
+            'jam' => '05:30',
+            'badal' => null,
+        ]);
+        JadwalKegiatan::liburkan($rutin, CarbonImmutable::parse('2026-11-29', 'Asia/Jakarta'), 'Renovasi', $sekretariat);
+
+        $daftar = JadwalKegiatan::daftarBerikutnya($rutin, 5);
+        $this->assertCount(5, $daftar);
+        $this->assertSame(
+            ['2026-11-29', '2026-12-06', '2026-12-13', '2026-12-20', '2026-12-27'],
+            $daftar->map(fn (JadwalItem $item): string => $item->mulai->format('Y-m-d'))->all(),
+        );
+        $this->assertSame('Renovasi', $daftar[0]->libur?->alasan);
+        $this->assertNull($daftar[1]->libur);
+    }
 }

@@ -61,7 +61,22 @@ class KontenPublikTest extends TestCase
             'alasan' => 'Renovasi aula',
         ]);
 
-        Kegiatan::factory()->rutin([5])->create([
+        $rutinSisaLibur = Kegiatan::factory()->rutin([7])->create([
+            'judul' => 'Kajian Rutin Sisa Libur',
+            'mulai' => '2026-11-01',
+            'sampai' => '2026-11-29',
+            'jam' => '06:30',
+            'badal' => null,
+            'tampil' => true,
+        ]);
+
+        KegiatanLibur::create([
+            'kegiatan_id' => $rutinSisaLibur->id,
+            'tanggal' => '2026-11-29',
+            'alasan' => 'Khusus internal',
+        ]);
+
+        $rutinBerakhir = Kegiatan::factory()->rutin([5])->create([
             'judul' => 'Kajian Rutin Berakhir',
             'mulai' => '2026-10-01',
             'sampai' => '2026-11-20',
@@ -137,12 +152,23 @@ class KontenPublikTest extends TestCase
             ->assertSee('Renovasi aula')
             ->assertSee("Setiap Ahad ba'da Subuh")
             ->assertSee('href="'.route('kegiatan.detail', $rutinAhad).'"', false)
-            ->assertSeeInOrder([$lewatHariIni->judul, $lewatKemarin->judul])
+            ->assertSeeInOrder([
+                'Akan datang',
+                $rutinSisaLibur->judul,
+                'Kegiatan rutin',
+                $rutinSisaLibur->judul,
+                'Sudah lewat',
+                $lewatHariIni->judul,
+                $lewatKemarin->judul,
+                $rutinBerakhir->judul,
+            ])
             ->assertSee('href="'.route('kegiatan.detail', $lewatKemarin).'"', false)
+            ->assertSee('href="'.route('kegiatan.detail', $rutinBerakhir).'"', false)
             ->assertDontSee('Minggu')
             ->assertDontSee('Kegiatan Rahasia')
-            ->assertDontSee('Kajian Rutin Berakhir')
             ->assertDontSee('Kajian Bulan Depan Jauh');
+
+        $this->assertSame(1, substr_count($response->getContent(), $rutinBerakhir->judul));
     }
 
     public function test_paginasi_dan_keadaan_kosong_kegiatan(): void

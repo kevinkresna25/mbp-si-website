@@ -513,4 +513,27 @@ class BerandaTest extends TestCase
             Kabar::untukBeranda()->pluck('judul')->all(),
         );
     }
+
+    public function test_beranda_menyertakan_kegiatan_kemarin_dalam_batas_dua_jam(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-25 00:10:00', 'Asia/Jakarta'));
+
+        Kegiatan::factory()->create([
+            'judul' => 'Qiyamul Lail Kemarin',
+            'rutin' => false,
+            'mulai' => '2026-11-24',
+            'jam' => '23:30',
+            'badal' => null,
+            'tampil' => true,
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Kegiatan Terdekat',
+                'Qiyamul Lail Kemarin',
+                'Selasa, 24 November 2026',
+                '23.30',
+            ]);
+    }
 }
