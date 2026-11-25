@@ -1,7 +1,7 @@
 # Tahap 4: Konten + Struktur Organisasi + impor Jamaah — rencana
 
 - **Branch:** `tahap-4-konten` (dibuat Claude dari `main` `e520872`)
-- **Status:** Task 1–10 selesai (head `c1209e9`); Task 11–13 tertunda (kuota AG habis 2026-11-25, reset sekitar 2026-12-01); R1–R5 terbuka
+- **Status:** Task 1–10 selesai (head `c1209e9`); Task 11–13 dan R1–R5 dikerjakan AG
 - **Keputusan sumber:** grilling tahap 4 (pemilik, 2026-11-25; ringkasan di bawah), spec
   `docs/superpowers/specs/2026-11-23-rilis-1-design.md` modul 5 dan 7, `CONTEXT.md` (bagian Konten, Orang dan peran).
   Bila spec berbeda dari ringkasan ini, ringkasan ini yang berlaku.
@@ -397,6 +397,7 @@ kontak, cron `schedule:run` di Hostinger (**Butuh pemilik**, go-live), batas ung
 - Task 8: SELESAI | commit 22d8857 | `sh scripts/vm-test.sh --filter "ProfilMasjidTest|PublicPagesTest"` → Tests: 14 passed (325 assertions); `sh scripts/vm-test.sh` → Tests: 528 passed (5554 assertions), Pint PASS (203 files) | merah dulu di ff8019c: Class "App\Support\ProfilMasjid" not found, Class "App\Filament\Pages\PengaturanProfil" not found, kaki halaman masih memakai alamat config; implementasi di 7ad22dd; perbaikan pemeriksaan tag skrip XSS pada konten utama di 22d8857
 - Task 9: SELESAI | commit 4c5f51b | `sh scripts/vm-test.sh --filter KontakTest` → Tests: 8 passed (201 assertions); `sh scripts/vm-test.sh` → Tests: 536 passed (5755 assertions), Pint PASS (213 files) | merah dulu di 20e8537: Schema::hasTable('pesan_kontak') false, Class "App\Support\Kontak" not found, Route [kontak] not defined, Unable to find component [pages::kontak], Class "App\Models\PesanKontak" not found, Class "App\Filament\Resources\PesanKontak\PesanKontakResource" not found; implementasi di 4c5f51b
 - Task 10: SELESAI | commit f052ef4 | `sh scripts/vm-test.sh --filter "StrukturTest|PrivasiTest"` → Tests: 9 passed (333 assertions); `sh scripts/vm-test.sh` → Tests: 545 passed (6088 assertions), Pint PASS (226 files) | merah dulu di 37e9555: Route [privasi] not defined, Route [struktur] not defined, Schema::hasTable('unit') false, Class "App\Models\Unit" not found, Class "App\Support\Struktur" not found; implementasi di 4ebe2ca; perbaikan tanggal berlaku privasi polos dan asersi modal periode di f052ef4
+- Catatan Claude untuk Task 11: run pertama terhenti kuota sesudah menulis `tests/Feature/ImporJamaahTest.php`; berkas itu sudah di-commit (`949ba49`) tanpa dijalankan. Periksa terhadap Task 11, betulkan bila perlu, jalankan merah di VM dulu, lalu lanjut. Sesudah Task 13 butir R1–R5 dikerjakan lewat nomor R.
 
 ## Review
 
