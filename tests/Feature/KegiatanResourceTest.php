@@ -424,6 +424,7 @@ class KegiatanResourceTest extends TestCase
                 ])
                 ->call('create')
                 ->assertHasFormErrors(['tautan_album'])
+                ->assertHasNoFormErrors(['judul', 'jenis', 'rutin', 'mulai', 'jam'])
                 ->assertSee('Tautan album harus dari Google Photos atau Google Drive.');
         }
 

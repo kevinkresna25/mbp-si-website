@@ -184,7 +184,14 @@ class KegiatanForm
                             ->grouped()
                             ->default(false)
                             ->live()
+                            ->afterStateHydrated(function (ToggleButtons $component, mixed $state): void {
+                                $component->state(self::adalahRutin($state) ? 1 : 0);
+                            })
                             ->afterStateUpdated(function (Set $set, Get $get, mixed $state): void {
+                                if (is_bool($state)) {
+                                    $set('rutin', $state ? 1 : 0);
+                                }
+
                                 if (self::adalahRutin($state)) {
                                     if (blank($get('mulai'))) {
                                         $set('mulai', now('Asia/Jakarta')->format('Y-m-d'));
