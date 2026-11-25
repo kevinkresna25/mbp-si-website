@@ -214,6 +214,7 @@ Aturan:
 - Task 5: SELESAI | commit 3795174 | `scripts/vm-test.sh --filter WilayahJamaahTest` → Tests: 7 passed (154 assertions); `scripts/vm-test.sh` → Tests: 361 passed (3838 assertions), Pint PASS 161 files | merah dulu: 7 failed (Call to undefined method App\Support\DataJamaah::tetapkanWilayah(), missing filter wilayah, Unable to find component App\Filament\Widgets\WilayahJamaah, Class "App\Filament\Widgets\WilayahJamaah" not found)
 - Task 6: SELESAI | commit c6e31d0 | `sh scripts/vm-test.sh` → Tests: 361 passed (3838 assertions), 0 failed; Pint PASS 161 files | tanpa perubahan kode (verifikasi suite penuh pada HEAD c6e31d0)
 - R1: SELESAI | commit e423421 | `sh scripts/vm-test.sh` → Tests: 361 passed (3840 assertions), Pint PASS 161 files (`DataDiriTest` 19 passed, `DataJamaahTest` 16 passed) | merah dulu: `DataDiriTest` 3 failed, `DataJamaahTest` 2 failed (pesan galat WhatsApp lama dan `no_wa-help` tanpa contoh)
+- R2: BLOCKED | Tes R2 sudah di-commit (`c0352d4`), tetapi `sh scripts/vm-test.sh --filter DataDiriTest` di VM gagal 2× pada tahap `docker build` (`Dockerfile:5`, `Head "https://registry-1.docker.io/v2/library/composer/manifests/2": dial tcp ...:443: i/o timeout`) sehingga merah/hijau di VM tidak dapat dibuktikan tanpa menyentuh `docker` atau `scripts/vm-test.sh`. Pilih: (A) jalankan ulang setelah koneksi VM ke `registry-1.docker.io` pulih, atau (B) ubah/izinkan pakai image lokal tanpa cek registry?
 
 ## Review
 
