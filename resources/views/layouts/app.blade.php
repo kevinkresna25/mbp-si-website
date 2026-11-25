@@ -1,5 +1,6 @@
 @php
     $tautan = 'block rounded-lg px-3 py-2.5 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 aria-[current=page]:font-bold aria-[current=page]:text-neutral-900 aria-[current=page]:underline aria-[current=page]:decoration-neutral-900 aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8';
+    $tautanKaki = 'inline-flex min-h-11 items-center text-neutral-700 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:text-neutral-900 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -38,7 +39,7 @@
                     </span>
                 </a>
 
-                <nav aria-label="Navigasi utama" class="ml-auto shrink-0">
+                <nav aria-label="Navigasi utama" class="ml-auto shrink-0 lg:ml-0 lg:w-full lg:min-w-0">
                     <button
                         type="button"
                         popovertarget="menu-utama"
@@ -53,9 +54,16 @@
                         <li>
                             <a href="{{ route('beranda') }}" wire:navigate @if (request()->routeIs('beranda')) aria-current="page" @endif class="{{ $tautan }}">Beranda</a>
                         </li>
-                        <li>
-                            <a href="{{ route('profil') }}" wire:navigate @if (request()->routeIs('profil')) aria-current="page" @endif class="{{ $tautan }}">Profil</a>
-                        </li>
+                        @if (Route::has('kegiatan'))
+                            <li>
+                                <a href="{{ route('kegiatan') }}" wire:navigate @if (request()->routeIs('kegiatan*')) aria-current="page" @endif class="{{ $tautan }}">Kegiatan</a>
+                            </li>
+                        @endif
+                        @if (Route::has('kabar'))
+                            <li>
+                                <a href="{{ route('kabar') }}" wire:navigate @if (request()->routeIs('kabar*')) aria-current="page" @endif class="{{ $tautan }}">Kabar</a>
+                            </li>
+                        @endif
                         @if (Route::has('jadwal-sholat'))
                             <li>
                                 <a href="{{ route('jadwal-sholat') }}" wire:navigate @if (request()->routeIs('jadwal-sholat')) aria-current="page" @endif class="{{ $tautan }}">Jadwal Sholat</a>
@@ -71,6 +79,9 @@
                                 <a href="{{ route('donasi') }}" wire:navigate @if (request()->routeIs('donasi*')) aria-current="page" @endif class="{{ $tautan }}">Donasi</a>
                             </li>
                         @endif
+                        <li>
+                            <a href="{{ route('profil') }}" wire:navigate @if (request()->routeIs('profil')) aria-current="page" @endif class="{{ $tautan }}">Profil</a>
+                        </li>
 
                         @auth
                             @if (auth()->user()->isPengurus() && Route::has('filament.panel.pages.dashboard'))
@@ -128,6 +139,33 @@
             <div class="mx-auto max-w-5xl px-4 py-8 text-neutral-600 sm:px-6">
                 <p class="font-bold text-neutral-900">{{ config('masjid.nama') }}</p>
                 <p class="mt-1">{{ config('masjid.alamat') }}</p>
+
+                @if (Route::has('profil') || Route::has('struktur') || Route::has('kontak') || Route::has('privasi'))
+                    <nav aria-label="Tautan lainnya" class="mt-4">
+                        <ul class="flex flex-wrap gap-x-6 gap-y-1">
+                            @if (Route::has('profil'))
+                                <li>
+                                    <a href="{{ route('profil') }}" wire:navigate class="{{ $tautanKaki }}">Profil</a>
+                                </li>
+                            @endif
+                            @if (Route::has('struktur'))
+                                <li>
+                                    <a href="{{ route('struktur') }}" wire:navigate class="{{ $tautanKaki }}">Struktur Organisasi</a>
+                                </li>
+                            @endif
+                            @if (Route::has('kontak'))
+                                <li>
+                                    <a href="{{ route('kontak') }}" wire:navigate class="{{ $tautanKaki }}">Kontak</a>
+                                </li>
+                            @endif
+                            @if (Route::has('privasi'))
+                                <li>
+                                    <a href="{{ route('privasi') }}" wire:navigate class="{{ $tautanKaki }}">Kebijakan Privasi</a>
+                                </li>
+                            @endif
+                        </ul>
+                    </nav>
+                @endif
             </div>
         </footer>
 

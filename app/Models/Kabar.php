@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 #[Fillable([
@@ -61,6 +62,27 @@ class Kabar extends Model
     protected function tampil(Builder $query): void
     {
         $query->where('tampil', true);
+    }
+
+    /**
+     * Mengambil Kabar tampil untuk beranda: yang disematkan (sematkan_sampai >= hari ini) dulu, lalu terbaru.
+     *
+     * @return Collection<int, self>
+     */
+    public static function untukBeranda(int $maks = 3): Collection
+    {
+        if ($maks <= 0) {
+            return collect();
+        }
+
+        $hariIni = now('Asia/Jakarta')->toDateString();
+
+        return static::tampil()
+            ->orderByRaw('CASE WHEN sematkan_sampai IS NOT NULL AND sematkan_sampai >= ? THEN 0 ELSE 1 END', [$hariIni])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit($maks)
+            ->get();
     }
 
     protected function routeGambar(): string

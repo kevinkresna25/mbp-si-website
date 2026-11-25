@@ -1,17 +1,53 @@
 <?php
 
+use App\Models\Kabar;
 use App\Models\Kampanye;
+use App\Models\Kegiatan;
+use App\Support\JadwalItem;
+use App\Support\JadwalKegiatan;
 use App\Support\JadwalSholat;
 use App\Support\Keuangan;
 use App\Support\LaporanBulanan;
 use App\Support\Rupiah;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 new class extends Component
 {
     private const LIMA_WAKTU = ['subuh' => 'Subuh', 'dzuhur' => 'Dzuhur', 'ashar' => 'Ashar', 'maghrib' => 'Maghrib', 'isya' => 'Isya'];
+
+    /**
+     * @var array<int, string>
+     */
+    private const array NAMA_HARI = [
+        1 => 'Senin',
+        2 => 'Selasa',
+        3 => 'Rabu',
+        4 => 'Kamis',
+        5 => 'Jumat',
+        6 => 'Sabtu',
+        7 => 'Ahad',
+    ];
+
+    /**
+     * @var array<int, string>
+     */
+    private const array NAMA_BULAN = [
+        1 => 'Januari',
+        2 => 'Februari',
+        3 => 'Maret',
+        4 => 'April',
+        5 => 'Mei',
+        6 => 'Juni',
+        7 => 'Juli',
+        8 => 'Agustus',
+        9 => 'September',
+        10 => 'Oktober',
+        11 => 'November',
+        12 => 'Desember',
+    ];
 
     #[Computed]
     public function sekarang(): CarbonImmutable
@@ -128,6 +164,61 @@ new class extends Component
     }
 
     /**
+     * @return Collection<int, JadwalItem>
+     */
+    #[Computed]
+    public function kegiatanTerdekat(): Collection
+    {
+        return JadwalKegiatan::terdekat();
+    }
+
+    /**
+     * @return Collection<int, Kabar>
+     */
+    #[Computed]
+    public function daftarKabar(): Collection
+    {
+        return Kabar::untukBeranda();
+    }
+
+    public function formatTanggalKegiatan(CarbonImmutable $mulai): string
+    {
+        $hariIni = $this->sekarang->startOfDay();
+
+        if ($mulai->isSameDay($hariIni)) {
+            return 'Hari ini';
+        }
+
+        if ($mulai->isSameDay($hariIni->addDay())) {
+            return 'Besok';
+        }
+
+        return self::NAMA_HARI[$mulai->dayOfWeekIso].', '.$mulai->day.' '.self::NAMA_BULAN[$mulai->month].' '.$mulai->year;
+    }
+
+    public function formatWaktuKegiatan(Kegiatan $kegiatan, CarbonImmutable $mulai): string
+    {
+        $badal = is_string($kegiatan->badal) ? strtolower(trim($kegiatan->badal)) : '';
+
+        if ($badal !== '' && isset(self::LIMA_WAKTU[$badal])) {
+            return "ba'da ".self::LIMA_WAKTU[$badal];
+        }
+
+        return $mulai->format('H.i');
+    }
+
+    public function formatTanggalKabar(Kabar $kabar): string
+    {
+        $waktu = $kabar->created_at?->setTimezone('Asia/Jakarta');
+
+        if ($waktu === null) {
+            return '';
+        }
+
+        return $waktu->day.' '.self::NAMA_BULAN[$waktu->month].' '.$waktu->year;
+    }
+
+    /**
      * @return list<array{nama: string, jam: string, t: int}>
      */
     private function limaWaktu(CarbonImmutable $hari): array
@@ -228,6 +319,110 @@ new class extends Component
             Lihat jadwal bulan ini
         </a>
     </section>
+
+    @if ($this->kegiatanTerdekat->isNotEmpty())
+        <section aria-labelledby="kegiatan-terdekat" class="px-4 sm:px-0">
+            <h2 id="kegiatan-terdekat" class="text-xl font-bold">{!! $lengkung !!}Kegiatan Terdekat</h2>
+
+            <ul class="mt-4 divide-y divide-neutral-200 border-y border-neutral-200">
+                @foreach ($this->kegiatanTerdekat as $item)
+                    @php
+                        $kegiatan = $item->kegiatan;
+                        $meta = array_values(array_filter([
+                            $kegiatan->jenis->label(),
+                            filled($kegiatan->pemateri) ? $kegiatan->pemateri : null,
+                            filled($kegiatan->tempat) ? $kegiatan->tempat : null,
+                        ]));
+                    @endphp
+                    <li wire:key="beranda-kegiatan-{{ $kegiatan->id }}-{{ $item->mulai->format('Y-m-d') }}" class="py-4">
+                        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                            <h3 class="min-w-0 font-bold text-neutral-900">
+                                <a
+                                    href="{{ route('kegiatan.detail', $kegiatan) }}"
+                                    wire:navigate
+                                    class="underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 [overflow-wrap:anywhere]"
+                                >
+                                    {{ $kegiatan->judul }}
+                                </a>
+                            </h3>
+
+                            @if ($item->libur !== null)
+                                <span class="inline-flex items-center rounded-md border border-neutral-400 bg-white px-2.5 py-0.5 text-sm font-semibold text-neutral-900">
+                                    Libur
+                                </span>
+                            @endif
+                        </div>
+
+                        <p class="mt-1.5 text-neutral-700 tabular-nums">
+                            <span>{{ $this->formatTanggalKegiatan($item->mulai) }}</span>
+                            <span aria-hidden="true"> · </span>
+                            <span class="font-semibold text-neutral-900">{{ $this->formatWaktuKegiatan($kegiatan, $item->mulai) }}</span>
+                        </p>
+
+                        @if ($meta !== [])
+                            <p class="mt-1 text-sm text-neutral-600 [overflow-wrap:anywhere]">
+                                {{ implode(' · ', $meta) }}
+                            </p>
+                        @endif
+
+                        @if ($item->libur !== null && filled($item->libur->alasan))
+                            <p class="mt-1 text-sm font-medium text-neutral-700 [overflow-wrap:anywhere]">
+                                Alasan Libur: {{ $item->libur->alasan }}
+                            </p>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+
+            <a
+                href="{{ route('kegiatan') }}"
+                wire:navigate
+                class="mt-4 inline-flex min-h-11 items-center gap-1 font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+            >
+                Lihat semua kegiatan
+                <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l6 6-6 6"/></svg>
+            </a>
+        </section>
+    @endif
+
+    @if ($this->daftarKabar->isNotEmpty())
+        <section aria-labelledby="kabar-beranda" class="px-4 sm:px-0">
+            <h2 id="kabar-beranda" class="text-xl font-bold">{!! $lengkung !!}Kabar</h2>
+
+            <ul class="mt-4 divide-y divide-neutral-200 border-y border-neutral-200">
+                @foreach ($this->daftarKabar as $kabar)
+                    <li wire:key="beranda-kabar-{{ $kabar->id }}" class="py-4">
+                        <h3 class="font-bold text-neutral-900">
+                            <a
+                                href="{{ route('kabar.detail', $kabar) }}"
+                                wire:navigate
+                                class="underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 [overflow-wrap:anywhere]"
+                            >
+                                {{ $kabar->judul }}
+                            </a>
+                        </h3>
+
+                        @if ($kabar->created_at !== null)
+                            <p class="mt-1 text-sm text-neutral-600">
+                                <time datetime="{{ $kabar->created_at->setTimezone('Asia/Jakarta')->toIso8601String() }}">
+                                    {{ $this->formatTanggalKabar($kabar) }}
+                                </time>
+                            </p>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+
+            <a
+                href="{{ route('kabar') }}"
+                wire:navigate
+                class="mt-4 inline-flex min-h-11 items-center gap-1 font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+            >
+                Lihat semua kabar
+                <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l6 6-6 6"/></svg>
+            </a>
+        </section>
+    @endif
 
     <section aria-labelledby="kas-masjid" class="px-4 sm:px-0">
         <h2 id="kas-masjid" class="text-xl font-bold">{!! $lengkung !!}Kas Masjid</h2>
