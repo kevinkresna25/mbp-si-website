@@ -47,6 +47,25 @@ Jabatannya. Konten publik, terpisah dari Peran.
 Satu kotak di Struktur Organisasi, boleh punya Unit induk (Departemen 2 → Biro Dakwah & Peribadatan).
 _Avoid_: divisi (untuk semua tingkat), bagian
 
+## Konten
+
+**Kegiatan**:
+Acara masjid yang punya waktu, sekali atau rutin (kajian, santunan, peringatan hari besar). Kajian adalah jenis
+Kegiatan, bukan hal tersendiri. Yang akan datang diumumkan dengan sendirinya.
+_Avoid_: agenda, event, jadwal kajian
+
+**Libur**:
+Satu tanggal Kegiatan rutin yang tidak diadakan. Jadwal berikutnya tetap.
+_Avoid_: batal (untuk satu tanggal), hapus
+
+**Kabar**:
+Tulisan untuk jamaah yang bukan acara, dari pengumuman singkat sampai artikel panjang.
+_Avoid_: pengumuman, artikel, berita (sebagai jenis terpisah)
+
+**Galeri**:
+Kumpulan foto dari Kegiatan dan Kabar; tidak diisi sendiri.
+_Avoid_: album
+
 ## Keuangan
 
 **Dana**:
