@@ -1,7 +1,7 @@
 # Tahap 4: Konten + Struktur Organisasi + impor Jamaah — rencana
 
 - **Branch:** `tahap-4-konten` (dibuat Claude dari `main` `e520872`)
-- **Status:** Task 1–10 selesai (head `c1209e9`); Task 11–13 dan R1–R5 dikerjakan AG
+- **Status:** Task 1–10 selesai (head `c1209e9`); Task 11–13 dan R1–R5 selesai (head `b487ada`); R6 dikerjakan AG
 - **Keputusan sumber:** grilling tahap 4 (pemilik, 2026-11-25; ringkasan di bawah), spec
   `docs/superpowers/specs/2026-11-23-rilis-1-design.md` modul 5 dan 7, `CONTEXT.md` (bagian Konten, Orang dan peran).
   Bila spec berbeda dari ringkasan ini, ringkasan ini yang berlaku.
@@ -412,7 +412,7 @@ kontak, cron `schedule:run` di Hostinger (**Butuh pemilik**, go-live), batas ung
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. -->
 
 Review Claude atas Task 1–10 (head `c1209e9`, VM: 545 lulus): standar, spesifikasi, keamanan (tanpa temuan tinggi/sedang),
-UI. Status semua butir: **terbuka**. Tiap perilaku baru dimulai dari tes yang gagal di VM; tutup dengan suite penuh + Pint.
+UI. Status semua butir: **selesai**. Tiap perilaku baru dimulai dari tes yang gagal di VM; tutup dengan suite penuh + Pint.
 
 ### R1 (Penting): jadwal dihitung di satu tempat
 - `⚡kegiatan-detail` menyalin `waktuMulai`, `parseJam`, `NAMA_BADAL`, dan batas 2 jam dari `JadwalKegiatan`; `⚡beranda`
@@ -457,3 +457,22 @@ UI. Status semua butir: **terbuka**. Tiap perilaku baru dimulai dari tes yang ga
 **Kecil, dicatat saja:** duplikasi normalisasi profil/tautan/slug; `JadwalKegiatan` besar; guard berlebih; tes yang hanya
 mencerminkan rute; Pimpinan melihat daftar saja (tanpa halaman lihat di panel); tautan di tulisan tanpa "(tab baru)";
 h2 di isi tulisan; jendela 14 hari = hari ini + 14; IP bersama bila Hostinger memakai CDN (cek saat go-live).
+
+Pemeriksaan Claude atas Task 11–13 dan R1–R5 (head `b487ada`, VM: 581 lulus, Pint 233 berkas): **R1–R5 selesai**. Review
+standar, spesifikasi, keamanan, dan UI atas bagian baru menyisakan R6.
+
+### R6 (Penting): tabel impor dan sisa kecil — Status: terbuka
+- `impor-jamaah.blade.php`: kolom `Pilih` menjadi kolom pertama; `wire:model` tanpa `.live` (2.000 baris: tiap klik mengirim
+  ±5 MB, 1,4–1,8 detik di VM); jumlah di tombol dihitung di klien (`x-text` dari `$wire.barisDipilih`), server tetap memeriksa
+  ulang. Pembungkus tabel `role="region"`, `tabindex="0"`, `aria-label`. Caption dalam mode gelap memenuhi kontras 4,5:1.
+- `ImporJamaah`: baris kosong tidak disimpan ke array saat diurai (berkas 1 MB berisi baris kosong tidak menghabiskan memori);
+  baris `salah` tidak dipakai sebagai pembanding "sama dengan baris N".
+- Berkas sementara dihapus juga saat diganti dan saat `baca` gagal.
+- `KontenContohSeeder` menolak juga bila sudah ada Unit atau `struktur.periode` terisi.
+- `?page=99` di `/kegiatan` dan `/kabar` menampilkan halaman terakhir.
+- Alamat di header dipotong satu baris (`truncate`), alamat penuh tetap di kaki halaman.
+- `KabarForm` pesan tanggal lampau: `Tanggal sematan tidak boleh sebelum hari ini.`
+- Verifikasi (VM): `sh scripts/vm-test.sh`
+
+**Kecil, dicatat saja:** duplikat nama beda aksen tidak terdeteksi (`Zoë`/`Zoe`); pergantian halaman tidak diumumkan pembaca
+layar; poster bisa menggeser tata letak saat dimuat.
