@@ -322,15 +322,18 @@ class JamaahTable
 
     private static function normalisasiPencarianWa(string $angka): string
     {
-        if (str_starts_with($angka, '00')) {
+        if (str_starts_with($angka, '0062')) {
+            $angka = substr($angka, 2);
+        } elseif (str_starts_with($angka, '00') && strlen($angka) >= 8) {
             $angka = substr($angka, 2);
         }
 
-        if (str_starts_with($angka, '620')) {
+        if (str_starts_with($angka, '620') && strlen($angka) >= 8) {
             $angka = '62'.substr($angka, 3);
         }
 
         return match (true) {
+            str_starts_with($angka, '00') => $angka,
             str_starts_with($angka, '0') => '62'.substr($angka, 1),
             str_starts_with($angka, '8') => '62'.$angka,
             default => $angka,
