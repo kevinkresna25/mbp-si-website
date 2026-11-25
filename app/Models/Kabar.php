@@ -77,7 +77,8 @@ class Kabar extends Model
 
         $hariIni = now('Asia/Jakarta')->toDateString();
 
-        return static::tampil()
+        return static::query()
+            ->tampil()
             ->orderByRaw('CASE WHEN sematkan_sampai IS NOT NULL AND sematkan_sampai >= ? THEN 0 ELSE 1 END', [$hariIni])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
