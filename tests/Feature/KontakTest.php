@@ -1,0 +1,552 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Role;
+use App\Exceptions\KontenException;
+use App\Filament\Resources\PesanKontak\Pages\ListPesanKontak;
+use App\Filament\Resources\PesanKontak\Pages\ViewPesanKontak;
+use App\Filament\Resources\PesanKontak\PesanKontakResource;
+use App\Models\PesanKontak;
+use App\Models\Setting;
+use App\Models\User;
+use App\Support\Kontak;
+use Carbon\Carbon;
+use Filament\Actions\Testing\TestAction;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class KontakTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $sekretariat;
+
+    private User $pimpinan;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        $this->sekretariat = User::factory()->withRoles(Role::Sekretariat)->create();
+        $this->pimpinan = User::factory()->withRoles(Role::Pimpinan)->create();
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
+    public function test_kirim_pesan_kontak_valid_trim_dan_tanpa_kolom_ip(): void
+    {
+        $this->assertTrue(Schema::hasTable('pesan_kontak'));
+        $kolom = Schema::getColumnListing('pesan_kontak');
+
+        foreach (['id', 'nama', 'kontak', 'pesan', 'dibaca_pada', 'created_at', 'updated_at'] as $wajib) {
+            $this->assertContains($wajib, $kolom);
+        }
+
+        $this->assertNotContains('ip', $kolom);
+        $this->assertNotContains('ip_address', $kolom);
+        $this->assertNotContains('alamat_ip', $kolom);
+
+        $pesan = Kontak::kirim([
+            'nama' => '  Budi Santoso  ',
+            'kontak' => '  081200000001  ',
+            'pesan' => "  Assalamualaikum.\r\nMohon info jadwal kajian pekan depan.  ",
+        ], '203.0.113.10');
+
+        $this->assertInstanceOf(PesanKontak::class, $pesan);
+        $this->assertSame('Budi Santoso', $pesan->nama);
+        $this->assertSame('081200000001', $pesan->kontak);
+        $this->assertSame("Assalamualaikum.\nMohon info jadwal kajian pekan depan.", $pesan->pesan);
+        $this->assertNull($pesan->dibaca_pada);
+
+        $this->assertDatabaseHas('pesan_kontak', [
+            'id' => $pesan->id,
+            'nama' => 'Budi Santoso',
+            'kontak' => '081200000001',
+            'pesan' => "Assalamualaikum.\nMohon info jadwal kajian pekan depan.",
+            'dibaca_pada' => null,
+        ]);
+    }
+
+    public function test_validasi_wajib_isi_dan_terlalu_panjang(): void
+    {
+        $kasusGagal = [
+            ['nama' => '', 'kontak' => '081200000001', 'pesan' => 'Halo'],
+            ['nama' => "   \t ", 'kontak' => '081200000001', 'pesan' => 'Halo'],
+            ['nama' => 'Budi', 'kontak' => '', 'pesan' => 'Halo'],
+            ['nama' => 'Budi', 'kontak' => '   ', 'pesan' => 'Halo'],
+            ['nama' => 'Budi', 'kontak' => '081200000001', 'pesan' => ''],
+            ['nama' => 'Budi', 'kontak' => '081200000001', 'pesan' => " \n "],
+            ['nama' => str_repeat('a', 101), 'kontak' => '081200000001', 'pesan' => 'Halo'],
+            ['nama' => 'Budi', 'kontak' => str_repeat('b', 101), 'pesan' => 'Halo'],
+            ['nama' => 'Budi', 'kontak' => '081200000001', 'pesan' => str_repeat('c', 2001)],
+        ];
+
+        foreach ($kasusGagal as $index => $data) {
+            try {
+                Kontak::kirim($data, '203.0.113.'.(20 + $index));
+                $this->fail("Input tidak valid pada kasus #{$index} harus ditolak.");
+            } catch (KontenException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+
+        $this->assertSame(0, PesanKontak::query()->count());
+
+        $batasMaks = Kontak::kirim([
+            'nama' => str_repeat('a', 100),
+            'kontak' => str_repeat('b', 100),
+            'pesan' => str_repeat('c', 2000),
+        ], '203.0.113.50');
+
+        $this->assertSame(100, mb_strlen($batasMaks->nama));
+        $this->assertSame(100, mb_strlen($batasMaks->kontak));
+        $this->assertSame(2000, mb_strlen($batasMaks->pesan));
+    }
+
+    public function test_batas_kirim_per_ip_dan_global_dengan_kunci_ip_dihash(): void
+    {
+        $ipSatu = '198.51.100.10';
+        $ipDua = '198.51.100.11';
+
+        for ($i = 1; $i <= 3; $i++) {
+            Kontak::kirim([
+                'nama' => "Pengirim {$i}",
+                'kontak' => '081200000001',
+                'pesan' => "Pesan ke-{$i}.",
+            ], $ipSatu);
+        }
+
+        // Kunci RateLimiter tidak menyimpan IP mentah secara polos.
+        $this->assertSame(0, RateLimiter::attempts($ipSatu));
+        $this->assertSame(0, RateLimiter::attempts('kontak:'.$ipSatu));
+
+        try {
+            Kontak::kirim([
+                'nama' => 'Pengirim 4',
+                'kontak' => '081200000001',
+                'pesan' => 'Pesan ke-4.',
+            ], $ipSatu);
+            $this->fail('Pesan ke-4 dari IP yang sama dalam 10 menit harus ditolak.');
+        } catch (KontenException $e) {
+            $this->assertSame('Terlalu banyak pesan. Coba lagi beberapa menit lagi.', $e->getMessage());
+        }
+
+        // IP lain masih diizinkan.
+        Kontak::kirim([
+            'nama' => 'Pengirim IP Lain',
+            'kontak' => '081200000002',
+            'pesan' => 'Dari IP berbeda.',
+        ], $ipDua);
+
+        // Setelah 10 menit lewat, IP pertama bisa mengirim lagi.
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:11:00', 'Asia/Jakarta'));
+
+        Kontak::kirim([
+            'nama' => 'Pengirim Sesudah 10 Menit',
+            'kontak' => '081200000001',
+            'pesan' => 'Sudah lewat 10 menit.',
+        ], $ipSatu);
+
+        // Batas global: 30 pesan per jam untuk semua IP.
+        Carbon::setTestNow(Carbon::parse('2026-11-25 12:00:00', 'Asia/Jakarta'));
+
+        for ($i = 1; $i <= 30; $i++) {
+            Kontak::kirim([
+                'nama' => "Pengirim Global {$i}",
+                'kontak' => '081200000099',
+                'pesan' => "Pesan global {$i}.",
+            ], '203.0.114.'.($i + 1));
+        }
+
+        try {
+            Kontak::kirim([
+                'nama' => 'Pengirim Global 31',
+                'kontak' => '081200000099',
+                'pesan' => 'Melebihi batas 30 per jam.',
+            ], '203.0.114.250');
+            $this->fail('Pesan ke-31 dalam 1 jam harus ditolak oleh batas global.');
+        } catch (KontenException $e) {
+            $this->assertSame('Terlalu banyak pesan. Coba lagi beberapa menit lagi.', $e->getMessage());
+        }
+
+        Carbon::setTestNow(Carbon::parse('2026-11-25 13:01:00', 'Asia/Jakarta'));
+
+        $setelahSatuJam = Kontak::kirim([
+            'nama' => 'Pengirim Sesudah 1 Jam',
+            'kontak' => '081200000099',
+            'pesan' => 'Sudah lewat 1 jam.',
+        ], '203.0.114.250');
+
+        $this->assertSame('Pengirim Sesudah 1 Jam', $setelahSatuJam->nama);
+    }
+
+    public function test_halaman_kontak_menampilkan_form_jebakan_catatan_dan_info_profil(): void
+    {
+        $this->assertSame(url('/kontak'), route('kontak'));
+
+        // Kaki halaman dan Profil menautkan ke halaman Kontak.
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('href="'.route('kontak').'"', false);
+
+        $this->get('/profil')
+            ->assertOk()
+            ->assertSee('href="'.route('kontak').'"', false);
+
+        // Bila nomor WA, email, dan peta belum diisi di ProfilMasjid, tombol/tautan tersebut tidak tampil.
+        $kosong = $this->get(route('kontak'));
+        $kosong->assertOk()
+            ->assertSee('<title>Kontak — Masjid Bukit Palma</title>', false)
+            ->assertSee('Nama')
+            ->assertSee('WhatsApp atau email')
+            ->assertSee('Pesan')
+            ->assertSee('Pesan dihapus otomatis sesudah 1 tahun.')
+            ->assertSee('Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197')
+            ->assertDontSee('WhatsApp Masjid')
+            ->assertDontSee('https://wa.me/', false)
+            ->assertDontSee('Buka di Google Maps')
+            ->assertDontSee('mailto:', false);
+
+        $htmlKosong = $kosong->getContent();
+        $this->assertMatchesRegularExpression(
+            '/<div\b(?=[^>]*\bhidden\b)(?=[^>]*aria-hidden="true")[^>]*>.*?<input\b(?=[^>]*name="situs")(?=[^>]*tabindex="-1")(?=[^>]*autocomplete="off")[^>]*>.*?<\/div>/s',
+            $htmlKosong,
+        );
+
+        // Bila data profil lengkap, alamat, email, peta, dan tombol WhatsApp Masjid tampil.
+        Setting::put('profil', [
+            'alamat' => 'Jl. Bukit Palma Blok E9 No. 1, Surabaya',
+            'no_wa' => '0812-0000-0002',
+            'email' => 'sekretariat@masjid.example',
+            'tautan_peta' => 'https://maps.app.goo.gl/MasjidBukitPalma',
+        ]);
+
+        $lengkap = $this->get(route('kontak'));
+        $lengkap->assertOk()
+            ->assertSee('Jl. Bukit Palma Blok E9 No. 1, Surabaya')
+            ->assertSee('WhatsApp Masjid')
+            ->assertSee('href="https://wa.me/6281200000002"', false)
+            ->assertSee('sekretariat@masjid.example')
+            ->assertSee('href="mailto:sekretariat@masjid.example"', false)
+            ->assertSee('Buka di Google Maps')
+            ->assertSee('href="https://maps.app.goo.gl/MasjidBukitPalma"', false);
+
+        $htmlLengkap = $lengkap->getContent();
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="https:\/\/wa\.me\/6281200000002")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>.*?WhatsApp Masjid.*?tab baru.*?<\/a>/s',
+            $htmlLengkap,
+        );
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="https:\/\/maps\.app\.goo\.gl\/MasjidBukitPalma")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>.*?Buka di Google Maps.*?tab baru.*?<\/a>/s',
+            $htmlLengkap,
+        );
+    }
+
+    public function test_kirim_lewat_halaman_kontak_validasi_status_fokus_dan_jebakan(): void
+    {
+        // Validasi per kolom dan ringkasan saat kosong.
+        $galatKosong = Livewire::test('pages::kontak')
+            ->call('kirim')
+            ->assertHasErrors(['nama', 'kontak', 'pesan'])
+            ->assertSee('role="alert"', false)
+            ->assertSee('aria-invalid="true"', false)
+            ->assertSee('aria-describedby=', false);
+
+        $this->assertSame(0, PesanKontak::query()->count());
+        $galatKosong->assertDontSee('Pesan terkirim. Pengurus akan menghubungi Anda.');
+
+        // Pesan terlalu panjang ditolak.
+        Livewire::test('pages::kontak')
+            ->set('nama', 'Budi Santoso')
+            ->set('kontak', '081200000001')
+            ->set('pesan', str_repeat('x', 2001))
+            ->call('kirim')
+            ->assertHasErrors(['pesan']);
+
+        $this->assertSame(0, PesanKontak::query()->count());
+
+        // Jebakan situs terisi → tampak berhasil, form kosong, tidak disimpan, dan tidak memakan jatah batas kirim.
+        Livewire::test('pages::kontak')
+            ->set('nama', 'Bot Pengirim')
+            ->set('kontak', 'bot@example.test')
+            ->set('pesan', 'Tawaran iklan.')
+            ->set('situs', 'https://spam.example')
+            ->call('kirim')
+            ->assertHasNoErrors()
+            ->assertSet('nama', '')
+            ->assertSet('kontak', '')
+            ->assertSet('pesan', '')
+            ->assertSet('situs', '')
+            ->assertSee('Pesan terkirim. Pengurus akan menghubungi Anda.');
+
+        $this->assertSame(0, PesanKontak::query()->count());
+
+        // Kirim valid berhasil, status diumumkan + difokus, form kosong.
+        Livewire::test('pages::kontak')
+            ->set('nama', '  Siti Aminah  ')
+            ->set('kontak', '  siti@example.test  ')
+            ->set('pesan', '  Mohon info pendaftaran TPA anak.  ')
+            ->call('kirim')
+            ->assertHasNoErrors()
+            ->assertSet('nama', '')
+            ->assertSet('kontak', '')
+            ->assertSet('pesan', '')
+            ->assertSee('role="status"', false)
+            ->assertSee('id="status-kontak"', false)
+            ->assertSee('Pesan terkirim. Pengurus akan menghubungi Anda.');
+
+        $this->assertDatabaseHas('pesan_kontak', [
+            'nama' => 'Siti Aminah',
+            'kontak' => 'siti@example.test',
+            'pesan' => 'Mohon info pendaftaran TPA anak.',
+        ]);
+
+        // Kiriman ke-2 dan ke-3 dari IP yang sama berhasil; ke-4 menampilkan galat batas kirim.
+        for ($i = 2; $i <= 3; $i++) {
+            Livewire::test('pages::kontak')
+                ->set('nama', "Jamaah {$i}")
+                ->set('kontak', '081200000003')
+                ->set('pesan', "Pertanyaan {$i}.")
+                ->call('kirim')
+                ->assertHasNoErrors();
+        }
+
+        Livewire::test('pages::kontak')
+            ->set('nama', 'Jamaah 4')
+            ->set('kontak', '081200000003')
+            ->set('pesan', 'Pertanyaan 4.')
+            ->call('kirim')
+            ->assertHasErrors(['form'])
+            ->assertSee('Terlalu banyak pesan. Coba lagi beberapa menit lagi.');
+
+        $this->assertSame(3, PesanKontak::query()->count());
+    }
+
+    public function test_prune_pesan_lebih_dari_satu_tahun_dan_jadwal_harian(): void
+    {
+        $lamaSekali = new PesanKontak([
+            'nama' => 'Pengirim Lama',
+            'kontak' => '081200000010',
+            'pesan' => 'Pesan lebih dari satu tahun.',
+        ]);
+        $lamaSekali->created_at = Carbon::parse('2025-11-24 09:59:59', 'Asia/Jakarta');
+        $lamaSekali->updated_at = $lamaSekali->created_at;
+        $lamaSekali->save();
+
+        $tepatSatuTahun = new PesanKontak([
+            'nama' => 'Pengirim Tepat Setahun',
+            'kontak' => '081200000011',
+            'pesan' => 'Pesan tepat satu tahun.',
+        ]);
+        $tepatSatuTahun->created_at = Carbon::parse('2025-11-25 10:00:00', 'Asia/Jakarta');
+        $tepatSatuTahun->updated_at = $tepatSatuTahun->created_at;
+        $tepatSatuTahun->save();
+
+        $baru = new PesanKontak([
+            'nama' => 'Pengirim Baru',
+            'kontak' => '081200000012',
+            'pesan' => 'Pesan enam bulan lalu.',
+        ]);
+        $baru->created_at = Carbon::parse('2026-05-25 10:00:00', 'Asia/Jakarta');
+        $baru->updated_at = $baru->created_at;
+        $baru->save();
+
+        $this->artisan('model:prune', [
+            '--model' => [PesanKontak::class],
+        ])->assertSuccessful();
+
+        $this->assertDatabaseMissing('pesan_kontak', ['id' => $lamaSekali->id]);
+        $this->assertDatabaseHas('pesan_kontak', ['id' => $tepatSatuTahun->id]);
+        $this->assertDatabaseHas('pesan_kontak', ['id' => $baru->id]);
+
+        $jadwal = collect(app(Schedule::class)->events())->first(
+            fn ($event): bool => str_contains((string) $event->command, 'model:prune')
+                && str_contains((string) $event->command, 'PesanKontak'),
+        );
+
+        $this->assertNotNull($jadwal);
+        $this->assertSame('0 0 * * *', $jadwal->expression);
+    }
+
+    public function test_panel_pesan_kontak_sekretariat_pimpinan_lencana_dibaca_pada_dan_xss(): void
+    {
+        $this->assertSame('Konten', PesanKontakResource::getNavigationGroup());
+        $this->assertSame('Pesan Kontak', PesanKontakResource::getNavigationLabel());
+        $this->assertSame('Pesan Kontak', PesanKontakResource::getModelLabel());
+        $this->assertSame('Pesan Kontak', PesanKontakResource::getPluralModelLabel());
+        $this->assertSame('pesan-kontak', PesanKontakResource::getSlug());
+        $this->assertArrayHasKey('index', PesanKontakResource::getPages());
+        $this->assertArrayHasKey('view', PesanKontakResource::getPages());
+        $this->assertArrayNotHasKey('create', PesanKontakResource::getPages());
+        $this->assertArrayNotHasKey('edit', PesanKontakResource::getPages());
+        $this->assertNull(PesanKontakResource::getNavigationBadge());
+
+        $pesanXss = PesanKontak::create([
+            'nama' => 'Pengirim <b>Uji</b>',
+            'kontak' => 'pengirim@example.test',
+            'pesan' => "<script>alert(1)</script><img src=\"x\" onerror=\"alert(2)\">\nBaris kedua teks polos.",
+        ]);
+
+        $pesanKedua = PesanKontak::create([
+            'nama' => 'Ahmad Warga',
+            'kontak' => '081200000020',
+            'pesan' => 'Usulan kegiatan Ramadhan.',
+        ]);
+
+        $this->assertSame('2', PesanKontakResource::getNavigationBadge());
+
+        // Policy: tidak ada yang bisa membuat atau mengubah; hanya Sekretariat yang bisa menghapus.
+        $this->assertFalse(Gate::forUser($this->sekretariat)->allows('create', PesanKontak::class));
+        $this->assertFalse(Gate::forUser($this->sekretariat)->allows('update', $pesanXss));
+        $this->assertTrue(Gate::forUser($this->sekretariat)->allows('delete', $pesanXss));
+        $this->assertFalse(Gate::forUser($this->sekretariat)->allows('deleteAny', PesanKontak::class));
+        $this->assertFalse(Gate::forUser($this->pimpinan)->allows('create', PesanKontak::class));
+        $this->assertFalse(Gate::forUser($this->pimpinan)->allows('update', $pesanXss));
+        $this->assertFalse(Gate::forUser($this->pimpinan)->allows('delete', $pesanXss));
+
+        // Pimpinan bisa melihat daftar dan detail, tetapi tidak mengisi dibaca_pada dan tidak bisa menghapus.
+        $this->actingAs($this->pimpinan)
+            ->get(PesanKontakResource::getUrl('index'))
+            ->assertOk()
+            ->assertSee('Pesan Kontak');
+
+        $responPimpinan = $this->actingAs($this->pimpinan)
+            ->get(PesanKontakResource::getUrl('view', ['record' => $pesanXss]));
+
+        $responPimpinan->assertOk()
+            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
+            ->assertSee('Baris kedua teks polos.')
+            ->assertDontSee('<script>alert(1)</script>', false)
+            ->assertDontSee('<img src="x" onerror="alert(2)">', false);
+
+        $this->assertNull($pesanXss->fresh()->dibaca_pada);
+        $this->assertSame('2', PesanKontakResource::getNavigationBadge());
+
+        $komponenPimpinanList = Livewire::actingAs($this->pimpinan)
+            ->test(ListPesanKontak::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$pesanXss, $pesanKedua])
+            ->assertActionHidden(TestAction::make('delete')->table($pesanXss));
+
+        try {
+            $komponenPimpinanList->call('mountAction', 'delete', [], [
+                'table' => true,
+                'recordKey' => (string) $pesanXss->getKey(),
+            ]);
+        } catch (AuthorizationException) {
+        }
+
+        $this->assertSame([], $komponenPimpinanList->get('mountedActions'));
+
+        Livewire::actingAs($this->pimpinan)
+            ->test(ViewPesanKontak::class, ['record' => $pesanXss->getRouteKey()])
+            ->assertOk()
+            ->assertActionHidden('delete');
+
+        $this->assertNull($pesanXss->fresh()->dibaca_pada);
+
+        // Sekretariat melihat daftar dan isi pesan sebagai teks polos (XSS di-escape).
+        Livewire::actingAs($this->sekretariat)
+            ->test(ListPesanKontak::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$pesanXss, $pesanKedua])
+            ->assertDontSee('<script>alert(1)</script>', false)
+            ->assertDontSee('<img src="x" onerror="alert(2)">', false);
+
+        // Membuka pesan sebagai Sekretariat mengisi dibaca_pada dan mengurangi lencana.
+        $responSekretariat = $this->actingAs($this->sekretariat)
+            ->get(PesanKontakResource::getUrl('view', ['record' => $pesanXss]));
+
+        $responSekretariat->assertOk()
+            ->assertSee('Pengirim &lt;b&gt;Uji&lt;/b&gt;', false)
+            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
+            ->assertSee('Baris kedua teks polos.')
+            ->assertDontSee('<script>alert(1)</script>', false)
+            ->assertDontSee('<img src="x" onerror="alert(2)">', false)
+            ->assertDontSee('<b>Uji</b>', false);
+
+        $waktuBacaPertama = $pesanXss->fresh()->dibaca_pada;
+        $this->assertNotNull($waktuBacaPertama);
+        $this->assertSame('2026-11-25 10:00:00', $waktuBacaPertama->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s'));
+        $this->assertSame('1', PesanKontakResource::getNavigationBadge());
+
+        // Membuka ulang di waktu berbeda mempertahankan dibaca_pada pertama.
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:15:00', 'Asia/Jakarta'));
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(ViewPesanKontak::class, ['record' => $pesanXss->getRouteKey()])
+            ->assertOk();
+
+        $this->assertSame(
+            $waktuBacaPertama->format('Y-m-d H:i:s'),
+            $pesanXss->fresh()->dibaca_pada?->format('Y-m-d H:i:s'),
+        );
+
+        // Sekretariat menghapus dari halaman View dan dari Tabel (lencana menjadi null saat semua terhapus/terbaca).
+        Livewire::actingAs($this->sekretariat)
+            ->test(ViewPesanKontak::class, ['record' => $pesanXss->getRouteKey()])
+            ->mountAction('delete')
+            ->callMountedAction()
+            ->assertNotified()
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('pesan_kontak', ['id' => $pesanXss->id]);
+        $this->assertSame('1', PesanKontakResource::getNavigationBadge());
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(ListPesanKontak::class)
+            ->mountAction(TestAction::make('delete')->table($pesanKedua))
+            ->callMountedAction()
+            ->assertNotified();
+
+        $this->assertDatabaseMissing('pesan_kontak', ['id' => $pesanKedua->id]);
+        $this->assertNull(PesanKontakResource::getNavigationBadge());
+    }
+
+    public function test_peran_lain_dan_jamaah_403_di_panel_pesan_kontak(): void
+    {
+        $pesan = PesanKontak::create([
+            'nama' => 'Pengirim Rahasia',
+            'kontak' => '081200000030',
+            'pesan' => 'Isi pesan pribadi.',
+        ]);
+
+        $penggunaDitolak = [
+            User::factory()->withRoles(Role::Publikasi)->create(),
+            User::factory()->withRoles(Role::Admin)->create(),
+            User::factory()->withRoles(Role::Bendahara)->create(),
+            User::factory()->withRoles(Role::StafKeuangan)->create(),
+            User::factory()->withRoles(Role::PanitiaZakat)->create(),
+            User::factory()->withRoles(Role::DataJamaah)->create(),
+            User::factory()->withRoles(Role::Inventaris)->create(),
+            User::factory()->create(),
+        ];
+
+        foreach ($penggunaDitolak as $pengguna) {
+            $this->actingAs($pengguna)
+                ->get(PesanKontakResource::getUrl('index'))
+                ->assertForbidden();
+
+            $this->actingAs($pengguna)
+                ->get(PesanKontakResource::getUrl('view', ['record' => $pesan]))
+                ->assertForbidden();
+
+            Livewire::actingAs($pengguna)->test(ListPesanKontak::class)->assertForbidden();
+            Livewire::actingAs($pengguna)->test(ViewPesanKontak::class, ['record' => $pesan->getRouteKey()])->assertForbidden();
+        }
+    }
+}
