@@ -358,6 +358,7 @@ class WilayahJamaahTest extends TestCase
             $this->actingAs($diizinkan)
                 ->get('/panel')
                 ->assertOk()
+                ->assertSeeLivewire(WilayahJamaah::class)
                 ->assertSee('Dalam perum')
                 ->assertSee('Luar perum')
                 ->assertSee('Perlu dicek');
@@ -372,6 +373,7 @@ class WilayahJamaahTest extends TestCase
             $this->actingAs($pengurusLain)
                 ->get('/panel')
                 ->assertOk()
+                ->assertDontSeeLivewire(WilayahJamaah::class)
                 ->assertDontSee('Dalam perum')
                 ->assertDontSee('Luar perum')
                 ->assertDontSee('Perlu dicek');

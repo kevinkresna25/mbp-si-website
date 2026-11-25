@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Gate;
 
 class WilayahJamaah extends StatsOverviewWidget
 {
+    protected static bool $isLazy = false;
+
     protected ?string $pollingInterval = null;
 
     public static function canView(): bool
