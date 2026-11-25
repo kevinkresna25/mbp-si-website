@@ -286,7 +286,16 @@ class WilayahJamaahTest extends TestCase
         $widget = Livewire::actingAs($petugas)
             ->test(WilayahJamaah::class)
             ->assertOk()
-            ->assertSeeInOrder(['Dalam perum', '2', 'Luar perum', '1', 'Perlu dicek', '3']);
+            ->assertSeeInOrder([
+                'Wilayah Jamaah',
+                'Dalam perum',
+                '2',
+                'Luar perum',
+                '1',
+                'Perlu dicek',
+                '3',
+                'Alamat belum terbaca. Periksa lalu tetapkan.',
+            ]);
 
         $queryJamaah = collect(DB::getQueryLog())
             ->filter(fn (array $item): bool => str_contains(strtolower($item['query']), 'jamaah'))
