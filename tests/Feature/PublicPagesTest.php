@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\Kabar;
 use App\Models\Kegiatan;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -173,6 +174,20 @@ class PublicPagesTest extends TestCase
                 $footerLengkap,
             );
         }
+    }
+
+    public function test_kaki_halaman_menggunakan_alamat_dari_profil_masjid(): void
+    {
+        Setting::put('profil', [
+            'alamat' => 'Jl. Bukit Palma Blok E9 No. 1, Surabaya',
+        ]);
+
+        $response = $this->get('/');
+        $response->assertOk();
+
+        $footer = $this->ambilBagian($response->getContent(), 'footer');
+        $this->assertStringContainsString('Jl. Bukit Palma Blok E9 No. 1, Surabaya', $footer);
+        $this->assertStringNotContainsString('Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197', $footer);
     }
 
     private function ambilBagian(string $html, string $tag): string
