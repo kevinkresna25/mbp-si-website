@@ -40,8 +40,8 @@ class HtmlBersihTest extends TestCase
 
         $this->assertStringContainsString('href="https://example.com/info"', $hasil);
         $this->assertStringContainsString('href="http://example.com/berita"', $hasil);
-        $this->assertStringContainsString('href="mailto:takmir@example.test"', $hasil);
-        $this->assertStringContainsString('href="tel:+628123456789"', $hasil);
+        $this->assertStringContainsString('href="mailto:takmir&#64;example.test"', $hasil);
+        $this->assertStringContainsString('href="tel:&#43;628123456789"', $hasil);
         $this->assertStringNotContainsString('class="btn"', $hasil);
         $this->assertStringNotContainsString('target="_self"', $hasil);
         $this->assertStringNotContainsString('rel="opener"', $hasil);
