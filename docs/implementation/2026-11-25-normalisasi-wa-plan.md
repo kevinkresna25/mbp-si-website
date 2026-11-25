@@ -1,0 +1,77 @@
+# Normalisasi nomor WhatsApp — rencana
+
+- **Branch:** `normalisasi-wa` (dibuat Claude dari `main` `2fe6815`)
+- **Status:** siap dikerjakan AG
+- **Keputusan sumber:** pemilik 2026-11-25: telepon rumah ditolak; nomor luar negeri diterima.
+
+## Konteks untuk AG
+
+Laravel 13, Filament 5 (`/panel`), Livewire 4. Nomor WA Jamaah dinormalkan di satu tempat:
+`App\Support\DataJamaah::normalisasiWa` (dipakai `/akun` lewat `simpanDataDiri`, form panel `JamaahForm`, seeder).
+Fungsi itu sekarang membuang semua selain angka, sehingga beberapa tulisan tersimpan salah tanpa peringatan
+(`+62 0812 3456 789` → `6208123456789`, `0062 812…` → `620628…`, `08O123456789` → huruf O hilang) dan telepon rumah
+`031 7412345` diterima. Baca dulu `app/Support/DataJamaah.php`, `app/Filament/Resources/Jamaah/Schemas/JamaahForm.php`,
+`app/Filament/Resources/Jamaah/Tables/JamaahTable.php`, `tests/Feature/DataJamaahTest.php`.
+
+Aturan: commit conventional commits tanpa atribusi AI; tanpa push. Tes ditulis dulu, gagal, lalu lulus, di VM. Tanpa
+paket baru. Teks pengguna bahasa Indonesia. Hanya berkas yang disebut task; temuan lain di log. Nomor di tes palsu.
+context7 dipanggil langsung sebagai alat MCP; jangan membaca berkas di `~/.gemini/antigravity-cli/`.
+`modern-web-guidance` dilewati.
+
+## Review Focus
+
+1. Nilai tersimpan (`628…` maupun `+65…`) bila dimasukkan lagi ke `normalisasiWa` hasilnya sama, supaya simpan ulang di
+   `/akun` dan form edit panel tidak ditolak.
+2. Semua gaya tulis di daftar tes juga lolos di form panel (aturan bawaan `->tel()` Filament lebih ketat).
+3. Dua nomor dalam satu isian ditolak, tidak digabung.
+
+## Task
+
+### Task 1: Nomor WA dibaca dengan benar
+
+- **Tujuan:** tiap gaya tulis nomor HP tersimpan satu bentuk; yang tidak jelas ditolak dengan pesan.
+- **Berkas:** `app/Support/DataJamaah.php`, `app/Filament/Resources/Jamaah/Schemas/JamaahForm.php`,
+  `app/Filament/Resources/Jamaah/Tables/JamaahTable.php`, `tests/Feature/DataJamaahTest.php`,
+  `tests/Feature/JamaahResourceTest.php`, `tests/Feature/DataDiriTest.php`
+- **Interfaces:** tanda tangan `normalisasiWa(?string $input): ?string` tetap. Aturan berurutan:
+  1. Kosong/spasi → null.
+  2. Ada huruf (Unicode) di antara dua angka → galat. Huruf sebelum angka pertama atau sesudah angka terakhir boleh.
+  3. Ambil angkanya saja. `luar` = ada `+` sebelum angka pertama, atau angka diawali `00` (dua nol itu dibuang).
+  4. Diawali `62` → nomor nasional = sisanya, satu `0` di depannya dibuang. Selain itu bila bukan `luar`: diawali `0` →
+     nasional = sisanya; diawali `8` → nasional = seluruhnya. `+08…` (plus lalu nol) diperlakukan sebagai bukan `luar`.
+  5. Nasional harus cocok `^8\d{7,12}$` → simpan `62` + nasional.
+  6. Selain itu, bila `luar` dan cocok `^[1-9]\d{7,14}$` (dan bukan awalan `62`) → simpan `+` + angka.
+  7. Selain itu galat `Nomor WhatsApp tidak valid. Tulis nomor HP, mis. 0812xxxxxxxx, atau nomor luar negeri diawali +, mis. +65xxxxxxxx.`
+  - `JamaahForm`: `->tel()` diganti `->type('tel')->inputMode('tel')` supaya hanya aturan `normalisasiWa` yang berlaku
+    (periksa lewat context7 bahwa `tel()` memasang `telRegex`); selebihnya tetap.
+  - `JamaahTable::normalisasiPencarianWa`: `00` di depan dibuang dulu, lalu awalan `620` menjadi `62`, lalu aturan yang ada.
+  - Pesan galat lama di tes disesuaikan; teks bantuan `/akun` tidak berubah.
+- **Langkah:**
+  1. Tes dengan data provider di `DataJamaahTest`, menggantikan `test_normalisasi_wa`:
+     - `test_normalisasi_wa_indonesia`, semua → `628123456789`: `08123456789`, `+628123456789`, `+62 812 3456 789`,
+       `+62 812-3456-789`, `628123456789`, `8123456789`, `0812.3456.789`, `(0812) 3456 789`, `0812/3456/789`,
+       `+62 0812 3456 789`, `+62 (0)812-3456-789`, `(+62) 812 3456 789`, `0062 812 3456 789`, `+08123456789`,
+       `WA: 08123456789`, `https://wa.me/628123456789`, `08123456789 (istri)`, dan tulisan dengan U+202A/U+202C di tepi
+       serta U+00A0 dan U+2011 sebagai pemisah.
+     - `test_normalisasi_wa_luar_negeri`: `+65 8123 4567` → `+6581234567`; `0065 8123 4567` → `+6581234567`;
+       `+60 12-345 6789` → `+60123456789`; `+81 90-1234-5678` → `+819012345678`; `+966 50 123 4567` → `+966501234567`.
+     - `test_normalisasi_wa_idempoten`: `628123456789` dan `+6581234567` → nilai yang sama.
+     - `test_normalisasi_wa_ditolak` (pesan butir 7): `031 7412345`, `+62 31 7412345`, `0812345`, `12345`, `abc`, `---`,
+       `62812345678901234`, `08O123456789`, `08123456789 / 08129876543`, `08123456789 atau 08129876543`, `6581234567`,
+       `+1234567`, `+1234567890123456`.
+     - Null, string kosong, dan spasi → null tetap dites.
+     `JamaahResourceTest::test_form_panel_menerima_gaya_tulis_wa` (simpan `+62 (0)812-3456-789` dan `WA: 08123456789` →
+     `628123456789`; simpan `+65 8123 4567` lalu edit tanpa mengubah apa pun → tetap `+6581234567`) dan
+     `test_cari_wa_gaya_tulis` (`searchTable('+62 0812 3456 789')`, `0062 812 3456 789`, `+65 8123` menemukan catatannya).
+     `DataDiriTest::test_wa_luar_negeri_membuka_gerbang` (simpan `+65 8123 4567` di `/akun`, gerbang terbuka, form
+     menampilkan `+6581234567`, simpan ulang berhasil). Jalankan, harus GAGAL.
+  2. Implementasi. 3. Suite penuh lulus.
+- **Kriteria selesai:** semua tes di atas dan suite penuh lulus, Pint bersih.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh`
+- **Di luar cakupan:** tautan wa.me, kode negara per negara, migrasi data (kelima catatan deploy uji sudah `628…`).
+
+## Log eksekusi
+
+## Review
+
+<!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. -->
