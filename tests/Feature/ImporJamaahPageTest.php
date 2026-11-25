@@ -15,6 +15,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -154,12 +155,17 @@ class ImporJamaahPageTest extends TestCase
         Storage::fake('local');
 
         $komponen = Livewire::actingAs($this->petugas)
-            ->test(ImporJamaahPage::class)
-            ->fillForm([
-                'berkas' => UploadedFile::fake()->createWithContent('awal.csv', "nama;alamat\nSatu;Blok A1/1"),
-            ]);
+            ->test(ImporJamaahPage::class);
 
-        $berkasAwal = Storage::disk('local')->allFiles();
+        $tmpStorage = FileUploadConfiguration::storage();
+        $tmpDir = FileUploadConfiguration::directory();
+        $tmpStorage->delete($tmpStorage->allFiles($tmpDir));
+
+        $komponen->fillForm([
+            'berkas' => UploadedFile::fake()->createWithContent('awal.csv', "nama;alamat\nSatu;Blok A1/1"),
+        ]);
+
+        $berkasAwal = $tmpStorage->allFiles($tmpDir);
         $this->assertCount(1, $berkasAwal);
 
         // Mengganti berkas sebelum diperiksa menghapus berkas sementara lama.
@@ -167,10 +173,10 @@ class ImporJamaahPageTest extends TestCase
             'berkas' => UploadedFile::fake()->createWithContent('kedua.csv', "nama;alamat\nDua;Blok A1/2"),
         ]);
 
-        $berkasKedua = Storage::disk('local')->allFiles();
+        $berkasKedua = $tmpStorage->allFiles($tmpDir);
         $this->assertCount(1, $berkasKedua);
         $this->assertNotSame($berkasAwal[0], $berkasKedua[0]);
-        Storage::disk('local')->assertMissing($berkasAwal[0]);
+        $tmpStorage->assertMissing($berkasAwal[0]);
 
         // Mengganti berkas sesudah diperiksa menghapus berkas yang sudah diperiksa.
         $komponen->call('periksa')->assertHasNoFormErrors();
@@ -178,10 +184,10 @@ class ImporJamaahPageTest extends TestCase
             'berkas' => UploadedFile::fake()->createWithContent('tanpa-alamat.csv', "nama;wa\nAhmad;081200000001"),
         ]);
 
-        $berkasKetiga = Storage::disk('local')->allFiles();
+        $berkasKetiga = $tmpStorage->allFiles($tmpDir);
         $this->assertCount(1, $berkasKetiga);
         $this->assertNotSame($berkasKedua[0], $berkasKetiga[0]);
-        Storage::disk('local')->assertMissing($berkasKedua[0]);
+        $tmpStorage->assertMissing($berkasKedua[0]);
 
         // Saat ImporJamaah::baca gagal, berkas sementara dihapus.
         $komponen
@@ -189,6 +195,7 @@ class ImporJamaahPageTest extends TestCase
             ->assertHasFormErrors(['berkas'])
             ->assertNotified('Kolom "nama" dan "alamat" harus ada di baris pertama.');
 
+        $this->assertSame([], $tmpStorage->allFiles($tmpDir));
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
