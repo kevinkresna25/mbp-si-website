@@ -389,6 +389,7 @@ kontak, cron `schedule:run` di Hostinger (**Butuh pemilik**, go-live), batas ung
 - Di luar cakupan terlihat: tests/Feature/MigrasiAlamatJamaahTest.php:18,153 memakai `migrate:rollback --step=1` sehingga gagal bila ada migrasi sesudah `000004` (tidak disentuh)
 - Task 1: SELESAI | commit 5c2e968 | `sh scripts/vm-test.sh` → Tests: 426 passed (4161 assertions), Pint PASS (172 files) | merah dulu di 49126e1: Class "App\Models\Kegiatan" not found; implementasi di 4364199; MigrasiAlamatJamaahTest di 5c2e968
 - Task 2: SELESAI | commit dfd3056 | `sh scripts/vm-test.sh --filter JadwalKegiatanTest` → Tests: 14 passed (89 assertions); `sh scripts/vm-test.sh` → Tests: 440 passed (4250 assertions), Pint PASS (176 files) | merah dulu di e41117d: Class "App\Support\JadwalKegiatan" not found; implementasi di 851896b; perbaikan ekspektasi tes di dfd3056
+- Task 3: SELESAI | commit 3f8bbf8 | `sh scripts/vm-test.sh --filter "GambarTest|KontenGambarRouteTest|HtmlBersihTest|TautanAlbumTest"` → Tests: 52 passed (175 assertions); `sh scripts/vm-test.sh` → Tests: 492 passed (4425 assertions), Pint PASS (184 files) | merah dulu di 198ad8c: Class "App\Support\HtmlBersih" not found, Class "App\Rules\TautanAlbum" not found, Class "App\Support\Gambar" not found, Route [kegiatan.gambar] not defined, ini_get('upload_max_filesize') 2M != 12M; implementasi di cd30aa5; penyesuaian encoding entitas pada HtmlBersihTest di 3f8bbf8
 
 ## Review
 
