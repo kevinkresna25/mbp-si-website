@@ -309,7 +309,7 @@ class StrukturTest extends TestCase
         Livewire::actingAs($this->sekretariat)
             ->test(ListUnit::class)
             ->mountAction('ubahPeriode')
-            ->assertFormSet(['periode' => str_repeat('p', 40)])
+            ->assertSchemaStateSet(['periode' => str_repeat('p', 40)])
             ->fillForm(['periode' => '   '])
             ->callMountedAction()
             ->assertHasNoFormErrors();

@@ -20,7 +20,7 @@ new #[Title('Kebijakan Privasi')] class extends Component
             Kebijakan Privasi
         </h1>
         <p class="text-neutral-600">
-            Berlaku sejak <time datetime="2026-11-25">25 November 2026</time>
+            Berlaku sejak 25 November 2026
         </p>
     </header>
 
