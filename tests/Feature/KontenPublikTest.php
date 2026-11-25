@@ -217,6 +217,26 @@ class KontenPublikTest extends TestCase
         $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlDua);
         $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlDua);
 
+        $halamanLewatBatas = $this->get(route('kegiatan', ['page' => 99]));
+        $halamanLewatBatas->assertOk()
+            ->assertSee('Halaman 2 dari 2')
+            ->assertSee('Arsip Kegiatan 03')
+            ->assertSee('Arsip Kegiatan 01')
+            ->assertDontSee('Arsip Kegiatan 15')
+            ->assertDontSee('Arsip Kegiatan 04');
+
+        $htmlLewatBatas = $halamanLewatBatas->getContent();
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlLewatBatas);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlLewatBatas);
+
+        Livewire::withQueryParams(['page' => 99])
+            ->test('pages::kegiatan')
+            ->assertSee('Halaman 2 dari 2')
+            ->assertSee('Arsip Kegiatan 03')
+            ->call('previousPage')
+            ->assertSee('Halaman 1 dari 2')
+            ->assertSee('Arsip Kegiatan 15');
+
         Livewire::test('pages::kegiatan')
             ->call('nextPage')
             ->assertSee('Arsip Kegiatan 03')
@@ -393,6 +413,25 @@ class KontenPublikTest extends TestCase
         $htmlKabarDua = $halamanDua->getContent();
         $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlKabarDua);
         $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlKabarDua);
+
+        $halamanKabarLewatBatas = $this->get(route('kabar', ['page' => 99]));
+        $halamanKabarLewatBatas->assertOk()
+            ->assertSee('Halaman 2 dari 2')
+            ->assertSeeInOrder(['Kabar Nomor 03', 'Kabar Nomor 02', 'Kabar Nomor 01'])
+            ->assertDontSee('Kabar Terbaru Dengan HTML')
+            ->assertDontSee('Kabar Nomor 04');
+
+        $htmlKabarLewatBatas = $halamanKabarLewatBatas->getContent();
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlKabarLewatBatas);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlKabarLewatBatas);
+
+        Livewire::withQueryParams(['page' => 99])
+            ->test('pages::kabar')
+            ->assertSee('Halaman 2 dari 2')
+            ->assertSee('Kabar Nomor 03')
+            ->call('previousPage')
+            ->assertSee('Halaman 1 dari 2')
+            ->assertSee('Kabar Terbaru Dengan HTML');
 
         Livewire::test('pages::kabar')
             ->call('nextPage')

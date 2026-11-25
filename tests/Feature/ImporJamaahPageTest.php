@@ -136,6 +136,60 @@ class ImporJamaahPageTest extends TestCase
         $this->assertMatchesRegularExpression('/<label\b[^>]*for="impor-baris-4"[^>]*>.*?ahmad lama.*?<\/label>/s', $html);
         $this->assertMatchesRegularExpression('/<input\b[^>]*id="impor-baris-6"[^>]*disabled/s', $html);
         $this->assertMatchesRegularExpression('/<input\b[^>]*id="impor-baris-7"[^>]*disabled/s', $html);
+
+        $this->assertMatchesRegularExpression('/<thead>\s*<tr>\s*<th\b[^>]*>Pilih<\/th>\s*<th\b[^>]*>Baris<\/th>/s', $html);
+        $this->assertMatchesRegularExpression('/<tbody>\s*<tr\b[^>]*>\s*<td>\s*<label\b[^>]*for="impor-baris-2"/s', $html);
+        $this->assertStringNotContainsString('wire:model.live', $html);
+        $this->assertMatchesRegularExpression('/<input\b[^>]*id="impor-baris-2"[^>]*wire:model="barisDipilih"/s', $html);
+        $this->assertMatchesRegularExpression('/<button\b[^>]*wire:click="impor"[^>]*>.*?x-text="[^"]*\$wire\.barisDipilih[^"]*"[^>]*>.*?Impor 2 jamaah/s', $html);
+        $this->assertMatchesRegularExpression('/<div\b(?=[^>]*class="[^"]*\bimpor-jamaah-tabel-bungkus\b[^"]*")(?=[^>]*role="region")(?=[^>]*tabindex="0")(?=[^>]*aria-label="[^"]+")[^>]*>/s', $html);
+
+        $this->assertSame(1, preg_match('/\.dark\s+\.impor-jamaah-caption\s*\{[^}]*color:\s*(#[0-9a-fA-F]{6})\s*;/s', $html, $cocokWarna));
+        $this->assertGreaterThanOrEqual(4.5, $this->rasioKontras($cocokWarna[1], '#1f2126'));
+        $this->assertGreaterThanOrEqual(4.5, $this->rasioKontras($cocokWarna[1], '#2b2d33'));
+    }
+
+    public function test_berkas_sementara_dihapus_saat_diganti_dan_saat_baca_gagal(): void
+    {
+        Storage::fake('local');
+
+        $komponen = Livewire::actingAs($this->petugas)
+            ->test(ImporJamaahPage::class)
+            ->fillForm([
+                'berkas' => UploadedFile::fake()->createWithContent('awal.csv', "nama;alamat\nSatu;Blok A1/1"),
+            ]);
+
+        $berkasAwal = Storage::disk('local')->allFiles();
+        $this->assertCount(1, $berkasAwal);
+
+        // Mengganti berkas sebelum diperiksa menghapus berkas sementara lama.
+        $komponen->fillForm([
+            'berkas' => UploadedFile::fake()->createWithContent('kedua.csv', "nama;alamat\nDua;Blok A1/2"),
+        ]);
+
+        $berkasKedua = Storage::disk('local')->allFiles();
+        $this->assertCount(1, $berkasKedua);
+        $this->assertNotSame($berkasAwal[0], $berkasKedua[0]);
+        Storage::disk('local')->assertMissing($berkasAwal[0]);
+
+        // Mengganti berkas sesudah diperiksa menghapus berkas yang sudah diperiksa.
+        $komponen->call('periksa')->assertHasNoFormErrors();
+        $komponen->fillForm([
+            'berkas' => UploadedFile::fake()->createWithContent('tanpa-alamat.csv', "nama;wa\nAhmad;081200000001"),
+        ]);
+
+        $berkasKetiga = Storage::disk('local')->allFiles();
+        $this->assertCount(1, $berkasKetiga);
+        $this->assertNotSame($berkasKedua[0], $berkasKetiga[0]);
+        Storage::disk('local')->assertMissing($berkasKedua[0]);
+
+        // Saat ImporJamaah::baca gagal, berkas sementara dihapus.
+        $komponen
+            ->call('periksa')
+            ->assertHasFormErrors(['berkas'])
+            ->assertNotified('Kolom "nama" dan "alamat" harus ada di baris pertama.');
+
+        $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
     public function test_impor_membaca_ulang_berkas_sementara_notifikasi_dan_kembali_ke_daftar(): void
@@ -328,5 +382,29 @@ class ImporJamaahPageTest extends TestCase
             $this->assertStringNotContainsString($penandaRahasia, $entri);
             $this->assertStringNotContainsString('081299998888', $entri);
         }
+    }
+
+    private function rasioKontras(string $hexA, string $hexB): float
+    {
+        $lumA = $this->luminansiRelatif($hexA);
+        $lumB = $this->luminansiRelatif($hexB);
+        $terang = max($lumA, $lumB);
+        $gelap = min($lumA, $lumB);
+
+        return ($terang + 0.05) / ($gelap + 0.05);
+    }
+
+    private function luminansiRelatif(string $hex): float
+    {
+        $bersih = ltrim($hex, '#');
+        $komponen = array_map(function (string $pasang): float {
+            $srgb = hexdec($pasang) / 255;
+
+            return $srgb <= 0.03928
+                ? $srgb / 12.92
+                : (($srgb + 0.055) / 1.055) ** 2.4;
+        }, str_split($bersih, 2));
+
+        return (0.2126 * $komponen[0]) + (0.7152 * $komponen[1]) + (0.0722 * $komponen[2]);
     }
 }

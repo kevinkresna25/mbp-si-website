@@ -170,7 +170,9 @@ class KabarResourceTest extends TestCase
                 'sematkan_sampai' => '2026-11-24',
             ])
             ->call('create')
-            ->assertHasFormErrors(['sematkan_sampai']);
+            ->assertHasFormErrors(['sematkan_sampai'])
+            ->assertSee('Tanggal sematan tidak boleh sebelum hari ini.')
+            ->assertDontSee('Tanggal tampil di beranda tidak boleh sebelum hari ini.');
 
         // Tanggal hari ini diperbolehkan.
         Livewire::actingAs($this->sekretariat)
@@ -208,7 +210,8 @@ class KabarResourceTest extends TestCase
                 'sematkan_sampai' => '2026-11-22',
             ])
             ->call('save')
-            ->assertHasFormErrors(['sematkan_sampai']);
+            ->assertHasFormErrors(['sematkan_sampai'])
+            ->assertSee('Tanggal sematan tidak boleh sebelum hari ini.');
 
         // Mengosongkan sematkan_sampai saat ubah diperbolehkan.
         Livewire::actingAs($this->sekretariat)

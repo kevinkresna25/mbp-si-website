@@ -386,4 +386,57 @@ class ImporJamaahTest extends TestCase
         $this->assertSame('siap', $terbaca[0]->status);
         $this->assertSame('siap', $terbaca[1]->status);
     }
+
+    public function test_baca_baris_salah_tidak_dipakai_sebagai_pembanding_duplikat(): void
+    {
+        $csv = "nama;alamat;wa\n"
+            ."Siti Aminah;;081200000077\n"
+            ."Siti Aminah;Bukit Palma Blok C1/1;081200000077\n"
+            ."Siti Aminah;Bukit Palma Blok C1/2;081200000077\n";
+
+        $hasil = ImporJamaah::baca($csv);
+
+        $this->assertCount(3, $hasil);
+        $this->assertSame(BarisImpor::STATUS_SALAH, $hasil[0]->status);
+        $this->assertSame(BarisImpor::STATUS_SIAP, $hasil[1]->status);
+        $this->assertSame([], $hasil[1]->alasan);
+        $this->assertSame(BarisImpor::STATUS_MUNGKIN_SAMA, $hasil[2]->status);
+        $this->assertContains('Nama sama dengan baris 3', $hasil[2]->alasan);
+        $this->assertContains('Nomor sama dengan baris 3', $hasil[2]->alasan);
+        $this->assertNotContains('Nama sama dengan baris 2', $hasil[2]->alasan);
+        $this->assertNotContains('Nomor sama dengan baris 2', $hasil[2]->alasan);
+    }
+
+    public function test_baca_berkas_satu_mb_berisi_baris_kosong_tidak_menghabiskan_memori(): void
+    {
+        $barisKosong = str_repeat(";;;\n", 250_000);
+        $csv = $barisKosong."nama;alamat\nBudi Santoso;Bukit Palma Blok A1/1\n";
+
+        gc_collect_cycles();
+        $memoriAwal = memory_get_usage();
+        memory_reset_peak_usage();
+
+        $hasil = ImporJamaah::baca($csv);
+
+        $puncakTambahan = memory_get_peak_usage() - $memoriAwal;
+
+        $this->assertCount(1, $hasil);
+        $this->assertSame(250_002, $hasil[0]->nomor);
+        $this->assertSame('Budi Santoso', $hasil[0]->nama);
+        $this->assertLessThan(16 * 1024 * 1024, $puncakTambahan);
+
+        gc_collect_cycles();
+        $memoriAwalKosong = memory_get_usage();
+        memory_reset_peak_usage();
+
+        try {
+            ImporJamaah::baca($barisKosong);
+            $this->fail('Berkas 1 MB berisi baris kosong saja harus ditolak.');
+        } catch (KontenException $e) {
+            $this->assertSame('Berkas tidak berisi data.', $e->getMessage());
+        }
+
+        $puncakTambahanKosong = memory_get_peak_usage() - $memoriAwalKosong;
+        $this->assertLessThan(16 * 1024 * 1024, $puncakTambahanKosong);
+    }
 }

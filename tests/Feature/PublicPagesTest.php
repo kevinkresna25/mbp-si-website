@@ -222,6 +222,16 @@ class PublicPagesTest extends TestCase
         $headerDiubah = $this->ambilBagian($diubah->getContent(), 'header');
         $this->assertStringContainsString('Jl. Bukit Palma Blok E9 No. 1, Surabaya', $headerDiubah);
         $this->assertStringNotContainsString('Citraland Utara, Surabaya', $headerDiubah);
+        $this->assertMatchesRegularExpression(
+            '/<span\b(?=[^>]*class="[^"]*\btruncate\b[^"]*")(?![^>]*\[overflow-wrap:anywhere\])[^>]*>\s*Jl\. Bukit Palma Blok E9 No\. 1, Surabaya\s*<\/span>/s',
+            $headerDiubah,
+        );
+
+        $footerDiubah = $this->ambilBagian($diubah->getContent(), 'footer');
+        $this->assertMatchesRegularExpression(
+            '/<p\b(?![^>]*\btruncate\b)[^>]*>\s*Jl\. Bukit Palma Blok E9 No\. 1, Surabaya\s*<\/p>/s',
+            $footerDiubah,
+        );
 
         Setting::put('profil', [
             'alamat' => null,

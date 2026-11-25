@@ -233,6 +233,45 @@ class KontenContohSeederTest extends TestCase
         $this->assertNull(Struktur::periode());
     }
 
+    public function test_seeder_menolak_bila_sudah_ada_unit(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        Unit::create([
+            'nama' => 'Dewan Pembina',
+            'urutan' => 1,
+        ]);
+
+        $this->artisan('db:seed', ['--class' => KontenContohSeeder::class])
+            ->expectsOutputToContain('Sudah ada')
+            ->assertExitCode(0);
+
+        $this->assertSame(0, Kegiatan::query()->count());
+        $this->assertSame(0, KegiatanLibur::query()->count());
+        $this->assertSame(0, Kabar::query()->count());
+        $this->assertSame(1, Unit::query()->count());
+        $this->assertSame(0, AnggotaUnit::query()->count());
+        $this->assertNull(Struktur::periode());
+    }
+
+    public function test_seeder_menolak_bila_periode_struktur_terisi(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        Setting::put('struktur.periode', '2026–2029');
+
+        $this->artisan('db:seed', ['--class' => KontenContohSeeder::class])
+            ->expectsOutputToContain('Sudah ada')
+            ->assertExitCode(0);
+
+        $this->assertSame(0, Kegiatan::query()->count());
+        $this->assertSame(0, KegiatanLibur::query()->count());
+        $this->assertSame(0, Kabar::query()->count());
+        $this->assertSame(0, Unit::query()->count());
+        $this->assertSame(0, AnggotaUnit::query()->count());
+        $this->assertSame('2026–2029', Struktur::periode());
+    }
+
     public function test_seeder_aman_pada_jumat_malam(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-11-27 22:00:00', 'Asia/Jakarta'));
