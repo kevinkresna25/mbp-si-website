@@ -166,7 +166,11 @@ new class extends Component
                 Lengkapi Data Diri
             </h1>
             <p class="text-neutral-600">
-                Isi sekali saja. Data ini dipakai pengurus untuk mengenal dan menghubungi jamaah.
+                @if ($this->jamaah !== null)
+                    Lengkapi data yang masih kosong, lalu periksa data yang sudah terisi.
+                @else
+                    Isi sekali saja. Data ini dipakai pengurus untuk mengenal dan menghubungi jamaah.
+                @endif
             </p>
         @else
             <h1 class="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
