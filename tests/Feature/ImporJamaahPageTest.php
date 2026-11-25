@@ -153,7 +153,7 @@ class ImporJamaahPageTest extends TestCase
 
         // Memakai Windows-1252 sekaligus memastikan berkas Excel Indonesia diterima.
         $csv = "nama;alamat;wa;jenis kelamin\r\n"
-            ."Caf\xE9 R\xE9za;Bukit Palma \x96 Blok C5/10;81200000011;Laki-laki\r\n"
+            ."Caf\xE9 R\xE9za;Bukit Palma Blok C5/10 \x96 Lapangan;81200000011;Laki-laki\r\n"
             ."Impor Dua;Jl. Raya Menganti No. 20;081300000012;Perempuan\r\n"
             ."Tidak Dipilih;Bukit Palma Blok C5/11;081400000013;L\r\n";
 
@@ -180,7 +180,7 @@ class ImporJamaahPageTest extends TestCase
         $this->assertSame($jumlahAwal + 2, Jamaah::query()->count());
 
         $reza = Jamaah::query()->where('nama', 'Café Réza')->firstOrFail();
-        $this->assertSame('Bukit Palma – Blok C5/10', $reza->alamat);
+        $this->assertSame('Bukit Palma Blok C5/10 – Lapangan', $reza->alamat);
         $this->assertSame('6281200000011', $reza->no_wa);
         $this->assertSame(JenisKelamin::LakiLaki, $reza->jenis_kelamin);
         $this->assertSame(Wilayah::DalamPerum, $reza->wilayah);

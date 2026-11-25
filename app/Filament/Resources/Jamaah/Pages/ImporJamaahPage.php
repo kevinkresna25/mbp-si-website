@@ -17,6 +17,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Facades\FilamentView;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -128,6 +129,11 @@ class ImporJamaahPage extends Page
             if ($uuid !== '' && $value instanceof TemporaryUploadedFile) {
                 $this->data['berkas'] = [$uuid => $value];
             }
+        } elseif ($key === 'berkas' && is_array($value) && count($value) > 1) {
+            $kunciAkhir = array_key_last($value);
+            if ($kunciAkhir !== null) {
+                $this->data['berkas'] = [$kunciAkhir => $value[$kunciAkhir]];
+            }
         }
 
         if ($key === null || $key === 'berkas' || str_starts_with($key, 'berkas.')) {
@@ -161,23 +167,17 @@ class ImporJamaahPage extends Page
 
         if (! $berkas instanceof TemporaryUploadedFile || ! $berkas->exists()) {
             $this->tampilkanGalatBerkas('Pilih berkas CSV terlebih dahulu.');
-
-            return;
         }
 
         $isi = $berkas->get();
         if (! is_string($isi)) {
             $this->tampilkanGalatBerkas('Berkas CSV tidak dapat dibaca.');
-
-            return;
         }
 
         try {
             $hasil = ImporJamaah::baca($isi);
         } catch (KontenException $e) {
             $this->tampilkanGalatBerkas($e->getMessage());
-
-            return;
         }
 
         $this->namaBerkasSementara = $berkas->getFilename();
@@ -228,38 +228,28 @@ class ImporJamaahPage extends Page
         if ($berkasAktif !== null && $berkasAktif->getFilename() !== $this->namaBerkasSementara) {
             $this->resetPratinjau();
             $this->tampilkanGalatBerkas('Berkas telah berubah. Silakan klik Periksa kembali.');
-
-            return;
         }
 
         $berkas = $this->muatBerkasSementara($this->namaBerkasSementara);
         if ($berkas === null || ! $berkas->exists()) {
             $this->resetPratinjau();
             $this->tampilkanGalatBerkas('Berkas sementara tidak ditemukan. Silakan unggah ulang dan periksa kembali.');
-
-            return;
         }
 
         if ($berkas->getSize() > self::MAKS_KB * 1024) {
             $this->resetPratinjau();
             $this->tampilkanGalatBerkas('Ukuran berkas tidak boleh lebih dari 1 MB.');
-
-            return;
         }
 
         $isi = $berkas->get();
         if (! is_string($isi)) {
             $this->tampilkanGalatBerkas('Berkas CSV tidak dapat dibaca.');
-
-            return;
         }
 
         try {
             $jumlah = ImporJamaah::simpan($isi, $this->barisDipilih, $user);
         } catch (KontenException $e) {
             $this->tampilkanGalatBerkas($e->getMessage());
-
-            return;
         }
 
         if ($jumlah === 0) {
@@ -357,13 +347,14 @@ class ImporJamaahPage extends Page
             return null;
         }
 
+        $terakhir = null;
         foreach ($nilai as $item) {
             if ($item instanceof TemporaryUploadedFile) {
-                return $item;
+                $terakhir = $item;
             }
         }
 
-        return null;
+        return $terakhir;
     }
 
     private function muatBerkasSementara(string $namaBerkas): ?TemporaryUploadedFile
@@ -380,14 +371,16 @@ class ImporJamaahPage extends Page
         return TemporaryUploadedFile::createFromLivewire($namaBerkas);
     }
 
-    private function tampilkanGalatBerkas(string $pesan): void
+    private function tampilkanGalatBerkas(string $pesan): never
     {
-        $this->addError('data.berkas', $pesan);
-
         Notification::make()
             ->danger()
             ->title($pesan)
             ->send();
+
+        throw ValidationException::withMessages([
+            'data.berkas' => $pesan,
+        ]);
     }
 
     private function resetPratinjau(): void
