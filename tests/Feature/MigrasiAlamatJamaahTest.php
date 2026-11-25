@@ -15,102 +15,121 @@ class MigrasiAlamatJamaahTest extends TestCase
     {
         $this->assertTrue(Schema::hasColumn('jamaah', 'wilayah'));
 
-        $this->artisan('migrate:rollback', ['--step' => 1])->assertExitCode(0);
+        $migrasi = require database_path('migrations/2026_11_25_000004_ubah_alamat_jamaah.php');
+        $migrasi->down();
 
-        $this->assertTrue(Schema::hasColumns('jamaah', ['di_bukit_palma', 'blok', 'alamat', 'jenis_kelamin']));
-        $this->assertFalse(Schema::hasColumn('jamaah', 'wilayah'));
-        $this->assertFalse(Schema::hasColumn('jamaah', 'wilayah_manual'));
+        $idBarisLama = [];
+        $idTanpaJenisKelamin = null;
 
-        $waktuLama = '2026-11-20 08:00:00';
+        try {
+            $this->assertTrue(Schema::hasColumns('jamaah', ['di_bukit_palma', 'blok', 'alamat', 'jenis_kelamin']));
+            $this->assertFalse(Schema::hasColumn('jamaah', 'wilayah'));
+            $this->assertFalse(Schema::hasColumn('jamaah', 'wilayah_manual'));
 
-        $idBlok = DB::table('jamaah')->insertGetId([
-            'nama' => 'Jamaah Blok C5',
-            'jenis_kelamin' => 'laki_laki',
-            'di_bukit_palma' => true,
-            'blok' => 'C-5',
-            'alamat' => null,
-            'created_at' => $waktuLama,
-            'updated_at' => $waktuLama,
-        ]);
+            $waktuLama = '2026-11-20 08:00:00';
 
-        $idBlokNull = DB::table('jamaah')->insertGetId([
-            'nama' => 'Jamaah Tanpa Blok Null',
-            'jenis_kelamin' => 'perempuan',
-            'di_bukit_palma' => true,
-            'blok' => null,
-            'alamat' => null,
-            'created_at' => $waktuLama,
-            'updated_at' => $waktuLama,
-        ]);
+            $idBlok = DB::table('jamaah')->insertGetId([
+                'nama' => 'Jamaah Blok C5',
+                'jenis_kelamin' => 'laki_laki',
+                'di_bukit_palma' => true,
+                'blok' => 'C-5',
+                'alamat' => null,
+                'created_at' => $waktuLama,
+                'updated_at' => $waktuLama,
+            ]);
+            $idBarisLama[] = $idBlok;
 
-        $idBlokKosong = DB::table('jamaah')->insertGetId([
-            'nama' => 'Jamaah Tanpa Blok Kosong',
-            'jenis_kelamin' => 'laki_laki',
-            'di_bukit_palma' => true,
-            'blok' => '   ',
-            'alamat' => null,
-            'created_at' => $waktuLama,
-            'updated_at' => $waktuLama,
-        ]);
+            $idBlokNull = DB::table('jamaah')->insertGetId([
+                'nama' => 'Jamaah Tanpa Blok Null',
+                'jenis_kelamin' => 'perempuan',
+                'di_bukit_palma' => true,
+                'blok' => null,
+                'alamat' => null,
+                'created_at' => $waktuLama,
+                'updated_at' => $waktuLama,
+            ]);
+            $idBarisLama[] = $idBlokNull;
 
-        $idLuar = DB::table('jamaah')->insertGetId([
-            'nama' => 'Jamaah Luar Perum',
-            'jenis_kelamin' => 'perempuan',
-            'di_bukit_palma' => false,
-            'blok' => null,
-            'alamat' => 'Jl. Raya Benowo 12',
-            'created_at' => $waktuLama,
-            'updated_at' => $waktuLama,
-        ]);
+            $idBlokKosong = DB::table('jamaah')->insertGetId([
+                'nama' => 'Jamaah Tanpa Blok Kosong',
+                'jenis_kelamin' => 'laki_laki',
+                'di_bukit_palma' => true,
+                'blok' => '   ',
+                'alamat' => null,
+                'created_at' => $waktuLama,
+                'updated_at' => $waktuLama,
+            ]);
+            $idBarisLama[] = $idBlokKosong;
 
-        $this->artisan('migrate')->assertExitCode(0);
+            $idLuar = DB::table('jamaah')->insertGetId([
+                'nama' => 'Jamaah Luar Perum',
+                'jenis_kelamin' => 'perempuan',
+                'di_bukit_palma' => false,
+                'blok' => null,
+                'alamat' => 'Jl. Raya Benowo 12',
+                'created_at' => $waktuLama,
+                'updated_at' => $waktuLama,
+            ]);
+            $idBarisLama[] = $idLuar;
 
-        $this->assertTrue(Schema::hasColumns('jamaah', ['wilayah', 'wilayah_manual', 'alamat', 'jenis_kelamin']));
-        $this->assertTrue(Schema::hasIndex('jamaah', ['wilayah']));
-        $this->assertFalse(Schema::hasColumn('jamaah', 'di_bukit_palma'));
-        $this->assertFalse(Schema::hasColumn('jamaah', 'blok'));
+            $migrasi->up();
 
-        $barisBlok = DB::table('jamaah')->where('id', $idBlok)->first();
-        $this->assertNotNull($barisBlok);
-        $this->assertSame('Bukit Palma Blok C-5', $barisBlok->alamat);
-        $this->assertSame('dalam_perum', $barisBlok->wilayah);
-        $this->assertTrue((bool) $barisBlok->wilayah_manual);
-        $this->assertSame($waktuLama, $barisBlok->updated_at);
+            $this->assertTrue(Schema::hasColumns('jamaah', ['wilayah', 'wilayah_manual', 'alamat', 'jenis_kelamin']));
+            $this->assertTrue(Schema::hasIndex('jamaah', ['wilayah']));
+            $this->assertFalse(Schema::hasColumn('jamaah', 'di_bukit_palma'));
+            $this->assertFalse(Schema::hasColumn('jamaah', 'blok'));
 
-        $barisBlokNull = DB::table('jamaah')->where('id', $idBlokNull)->first();
-        $this->assertNotNull($barisBlokNull);
-        $this->assertSame('Bukit Palma', $barisBlokNull->alamat);
-        $this->assertSame('dalam_perum', $barisBlokNull->wilayah);
-        $this->assertTrue((bool) $barisBlokNull->wilayah_manual);
-        $this->assertSame($waktuLama, $barisBlokNull->updated_at);
+            $barisBlok = DB::table('jamaah')->where('id', $idBlok)->first();
+            $this->assertNotNull($barisBlok);
+            $this->assertSame('Bukit Palma Blok C-5', $barisBlok->alamat);
+            $this->assertSame('dalam_perum', $barisBlok->wilayah);
+            $this->assertTrue((bool) $barisBlok->wilayah_manual);
+            $this->assertSame($waktuLama, $barisBlok->updated_at);
 
-        $barisBlokKosong = DB::table('jamaah')->where('id', $idBlokKosong)->first();
-        $this->assertNotNull($barisBlokKosong);
-        $this->assertSame('Bukit Palma', $barisBlokKosong->alamat);
-        $this->assertSame('dalam_perum', $barisBlokKosong->wilayah);
-        $this->assertTrue((bool) $barisBlokKosong->wilayah_manual);
-        $this->assertSame($waktuLama, $barisBlokKosong->updated_at);
+            $barisBlokNull = DB::table('jamaah')->where('id', $idBlokNull)->first();
+            $this->assertNotNull($barisBlokNull);
+            $this->assertSame('Bukit Palma', $barisBlokNull->alamat);
+            $this->assertSame('dalam_perum', $barisBlokNull->wilayah);
+            $this->assertTrue((bool) $barisBlokNull->wilayah_manual);
+            $this->assertSame($waktuLama, $barisBlokNull->updated_at);
 
-        $barisLuar = DB::table('jamaah')->where('id', $idLuar)->first();
-        $this->assertNotNull($barisLuar);
-        $this->assertSame('Jl. Raya Benowo 12', $barisLuar->alamat);
-        $this->assertSame('luar_perum', $barisLuar->wilayah);
-        $this->assertTrue((bool) $barisLuar->wilayah_manual);
-        $this->assertSame($waktuLama, $barisLuar->updated_at);
+            $barisBlokKosong = DB::table('jamaah')->where('id', $idBlokKosong)->first();
+            $this->assertNotNull($barisBlokKosong);
+            $this->assertSame('Bukit Palma', $barisBlokKosong->alamat);
+            $this->assertSame('dalam_perum', $barisBlokKosong->wilayah);
+            $this->assertTrue((bool) $barisBlokKosong->wilayah_manual);
+            $this->assertSame($waktuLama, $barisBlokKosong->updated_at);
 
-        $idTanpaJenisKelamin = DB::table('jamaah')->insertGetId([
-            'nama' => 'Tanpa Jenis Kelamin',
-            'jenis_kelamin' => null,
-            'alamat' => 'Surabaya',
-            'created_at' => $waktuLama,
-            'updated_at' => $waktuLama,
-        ]);
+            $barisLuar = DB::table('jamaah')->where('id', $idLuar)->first();
+            $this->assertNotNull($barisLuar);
+            $this->assertSame('Jl. Raya Benowo 12', $barisLuar->alamat);
+            $this->assertSame('luar_perum', $barisLuar->wilayah);
+            $this->assertTrue((bool) $barisLuar->wilayah_manual);
+            $this->assertSame($waktuLama, $barisLuar->updated_at);
 
-        $barisTanpaJenisKelamin = DB::table('jamaah')->where('id', $idTanpaJenisKelamin)->first();
-        $this->assertNotNull($barisTanpaJenisKelamin);
-        $this->assertNull($barisTanpaJenisKelamin->jenis_kelamin);
-        $this->assertSame('perlu_dicek', $barisTanpaJenisKelamin->wilayah);
-        $this->assertFalse((bool) $barisTanpaJenisKelamin->wilayah_manual);
+            $idTanpaJenisKelamin = DB::table('jamaah')->insertGetId([
+                'nama' => 'Tanpa Jenis Kelamin',
+                'jenis_kelamin' => null,
+                'alamat' => 'Surabaya',
+                'created_at' => $waktuLama,
+                'updated_at' => $waktuLama,
+            ]);
+
+            $barisTanpaJenisKelamin = DB::table('jamaah')->where('id', $idTanpaJenisKelamin)->first();
+            $this->assertNotNull($barisTanpaJenisKelamin);
+            $this->assertNull($barisTanpaJenisKelamin->jenis_kelamin);
+            $this->assertSame('perlu_dicek', $barisTanpaJenisKelamin->wilayah);
+            $this->assertFalse((bool) $barisTanpaJenisKelamin->wilayah_manual);
+        } finally {
+            if (! Schema::hasColumn('jamaah', 'wilayah')) {
+                $migrasi->up();
+            }
+
+            $semuaId = array_filter([...$idBarisLama, $idTanpaJenisKelamin]);
+            if ($semuaId !== []) {
+                DB::table('jamaah')->whereIn('id', $semuaId)->delete();
+            }
+        }
     }
 
     public function test_rollback_migrasi_mengembalikan_kolom_lama(): void
@@ -149,8 +168,10 @@ class MigrasiAlamatJamaahTest extends TestCase
             'updated_at' => $waktuLama,
         ]);
 
+        $migrasi = require database_path('migrations/2026_11_25_000004_ubah_alamat_jamaah.php');
+
         try {
-            $this->artisan('migrate:rollback', ['--step' => 1])->assertExitCode(0);
+            $migrasi->down();
 
             $this->assertTrue(Schema::hasColumns('jamaah', ['di_bukit_palma', 'blok', 'alamat', 'jenis_kelamin']));
             $this->assertFalse(Schema::hasColumn('jamaah', 'wilayah'));
@@ -178,7 +199,9 @@ class MigrasiAlamatJamaahTest extends TestCase
             $this->assertSame('laki_laki', $barisPerlu->jenis_kelamin);
         } finally {
             DB::table('jamaah')->whereIn('id', [$idDalam, $idLuar, $idPerlu])->delete();
-            $this->artisan('migrate')->assertExitCode(0);
+            if (! Schema::hasColumn('jamaah', 'wilayah')) {
+                $migrasi->up();
+            }
         }
     }
 }
