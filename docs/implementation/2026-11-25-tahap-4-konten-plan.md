@@ -477,3 +477,10 @@ standar, spesifikasi, keamanan, dan UI atas bagian baru menyisakan R6.
 
 **Kecil, dicatat saja:** duplikat nama beda aksen tidak terdeteksi (`Zoë`/`Zoe`); pergantian halaman tidak diumumkan pembaca
 layar; poster bisa menggeser tata letak saat dimuat.
+
+## Hasil
+
+Merge lokal ke `main` (`78371ee`, fast-forward; suite VM `49dc939`: 586 lulus, Pint 233 berkas; sesudahnya hanya dokumen).
+Deploy uji 2026-11-25 dengan migrasi `000005`–`000007` dan `KontenContohSeeder`; semua rute publik baru 200, log tanpa galat,
+batas unggah 12M/16M/256M. Belum dicoba: peramban sungguhan, unggah gambar dan impor CSV di deploy uji, cron prune pesan.
+**Butuh pemilik:** periksa teks Kebijakan Privasi.

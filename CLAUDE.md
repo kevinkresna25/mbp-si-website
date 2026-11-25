@@ -88,21 +88,18 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** tahap 3 (Donasi + Jamaah) + revisi Data Diri + normalisasi WA selesai di `main` (`461cf0e`, 2026-11-25): Kanal Donasi, Kampanye,
-  Konfirmasi Donasi (verifikasi Bendahara), Jamaah + Gabungkan (ADR 0005), gerbang Data Diri (empat isian wajib) + `/akun`, Wilayah, `/donasi`,
-  bagian Infaq di beranda, panel Filament ikut warna emas + font lokal. Tahap 1–2 dan arah visual (`DESIGN.md`)
-  sudah lebih dulu.
-- **Deploy uji:** `461cf0e` di `https://masjid.thelol.me` (2026-11-25) + data contoh `KeuanganContohSeeder` dan
-  `DonasiContohSeeder`. Login Google jalan (OAuth client milik pemilik, mode *Testing*: akun lain harus didaftarkan
-  sebagai test user); akun pemilik Admin, belum punya Peran Bendahara, dan akan diminta melengkapi Data Diri.
-- **Rollback terbaru:** image `mbp-website:pre-normalisasi-wa` (= `c71e0dc`, skema sama) + cadangan
-  `~/backups/mbp-*-pre-normalisasi-wa-20261125-043353.*` (resep di skill `vm-deploy`).
-- **▶ Berikutnya:** grilling **tahap 4 Konten + Struktur Organisasi** (grilling selesai, dikerjakan di branch `tahap-4-konten`; profil, kegiatan, pengumuman,
-  artikel/kajian termasuk daftar kajian di beranda, galeri, kontak, Struktur Organisasi bertingkat, halaman
-  Kebijakan Privasi untuk Publish OAuth Google). Bahan: modul Konten dan Struktur Organisasi di
-  `docs/superpowers/specs/2026-11-23-rilis-1-design.md`, `CONTEXT.md` (Struktur Organisasi, Unit, Jabatan),
-  `DESIGN.md`. **Butuh pemilik:** label "data contoh" di deploy uji; Kanal Donasi dan Kampanye asli (nomor BSI,
-  QRIS, target) diisi Bendahara lewat panel.
+- **Posisi:** tahap 4 (Konten + Struktur Organisasi + impor Jamaah CSV) selesai di `main` (`78371ee`, 2026-11-25): Kegiatan
+  (sekali/rutin, Libur), Kabar, Galeri, profil dari panel, Kontak, Struktur, Kebijakan Privasi, `/panel/jamaah/impor`.
+  Tahap 1–3, revisi Data Diri, normalisasi WA, dan arah visual (`DESIGN.md`) sudah lebih dulu.
+- **Deploy uji:** `78371ee` di `https://masjid.thelol.me` (2026-11-25) + data contoh `KeuanganContohSeeder`,
+  `DonasiContohSeeder`, `KontenContohSeeder`. Login Google jalan (OAuth client milik pemilik, mode *Testing*: akun lain
+  harus didaftarkan sebagai test user); akun pemilik Admin, perlu diberi Peran lain untuk mencoba panelnya.
+- **Rollback terbaru:** image `mbp-website:pre-tahap-4-konten` (= `461cf0e`) + cadangan
+  `~/backups/mbp-*-pre-tahap-4-konten-20261125-115225.*` (resep di skill `vm-deploy`).
+- **▶ Berikutnya:** grilling **tahap 5 Inventaris + Mustahik + Zakat** (bahan: modul 3, 4, 6 di
+  `docs/superpowers/specs/2026-11-23-rilis-1-design.md`, `CONTEXT.md`). **Butuh pemilik lebih dulu:** foto buku zakat.
 - **Antrean:** penyesuaian atau redesain UI/UX sesudah semua fitur rilis 1 ada (keputusan pemilik 2026-11-24;
-  `DESIGN.md` dianggap hidup). **Butuh pemilik:** daftar Rekening asli dan nomornya dari Bendahara (lewat panel);
-  uji sekali di subdomain Hostinger; `git push` (lokal jauh di depan `origin`).
+  `DESIGN.md` dianggap hidup). **Butuh pemilik:** periksa teks Kebijakan Privasi; label "data contoh" di deploy uji;
+  Kanal Donasi, Kampanye, Rekening asli diisi Bendahara lewat panel; uji sekali di subdomain Hostinger; cron
+  `schedule:run`, batas unggah, dan IP pengunjung (CDN) di Hostinger saat go-live; `git push` (lokal jauh di depan
+  `origin`).

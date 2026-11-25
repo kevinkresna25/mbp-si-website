@@ -97,3 +97,14 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   Suite VM `461cf0e`: 421 passed, Pint PASS.
 - Deploy uji `461cf0e`; cadangan `~/backups/mbp-{db,storage}-pre-normalisasi-wa-20261125-043353.*`, image
   `mbp-website:pre-normalisasi-wa`.
+
+## 2026-11-25 — Tahap 4: Konten, Struktur Organisasi, impor Jamaah
+
+- Kegiatan (sekali/rutin, Libur), Kabar, Galeri otomatis, profil dari panel, kontak, Struktur Organisasi, Kebijakan Privasi,
+  impor Jamaah CSV, batas unggah PHP (sebelumnya bukti donasi > 2 MB gagal di deploy uji).
+- AG: Task 1–13, R1–R6. Review keamanan tanpa temuan tinggi/sedang; R1–R6 dari review standar, spesifikasi, UI, dan
+  pemeriksaan Claude. Suite VM `49dc939`: 586 passed (6940 assertions), Pint PASS.
+- Hambatan: run pertama DENIED (perintah gabungan), Task 1 BLOCKED (tes migrasi lama memakai `--step=1`), kuota AG habis di
+  Task 11 (reset 134 jam; pemilik mengganti akun AG).
+- Deploy uji `78371ee` + `KontenContohSeeder`; cadangan `~/backups/mbp-{db,storage}-pre-tahap-4-konten-20261125-115225.*`,
+  image `mbp-website:pre-tahap-4-konten` (= `461cf0e`); image `pre-revisi-data-diri` dihapus.

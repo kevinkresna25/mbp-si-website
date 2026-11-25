@@ -79,4 +79,8 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   (migrasi menghapus kolom lama).
 - 2026-11-25 normalisasi WA (`461cf0e`, tanpa migrasi): image `mbp-website:pre-normalisasi-wa` (= `c71e0dc`), cadangan
   `~/backups/mbp-db-pre-normalisasi-wa-20261125-043353.sql.gz` dan
-  `~/backups/mbp-storage-pre-normalisasi-wa-20261125-043353.tar.gz`. Image `pre-revisi-data-diri` masih ada.
+  `~/backups/mbp-storage-pre-normalisasi-wa-20261125-043353.tar.gz`. Image `pre-revisi-data-diri` sudah dihapus.
+- 2026-11-25 tahap 4 Konten (`78371ee`, migrasi 000005–000007): image `mbp-website:pre-tahap-4-konten` (= `461cf0e`),
+  cadangan `~/backups/mbp-db-pre-tahap-4-konten-20261125-115225.sql.gz` dan
+  `~/backups/mbp-storage-pre-tahap-4-konten-20261125-115225.tar.gz`. Migrasi hanya menambah tabel. Data contoh:
+  `php artisan db:seed --class=KontenContohSeeder --force` (menolak bila sudah ada Kegiatan, Kabar, Unit, atau periode).
