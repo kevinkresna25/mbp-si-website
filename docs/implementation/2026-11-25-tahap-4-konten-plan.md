@@ -21,6 +21,9 @@ Baca dulu: `CONTEXT.md`, `app/Filament/Resources/Kampanye/` (pola resource + ung
 
 Aturan:
 
+- **Satu perintah shell per panggilan alat**, tanpa `;`, `&&`, atau `|` (kecuali di dalam string `ssh vmtest`). Mulai
+  dengan `git branch --show-current`, lalu `git status` di panggilan terpisah. `git branch -a` tidak diizinkan. Satu perintah
+  yang ditolak menghentikan seluruh run.
 - Commit conventional commits tanpa atribusi AI; tanpa push. Tes ditulis dulu, gagal, lalu lulus, di VM.
 - Tanpa paket Composer/npm baru. `symfony/html-sanitizer` sudah terpasang lewat Filament dan boleh dipakai.
 - Teks pengguna bahasa Indonesia, istilah persis `CONTEXT.md`. Hari ketujuh ditulis `Ahad`, bukan Minggu.
