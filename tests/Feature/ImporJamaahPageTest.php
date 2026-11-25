@@ -106,6 +106,7 @@ class ImporJamaahPageTest extends TestCase
             .";Bukit Palma Blok E1/6;081500000004;P\r\n";
 
         $berkas = UploadedFile::fake()->createWithContent('warga.csv', $csv);
+        $jumlahSebelumPeriksa = Jamaah::query()->count();
 
         $komponen = Livewire::actingAs($this->petugas)
             ->test(ImporJamaahPage::class)
@@ -127,7 +128,8 @@ class ImporJamaahPageTest extends TestCase
             ->assertSee('Impor 2 jamaah');
 
         $this->assertSame([2, 3], $komponen->get('barisDipilih'));
-        $this->assertSame(1, Jamaah::query()->count());
+        $this->assertSame($jumlahSebelumPeriksa, Jamaah::query()->count());
+        $this->assertDatabaseMissing('jamaah', ['nama' => 'Budi Santoso']);
         $this->assertSame([], Storage::disk('public')->allFiles());
 
         $html = $komponen->html();
@@ -156,6 +158,7 @@ class ImporJamaahPageTest extends TestCase
             ."Tidak Dipilih;Bukit Palma Blok C5/11;081400000013;L\r\n";
 
         $berkas = UploadedFile::fake()->createWithContent('data-jamaah.csv', $csv);
+        $jumlahAwal = Jamaah::query()->count();
 
         $komponen = Livewire::actingAs($this->petugas)
             ->test(ImporJamaahPage::class)
@@ -165,7 +168,7 @@ class ImporJamaahPageTest extends TestCase
 
         // Hanya baris 2 dan 4 yang Siap; user mengaktifkan baris 3 (mungkin_sama) dan melepas baris 4.
         $this->assertSame([2, 4], $komponen->get('barisDipilih'));
-        $this->assertSame(1, Jamaah::query()->count());
+        $this->assertSame($jumlahAwal, Jamaah::query()->count());
 
         $komponen
             ->set('barisDipilih', [2, 3])
@@ -174,7 +177,7 @@ class ImporJamaahPageTest extends TestCase
             ->assertNotified('2 jamaah ditambahkan.')
             ->assertRedirect(JamaahResource::getUrl('index'));
 
-        $this->assertSame(3, Jamaah::query()->count());
+        $this->assertSame($jumlahAwal + 2, Jamaah::query()->count());
 
         $reza = Jamaah::query()->where('nama', 'Café Réza')->firstOrFail();
         $this->assertSame('Bukit Palma – Blok C5/10', $reza->alamat);
@@ -198,6 +201,7 @@ class ImporJamaahPageTest extends TestCase
     public function test_baris_salah_yang_dipalsukan_terpilih_tetap_ditolak(): void
     {
         Storage::fake('local');
+        $jumlahAwal = Jamaah::query()->count();
 
         $csv = "nama;alamat;wa;jenis kelamin\n"
             ."Warga Sah;Bukit Palma Blok A1/1;081200000021;L\n"
@@ -218,7 +222,9 @@ class ImporJamaahPageTest extends TestCase
             ->assertNoRedirect()
             ->assertNotified('Tidak ada baris sah yang dipilih untuk diimpor.');
 
-        $this->assertSame(0, Jamaah::query()->count());
+        $this->assertSame($jumlahAwal, Jamaah::query()->count());
+        $this->assertDatabaseMissing('jamaah', ['nama' => 'Warga Sah']);
+        $this->assertDatabaseMissing('jamaah', ['nama' => 'Warga Salah']);
 
         // Memalsukan baris salah bersama baris siap → hanya baris siap yang disimpan.
         $komponen
@@ -227,7 +233,7 @@ class ImporJamaahPageTest extends TestCase
             ->assertNotified('1 jamaah ditambahkan.')
             ->assertRedirect(JamaahResource::getUrl('index'));
 
-        $this->assertSame(1, Jamaah::query()->count());
+        $this->assertSame($jumlahAwal + 1, Jamaah::query()->count());
         $this->assertDatabaseHas('jamaah', ['nama' => 'Warga Sah']);
         $this->assertDatabaseMissing('jamaah', ['nama' => 'Warga Salah']);
     }

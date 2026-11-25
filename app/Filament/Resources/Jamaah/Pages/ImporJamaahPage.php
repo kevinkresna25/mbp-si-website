@@ -123,7 +123,14 @@ class ImporJamaahPage extends Page
 
     public function updatedData(mixed $value, ?string $key = null): void
     {
-        if ($key === null || str_starts_with($key, 'berkas')) {
+        if ($key !== null && str_starts_with($key, 'berkas.')) {
+            $uuid = substr($key, strlen('berkas.'));
+            if ($uuid !== '' && $value instanceof TemporaryUploadedFile) {
+                $this->data['berkas'] = [$uuid => $value];
+            }
+        }
+
+        if ($key === null || $key === 'berkas' || str_starts_with($key, 'berkas.')) {
             $berkas = $this->ekstrakBerkasDariData();
             if ($berkas?->getFilename() !== $this->namaBerkasSementara) {
                 $this->resetPratinjau();
