@@ -139,7 +139,7 @@ class ImporJamaahPageTest extends TestCase
         $this->assertMatchesRegularExpression('/<input\b[^>]*id="impor-baris-7"[^>]*disabled/s', $html);
 
         $this->assertMatchesRegularExpression('/<thead>\s*<tr>\s*<th\b[^>]*>Pilih<\/th>\s*<th\b[^>]*>Baris<\/th>/s', $html);
-        $this->assertMatchesRegularExpression('/<tbody>\s*<tr\b[^>]*>\s*<td>\s*<label\b[^>]*for="impor-baris-2"/s', $html);
+        $this->assertMatchesRegularExpression('/<tbody>(?:\s|<!--.*?-->)*<tr\b[^>]*>\s*<td>\s*<label\b[^>]*for="impor-baris-2"/s', $html);
         $this->assertStringNotContainsString('wire:model.live', $html);
         $this->assertMatchesRegularExpression('/<input\b[^>]*id="impor-baris-2"[^>]*wire:model="barisDipilih"/s', $html);
         $this->assertMatchesRegularExpression('/<button\b[^>]*wire:click="impor"[^>]*>.*?x-text="[^"]*\$wire\.barisDipilih[^"]*"[^>]*>.*?Impor 2 jamaah/s', $html);

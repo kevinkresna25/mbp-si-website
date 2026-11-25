@@ -79,6 +79,9 @@ class KabarForm
 
                                 return $hariIni;
                             })
+                            ->validationMessages([
+                                'after_or_equal' => 'Tanggal sematan tidak boleh sebelum hari ini.',
+                            ])
                             ->rules([
                                 static fn (?Kabar $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
                                     if (blank($value)) {
