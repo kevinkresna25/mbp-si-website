@@ -15,33 +15,136 @@ use Illuminate\Support\Facades\Gate;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class DataJamaahTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_normalisasi_wa(): void
+    #[DataProvider('nomorIndonesiaProvider')]
+    public function test_normalisasi_wa_indonesia(string $input): void
     {
-        $dataJamaah = app(DataJamaah::class);
+        $this->assertSame('628123456789', app(DataJamaah::class)->normalisasiWa($input));
+    }
 
-        $this->assertSame('6281234567890', $dataJamaah->normalisasiWa('0812-3456-7890'));
-        $this->assertSame('6281234567890', $dataJamaah->normalisasiWa('+62 812 3456 7890'));
-        $this->assertSame('6281234567890', $dataJamaah->normalisasiWa('81234567890'));
-        $this->assertSame('6281234567890', $dataJamaah->normalisasiWa(' 6281234567890 '));
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function nomorIndonesiaProvider(): array
+    {
+        return [
+            'awalan 08' => ['08123456789'],
+            'awalan +62 tanpa pemisah' => ['+628123456789'],
+            'awalan +62 spasi' => ['+62 812 3456 789'],
+            'awalan +62 strip' => ['+62 812-3456-789'],
+            'awalan 62' => ['628123456789'],
+            'awalan 8' => ['8123456789'],
+            'pemisah titik' => ['0812.3456.789'],
+            'kurung kode area' => ['(0812) 3456 789'],
+            'pemisah garis miring' => ['0812/3456/789'],
+            '+62 diikuti 0' => ['+62 0812 3456 789'],
+            '+62 (0)' => ['+62 (0)812-3456-789'],
+            '(+62)' => ['(+62) 812 3456 789'],
+            '0062' => ['0062 812 3456 789'],
+            '+08' => ['+08123456789'],
+            'awalan WA:' => ['WA: 08123456789'],
+            'tautan wa.me' => ['https://wa.me/628123456789'],
+            'catatan di belakang' => ['08123456789 (istri)'],
+            'karakter arah tepi dan nbsp/non-breaking hyphen dengan +62' => ["\u{202A}+62\u{00A0}812\u{2011}3456\u{2011}789\u{202C}"],
+            'karakter arah tepi dan nbsp/non-breaking hyphen lokal' => ["\u{202A}0812\u{00A0}3456\u{2011}789\u{202C}"],
+        ];
+    }
 
-        $this->assertNull($dataJamaah->normalisasiWa(null));
-        $this->assertNull($dataJamaah->normalisasiWa(''));
-        $this->assertNull($dataJamaah->normalisasiWa('   '));
+    #[DataProvider('nomorLuarNegeriProvider')]
+    public function test_normalisasi_wa_luar_negeri(string $input, string $expected): void
+    {
+        $this->assertSame($expected, app(DataJamaah::class)->normalisasiWa($input));
+    }
 
-        foreach (['12345', '0812345', 'abc', '---', '62812345678901234'] as $tidakValid) {
-            try {
-                $dataJamaah->normalisasiWa($tidakValid);
-                $this->fail("Nomor '{$tidakValid}' seharusnya ditolak.");
-            } catch (DonasiException $e) {
-                $this->assertSame('Nomor WhatsApp tidak valid. Tulis nomor yang diawali 08 atau 62, mis. 0812xxxxxxxx.', $e->getMessage());
-            }
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function nomorLuarNegeriProvider(): array
+    {
+        return [
+            'singapura +' => ['+65 8123 4567', '+6581234567'],
+            'singapura 00' => ['0065 8123 4567', '+6581234567'],
+            'malaysia' => ['+60 12-345 6789', '+60123456789'],
+            'jepang' => ['+81 90-1234-5678', '+819012345678'],
+            'arab saudi' => ['+966 50 123 4567', '+966501234567'],
+        ];
+    }
+
+    #[DataProvider('nomorIdempotenProvider')]
+    public function test_normalisasi_wa_idempoten(string $input): void
+    {
+        $this->assertSame($input, app(DataJamaah::class)->normalisasiWa($input));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function nomorIdempotenProvider(): array
+    {
+        return [
+            'indonesia tersimpan' => ['628123456789'],
+            'luar negeri tersimpan' => ['+6581234567'],
+        ];
+    }
+
+    #[DataProvider('nomorDitolakProvider')]
+    public function test_normalisasi_wa_ditolak(string $input): void
+    {
+        try {
+            app(DataJamaah::class)->normalisasiWa($input);
+            $this->fail("Nomor '{$input}' seharusnya ditolak.");
+        } catch (DonasiException $e) {
+            $this->assertSame(
+                'Nomor WhatsApp tidak valid. Tulis nomor HP, mis. 0812xxxxxxxx, atau nomor luar negeri diawali +, mis. +65xxxxxxxx.',
+                $e->getMessage(),
+            );
         }
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function nomorDitolakProvider(): array
+    {
+        return [
+            'telepon rumah lokal' => ['031 7412345'],
+            'telepon rumah +62' => ['+62 31 7412345'],
+            'hp terlalu pendek' => ['0812345'],
+            'angka acak pendek' => ['12345'],
+            'hanya huruf' => ['abc'],
+            'hanya tanda hubung' => ['---'],
+            'hp terlalu panjang' => ['62812345678901234'],
+            'huruf O di antara angka' => ['08O123456789'],
+            'dua nomor dipisah garis miring' => ['08123456789 / 08129876543'],
+            'dua nomor dipisah kata atau' => ['08123456789 atau 08129876543'],
+            'luar negeri tanpa + atau 00' => ['6581234567'],
+            'luar negeri terlalu pendek' => ['+1234567'],
+            'luar negeri terlalu panjang' => ['+1234567890123456'],
+        ];
+    }
+
+    #[DataProvider('nomorKosongProvider')]
+    public function test_normalisasi_wa_kosong(?string $input): void
+    {
+        $this->assertNull(app(DataJamaah::class)->normalisasiWa($input));
+    }
+
+    /**
+     * @return array<string, array{?string}>
+     */
+    public static function nomorKosongProvider(): array
+    {
+        return [
+            'null' => [null],
+            'string kosong' => [''],
+            'hanya spasi' => ['   '],
+        ];
     }
 
     public function test_simpan_data_diri_membuat_jamaah_dengan_email_akun(): void
@@ -120,7 +223,7 @@ class DataJamaahTest extends TestCase
             ['data' => [...$dasar, 'nama' => '   '], 'pesan' => 'Nama wajib diisi.'],
             ['data' => [...$dasar, 'no_wa' => null], 'pesan' => 'Nomor WhatsApp wajib diisi.'],
             ['data' => [...$dasar, 'no_wa' => '   '], 'pesan' => 'Nomor WhatsApp wajib diisi.'],
-            ['data' => [...$dasar, 'no_wa' => '12345'], 'pesan' => 'Nomor WhatsApp tidak valid. Tulis nomor yang diawali 08 atau 62, mis. 0812xxxxxxxx.'],
+            ['data' => [...$dasar, 'no_wa' => '12345'], 'pesan' => 'Nomor WhatsApp tidak valid. Tulis nomor HP, mis. 0812xxxxxxxx, atau nomor luar negeri diawali +, mis. +65xxxxxxxx.'],
             ['data' => [...$dasar, 'jenis_kelamin' => null], 'pesan' => 'Jenis kelamin wajib dipilih.'],
             ['data' => [...$dasar, 'jenis_kelamin' => 'lainnya'], 'pesan' => 'Jenis kelamin wajib dipilih.'],
             ['data' => [...$dasar, 'alamat' => '   '], 'pesan' => 'Alamat wajib diisi.'],

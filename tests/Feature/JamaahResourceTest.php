@@ -214,6 +214,94 @@ class JamaahResourceTest extends TestCase
         $this->assertDatabaseMissing('jamaah', ['nama' => 'Nomor Salah']);
     }
 
+    public function test_form_panel_menerima_gaya_tulis_wa(): void
+    {
+        Livewire::actingAs($this->petugas)
+            ->test(CreateJamaah::class)
+            ->fillForm([
+                'nama' => 'Gaya Kurung',
+                'no_wa' => '+62 (0)812-3456-789',
+                'jenis_kelamin' => JenisKelamin::LakiLaki->value,
+                'alamat' => 'Bukit Palma Blok C1/1',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $kurung = Jamaah::query()->where('nama', 'Gaya Kurung')->firstOrFail();
+        $this->assertSame('628123456789', $kurung->no_wa);
+
+        Livewire::actingAs($this->petugas)
+            ->test(CreateJamaah::class)
+            ->fillForm([
+                'nama' => 'Gaya Awalan WA',
+                'no_wa' => 'WA: 08123456789',
+                'jenis_kelamin' => JenisKelamin::Perempuan->value,
+                'alamat' => 'Bukit Palma Blok C1/2',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $awalanWa = Jamaah::query()->where('nama', 'Gaya Awalan WA')->firstOrFail();
+        $this->assertSame('628123456789', $awalanWa->no_wa);
+
+        Livewire::actingAs($this->petugas)
+            ->test(CreateJamaah::class)
+            ->fillForm([
+                'nama' => 'Jamaah Singapura',
+                'no_wa' => '+65 8123 4567',
+                'jenis_kelamin' => JenisKelamin::LakiLaki->value,
+                'alamat' => 'Bukit Palma Blok C1/3',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $singapura = Jamaah::query()->where('nama', 'Jamaah Singapura')->firstOrFail();
+        $this->assertSame('+6581234567', $singapura->no_wa);
+
+        Livewire::actingAs($this->petugas)
+            ->test(EditJamaah::class, ['record' => $singapura->getRouteKey()])
+            ->assertFormSet(['no_wa' => '+6581234567'])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $this->assertSame('+6581234567', $singapura->fresh()->no_wa);
+    }
+
+    public function test_cari_wa_gaya_tulis(): void
+    {
+        $indonesia = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Jamaah Lokal',
+            'no_wa' => '628123456789',
+        ]);
+        $singapura = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Jamaah Singapura',
+            'no_wa' => '+6581234567',
+        ]);
+        $lain = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Jamaah Lain',
+            'no_wa' => '6289999888877',
+        ]);
+
+        Livewire::actingAs($this->petugas)
+            ->test(ListJamaah::class)
+            ->searchTable('+62 0812 3456 789')
+            ->assertCanSeeTableRecords([$indonesia])
+            ->assertCanNotSeeTableRecords([$singapura, $lain])
+            ->searchTable('0062 812 3456 789')
+            ->assertCanSeeTableRecords([$indonesia])
+            ->assertCanNotSeeTableRecords([$singapura, $lain])
+            ->searchTable('+65 8123')
+            ->assertCanSeeTableRecords([$singapura])
+            ->assertCanNotSeeTableRecords([$indonesia, $lain]);
+    }
+
     public function test_form_panel_wa_dan_jenis_kelamin_opsional_alamat_wajib(): void
     {
         $this->actingAs($this->petugas)

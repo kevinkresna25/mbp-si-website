@@ -440,9 +440,52 @@ class DataDiriTest extends TestCase
             ->set('alamat', 'Jl. Menganti 12')
             ->call('simpan')
             ->assertHasErrors(['no_wa'])
-            ->assertSee('Nomor WhatsApp tidak valid. Tulis nomor yang diawali 08 atau 62, mis. 0812xxxxxxxx.');
+            ->assertSee('Nomor WhatsApp tidak valid. Tulis nomor HP, mis. 0812xxxxxxxx, atau nomor luar negeri diawali +, mis. +65xxxxxxxx.');
 
         $this->assertSame(0, Jamaah::query()->count());
+    }
+
+    public function test_wa_luar_negeri_membuka_gerbang(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Jamaah Singapura',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('donasi.konfirmasi'))
+            ->assertRedirect(route('akun'));
+
+        Livewire::actingAs($user)
+            ->test('pages::akun')
+            ->set('no_wa', '+65 8123 4567')
+            ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
+            ->set('alamat', 'Bukit Palma Blok C5/55')
+            ->call('simpan')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('akun'));
+
+        $jamaah = Jamaah::query()->where('user_id', $user->id)->firstOrFail();
+        $this->assertSame('+6581234567', $jamaah->no_wa);
+
+        $this->actingAs($user->fresh())
+            ->get(route('donasi.konfirmasi'))
+            ->assertOk();
+
+        $this->actingAs($user->fresh())
+            ->get(route('akun'))
+            ->assertOk()
+            ->assertSee('Akun Saya')
+            ->assertSee('+6581234567');
+
+        Livewire::actingAs($user->fresh())
+            ->test('pages::akun')
+            ->assertSet('no_wa', '+6581234567')
+            ->call('simpan')
+            ->assertHasNoErrors()
+            ->assertNoRedirect()
+            ->assertSee('Data Diri diperbarui.');
+
+        $this->assertSame('+6581234567', $jamaah->fresh()->no_wa);
     }
 
     public function test_data_diri_wajib_keempat_isian(): void
@@ -675,7 +718,7 @@ class DataDiriTest extends TestCase
         );
 
         preg_match('/<form\b[^>]*wire:submit="simpan"[^>]*>\s*<div\b[^>]*role="alert"[^>]*>(.*?)<\/div>/s', $html, $cocok);
-        $this->assertStringContainsString('Nomor WhatsApp tidak valid. Tulis nomor yang diawali 08 atau 62, mis. 0812xxxxxxxx.', $cocok[1]);
+        $this->assertStringContainsString('Nomor WhatsApp tidak valid. Tulis nomor HP, mis. 0812xxxxxxxx, atau nomor luar negeri diawali +, mis. +65xxxxxxxx.', $cocok[1]);
 
         $komponen->assertSeeHtml('id="no_wa-error"');
     }
