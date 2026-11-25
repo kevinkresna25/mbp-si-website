@@ -154,7 +154,7 @@ class ImporJamaahTest extends TestCase
             }
         }
 
-        $baris2000 = ["nama;alamat"];
+        $baris2000 = ['nama;alamat'];
         for ($i = 1; $i <= 2000; $i++) {
             $baris2000[] = "Jamaah {$i};Blok A1/{$i}";
         }
@@ -309,8 +309,17 @@ class ImporJamaahTest extends TestCase
             ."Tidak Dipilih;Bukit Palma Blok A1/1;081200000062;L\n"
             ."Baris Salah;Bukit Palma Blok A1/2;6.28E+11;L\n";
 
-        foreach ([Role::Pimpinan, Role::Sekretariat, Role::Bendahara, Role::Publikasi, Role::Admin] as $peran) {
-            $userLain = User::factory()->withRoles($peran)->create();
+        foreach ([
+            Role::Pimpinan,
+            Role::Sekretariat,
+            Role::Bendahara,
+            Role::StafKeuangan,
+            Role::PanitiaZakat,
+            Role::Publikasi,
+            Role::Inventaris,
+            Role::Admin,
+        ] as $peran) {
+            $userLain = User::factory()->tanpaDataDiri()->withRoles($peran)->create();
             try {
                 ImporJamaah::simpan($csv, [2, 3], $userLain);
                 $this->fail("Peran {$peran->value} tidak boleh mengimpor Jamaah.");
@@ -319,7 +328,7 @@ class ImporJamaahTest extends TestCase
             }
         }
 
-        $jamaahBiasa = User::factory()->create();
+        $jamaahBiasa = User::factory()->tanpaDataDiri()->create();
         try {
             ImporJamaah::simpan($csv, [2], $jamaahBiasa);
             $this->fail('Jamaah biasa tidak boleh mengimpor Jamaah.');
@@ -329,7 +338,7 @@ class ImporJamaahTest extends TestCase
 
         $this->assertSame(0, Jamaah::query()->count());
 
-        $petugas = User::factory()->withRoles(Role::DataJamaah)->create();
+        $petugas = User::factory()->tanpaDataDiri()->withRoles(Role::DataJamaah)->create();
         Jamaah::factory()->create([
             'nama' => 'Impor Dua',
             'no_wa' => null,
