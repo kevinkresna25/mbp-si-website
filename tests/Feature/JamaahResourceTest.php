@@ -288,18 +288,63 @@ class JamaahResourceTest extends TestCase
             'nama' => 'Jamaah Lain',
             'no_wa' => '6289999888877',
         ]);
+        $akhiran620 = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Jamaah Akhiran 620',
+            'no_wa' => '628512345620',
+        ]);
+        $akhiran000 = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Jamaah Akhiran 000',
+            'no_wa' => '628512345000',
+        ]);
+        $akhiran008 = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Jamaah Akhiran 008',
+            'no_wa' => '628512345008',
+        ]);
+        $punya6200 = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Jamaah Tengah 6200',
+            'no_wa' => '628562001234',
+        ]);
+        $punya6208 = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Jamaah Tengah 6208',
+            'no_wa' => '628562081234',
+        ]);
 
         Livewire::actingAs($this->petugas)
             ->test(ListJamaah::class)
             ->searchTable('+62 0812 3456 789')
             ->assertCanSeeTableRecords([$indonesia])
-            ->assertCanNotSeeTableRecords([$singapura, $lain])
+            ->assertCanNotSeeTableRecords([$singapura, $lain, $akhiran620, $akhiran000, $akhiran008, $punya6200, $punya6208])
             ->searchTable('0062 812 3456 789')
             ->assertCanSeeTableRecords([$indonesia])
-            ->assertCanNotSeeTableRecords([$singapura, $lain])
+            ->assertCanNotSeeTableRecords([$singapura, $lain, $akhiran620, $akhiran000, $akhiran008, $punya6200, $punya6208])
             ->searchTable('+65 8123')
             ->assertCanSeeTableRecords([$singapura])
-            ->assertCanNotSeeTableRecords([$indonesia, $lain]);
+            ->assertCanNotSeeTableRecords([$indonesia, $lain, $akhiran620, $akhiran000, $akhiran008, $punya6200, $punya6208])
+            ->searchTable('620')
+            ->assertCanSeeTableRecords([$akhiran620])
+            ->assertCanNotSeeTableRecords([$indonesia, $singapura, $lain, $akhiran000, $akhiran008])
+            ->searchTable('000')
+            ->assertCanSeeTableRecords([$akhiran000])
+            ->assertCanNotSeeTableRecords([$indonesia, $singapura, $lain, $akhiran620, $akhiran008, $punya6200])
+            ->searchTable('008')
+            ->assertCanSeeTableRecords([$akhiran008])
+            ->assertCanNotSeeTableRecords([$indonesia, $singapura, $lain, $akhiran620, $akhiran000, $punya6208])
+            ->searchTable('00620')
+            ->assertCanSeeTableRecords([$akhiran620])
+            ->assertCanNotSeeTableRecords([$indonesia, $singapura, $lain])
+            ->searchTable('0062 812')
+            ->assertCanSeeTableRecords([$indonesia])
+            ->assertCanNotSeeTableRecords([$singapura, $lain])
+            ->searchTable('0065 8123')
+            ->assertCanSeeTableRecords([$singapura])
+            ->assertCanNotSeeTableRecords([$indonesia, $lain])
+            ->searchTable('0065 812')
+            ->assertCanNotSeeTableRecords([$indonesia, $singapura, $lain]);
     }
 
     public function test_form_panel_wa_dan_jenis_kelamin_opsional_alamat_wajib(): void
@@ -517,6 +562,14 @@ class JamaahResourceTest extends TestCase
                 $hasilCariWa = $select->getSearchResults('081234567890');
                 $this->assertArrayHasKey($cocok->id, $hasilCariWa);
                 $this->assertArrayNotHasKey($tidakCocok->id, $hasilCariWa);
+
+                $hasilCariWaGayaTulis = $select->getSearchResults('+62 0812 3456 789');
+                $this->assertArrayHasKey($cocok->id, $hasilCariWaGayaTulis);
+                $this->assertArrayNotHasKey($tidakCocok->id, $hasilCariWaGayaTulis);
+
+                $this->assertArrayNotHasKey($cocok->id, $select->getSearchResults('620'));
+                $this->assertArrayNotHasKey($cocok->id, $select->getSearchResults('000'));
+                $this->assertArrayNotHasKey($cocok->id, $select->getSearchResults('008'));
 
                 $hasilCariNama = $select->getSearchResults('Alfabet');
                 $this->assertArrayHasKey($tidakCocok->id, $hasilCariNama);
