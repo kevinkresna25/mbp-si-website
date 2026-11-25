@@ -58,7 +58,7 @@ class KontenSkemaTest extends TestCase
         $kabarDua = Kabar::factory()->create(['judul' => 'Jadwal Tarawih 1448 H']);
         $kabarTiga = Kabar::factory()->create(['judul' => 'Jadwal Tarawih 1448 H']);
         $kabarSimbol = Kabar::factory()->create(['judul' => '---']);
-        $kabarSimbolDua = Kabar::factory()->create(['judul' => '@@@']);
+        $kabarSimbolDua = Kabar::factory()->create(['judul' => '###']);
 
         $this->assertSame('jadwal-tarawih-1448-h', $kabarSatu->slug);
         $this->assertSame('jadwal-tarawih-1448-h-2', $kabarDua->slug);
