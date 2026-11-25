@@ -462,7 +462,7 @@ class DataDiriTest extends TestCase
             ->set('alamat', 'Bukit Palma Blok C5/55')
             ->call('simpan')
             ->assertHasNoErrors()
-            ->assertRedirect(route('akun'));
+            ->assertRedirect(route('donasi.konfirmasi'));
 
         $jamaah = Jamaah::query()->where('user_id', $user->id)->firstOrFail();
         $this->assertSame('+6581234567', $jamaah->no_wa);
