@@ -60,3 +60,5 @@ Route::get('/kabar/{kabar:slug}/gambar', [KontenController::class, 'gambarKabar'
 
 Route::livewire('/galeri', 'pages::galeri')->name('galeri');
 Route::livewire('/kontak', 'pages::kontak')->name('kontak');
+Route::livewire('/struktur-organisasi', 'pages::struktur')->name('struktur');
+Route::livewire('/kebijakan-privasi', 'pages::privasi')->name('privasi');
