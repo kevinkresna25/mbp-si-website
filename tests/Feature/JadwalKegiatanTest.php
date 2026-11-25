@@ -294,10 +294,11 @@ class JadwalKegiatanTest extends TestCase
         $terdekat = JadwalKegiatan::terdekat(14, 10);
 
         $this->assertSame(
-            ['Dhuha Pagi', 'Kajian Malam', 'Rutin Rabu Pagi'],
+            ['Dhuha Pagi', 'Kajian Malam', 'Rutin Rabu Pagi', 'Rutin Rabu Pagi'],
             $terdekat->map(fn (JadwalItem $item): string => $item->kegiatan->judul)->all(),
         );
         $this->assertSame('2026-12-02 05:30', $terdekat[2]->mulai->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-09 05:30', $terdekat[3]->mulai->format('Y-m-d H:i'));
 
         $this->assertTrue(JadwalKegiatan::sudahLewat($lewatDuaJamLebih));
         $this->assertFalse(JadwalKegiatan::sudahLewat($belumDuaJam));
@@ -306,6 +307,13 @@ class JadwalKegiatanTest extends TestCase
         $berikutnyaRutin = JadwalKegiatan::berikutnya($rutinRabuPagi);
         $this->assertNotNull($berikutnyaRutin);
         $this->assertSame('2026-12-02 05:30', $berikutnyaRutin->mulai->format('Y-m-d H:i'));
+
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:31:00', 'Asia/Jakarta'));
+        $this->assertTrue(JadwalKegiatan::sudahLewat($belumDuaJam));
+        $this->assertSame(
+            ['Kajian Malam', 'Rutin Rabu Pagi', 'Rutin Rabu Pagi'],
+            JadwalKegiatan::terdekat(14, 10)->map(fn (JadwalItem $item): string => $item->kegiatan->judul)->all(),
+        );
     }
 
     public function test_badal_memakai_jadwal_sholat(): void
