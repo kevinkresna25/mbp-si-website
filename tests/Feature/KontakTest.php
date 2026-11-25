@@ -115,12 +115,37 @@ class KontakTest extends TestCase
         $this->assertSame(100, mb_strlen($batasMaks->nama));
         $this->assertSame(100, mb_strlen($batasMaks->kontak));
         $this->assertSame(2000, mb_strlen($batasMaks->pesan));
+
+        // Nama atau kontak berisi angka saja tetap diperlakukan sebagai string panjang karakter.
+        $angkaTeks = Kontak::kirim([
+            'nama' => '12345',
+            'kontak' => '081200000001',
+            'pesan' => '2026',
+        ], '203.0.113.51');
+        $this->assertSame('12345', $angkaTeks->nama);
+
+        // Semua galat kolom dikembalikan dalam satu KontenException::galat tanpa melempar hanya kolom pertama.
+        try {
+            Kontak::kirim([
+                'nama' => '',
+                'kontak' => '',
+                'pesan' => '',
+            ], '203.0.113.52');
+            $this->fail('Semua kolom kosong harus ditolak.');
+        } catch (KontenException $e) {
+            $this->assertNotNull($e->galat);
+            $this->assertSame(['nama', 'kontak', 'pesan'], $e->galat->keys());
+            $this->assertSame('Nama wajib diisi.', $e->galat->first('nama'));
+            $this->assertSame('WhatsApp atau email wajib diisi.', $e->galat->first('kontak'));
+            $this->assertSame('Pesan wajib diisi.', $e->galat->first('pesan'));
+        }
     }
 
     public function test_batas_kirim_per_ip_dan_global_dengan_kunci_ip_dihash(): void
     {
         $ipSatu = '198.51.100.10';
         $ipDua = '198.51.100.11';
+        $kunciIpSatu = 'kontak:ip:'.hash('sha256', $ipSatu);
 
         for ($i = 1; $i <= 3; $i++) {
             Kontak::kirim([
@@ -133,6 +158,8 @@ class KontakTest extends TestCase
         // Kunci RateLimiter tidak menyimpan IP mentah secara polos.
         $this->assertSame(0, RateLimiter::attempts($ipSatu));
         $this->assertSame(0, RateLimiter::attempts('kontak:'.$ipSatu));
+        $this->assertSame(3, RateLimiter::attempts($kunciIpSatu));
+        $this->assertSame(3, RateLimiter::attempts('kontak:semua'));
 
         try {
             Kontak::kirim([
@@ -143,7 +170,12 @@ class KontakTest extends TestCase
             $this->fail('Pesan ke-4 dari IP yang sama dalam 10 menit harus ditolak.');
         } catch (KontenException $e) {
             $this->assertSame('Terlalu banyak pesan. Coba lagi beberapa menit lagi.', $e->getMessage());
+            $this->assertNull($e->galat);
         }
+
+        // hit dijalankan sebelum memeriksa jumlah agar kiriman serentak tidak lolos; IP ditolak tidak menghabiskan kuota global.
+        $this->assertSame(4, RateLimiter::attempts($kunciIpSatu));
+        $this->assertSame(3, RateLimiter::attempts('kontak:semua'));
 
         // IP lain masih diizinkan.
         Kontak::kirim([
@@ -161,27 +193,31 @@ class KontakTest extends TestCase
             'pesan' => 'Sudah lewat 10 menit.',
         ], $ipSatu);
 
-        // Batas global: 30 pesan per jam untuk semua IP.
+        // Batas global: 200 pesan per jam untuk semua IP.
         Carbon::setTestNow(Carbon::parse('2026-11-25 12:00:00', 'Asia/Jakarta'));
 
-        for ($i = 1; $i <= 30; $i++) {
+        for ($i = 1; $i <= 200; $i++) {
             Kontak::kirim([
                 'nama' => "Pengirim Global {$i}",
                 'kontak' => '081200000099',
                 'pesan' => "Pesan global {$i}.",
-            ], '203.0.114.'.($i + 1));
+            ], '203.0.114.'.$i);
         }
+
+        $this->assertSame(200, RateLimiter::attempts('kontak:semua'));
 
         try {
             Kontak::kirim([
-                'nama' => 'Pengirim Global 31',
+                'nama' => 'Pengirim Global 201',
                 'kontak' => '081200000099',
-                'pesan' => 'Melebihi batas 30 per jam.',
+                'pesan' => 'Melebihi batas 200 per jam.',
             ], '203.0.114.250');
-            $this->fail('Pesan ke-31 dalam 1 jam harus ditolak oleh batas global.');
+            $this->fail('Pesan ke-201 dalam 1 jam harus ditolak oleh batas global.');
         } catch (KontenException $e) {
             $this->assertSame('Terlalu banyak pesan. Coba lagi beberapa menit lagi.', $e->getMessage());
         }
+
+        $this->assertSame(201, RateLimiter::attempts('kontak:semua'));
 
         Carbon::setTestNow(Carbon::parse('2026-11-25 13:01:00', 'Asia/Jakarta'));
 
@@ -224,6 +260,10 @@ class KontakTest extends TestCase
         $htmlKosong = $kosong->getContent();
         $this->assertMatchesRegularExpression(
             '/<div\b(?=[^>]*\bhidden\b)(?=[^>]*aria-hidden="true")[^>]*>.*?<input\b(?=[^>]*name="situs")(?=[^>]*tabindex="-1")(?=[^>]*autocomplete="off")[^>]*>.*?<\/div>/s',
+            $htmlKosong,
+        );
+        $this->assertMatchesRegularExpression(
+            '/<form\b[^>]*>.*?<button\b[^>]*type="submit"[^>]*>.*?Kirim Pesan.*?<\/button>.*?<a\b(?=[^>]*href="'.preg_quote(route('privasi'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Kebijakan Privasi\s*<\/a>.*?<\/form>/s',
             $htmlKosong,
         );
 
@@ -334,6 +374,73 @@ class KontakTest extends TestCase
             ->assertSee('Terlalu banyak pesan. Coba lagi beberapa menit lagi.');
 
         $this->assertSame(3, PesanKontak::query()->count());
+    }
+
+    public function test_ringkasan_galat_tampil_hanya_dua_atau_lebih_dan_kolom_salah_berborder_merah(): void
+    {
+        $borderMerah = 'border-[color:light-dark(#b91c1c,#fca5a5)]';
+
+        // Satu galat kolom: ringkasan #galat-kontak kosong, galat inline tampil, hanya kolom salah berborder merah.
+        $satuGalatPesan = Livewire::test('pages::kontak')
+            ->set('nama', 'Budi Santoso')
+            ->set('kontak', '081200000001')
+            ->set('pesan', str_repeat('x', 2001))
+            ->call('kirim')
+            ->assertHasErrors(['pesan'])
+            ->assertSee('Pesan paling banyak 2000 karakter.');
+
+        $htmlPesanSalah = $satuGalatPesan->html();
+        $isiGalatPesan = $this->ambilIsiGalatKontak($htmlPesanSalah);
+        $this->assertSame('', trim(strip_tags($isiGalatPesan)));
+        $this->assertStringNotContainsString('<ul', $isiGalatPesan);
+        $this->assertStringNotContainsString('<p', $isiGalatPesan);
+        $this->assertStringContainsString($borderMerah, $this->ambilTagKolom($htmlPesanSalah, 'textarea', 'pesan'));
+        $this->assertStringNotContainsString('border-neutral-300', $this->ambilTagKolom($htmlPesanSalah, 'textarea', 'pesan'));
+        $this->assertStringContainsString('border-neutral-300', $this->ambilTagKolom($htmlPesanSalah, 'input', 'nama'));
+        $this->assertStringNotContainsString($borderMerah, $this->ambilTagKolom($htmlPesanSalah, 'input', 'nama'));
+        $this->assertStringContainsString('border-neutral-300', $this->ambilTagKolom($htmlPesanSalah, 'input', 'kontak'));
+        $this->assertStringNotContainsString($borderMerah, $this->ambilTagKolom($htmlPesanSalah, 'input', 'kontak'));
+
+        $satuGalatNama = Livewire::test('pages::kontak')
+            ->set('nama', '')
+            ->set('kontak', '081200000001')
+            ->set('pesan', 'Pertanyaan singkat.')
+            ->call('kirim')
+            ->assertHasErrors(['nama']);
+
+        $htmlNamaSalah = $satuGalatNama->html();
+        $this->assertSame('', trim(strip_tags($this->ambilIsiGalatKontak($htmlNamaSalah))));
+        $this->assertStringContainsString($borderMerah, $this->ambilTagKolom($htmlNamaSalah, 'input', 'nama'));
+        $this->assertStringNotContainsString('border-neutral-300', $this->ambilTagKolom($htmlNamaSalah, 'input', 'nama'));
+
+        $satuGalatKontak = Livewire::test('pages::kontak')
+            ->set('nama', 'Budi Santoso')
+            ->set('kontak', '')
+            ->set('pesan', 'Pertanyaan singkat.')
+            ->call('kirim')
+            ->assertHasErrors(['kontak']);
+
+        $htmlKontakSalah = $satuGalatKontak->html();
+        $this->assertSame('', trim(strip_tags($this->ambilIsiGalatKontak($htmlKontakSalah))));
+        $this->assertStringContainsString($borderMerah, $this->ambilTagKolom($htmlKontakSalah, 'input', 'kontak'));
+        $this->assertStringNotContainsString('border-neutral-300', $this->ambilTagKolom($htmlKontakSalah, 'input', 'kontak'));
+
+        // Dua galat atau lebih: ringkasan tampil sebagai daftar dan kedua kolom salah berborder merah.
+        $duaGalat = Livewire::test('pages::kontak')
+            ->set('nama', '')
+            ->set('kontak', '')
+            ->set('pesan', 'Pertanyaan singkat.')
+            ->call('kirim')
+            ->assertHasErrors(['nama', 'kontak']);
+
+        $htmlDuaSalah = $duaGalat->html();
+        $isiRingkasan = $this->ambilIsiGalatKontak($htmlDuaSalah);
+        $this->assertStringContainsString('<ul', $isiRingkasan);
+        $this->assertStringContainsString('Nama wajib diisi.', $isiRingkasan);
+        $this->assertStringContainsString('WhatsApp atau email wajib diisi.', $isiRingkasan);
+        $this->assertStringContainsString($borderMerah, $this->ambilTagKolom($htmlDuaSalah, 'input', 'nama'));
+        $this->assertStringContainsString($borderMerah, $this->ambilTagKolom($htmlDuaSalah, 'input', 'kontak'));
+        $this->assertStringContainsString('border-neutral-300', $this->ambilTagKolom($htmlDuaSalah, 'textarea', 'pesan'));
     }
 
     public function test_prune_pesan_lebih_dari_satu_tahun_dan_jadwal_harian(): void
@@ -548,5 +655,29 @@ class KontakTest extends TestCase
             Livewire::actingAs($pengguna)->test(ListPesanKontak::class)->assertForbidden();
             Livewire::actingAs($pengguna)->test(ViewPesanKontak::class, ['record' => $pesan->getRouteKey()])->assertForbidden();
         }
+    }
+
+    private function ambilIsiGalatKontak(string $html): string
+    {
+        $cocok = [];
+        $this->assertSame(
+            1,
+            preg_match('/<div\b[^>]*\bid="galat-kontak"[^>]*>(.*?)<\/div>/s', $html, $cocok),
+            'Elemen #galat-kontak tidak ditemukan.',
+        );
+
+        return $cocok[1];
+    }
+
+    private function ambilTagKolom(string $html, string $tag, string $id): string
+    {
+        $cocok = [];
+        $this->assertSame(
+            1,
+            preg_match('/<'.preg_quote($tag, '/').'\b[^>]*\bid="'.preg_quote($id, '/').'"[^>]*>/s', $html, $cocok),
+            "Elemen {$tag}#{$id} tidak ditemukan.",
+        );
+
+        return $cocok[0];
     }
 }
