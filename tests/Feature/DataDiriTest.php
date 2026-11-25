@@ -412,7 +412,7 @@ class DataDiriTest extends TestCase
             ->set('alamat', 'Jl. Menganti 12')
             ->call('simpan')
             ->assertHasErrors(['no_wa'])
-            ->assertSee('Nomor WhatsApp tidak valid.');
+            ->assertSee('Nomor WhatsApp tidak valid. Tulis nomor yang diawali 08 atau 62, mis. 0812xxxxxxxx.');
 
         $this->assertSame(0, Jamaah::query()->count());
     }
@@ -647,7 +647,7 @@ class DataDiriTest extends TestCase
         );
 
         preg_match('/<form\b[^>]*wire:submit="simpan"[^>]*>\s*<div\b[^>]*role="alert"[^>]*>(.*?)<\/div>/s', $html, $cocok);
-        $this->assertStringContainsString('Nomor WhatsApp tidak valid.', $cocok[1]);
+        $this->assertStringContainsString('Nomor WhatsApp tidak valid. Tulis nomor yang diawali 08 atau 62, mis. 0812xxxxxxxx.', $cocok[1]);
 
         $komponen->assertSeeHtml('id="no_wa-error"');
     }
@@ -661,7 +661,8 @@ class DataDiriTest extends TestCase
         $halaman = $this->actingAs($user)
             ->get(route('akun'))
             ->assertOk()
-            ->assertSee('Dipakai pengurus untuk menghubungi Anda.')
+            ->assertSee('id="no_wa-help"', false)
+            ->assertSee('Dipakai pengurus untuk menghubungi Anda. Contoh: 0812xxxxxxxx')
             ->assertDontSee('(opsional)')
             ->assertDontSee('Disarankan diisi agar pengurus bisa menghubungi Anda.')
             ->assertDontSee('placeholder=', false)
@@ -672,6 +673,10 @@ class DataDiriTest extends TestCase
 
         $this->assertMatchesRegularExpression(
             '/<input\b(?=[^>]*id="no_wa")(?=[^>]*required)(?=[^>]*aria-describedby="no_wa-help")[^>]*>/',
+            $konten,
+        );
+        $this->assertMatchesRegularExpression(
+            '/<p\b[^>]*id="no_wa-help"[^>]*>\s*Dipakai pengurus untuk menghubungi Anda\. Contoh: 0812xxxxxxxx\s*<\/p>/',
             $konten,
         );
 

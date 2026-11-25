@@ -39,7 +39,7 @@ class DataJamaahTest extends TestCase
                 $dataJamaah->normalisasiWa($tidakValid);
                 $this->fail("Nomor '{$tidakValid}' seharusnya ditolak.");
             } catch (DonasiException $e) {
-                $this->assertSame('Nomor WhatsApp tidak valid.', $e->getMessage());
+                $this->assertSame('Nomor WhatsApp tidak valid. Tulis nomor yang diawali 08 atau 62, mis. 0812xxxxxxxx.', $e->getMessage());
             }
         }
     }
@@ -120,7 +120,7 @@ class DataJamaahTest extends TestCase
             ['data' => [...$dasar, 'nama' => '   '], 'pesan' => 'Nama wajib diisi.'],
             ['data' => [...$dasar, 'no_wa' => null], 'pesan' => 'Nomor WhatsApp wajib diisi.'],
             ['data' => [...$dasar, 'no_wa' => '   '], 'pesan' => 'Nomor WhatsApp wajib diisi.'],
-            ['data' => [...$dasar, 'no_wa' => '12345'], 'pesan' => 'Nomor WhatsApp tidak valid.'],
+            ['data' => [...$dasar, 'no_wa' => '12345'], 'pesan' => 'Nomor WhatsApp tidak valid. Tulis nomor yang diawali 08 atau 62, mis. 0812xxxxxxxx.'],
             ['data' => [...$dasar, 'jenis_kelamin' => null], 'pesan' => 'Jenis kelamin wajib dipilih.'],
             ['data' => [...$dasar, 'jenis_kelamin' => 'lainnya'], 'pesan' => 'Jenis kelamin wajib dipilih.'],
             ['data' => [...$dasar, 'alamat' => '   '], 'pesan' => 'Alamat wajib diisi.'],
