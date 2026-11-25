@@ -46,8 +46,16 @@ Route::get('/keuangan/cetak/{tahun}/{bulan}', [KeuanganController::class, 'cetak
     ->middleware('auth')
     ->name('keuangan.cetak');
 
+Route::livewire('/kegiatan', 'pages::kegiatan')->name('kegiatan');
+Route::livewire('/kegiatan/{kegiatan:slug}', 'pages::kegiatan-detail')->name('kegiatan.detail');
+
 Route::get('/kegiatan/{kegiatan:slug}/gambar', [KontenController::class, 'gambarKegiatan'])
     ->name('kegiatan.gambar');
 
+Route::livewire('/kabar', 'pages::kabar')->name('kabar');
+Route::livewire('/kabar/{kabar:slug}', 'pages::kabar-detail')->name('kabar.detail');
+
 Route::get('/kabar/{kabar:slug}/gambar', [KontenController::class, 'gambarKabar'])
     ->name('kabar.gambar');
+
+Route::livewire('/galeri', 'pages::galeri')->name('galeri');
