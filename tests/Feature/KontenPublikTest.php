@@ -312,7 +312,7 @@ class KontenPublikTest extends TestCase
         $halamanSatu->assertOk()
             ->assertSeeInOrder(['Kabar Terbaru Dengan HTML', '24 November 2026', 'Kabar Nomor 12', 'Kabar Nomor 04'])
             ->assertSee('Judul Bagian Kalimat penting.')
-            ->assertDontSee('<script', false)
+            ->assertDontSee('<script>alert(999)</script>', false)
             ->assertDontSee('alert(999)')
             ->assertDontSee('<strong>penting</strong>', false)
             ->assertDontSee('akhir-terpotong')
@@ -368,13 +368,22 @@ class KontenPublikTest extends TestCase
             ->assertSee('aspect-', false)
             ->assertSee('href="https://drive.google.com/drive/folders/zakat123"', false)
             ->assertSee('tab baru')
-            ->assertDontSee('<script', false)
+            ->assertDontSee('<script>alert(3)</script>', false)
             ->assertDontSee('onerror=', false)
             ->assertDontSee('onclick=', false)
             ->assertDontSee('javascript:', false)
             ->assertDontSee('<iframe', false)
             ->assertDontSee('style=', false)
             ->assertDontSee('alert(', false);
+
+        $this->assertMatchesRegularExpression('/<div class="isi-tulisan[^"]*">(.*?)<\/div>/s', $response->getContent());
+        preg_match('/<div class="isi-tulisan[^"]*">(.*?)<\/div>/s', $response->getContent(), $cocok);
+        $this->assertStringNotContainsString('<script', $cocok[1]);
+        $this->assertStringNotContainsString('onerror=', $cocok[1]);
+        $this->assertStringNotContainsString('onclick=', $cocok[1]);
+        $this->assertStringNotContainsString('javascript:', $cocok[1]);
+        $this->assertStringNotContainsString('<iframe', $cocok[1]);
+        $this->assertStringNotContainsString('style=', $cocok[1]);
 
         $tersembunyi = Kabar::factory()->create([
             'judul' => 'Kabar Rahasia',

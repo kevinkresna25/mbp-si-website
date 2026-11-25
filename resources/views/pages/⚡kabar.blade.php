@@ -60,7 +60,7 @@ new #[Title('Kabar')] class extends Component
             return '';
         }
 
-        $denganSpasi = preg_replace('/<\/(?:p|h2|h3|li|blockquote)>|<br\s*\/?>/i', ' ', $bersih) ?? $bersih;
+        $denganSpasi = preg_replace('#</(?:p|h2|h3|li|blockquote)>|<br\b[^>]*>#i', ' ', $bersih) ?? $bersih;
         $teks = html_entity_decode(strip_tags($denganSpasi), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $ringkas = trim(preg_replace('/[\p{Z}\s]+/u', ' ', $teks) ?? '');
 
