@@ -9,6 +9,7 @@ use App\Models\Setting;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Collection;
 
 class Struktur
 {
@@ -55,13 +56,37 @@ class Struktur
             ];
         }
 
-        $unitPerInduk = [];
-        foreach ($units as $unit) {
-            $indukKey = $unit->parent_id !== null ? (int) $unit->parent_id : 0;
-            $unitPerInduk[$indukKey][] = $unit;
-        }
+        $unitPerInduk = self::kelompokkanPerInduk($units);
 
         return self::bangunCabang(0, $unitPerInduk, $anggotaPerUnit);
+    }
+
+    /**
+     * Mengembalikan daftar opsi Unit induk berbentuk jalur hierarki (`Induk › Anak`).
+     *
+     * @return array<int, string>
+     */
+    public static function opsiInduk(): array
+    {
+        $units = Unit::query()
+            ->orderBy('urutan')
+            ->orderBy('id')
+            ->get(['id', 'parent_id', 'nama']);
+
+        $unitPerInduk = self::kelompokkanPerInduk($units);
+
+        $opsi = [];
+        $dikunjungi = [];
+        self::kumpulkanOpsiInduk(0, '', $unitPerInduk, $opsi, $dikunjungi);
+
+        foreach ($units as $unit) {
+            $unitId = (int) $unit->id;
+            if (! isset($dikunjungi[$unitId])) {
+                $opsi[$unitId] = $unit->nama;
+            }
+        }
+
+        return $opsi;
     }
 
     public static function periode(): ?string
@@ -166,5 +191,46 @@ class Struktur
         }
 
         return $cabang;
+    }
+
+    /**
+     * @param  Collection<int, Unit>  $units
+     * @return array<int, list<Unit>>
+     */
+    private static function kelompokkanPerInduk(Collection $units): array
+    {
+        $unitPerInduk = [];
+        foreach ($units as $unit) {
+            $indukKey = $unit->parent_id !== null ? (int) $unit->parent_id : 0;
+            $unitPerInduk[$indukKey][] = $unit;
+        }
+
+        return $unitPerInduk;
+    }
+
+    /**
+     * @param  array<int, list<Unit>>  $unitPerInduk
+     * @param  array<int, string>  $opsi
+     * @param  array<int, bool>  $dikunjungi
+     */
+    private static function kumpulkanOpsiInduk(
+        int $indukId,
+        string $awalan,
+        array $unitPerInduk,
+        array &$opsi,
+        array &$dikunjungi,
+    ): void {
+        foreach ($unitPerInduk[$indukId] ?? [] as $unit) {
+            $unitId = (int) $unit->id;
+            if (isset($dikunjungi[$unitId])) {
+                continue;
+            }
+
+            $dikunjungi[$unitId] = true;
+            $jalur = $awalan === '' ? $unit->nama : "{$awalan} › {$unit->nama}";
+            $opsi[$unitId] = $jalur;
+
+            self::kumpulkanOpsiInduk($unitId, $jalur, $unitPerInduk, $opsi, $dikunjungi);
+        }
     }
 }

@@ -24,8 +24,7 @@ class UnitTable
                     ->sortable(),
                 TextColumn::make('induk.nama')
                     ->label('Unit induk')
-                    ->placeholder('—')
-                    ->sortable(),
+                    ->placeholder('—'),
                 TextColumn::make('urutan')
                     ->label('Urutan')
                     ->sortable(),

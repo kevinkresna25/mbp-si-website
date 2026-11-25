@@ -35,7 +35,7 @@ class KegiatanForm
         4 => 'Kam',
         5 => 'Jum',
         6 => 'Sab',
-        7 => 'Ahd',
+        7 => 'Ahad',
     ];
 
     /**
@@ -322,6 +322,7 @@ class KegiatanForm
                             ->columnSpanFull(),
                         Toggle::make('tampil')
                             ->label('Tampil')
+                            ->helperText('Bila dimatikan, Kegiatan tidak tampil di halaman publik.')
                             ->default(true),
                     ]),
             ]);
