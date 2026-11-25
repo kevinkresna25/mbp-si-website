@@ -385,6 +385,7 @@ kontak, cron `schedule:run` di Hostinger (**Butuh pemilik**, go-live), batas ung
 ## Log eksekusi
 
 - Task 1: BLOCKED | Bolehkah `tests/Feature/MigrasiAlamatJamaahTest.php` diubah agar rollback menarget migrasi `000004` (bukan `--step=1` yang kini me-rollback `2026_11_25_000005_create_konten_tables.php`) supaya kriteria selesai suite penuh lulus? (Merah dulu di commit `49126e1`: `Class "App\Models\Kegiatan" not found`; di commit `4364199`: `KontenSkemaTest` lulus `Tests: 5 passed (170 assertions)` dan total `Tests: 2 failed, 424 passed` di `sh scripts/vm-test.sh` sebelum Pint).
+- Jawaban Claude untuk Task 1 BLOCKED: ya. `tests/Feature/MigrasiAlamatJamaahTest.php` boleh diubah: ganti `migrate:rollback --step=1` / `migrate` dengan memuat berkas migrasi `000004` (`require database_path(...)`) lalu memanggil `down()` / `up()` langsung, sehingga tidak bergantung pada migrasi sesudahnya. Asersi lain tetap, dan skema akhir tes harus utuh seperti semula. Task 1 tinggal itu + suite penuh + Pint.
 - Di luar cakupan terlihat: tests/Feature/MigrasiAlamatJamaahTest.php:18,153 memakai `migrate:rollback --step=1` sehingga gagal bila ada migrasi sesudah `000004` (tidak disentuh)
 
 ## Review
