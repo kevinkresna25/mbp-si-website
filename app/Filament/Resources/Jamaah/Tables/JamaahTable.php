@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Jamaah\Tables;
 
 use App\Enums\JenisKelamin;
+use App\Enums\Wilayah;
 use App\Models\Jamaah;
 use App\Models\User;
 use App\Support\DataJamaah;
@@ -14,6 +15,7 @@ use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -57,6 +59,17 @@ class JamaahTable
                 TextColumn::make('alamat')
                     ->label('Alamat')
                     ->placeholder('—'),
+                TextColumn::make('wilayah')
+                    ->label('Wilayah')
+                    ->badge()
+                    ->formatStateUsing(fn (Wilayah|string|null $state): string => self::parseWilayah($state)?->label() ?? '—')
+                    ->color(fn (Wilayah|string|null $state): string => match (self::parseWilayah($state)) {
+                        Wilayah::DalamPerum => 'success',
+                        Wilayah::LuarPerum => 'gray',
+                        Wilayah::PerluDicek => 'warning',
+                        default => 'gray',
+                    })
+                    ->description(fn (Jamaah $record): ?string => $record->wilayah_manual ? 'Dibetulkan pengurus' : null),
                 TextColumn::make('punya_akun')
                     ->label('Punya akun')
                     ->badge()
@@ -71,6 +84,11 @@ class JamaahTable
                     ->color('warning'),
             ])
             ->filters([
+                SelectFilter::make('wilayah')
+                    ->label('Wilayah')
+                    ->options(collect(Wilayah::cases())
+                        ->mapWithKeys(fn (Wilayah $wilayah): array => [$wilayah->value => $wilayah->label()])
+                        ->all()),
                 Filter::make('mungkin_sama')
                     ->label('Mungkin sama')
                     ->toggle()
@@ -88,6 +106,76 @@ class JamaahTable
             ])
             ->recordActions([
                 EditAction::make(),
+                Action::make('ubahWilayah')
+                    ->label('Ubah Wilayah')
+                    ->icon('heroicon-o-map-pin')
+                    ->color('gray')
+                    ->visible(fn (Jamaah $record): bool => Gate::allows('update', $record))
+                    ->authorize('update')
+                    ->modalHeading(fn (Jamaah $record): string => "Ubah Wilayah {$record->nama}")
+                    ->modalSubmitActionLabel('Simpan')
+                    ->fillForm(fn (Jamaah $record): array => [
+                        'wilayah' => $record->wilayah_manual && $record->wilayah !== Wilayah::PerluDicek
+                            ? $record->wilayah?->value
+                            : 'otomatis',
+                    ])
+                    ->schema([
+                        Select::make('wilayah')
+                            ->label('Wilayah')
+                            ->options([
+                                Wilayah::DalamPerum->value => Wilayah::DalamPerum->label(),
+                                Wilayah::LuarPerum->value => Wilayah::LuarPerum->label(),
+                                'otomatis' => 'Ikuti deteksi alamat',
+                            ])
+                            ->selectablePlaceholder(false)
+                            ->required(),
+                    ])
+                    ->action(function (array $data, Jamaah $record, Action $action): void {
+                        $user = auth()->user();
+
+                        if (! $user instanceof User) {
+                            $action->halt();
+
+                            return;
+                        }
+
+                        $pilihan = is_string($data['wilayah'] ?? null) ? $data['wilayah'] : null;
+
+                        if ($pilihan === 'otomatis') {
+                            $wilayah = null;
+                        } else {
+                            $wilayah = $pilihan !== null ? Wilayah::tryFrom($pilihan) : null;
+
+                            if ($wilayah === null) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Pilihan Wilayah tidak valid.')
+                                    ->send();
+
+                                $action->halt();
+
+                                return;
+                            }
+                        }
+
+                        try {
+                            app(DataJamaah::class)->tetapkanWilayah($record, $wilayah, $user);
+                        } catch (DomainException $e) {
+                            Notification::make()
+                                ->danger()
+                                ->title($e->getMessage())
+                                ->send();
+
+                            $action->halt();
+
+                            return;
+                        }
+
+                        Notification::make()
+                            ->success()
+                            ->title('Wilayah jamaah diperbarui.')
+                            ->send();
+                    }),
                 Action::make('gabungkan')
                     ->label('Gabungkan')
                     ->icon('heroicon-o-arrows-pointing-in')
@@ -248,5 +336,14 @@ class JamaahTable
         }
 
         return JenisKelamin::tryFrom((string) $state);
+    }
+
+    private static function parseWilayah(Wilayah|string|null $state): ?Wilayah
+    {
+        if ($state instanceof Wilayah) {
+            return $state;
+        }
+
+        return Wilayah::tryFrom((string) $state);
     }
 }

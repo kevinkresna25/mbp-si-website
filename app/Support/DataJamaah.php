@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\JenisKelamin;
+use App\Enums\Wilayah;
 use App\Exceptions\DonasiException;
 use App\Models\Jamaah;
 use App\Models\User;
@@ -192,6 +193,38 @@ class DataJamaah
         });
 
         $tetap->refresh();
+
+        return $hasil;
+    }
+
+    /**
+     * Menetapkan Wilayah Jamaah secara manual oleh pengurus Data Jamaah, atau mengembalikannya ke deteksi alamat.
+     */
+    public function tetapkanWilayah(Jamaah $jamaah, ?Wilayah $wilayah, User $oleh): Jamaah
+    {
+        Gate::forUser($oleh)->authorize('update', $jamaah);
+
+        if ($wilayah === Wilayah::PerluDicek) {
+            throw new DonasiException('Pilih Dalam perum atau Luar perum.');
+        }
+
+        $hasil = DB::transaction(function () use ($jamaah, $wilayah): Jamaah {
+            $terkunci = Jamaah::query()->lockForUpdate()->findOrFail($jamaah->id);
+
+            $terkunci->update($wilayah === null
+                ? [
+                    'wilayah' => DeteksiWilayah::dari($terkunci->alamat),
+                    'wilayah_manual' => false,
+                ]
+                : [
+                    'wilayah' => $wilayah,
+                    'wilayah_manual' => true,
+                ]);
+
+            return $terkunci->refresh();
+        });
+
+        $jamaah->refresh();
 
         return $hasil;
     }
