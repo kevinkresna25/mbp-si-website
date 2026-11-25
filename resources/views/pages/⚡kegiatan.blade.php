@@ -95,7 +95,7 @@ new #[Title('Kegiatan')] class extends Component
             ->pluck('id')
             ->all();
 
-        return Kegiatan::tampil()
+        $query = Kegiatan::tampil()
             ->where(function (Builder $query) use ($kemarin, $lewatPerluCekIds): void {
                 $query->where(fn (Builder $q) => $q->where('rutin', false)->where('mulai', '<', $kemarin))
                     ->orWhere(fn (Builder $q) => $q->where('rutin', true)->whereNotNull('sampai')->where('sampai', '<', $kemarin));
@@ -106,8 +106,15 @@ new #[Title('Kegiatan')] class extends Component
             })
             ->orderByRaw('COALESCE(sampai, mulai) DESC')
             ->orderByDesc('jam')
-            ->orderByDesc('id')
-            ->paginate(12);
+            ->orderByDesc('id');
+
+        $hasil = $query->paginate(12);
+        if ($hasil->currentPage() > $hasil->lastPage()) {
+            $this->baseSetPage($hasil->lastPage());
+            $hasil = $query->paginate(12, page: $hasil->lastPage());
+        }
+
+        return $hasil;
     }
 };
 ?>

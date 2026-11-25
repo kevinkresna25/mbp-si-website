@@ -35,6 +35,11 @@
         .impor-jamaah-tabel-bungkus {
             overflow-x: auto;
         }
+        .impor-jamaah-tabel-bungkus:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: 2px;
+            border-radius: 0.25rem;
+        }
         .impor-jamaah-tabel {
             width: 100%;
             border-collapse: collapse;
@@ -43,8 +48,11 @@
         .impor-jamaah-caption {
             text-align: left;
             font-size: 0.75rem;
-            color: #71717a;
+            color: #52525b;
             margin-bottom: 0.5rem;
+        }
+        .dark .impor-jamaah-caption {
+            color: #a1a1aa;
         }
         .impor-jamaah-tabel th,
         .impor-jamaah-tabel td {
@@ -150,13 +158,19 @@
                 </x-filament::badge>
             </div>
 
-            <div class="impor-jamaah-tabel-bungkus">
+            <div
+                class="impor-jamaah-tabel-bungkus"
+                role="region"
+                tabindex="0"
+                aria-label="Tabel pratinjau data Jamaah"
+            >
                 <table class="impor-jamaah-tabel">
                     <caption class="impor-jamaah-caption">
                         Daftar baris CSV yang diperiksa sebelum disimpan ke data Jamaah
                     </caption>
                     <thead>
                         <tr>
+                            <th scope="col">Pilih</th>
                             <th scope="col">Baris</th>
                             <th scope="col">Nama</th>
                             <th scope="col">Alamat</th>
@@ -164,7 +178,6 @@
                             <th scope="col">Jenis kelamin</th>
                             <th scope="col">Status</th>
                             <th scope="col">Alasan</th>
-                            <th scope="col">Pilih</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -178,6 +191,25 @@
                                     : "Pilih {$namaLabel} (baris {$baris['nomor']})";
                             @endphp
                             <tr wire:key="impor-baris-{{ $baris['nomor'] }}">
+                                <td>
+                                    <label
+                                        for="{{ $checkboxId }}"
+                                        @class([
+                                            'impor-jamaah-pilih-label',
+                                            'impor-jamaah-pilih-label--nonaktif' => $tidakBisaDipilih,
+                                        ])
+                                    >
+                                        <input
+                                            id="{{ $checkboxId }}"
+                                            type="checkbox"
+                                            value="{{ $baris['nomor'] }}"
+                                            wire:model="barisDipilih"
+                                            @disabled($tidakBisaDipilih)
+                                            class="impor-jamaah-checkbox"
+                                        />
+                                        <span class="sr-only">{{ $teksLabel }}</span>
+                                    </label>
+                                </td>
                                 <td class="impor-jamaah-angka">{{ $baris['nomor'] }}</td>
                                 <th scope="row">{{ $baris['nama'] !== '' ? $baris['nama'] : '—' }}</th>
                                 <td>{{ $baris['alamat'] !== '' ? $baris['alamat'] : '—' }}</td>
@@ -205,25 +237,6 @@
                                         </ul>
                                     @endif
                                 </td>
-                                <td>
-                                    <label
-                                        for="{{ $checkboxId }}"
-                                        @class([
-                                            'impor-jamaah-pilih-label',
-                                            'impor-jamaah-pilih-label--nonaktif' => $tidakBisaDipilih,
-                                        ])
-                                    >
-                                        <input
-                                            id="{{ $checkboxId }}"
-                                            type="checkbox"
-                                            value="{{ $baris['nomor'] }}"
-                                            wire:model.live="barisDipilih"
-                                            @disabled($tidakBisaDipilih)
-                                            class="impor-jamaah-checkbox"
-                                        />
-                                        <span class="sr-only">{{ $teksLabel }}</span>
-                                    </label>
-                                </td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -236,7 +249,7 @@
                     icon="heroicon-o-check"
                     wire:click="impor"
                 >
-                    Impor {{ $this->jumlahDipilih }} jamaah
+                    <span x-text="'Impor ' + (Array.isArray($wire.barisDipilih) ? $wire.barisDipilih.length : Object.keys($wire.barisDipilih ?? {}).length) + ' jamaah'">Impor {{ $this->jumlahDipilih }} jamaah</span>
                 </x-filament::button>
             </div>
         </x-filament::section>

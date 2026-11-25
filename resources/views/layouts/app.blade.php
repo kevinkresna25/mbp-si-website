@@ -37,7 +37,7 @@
                     <span class="min-w-0">
                         <span class="block text-[1.05rem] leading-tight font-bold">{{ config('masjid.nama') }}</span>
                         @if (filled($alamatMasjid))
-                            <span class="hidden text-sm text-neutral-600 min-[400px]:block [overflow-wrap:anywhere]">{{ $alamatMasjid }}</span>
+                            <span class="hidden truncate text-sm text-neutral-600 min-[400px]:block">{{ $alamatMasjid }}</span>
                         @endif
                     </span>
                 </a>

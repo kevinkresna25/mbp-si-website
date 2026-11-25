@@ -60,11 +60,7 @@ class ImporJamaah
         }
 
         $pemisah = self::tebakPemisah($teks);
-        $semuaBaris = self::parseCsv($teks, $pemisah);
-        $barisIsi = array_values(array_filter(
-            $semuaBaris,
-            fn (array $baris): bool => ! self::barisKosong($baris['sel']),
-        ));
+        $barisIsi = self::parseCsv($teks, $pemisah);
 
         if ($barisIsi === []) {
             throw new KontenException('Berkas tidak berisi data.');
@@ -158,9 +154,19 @@ class ImporJamaah
 
     private static function tebakPemisah(string $teks): string
     {
+        $panjang = strlen($teks);
         $awal = 0;
-        if (preg_match('/^(?:[ \x{00A0}]*\n)+/u', $teks, $cocok) === 1) {
-            $awal = strlen($cocok[0]);
+        for ($i = 0; $i < $panjang; $i++) {
+            $kar = $teks[$i];
+            if ($kar === "\n") {
+                $awal = $i + 1;
+            } elseif ($kar === ' ') {
+                continue;
+            } elseif ($i + 1 < $panjang && $kar === "\xC2" && $teks[$i + 1] === "\xA0") {
+                $i++;
+            } else {
+                break;
+            }
         }
 
         $hitungan = [
@@ -169,7 +175,6 @@ class ImporJamaah
             "\t" => 0,
         ];
 
-        $panjang = strlen($teks);
         $dalamKutip = false;
 
         for ($i = $awal; $i < $panjang; $i++) {
@@ -269,7 +274,12 @@ class ImporJamaah
 
             if ($kar === "\n") {
                 $baris[] = $sel;
-                $barisList[] = ['nomor' => $nomorBarisMulai, 'sel' => $baris];
+                if (! self::barisKosong($baris)) {
+                    $barisList[] = ['nomor' => $nomorBarisMulai, 'sel' => $baris];
+                    if (count($barisList) > self::MAKS_BARIS + 1) {
+                        return $barisList;
+                    }
+                }
                 $baris = [];
                 $sel = '';
                 $awalSel = true;
@@ -285,7 +295,9 @@ class ImporJamaah
 
         if ($baris !== [] || $sel !== '' || ! $awalSel) {
             $baris[] = $sel;
-            $barisList[] = ['nomor' => $nomorBarisMulai, 'sel' => $baris];
+            if (! self::barisKosong($baris)) {
+                $barisList[] = ['nomor' => $nomorBarisMulai, 'sel' => $baris];
+            }
         }
 
         return $barisList;
@@ -386,11 +398,13 @@ class ImporJamaah
             }
 
             $kunciNama = $nama !== '' ? mb_strtolower($nama, 'UTF-8') : null;
-            if ($kunciNama !== null) {
-                $kandidatNama[$kunciNama] = true;
-            }
-            if ($noWa !== null) {
-                $kandidatWa[$noWa] = true;
+            if ($galat === []) {
+                if ($kunciNama !== null) {
+                    $kandidatNama[$kunciNama] = true;
+                }
+                if ($noWa !== null) {
+                    $kandidatWa[$noWa] = true;
+                }
             }
 
             $terurai[] = [
@@ -524,13 +538,13 @@ class ImporJamaah
 
                 $status = $duplikat !== [] ? BarisImpor::STATUS_MUNGKIN_SAMA : BarisImpor::STATUS_SIAP;
                 $alasan = $duplikat;
-            }
 
-            if ($kunciNama !== null) {
-                $terlihatNama[$kunciNama] ??= $row['nomor'];
-            }
-            if ($noWa !== null) {
-                $terlihatWa[$noWa] ??= $row['nomor'];
+                if ($kunciNama !== null) {
+                    $terlihatNama[$kunciNama] ??= $row['nomor'];
+                }
+                if ($noWa !== null) {
+                    $terlihatWa[$noWa] ??= $row['nomor'];
+                }
             }
 
             $hasil[] = new BarisImpor(

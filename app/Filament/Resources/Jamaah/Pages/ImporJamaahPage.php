@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -122,16 +123,56 @@ class ImporJamaahPage extends Page
             ->statePath('data');
     }
 
+    public function updatingData(mixed $value, ?string $key = null): void
+    {
+        $berkasLama = $this->ekstrakSemuaBerkas($this->data['berkas'] ?? null);
+        if ($berkasLama === []) {
+            return;
+        }
+
+        if ($key !== null && str_starts_with($key, 'berkas.')) {
+            $uuid = substr($key, strlen('berkas.'));
+            if ($value instanceof TemporaryUploadedFile) {
+                $this->hapusDaftarBerkasSelain($berkasLama, $value->getFilename());
+            } elseif (is_array($this->data['berkas'] ?? null) && ($this->data['berkas'][$uuid] ?? null) instanceof TemporaryUploadedFile) {
+                $this->hapusBerkasJikaAda($this->data['berkas'][$uuid]);
+            }
+
+            return;
+        }
+
+        if ($key === 'berkas') {
+            $namaBaru = $this->ekstrakBerkas($value)?->getFilename();
+            $this->hapusDaftarBerkasSelain($berkasLama, $namaBaru);
+
+            return;
+        }
+
+        if ($key === null && is_array($value)) {
+            $namaBaru = $this->ekstrakBerkas($value['berkas'] ?? null)?->getFilename();
+            $this->hapusDaftarBerkasSelain($berkasLama, $namaBaru);
+        }
+    }
+
     public function updatedData(mixed $value, ?string $key = null): void
     {
         if ($key !== null && str_starts_with($key, 'berkas.')) {
             $uuid = substr($key, strlen('berkas.'));
             if ($uuid !== '' && $value instanceof TemporaryUploadedFile) {
+                $this->hapusDaftarBerkasSelain(
+                    $this->ekstrakSemuaBerkas($this->data['berkas'] ?? null),
+                    $value->getFilename(),
+                );
                 $this->data['berkas'] = [$uuid => $value];
             }
         } elseif ($key === 'berkas' && is_array($value) && count($value) > 1) {
             $kunciAkhir = array_key_last($value);
             if ($kunciAkhir !== null) {
+                $berkasAkhir = $value[$kunciAkhir] instanceof TemporaryUploadedFile ? $value[$kunciAkhir] : null;
+                $this->hapusDaftarBerkasSelain(
+                    $this->ekstrakSemuaBerkas($value),
+                    $berkasAkhir?->getFilename(),
+                );
                 $this->data['berkas'] = [$kunciAkhir => $value[$kunciAkhir]];
             }
         }
@@ -139,6 +180,7 @@ class ImporJamaahPage extends Page
         if ($key === null || $key === 'berkas' || str_starts_with($key, 'berkas.')) {
             $berkas = $this->ekstrakBerkasDariData();
             if ($berkas?->getFilename() !== $this->namaBerkasSementara) {
+                $this->hapusBerkasMenurutNama($this->namaBerkasSementara, kecuali: $berkas?->getFilename());
                 $this->resetPratinjau();
             }
         }
@@ -159,25 +201,34 @@ class ImporJamaahPage extends Page
     {
         abort_unless(static::canAccess(), 403);
 
+        $berkasSebelum = $this->ekstrakBerkasDariData();
         $this->resetErrorBag();
         $this->resetPratinjau();
 
-        $state = $this->form->getState();
+        try {
+            $state = $this->form->getState();
+        } catch (ValidationException $e) {
+            $this->hapusBerkasJikaAda($berkasSebelum);
+            $this->data['berkas'] = [];
+
+            throw $e;
+        }
+
         $berkas = $this->ekstrakBerkas($state['berkas'] ?? null) ?? $this->ekstrakBerkasDariData();
 
         if (! $berkas instanceof TemporaryUploadedFile || ! $berkas->exists()) {
-            $this->tampilkanGalatBerkas('Pilih berkas CSV terlebih dahulu.');
+            $this->gagalDenganHapusBerkas($berkasSebelum, 'Pilih berkas CSV terlebih dahulu.');
         }
 
         $isi = $berkas->get();
         if (! is_string($isi)) {
-            $this->tampilkanGalatBerkas('Berkas CSV tidak dapat dibaca.');
+            $this->gagalDenganHapusBerkas($berkas, 'Berkas CSV tidak dapat dibaca.');
         }
 
         try {
             $hasil = ImporJamaah::baca($isi);
         } catch (KontenException $e) {
-            $this->tampilkanGalatBerkas($e->getMessage());
+            $this->gagalDenganHapusBerkas($berkas, $e->getMessage());
         }
 
         $this->namaBerkasSementara = $berkas->getFilename();
@@ -237,19 +288,18 @@ class ImporJamaahPage extends Page
         }
 
         if ($berkas->getSize() > self::MAKS_KB * 1024) {
-            $this->resetPratinjau();
-            $this->tampilkanGalatBerkas('Ukuran berkas tidak boleh lebih dari 1 MB.');
+            $this->gagalDenganHapusBerkas($berkas, 'Ukuran berkas tidak boleh lebih dari 1 MB.');
         }
 
         $isi = $berkas->get();
         if (! is_string($isi)) {
-            $this->tampilkanGalatBerkas('Berkas CSV tidak dapat dibaca.');
+            $this->gagalDenganHapusBerkas($berkas, 'Berkas CSV tidak dapat dibaca.');
         }
 
         try {
             $jumlah = ImporJamaah::simpan($isi, $this->barisDipilih, $user);
         } catch (KontenException $e) {
-            $this->tampilkanGalatBerkas($e->getMessage());
+            $this->gagalDenganHapusBerkas($berkas, $e->getMessage());
         }
 
         if ($jumlah === 0) {
@@ -261,9 +311,7 @@ class ImporJamaahPage extends Page
             return;
         }
 
-        if ($berkas->exists()) {
-            $berkas->delete();
-        }
+        $this->hapusBerkasJikaAda($berkas);
 
         $this->data['berkas'] = [];
         $this->resetPratinjau();
@@ -357,6 +405,72 @@ class ImporJamaahPage extends Page
         return $terakhir;
     }
 
+    /**
+     * @return list<TemporaryUploadedFile>
+     */
+    private function ekstrakSemuaBerkas(mixed $nilai): array
+    {
+        if ($nilai instanceof TemporaryUploadedFile) {
+            return [$nilai];
+        }
+
+        if (! is_array($nilai)) {
+            return [];
+        }
+
+        $daftar = [];
+        foreach ($nilai as $item) {
+            if ($item instanceof TemporaryUploadedFile) {
+                $daftar[] = $item;
+            }
+        }
+
+        return $daftar;
+    }
+
+    /**
+     * @param  list<TemporaryUploadedFile>  $daftarBerkas
+     */
+    private function hapusDaftarBerkasSelain(array $daftarBerkas, ?string $namaDipertahankan): void
+    {
+        foreach ($daftarBerkas as $berkas) {
+            if ($namaDipertahankan !== null && $berkas->getFilename() === $namaDipertahankan) {
+                continue;
+            }
+
+            $this->hapusBerkasJikaAda($berkas);
+        }
+    }
+
+    private function hapusBerkasMenurutNama(?string $namaBerkas, ?string $kecuali = null): void
+    {
+        if ($namaBerkas === null || $namaBerkas === '' || $namaBerkas === $kecuali) {
+            return;
+        }
+
+        $this->hapusBerkasJikaAda($this->muatBerkasSementara($namaBerkas));
+    }
+
+    private function hapusBerkasJikaAda(?TemporaryUploadedFile $berkas): void
+    {
+        if ($berkas === null) {
+            return;
+        }
+
+        $namaBerkas = $berkas->getFilename();
+        if ($berkas->exists()) {
+            $berkas->delete();
+        }
+
+        if ($namaBerkas !== '') {
+            $disk = FileUploadConfiguration::storage();
+            $pathJson = FileUploadConfiguration::path($namaBerkas.'.json');
+            if ($disk->exists($pathJson)) {
+                $disk->delete($pathJson);
+            }
+        }
+    }
+
     private function muatBerkasSementara(string $namaBerkas): ?TemporaryUploadedFile
     {
         if (
@@ -369,6 +483,14 @@ class ImporJamaahPage extends Page
         }
 
         return TemporaryUploadedFile::createFromLivewire($namaBerkas);
+    }
+
+    private function gagalDenganHapusBerkas(?TemporaryUploadedFile $berkas, string $pesan): never
+    {
+        $this->hapusBerkasJikaAda($berkas);
+        $this->data['berkas'] = [];
+        $this->resetPratinjau();
+        $this->tampilkanGalatBerkas($pesan);
     }
 
     private function tampilkanGalatBerkas(string $pesan): never

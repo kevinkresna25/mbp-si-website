@@ -30,10 +30,17 @@ new #[Title('Kabar')] class extends Component
     #[Computed]
     public function daftarKabar(): LengthAwarePaginator
     {
-        return Kabar::tampil()
+        $query = Kabar::tampil()
             ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate(10);
+            ->orderByDesc('id');
+
+        $hasil = $query->paginate(10);
+        if ($hasil->currentPage() > $hasil->lastPage()) {
+            $this->baseSetPage($hasil->lastPage());
+            $hasil = $query->paginate(10, page: $hasil->lastPage());
+        }
+
+        return $hasil;
     }
 
     public function formatTanggal(Kabar $kabar): string

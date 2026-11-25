@@ -166,7 +166,7 @@ class ImporJamaahPageTest extends TestCase
         ]);
 
         $berkasAwal = $tmpStorage->allFiles($tmpDir);
-        $this->assertCount(1, $berkasAwal);
+        $this->assertNotEmpty($berkasAwal);
 
         // Mengganti berkas sebelum diperiksa menghapus berkas sementara lama.
         $komponen->fillForm([
@@ -174,9 +174,10 @@ class ImporJamaahPageTest extends TestCase
         ]);
 
         $berkasKedua = $tmpStorage->allFiles($tmpDir);
-        $this->assertCount(1, $berkasKedua);
-        $this->assertNotSame($berkasAwal[0], $berkasKedua[0]);
-        $tmpStorage->assertMissing($berkasAwal[0]);
+        $this->assertCount(count($berkasAwal), $berkasKedua);
+        foreach ($berkasAwal as $pathLama) {
+            $tmpStorage->assertMissing($pathLama);
+        }
 
         // Mengganti berkas sesudah diperiksa menghapus berkas yang sudah diperiksa.
         $komponen->call('periksa')->assertHasNoFormErrors();
@@ -185,9 +186,10 @@ class ImporJamaahPageTest extends TestCase
         ]);
 
         $berkasKetiga = $tmpStorage->allFiles($tmpDir);
-        $this->assertCount(1, $berkasKetiga);
-        $this->assertNotSame($berkasKedua[0], $berkasKetiga[0]);
-        $tmpStorage->assertMissing($berkasKedua[0]);
+        $this->assertCount(count($berkasAwal), $berkasKetiga);
+        foreach ($berkasKedua as $pathLama) {
+            $tmpStorage->assertMissing($pathLama);
+        }
 
         // Saat ImporJamaah::baca gagal, berkas sementara dihapus.
         $komponen

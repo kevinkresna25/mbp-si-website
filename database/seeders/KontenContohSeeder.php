@@ -11,6 +11,7 @@ use App\Models\Setting;
 use App\Models\Unit;
 use App\Support\HtmlBersih;
 use App\Support\JadwalKegiatan;
+use App\Support\Struktur;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -19,8 +20,13 @@ class KontenContohSeeder extends Seeder
 {
     public function run(): void
     {
-        if (Kegiatan::query()->exists() || Kabar::query()->exists()) {
-            $this->command?->warn('Sudah ada kegiatan atau kabar. Seeder contoh konten dilewati tanpa perubahan.');
+        if (
+            Kegiatan::query()->exists()
+            || Kabar::query()->exists()
+            || Unit::query()->exists()
+            || Struktur::periode() !== null
+        ) {
+            $this->command?->warn('Sudah ada kegiatan, kabar, atau struktur organisasi. Seeder contoh konten dilewati tanpa perubahan.');
 
             return;
         }

@@ -99,7 +99,7 @@ class KabarForm
 
                                     $hariIni = now('Asia/Jakarta')->format('Y-m-d');
                                     if ($nilaiTanggal < $hariIni) {
-                                        $fail('Tanggal tampil di beranda tidak boleh sebelum hari ini.');
+                                        $fail('Tanggal sematan tidak boleh sebelum hari ini.');
                                     }
                                 },
                             ])
