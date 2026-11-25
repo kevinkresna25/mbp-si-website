@@ -217,3 +217,7 @@ Aturan:
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. -->
+
+- R1 (Penting): galat nomor WhatsApp tidak memberi cara memperbaiki (WCAG 3.3.3), padahal kini wajib → di `DataJamaah::normalisasiWa` pesannya menjadi `Nomor WhatsApp tidak valid. Tulis nomor yang diawali 08 atau 62, mis. 0812xxxxxxxx.`; bantuan `no_wa-help` di `/akun` menjadi `Dipakai pengurus untuk menghubungi Anda. Contoh: 0812xxxxxxxx`. Tes di `DataDiriTest` dan `DataJamaahTest` disesuaikan dulu dan harus GAGAL sebelum implementasi. | status: terbuka
+- R2 (Kecil): jamaah yang sudah punya catatan tetapi belum lengkap tetap membaca `Isi sekali saja. …` → bila `$this->jamaah !== null` dan belum lengkap, kalimat di bawah judul `/akun` menjadi `Lengkapi data yang masih kosong, lalu periksa data yang sudah terisi.`; tanpa catatan kalimat lama tetap. Satu tes di `DataDiriTest` untuk kedua keadaan. | status: terbuka
+- R3 (Kecil): widget `WilayahJamaah` tampil tanpa judul → `protected ?string $heading = 'Wilayah Jamaah';` dan `->description('Alamat belum terbaca. Periksa lalu tetapkan.')` pada Stat Perlu dicek (periksa properti heading `StatsOverviewWidget` Filament 5 lewat context7). Satu asersi di `WilayahJamaahTest`. | status: terbuka
