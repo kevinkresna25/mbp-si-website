@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Jamaah;
 
 use App\Filament\Resources\Jamaah\Pages\CreateJamaah;
 use App\Filament\Resources\Jamaah\Pages\EditJamaah;
+use App\Filament\Resources\Jamaah\Pages\ImporJamaahPage;
 use App\Filament\Resources\Jamaah\Pages\ListJamaah;
 use App\Filament\Resources\Jamaah\Schemas\JamaahForm;
 use App\Filament\Resources\Jamaah\Tables\JamaahTable;
@@ -49,6 +50,7 @@ class JamaahResource extends Resource
         return [
             'index' => ListJamaah::route('/'),
             'create' => CreateJamaah::route('/create'),
+            'impor' => ImporJamaahPage::route('/impor'),
             'edit' => EditJamaah::route('/{record}/edit'),
         ];
     }
