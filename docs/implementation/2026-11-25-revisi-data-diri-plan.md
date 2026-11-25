@@ -213,6 +213,7 @@ Aturan:
 - Task 4: SELESAI | commit ba964b9 | `scripts/vm-test.sh` → Tests: 354 passed (3684 assertions), Pint PASS 159 files | merah dulu: 6 failed (Call to undefined method App\Models\User::dataDiriLengkap(), redirect ke / bukan /akun saat catatan tertaut belum lengkap, Donasi::kirim menerima data tidak lengkap)
 - Task 5: SELESAI | commit 3795174 | `scripts/vm-test.sh --filter WilayahJamaahTest` → Tests: 7 passed (154 assertions); `scripts/vm-test.sh` → Tests: 361 passed (3838 assertions), Pint PASS 161 files | merah dulu: 7 failed (Call to undefined method App\Support\DataJamaah::tetapkanWilayah(), missing filter wilayah, Unable to find component App\Filament\Widgets\WilayahJamaah, Class "App\Filament\Widgets\WilayahJamaah" not found)
 - Task 6: SELESAI | commit c6e31d0 | `sh scripts/vm-test.sh` → Tests: 361 passed (3838 assertions), 0 failed; Pint PASS 161 files | tanpa perubahan kode (verifikasi suite penuh pada HEAD c6e31d0)
+- R1: SELESAI | commit e423421 | `sh scripts/vm-test.sh` → Tests: 361 passed (3840 assertions), Pint PASS 161 files (`DataDiriTest` 19 passed, `DataJamaahTest` 16 passed) | merah dulu: `DataDiriTest` 3 failed, `DataJamaahTest` 2 failed (pesan galat WhatsApp lama dan `no_wa-help` tanpa contoh)
 
 ## Review
 
