@@ -203,7 +203,7 @@ class KontenPublikTest extends TestCase
 
         $htmlSatu = $halamanSatu->getContent();
         $this->assertMatchesRegularExpression('/<h2\b[^>]*id="sudah-lewat-heading"[^>]*\bscroll-mt-/', $htmlSatu);
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\bdisabled\b)(?![^>]*wire:click)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlSatu);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlSatu);
         $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="nextPage")(?![^>]*aria-disabled)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlSatu);
 
         $halamanDua = $this->get(route('kegiatan', ['page' => 2]));
@@ -215,7 +215,7 @@ class KontenPublikTest extends TestCase
 
         $htmlDua = $halamanDua->getContent();
         $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlDua);
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\bdisabled\b)(?![^>]*wire:click)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlDua);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlDua);
 
         Livewire::test('pages::kegiatan')
             ->call('nextPage')
@@ -297,10 +297,12 @@ class KontenPublikTest extends TestCase
             $htmlDetail,
         );
         $this->assertSame(1, preg_match('/<li\b[^>]*wire:key="berikutnya-0"[^>]*>(.*?)<\/li>/s', $htmlDetail, $barisLibur));
-        $this->assertStringContainsString('Libur', $barisLibur[1]);
-        $this->assertStringNotContainsString("ba'da Subuh", $barisLibur[1]);
+        $teksBarisLibur = html_entity_decode($barisLibur[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $this->assertStringContainsString('Libur', $teksBarisLibur);
+        $this->assertStringNotContainsString("ba'da Subuh", $teksBarisLibur);
         $this->assertSame(1, preg_match('/<li\b[^>]*wire:key="berikutnya-1"[^>]*>(.*?)<\/li>/s', $htmlDetail, $barisNormal));
-        $this->assertStringContainsString("ba'da Subuh", $barisNormal[1]);
+        $teksBarisNormal = html_entity_decode($barisNormal[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $this->assertStringContainsString("ba'da Subuh", $teksBarisNormal);
 
         $sekali = Kegiatan::factory()->create([
             'judul' => 'Santunan Anak Yatim',
@@ -378,7 +380,7 @@ class KontenPublikTest extends TestCase
 
         $htmlKabarSatu = $halamanSatu->getContent();
         $this->assertMatchesRegularExpression('/<h1\b[^>]*id="kabar-heading"[^>]*\bscroll-mt-/', $htmlKabarSatu);
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\bdisabled\b)(?![^>]*wire:click)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlKabarSatu);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlKabarSatu);
         $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="nextPage")(?![^>]*aria-disabled)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlKabarSatu);
 
         $halamanDua = $this->get(route('kabar', ['page' => 2]));
@@ -390,7 +392,7 @@ class KontenPublikTest extends TestCase
 
         $htmlKabarDua = $halamanDua->getContent();
         $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlKabarDua);
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\bdisabled\b)(?![^>]*wire:click)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlKabarDua);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlKabarDua);
 
         Livewire::test('pages::kabar')
             ->call('nextPage')
@@ -529,7 +531,7 @@ class KontenPublikTest extends TestCase
             ->assertDontSee('Belum ada foto.');
 
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="https:\/\/photos\.app\.goo\.gl\/maulid1")[^>]*>\s*<img\b(?=[^>]*src="'.preg_quote($kegiatanDenganGambar->urlGambar(), '/').'")(?=[^>]*alt="")[^>]*>.*?Dokumentasi Maulid Nabi.*?<\/a>/s',
+            '/<a\b(?=[^>]*href="https:\/\/photos\.app\.goo\.gl\/maulid1")[^>]*>(?:\s|<!--.*?-->)*<img\b(?=[^>]*src="'.preg_quote($kegiatanDenganGambar->urlGambar(), '/').'")(?=[^>]*alt="")[^>]*>.*?Dokumentasi Maulid Nabi.*?<\/a>/s',
             $response->getContent(),
         );
 

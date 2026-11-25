@@ -392,7 +392,7 @@ class BerandaTest extends TestCase
             ->assertDontSee($jauh->judul)
             ->assertDontSee('Minggu');
 
-        $this->assertSame(1, substr_count($response->getContent(), 'Libur'));
+        $this->assertSame(1, preg_match_all('/>\s*Libur\s*</', $response->getContent()));
 
         $this->assertMatchesRegularExpression(
             '/<a\b(?=[^>]*href="'.preg_quote(route('kegiatan.detail', $hariIni), '/').'")(?=[^>]*wire:navigate)[^>]*>/',

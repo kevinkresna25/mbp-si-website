@@ -543,10 +543,10 @@ class StrukturTest extends TestCase
         $this->assertMatchesRegularExpression('/<h1\b[^>]*>\s*Struktur Organisasi\s*<\/h1>/', $html);
         $this->assertMatchesRegularExpression('/<h2\b[^>]*>.*?Dewan Harian\s*<\/h2>/s', $html);
         $this->assertMatchesRegularExpression('/<h3\b[^>]*>\s*Departemen Dakwah\s*<\/h3>/', $html);
-        $this->assertMatchesRegularExpression('/<h4\b[^>]*>\s*Biro Kajian\s*<\/h4>/', $html);
-        $this->assertMatchesRegularExpression('/<h4\b[^>]*>\s*<span\b[^>]*\btext-sm\b[^>]*>.*?Biro Kajian.*?<\/span>\s*Sie Perlengkapan\s*<\/h4>/s', $html);
-        $this->assertMatchesRegularExpression('/<h4\b[^>]*>\s*<span\b[^>]*\btext-sm\b[^>]*>.*?Sie Perlengkapan.*?<\/span>\s*Tim Audio\s*<\/h4>/s', $html);
-        $this->assertMatchesRegularExpression('/<h4\b[^>]*>\s*<span\b[^>]*\btext-sm\b[^>]*>.*?Tim Audio.*?<\/span>\s*Sub Audio Masjid\s*<\/h4>/s', $html);
+        $this->assertMatchesRegularExpression('/<h4\b[^>]*>(?:\s|<!--.*?-->)*Biro Kajian\s*<\/h4>/s', $html);
+        $this->assertMatchesRegularExpression('/<h4\b[^>]*>(?:\s|<!--.*?-->)*<span\b[^>]*\btext-sm\b[^>]*>.*?Biro Kajian.*?<\/span>(?:\s|<!--.*?-->)*Sie Perlengkapan\s*<\/h4>/s', $html);
+        $this->assertMatchesRegularExpression('/<h4\b[^>]*>(?:\s|<!--.*?-->)*<span\b[^>]*\btext-sm\b[^>]*>.*?Sie Perlengkapan.*?<\/span>(?:\s|<!--.*?-->)*Tim Audio\s*<\/h4>/s', $html);
+        $this->assertMatchesRegularExpression('/<h4\b[^>]*>(?:\s|<!--.*?-->)*<span\b[^>]*\btext-sm\b[^>]*>.*?Tim Audio.*?<\/span>(?:\s|<!--.*?-->)*Sub Audio Masjid\s*<\/h4>/s', $html);
         $this->assertStringNotContainsString('<h5', $html);
 
         $indent = function (Unit $unit) use ($html): int {
