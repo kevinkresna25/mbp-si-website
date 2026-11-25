@@ -145,10 +145,6 @@ new #[Title('Konfirmasi Donasi')] class extends Component
 };
 ?>
 
-@php
-    $kelasInput = 'mt-1.5 block min-h-11 w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-base text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
-@endphp
-
 <div class="mx-auto max-w-2xl space-y-8">
     <header class="space-y-2">
         <h1 class="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
@@ -191,7 +187,7 @@ new #[Title('Konfirmasi Donasi')] class extends Component
                     required
                     wire:model="kanal_donasi_id"
                     @error('kanal_donasi_id') aria-invalid="true" aria-describedby="kanal_donasi_id-error" @enderror
-                    class="{{ $kelasInput }}"
+                    class="kolom-isian"
                 >
                     <option value="">Pilih kanal yang Anda pakai</option>
                     @foreach ($this->daftarKanal as $kanal)
@@ -211,7 +207,7 @@ new #[Title('Konfirmasi Donasi')] class extends Component
                 <label for="nominal" class="block font-semibold text-neutral-900">
                     Nominal (Rp)
                 </label>
-                <div class="mt-1.5 flex min-h-11 items-center rounded-lg border border-neutral-300 bg-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neutral-900">
+                <div class="kolom-isian flex items-center px-0 py-0 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neutral-900">
                     <span class="pl-3.5 font-semibold text-neutral-600 select-none" aria-hidden="true">Rp</span>
                     <input
                         id="nominal"
@@ -248,7 +244,7 @@ new #[Title('Konfirmasi Donasi')] class extends Component
                     required
                     wire:model="tanggal_transfer"
                     @error('tanggal_transfer') aria-invalid="true" aria-describedby="tanggal_transfer-error" @enderror
-                    class="{{ $kelasInput }} tabular-nums"
+                    class="kolom-isian tabular-nums"
                 >
                 @error('tanggal_transfer')
                     <p id="tanggal_transfer-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
@@ -270,7 +266,7 @@ new #[Title('Konfirmasi Donasi')] class extends Component
                     wire:model="bukti"
                     aria-describedby="{{ $errors->has('bukti') ? 'bukti-help bukti-error' : 'bukti-help' }}"
                     @error('bukti') aria-invalid="true" @enderror
-                    class="mt-1.5 block min-h-11 w-full cursor-pointer rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-base text-neutral-900 file:mr-3 file:rounded-md file:border-0 file:bg-neutral-100 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                    class="kolom-isian cursor-pointer py-2 file:mr-3 file:rounded-md file:border-0 file:bg-neutral-100 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-neutral-900"
                 >
                 <p id="bukti-help" class="mt-1.5 text-sm text-neutral-600">
                     Foto atau tangkapan layar bukti transfer. JPG, PNG, WebP, atau PDF, paling besar 5 MB.
@@ -297,7 +293,7 @@ new #[Title('Konfirmasi Donasi')] class extends Component
                     wire:model="catatan"
                     aria-describedby="{{ $errors->has('catatan') ? 'catatan-help catatan-error' : 'catatan-help' }}"
                     @error('catatan') aria-invalid="true" @enderror
-                    class="{{ $kelasInput }}"
+                    class="kolom-isian"
                 ></textarea>
                 <p id="catatan-help" class="mt-1.5 text-sm text-neutral-600">
                     Mis. atas nama siapa donasi ini. Hanya dibaca Bendahara.

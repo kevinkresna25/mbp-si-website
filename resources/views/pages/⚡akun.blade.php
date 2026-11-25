@@ -155,7 +155,6 @@ new class extends Component
 
 @php
     $lengkung = '<svg aria-hidden="true" viewBox="0 0 16 12" class="mr-2 inline size-[0.8em] align-[-0.05em]" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12V8a6 6 0 0 1 12 0v4"/></svg>';
-    $kelasInput = 'mt-1.5 block min-h-11 w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-base text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
     $statusTampil = $pesanStatus !== '' ? $pesanStatus : (string) session('status', '');
 @endphp
 
@@ -238,7 +237,7 @@ new class extends Component
                     required
                     wire:model="nama"
                     @error('nama') aria-invalid="true" aria-describedby="nama-error" @enderror
-                    class="{{ $kelasInput }}"
+                    class="kolom-isian"
                 >
                 @error('nama')
                     <p id="nama-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
@@ -261,7 +260,7 @@ new class extends Component
                     wire:model="no_wa"
                     aria-describedby="{{ $errors->has('no_wa') ? 'no_wa-help no_wa-error' : 'no_wa-help' }}"
                     @error('no_wa') aria-invalid="true" @enderror
-                    class="{{ $kelasInput }}"
+                    class="kolom-isian"
                 >
                 <p id="no_wa-help" class="mt-1.5 text-sm text-neutral-600">
                     Dipakai pengurus untuk menghubungi Anda. Contoh: 0812xxxxxxxx
@@ -310,7 +309,7 @@ new class extends Component
                     wire:model="alamat"
                     aria-describedby="{{ $errors->has('alamat') ? 'alamat-help alamat-error' : 'alamat-help' }}"
                     @error('alamat') aria-invalid="true" @enderror
-                    class="{{ $kelasInput }}"
+                    class="kolom-isian"
                 >
                 <p id="alamat-help" class="mt-1.5 text-sm text-neutral-600">
                     Contoh: Bukit Palma Blok C5 No. 55

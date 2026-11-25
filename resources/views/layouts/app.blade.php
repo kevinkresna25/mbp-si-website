@@ -1,5 +1,5 @@
 @php
-    $tautan = 'block rounded-lg px-3 py-2.5 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 aria-[current=page]:font-bold aria-[current=page]:text-neutral-900 aria-[current=page]:underline aria-[current=page]:decoration-neutral-900 aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8';
+    $tautan = 'block rounded-lg px-3 py-2.5 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
     $tautanKaki = 'inline-flex min-h-11 items-center text-neutral-700 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:text-neutral-900 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
     $alamatKaki = \App\Support\ProfilMasjid::ambil()['alamat'];
 @endphp
@@ -57,12 +57,12 @@
                         </li>
                         @if (Route::has('kegiatan'))
                             <li>
-                                <a href="{{ route('kegiatan') }}" wire:navigate @if (request()->routeIs('kegiatan*')) aria-current="page" @endif class="{{ $tautan }}">Kegiatan</a>
+                                <a href="{{ route('kegiatan') }}" wire:navigate @if (request()->routeIs('kegiatan')) aria-current="page" @elseif (request()->routeIs('kegiatan.detail')) aria-current="true" @endif class="{{ $tautan }}">Kegiatan</a>
                             </li>
                         @endif
                         @if (Route::has('kabar'))
                             <li>
-                                <a href="{{ route('kabar') }}" wire:navigate @if (request()->routeIs('kabar*')) aria-current="page" @endif class="{{ $tautan }}">Kabar</a>
+                                <a href="{{ route('kabar') }}" wire:navigate @if (request()->routeIs('kabar')) aria-current="page" @elseif (request()->routeIs('kabar.detail')) aria-current="true" @endif class="{{ $tautan }}">Kabar</a>
                             </li>
                         @endif
                         @if (Route::has('jadwal-sholat'))
@@ -83,6 +83,11 @@
                         <li>
                             <a href="{{ route('profil') }}" wire:navigate @if (request()->routeIs('profil')) aria-current="page" @endif class="{{ $tautan }}">Profil</a>
                         </li>
+                        @if (Route::has('kontak'))
+                            <li>
+                                <a href="{{ route('kontak') }}" wire:navigate @if (request()->routeIs('kontak')) aria-current="page" @endif class="{{ $tautan }}">Kontak</a>
+                            </li>
+                        @endif
 
                         @auth
                             @if (auth()->user()->isPengurus() && Route::has('filament.panel.pages.dashboard'))
@@ -143,12 +148,17 @@
                     <p class="mt-1">{{ $alamatKaki }}</p>
                 @endif
 
-                @if (Route::has('profil') || Route::has('struktur') || Route::has('kontak') || Route::has('privasi'))
+                @if (Route::has('profil') || Route::has('galeri') || Route::has('struktur') || Route::has('kontak') || Route::has('privasi'))
                     <nav aria-label="Tautan lainnya" class="mt-4">
                         <ul class="flex flex-wrap gap-x-6 gap-y-1">
                             @if (Route::has('profil'))
                                 <li>
                                     <a href="{{ route('profil') }}" wire:navigate class="{{ $tautanKaki }}">Profil</a>
+                                </li>
+                            @endif
+                            @if (Route::has('galeri'))
+                                <li>
+                                    <a href="{{ route('galeri') }}" wire:navigate class="{{ $tautanKaki }}">Galeri</a>
                                 </li>
                             @endif
                             @if (Route::has('struktur'))

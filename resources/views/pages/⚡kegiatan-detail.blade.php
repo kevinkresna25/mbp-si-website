@@ -74,7 +74,6 @@ new class extends Component
 
     <article class="space-y-8">
         <header class="space-y-2">
-            <p class="text-sm font-semibold text-neutral-600">{{ $kegiatan->jenis->label() }}</p>
             <h1 class="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl [overflow-wrap:anywhere]">
                 {{ $kegiatan->judul }}
             </h1>
@@ -82,12 +81,20 @@ new class extends Component
 
         @if ($urlGambar !== null)
             <div>
-                <img
-                    src="{{ $urlGambar }}"
-                    alt="{{ $kegiatan->judul }}"
-                    loading="lazy"
-                    class="aspect-[4/3] w-full rounded-lg border border-neutral-200 bg-neutral-100 object-contain"
+                <a
+                    href="{{ $urlGambar }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-block max-w-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
                 >
+                    <img
+                        src="{{ $urlGambar }}"
+                        alt=""
+                        loading="lazy"
+                        class="block max-h-[80vh] w-auto max-w-full rounded-lg border border-neutral-200 bg-neutral-100 object-contain"
+                    >
+                    <span class="sr-only">Buka poster ukuran penuh (buka di tab baru)</span>
+                </a>
             </div>
         @endif
 
@@ -148,11 +155,12 @@ new class extends Component
                                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                                     <span class="font-semibold text-neutral-900">{{ $baris['tanggal'] }}</span>
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <span class="text-neutral-700 tabular-nums">{{ $baris['waktu'] }}</span>
                                         @if ($baris['apakah_libur'])
                                             <span class="inline-flex items-center rounded-md border border-neutral-400 bg-white px-2.5 py-0.5 text-sm font-semibold text-neutral-900">
                                                 Libur
                                             </span>
+                                        @else
+                                            <span class="text-neutral-700 tabular-nums">{{ $baris['waktu'] }}</span>
                                         @endif
                                     </div>
                                 </div>

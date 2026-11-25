@@ -13,7 +13,19 @@ use Livewire\WithPagination;
 
 new #[Title('Kegiatan')] class extends Component
 {
-    use WithPagination;
+    use WithPagination {
+        setPage as private baseSetPage;
+    }
+
+    public function setPage(mixed $page, string $pageName = 'page'): void
+    {
+        $sebelum = $this->getPage($pageName);
+        $this->baseSetPage($page, $pageName);
+
+        if ($this->getPage($pageName) !== $sebelum) {
+            $this->js("document.getElementById('sudah-lewat-heading')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })");
+        }
+    }
 
     /**
      * Jadwal 30 hari mendatang dikelompokkan per tanggal.
@@ -157,12 +169,13 @@ new #[Title('Kegiatan')] class extends Component
                                         </div>
 
                                         <div class="flex flex-wrap items-center gap-2">
-                                            <span class="font-semibold text-neutral-900 tabular-nums">
-                                                {{ JadwalKegiatan::formatWaktu($kegiatan, $item->mulai) }}
-                                            </span>
                                             @if ($item->libur !== null)
                                                 <span class="inline-flex items-center rounded-md border border-neutral-400 bg-white px-2.5 py-0.5 text-sm font-semibold text-neutral-900">
                                                     Libur
+                                                </span>
+                                            @else
+                                                <span class="font-semibold text-neutral-900 tabular-nums">
+                                                    {{ JadwalKegiatan::formatWaktu($kegiatan, $item->mulai) }}
                                                 </span>
                                             @endif
                                         </div>
@@ -224,7 +237,7 @@ new #[Title('Kegiatan')] class extends Component
     </section>
 
     <section aria-labelledby="sudah-lewat-heading" class="space-y-5">
-        <h2 id="sudah-lewat-heading" class="text-xl font-bold text-neutral-900">
+        <h2 id="sudah-lewat-heading" class="scroll-mt-6 text-xl font-bold text-neutral-900">
             {!! $lengkung !!}Sudah lewat
         </h2>
 
@@ -256,44 +269,7 @@ new #[Title('Kegiatan')] class extends Component
                 @endforeach
             </ul>
 
-            @if ($this->sudahLewat->hasPages())
-                <nav aria-label="Navigasi halaman arsip kegiatan" class="flex flex-wrap items-center justify-between gap-3 pt-2">
-                    <p class="text-sm text-neutral-600 tabular-nums">
-                        Halaman {{ $this->sudahLewat->currentPage() }} dari {{ $this->sudahLewat->lastPage() }}
-                    </p>
-                    <div class="flex flex-wrap items-center gap-2">
-                        @if ($this->sudahLewat->onFirstPage())
-                            <span class="inline-flex min-h-11 items-center rounded-lg border border-neutral-200 px-3.5 py-2 text-sm font-medium text-neutral-400">
-                                Sebelumnya
-                            </span>
-                        @else
-                            <button
-                                type="button"
-                                wire:click="previousPage"
-                                wire:loading.attr="disabled"
-                                class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 disabled:opacity-60"
-                            >
-                                Sebelumnya
-                            </button>
-                        @endif
-
-                        @if ($this->sudahLewat->hasMorePages())
-                            <button
-                                type="button"
-                                wire:click="nextPage"
-                                wire:loading.attr="disabled"
-                                class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 disabled:opacity-60"
-                            >
-                                Berikutnya
-                            </button>
-                        @else
-                            <span class="inline-flex min-h-11 items-center rounded-lg border border-neutral-200 px-3.5 py-2 text-sm font-medium text-neutral-400">
-                                Berikutnya
-                            </span>
-                        @endif
-                    </div>
-                </nav>
-            @endif
+            <x-paginasi :paginator="$this->sudahLewat" label="Navigasi halaman arsip kegiatan" />
         @endif
     </section>
 </div>

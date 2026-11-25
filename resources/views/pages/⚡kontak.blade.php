@@ -98,8 +98,6 @@ new #[Title('Kontak')] class extends Component
 
 @php
     $lengkung = '<svg aria-hidden="true" viewBox="0 0 16 12" class="mr-2 inline size-[0.8em] align-[-0.05em]" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12V8a6 6 0 0 1 12 0v4"/></svg>';
-    $kelasInput = 'mt-1.5 block min-h-11 w-full rounded-lg border bg-white px-3.5 py-2.5 text-base text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
-    $borderNormal = 'border-neutral-300';
     $borderGalat = 'border-[color:light-dark(#b91c1c,#fca5a5)]';
     $tautanGaris = 'inline-flex min-h-11 items-center gap-1.5 font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 [overflow-wrap:anywhere]';
     $profil = $this->profil;
@@ -174,7 +172,7 @@ new #[Title('Kontak')] class extends Component
                     required
                     wire:model="nama"
                     @error('nama') aria-invalid="true" aria-describedby="nama-error" @enderror
-                    class="{{ $kelasInput }} {{ $errors->has('nama') ? $borderGalat : $borderNormal }}"
+                    class="kolom-isian{{ $errors->has('nama') ? ' '.$borderGalat : '' }}"
                 >
                 @error('nama')
                     <p id="nama-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
@@ -196,7 +194,7 @@ new #[Title('Kontak')] class extends Component
                     wire:model="kontak"
                     aria-describedby="{{ $errors->has('kontak') ? 'kontak-help kontak-error' : 'kontak-help' }}"
                     @error('kontak') aria-invalid="true" @enderror
-                    class="{{ $kelasInput }} {{ $errors->has('kontak') ? $borderGalat : $borderNormal }}"
+                    class="kolom-isian{{ $errors->has('kontak') ? ' '.$borderGalat : '' }}"
                 >
                 <p id="kontak-help" class="mt-1.5 text-sm text-neutral-600">
                     Dipakai pengurus untuk membalas pesan Anda.
@@ -221,7 +219,7 @@ new #[Title('Kontak')] class extends Component
                     wire:model="pesan"
                     aria-describedby="{{ $errors->has('pesan') ? 'pesan-help pesan-error' : 'pesan-help' }}"
                     @error('pesan') aria-invalid="true" @enderror
-                    class="{{ $kelasInput }} {{ $errors->has('pesan') ? $borderGalat : $borderNormal }}"
+                    class="kolom-isian{{ $errors->has('pesan') ? ' '.$borderGalat : '' }}"
                 ></textarea>
                 <p id="pesan-help" class="mt-1.5 text-sm text-neutral-600">
                     Maksimal 2.000 karakter.

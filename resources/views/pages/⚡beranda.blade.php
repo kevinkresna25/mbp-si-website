@@ -293,28 +293,26 @@ new class extends Component
                         ]));
                     @endphp
                     <li wire:key="beranda-kegiatan-{{ $kegiatan->id }}-{{ $item->mulai->format('Y-m-d') }}" class="py-4">
-                        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                            <h3 class="min-w-0 font-bold text-neutral-900">
-                                <a
-                                    href="{{ route('kegiatan.detail', $kegiatan) }}"
-                                    wire:navigate
-                                    class="underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 [overflow-wrap:anywhere]"
-                                >
-                                    {{ $kegiatan->judul }}
-                                </a>
-                            </h3>
+                        <h3 class="min-w-0 font-bold text-neutral-900">
+                            <a
+                                href="{{ route('kegiatan.detail', $kegiatan) }}"
+                                wire:navigate
+                                class="underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 [overflow-wrap:anywhere]"
+                            >
+                                {{ $kegiatan->judul }}
+                            </a>
+                        </h3>
 
+                        <p class="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 text-neutral-700 tabular-nums">
+                            <span>{{ $this->formatTanggalKegiatan($item->mulai) }}</span>
+                            <span aria-hidden="true"> · </span>
                             @if ($item->libur !== null)
                                 <span class="inline-flex items-center rounded-md border border-neutral-400 bg-white px-2.5 py-0.5 text-sm font-semibold text-neutral-900">
                                     Libur
                                 </span>
+                            @else
+                                <span class="font-semibold text-neutral-900">{{ JadwalKegiatan::formatWaktu($kegiatan, $item->mulai) }}</span>
                             @endif
-                        </div>
-
-                        <p class="mt-1.5 text-neutral-700 tabular-nums">
-                            <span>{{ $this->formatTanggalKegiatan($item->mulai) }}</span>
-                            <span aria-hidden="true"> · </span>
-                            <span class="font-semibold text-neutral-900">{{ JadwalKegiatan::formatWaktu($kegiatan, $item->mulai) }}</span>
                         </p>
 
                         @if ($meta !== [])

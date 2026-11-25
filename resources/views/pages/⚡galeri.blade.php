@@ -84,26 +84,28 @@ new #[Title('Galeri')] class extends Component
     @else
         <ul class="grid grid-cols-1 gap-x-6 gap-y-8 border-y border-neutral-200 py-6 sm:grid-cols-2">
             @foreach ($this->daftarAlbum as $item)
-                <li wire:key="{{ $item['kunci'] }}" class="min-w-0 space-y-2.5">
-                    @if ($item['url_gambar'] !== null)
-                        <img
-                            src="{{ $item['url_gambar'] }}"
-                            alt="{{ $item['judul'] }}"
-                            loading="lazy"
-                            class="aspect-[4/3] w-full rounded-lg border border-neutral-200 bg-neutral-100 object-cover"
-                        >
-                    @endif
-
+                <li wire:key="{{ $item['kunci'] }}" class="min-w-0">
                     <h2 class="text-lg font-bold text-neutral-900">
                         <a
                             href="{{ $item['tautan_album'] }}"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="group inline-flex min-h-11 items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 [overflow-wrap:anywhere]"
+                            class="group block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900 [overflow-wrap:anywhere]"
                         >
-                            <span class="underline decoration-neutral-300 decoration-2 underline-offset-6 group-hover:decoration-emas">{{ $item['judul'] }}</span>
-                            <span class="sr-only"> (buka album di tab baru)</span>
-                            <svg aria-hidden="true" viewBox="0 0 20 20" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3h6v6M10 10 17 3M17 13v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"/></svg>
+                            @if ($item['url_gambar'] !== null)
+                                <img
+                                    src="{{ $item['url_gambar'] }}"
+                                    alt=""
+                                    loading="lazy"
+                                    class="mb-2.5 aspect-[4/3] w-full rounded-lg border border-neutral-200 bg-neutral-100 object-cover"
+                                >
+                            @endif
+
+                            <span class="inline-flex min-h-11 items-center gap-1.5">
+                                <span class="underline decoration-neutral-300 decoration-2 underline-offset-6 group-hover:decoration-emas">{{ $item['judul'] }}</span>
+                                <span class="sr-only"> (buka album di tab baru)</span>
+                                <svg aria-hidden="true" viewBox="0 0 20 20" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3h6v6M10 10 17 3M17 13v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"/></svg>
+                            </span>
                         </a>
                     </h2>
                 </li>

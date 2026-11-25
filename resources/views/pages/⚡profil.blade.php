@@ -60,6 +60,11 @@ new #[Title('Profil')] class extends Component
     $lengkung = '<svg aria-hidden="true" viewBox="0 0 16 12" class="mr-2 inline size-[0.8em] align-[-0.05em]" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12V8a6 6 0 0 1 12 0v4"/></svg>';
     $tautanGaris = 'inline-flex min-h-11 items-center gap-1.5 font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 [overflow-wrap:anywhere]';
     $profil = $this->profil;
+    $adaFakta = filled($profil['alamat'])
+        || $profil['tahun_berdiri'] !== null
+        || $profil['luas_tanah_m2'] !== null
+        || $profil['luas_bangunan_m2'] !== null
+        || filled($profil['status_tanah']);
     $adaSejarah = ! HtmlBersih::kosong($this->sejarahBersih);
     $adaVisi = ! HtmlBersih::kosong($this->visiBersih);
     $adaMisi = ! HtmlBersih::kosong($this->misiBersih);
@@ -77,47 +82,44 @@ new #[Title('Profil')] class extends Component
         </h1>
     </header>
 
-    <dl class="divide-y divide-neutral-200 border-y border-neutral-200">
-        <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
-            <dt class="text-sm font-medium text-neutral-600">Nama Masjid</dt>
-            <dd class="mt-1 text-neutral-900 sm:col-span-2 sm:mt-0 [overflow-wrap:anywhere]">{{ config('masjid.nama') }}</dd>
-        </div>
+    @if ($adaFakta)
+        <dl class="divide-y divide-neutral-200 border-y border-neutral-200">
+            @if (filled($profil['alamat']))
+                <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
+                    <dt class="text-sm font-medium text-neutral-600">Alamat</dt>
+                    <dd class="mt-1 text-neutral-900 sm:col-span-2 sm:mt-0 [overflow-wrap:anywhere]">{{ $profil['alamat'] }}</dd>
+                </div>
+            @endif
 
-        @if (filled($profil['alamat']))
-            <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
-                <dt class="text-sm font-medium text-neutral-600">Alamat</dt>
-                <dd class="mt-1 text-neutral-900 sm:col-span-2 sm:mt-0 [overflow-wrap:anywhere]">{{ $profil['alamat'] }}</dd>
-            </div>
-        @endif
+            @if ($profil['tahun_berdiri'] !== null)
+                <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
+                    <dt class="text-sm font-medium text-neutral-600">Tahun Berdiri</dt>
+                    <dd class="mt-1 text-neutral-900 tabular-nums sm:col-span-2 sm:mt-0">{{ $profil['tahun_berdiri'] }}</dd>
+                </div>
+            @endif
 
-        @if ($profil['tahun_berdiri'] !== null)
-            <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
-                <dt class="text-sm font-medium text-neutral-600">Tahun Berdiri</dt>
-                <dd class="mt-1 text-neutral-900 tabular-nums sm:col-span-2 sm:mt-0">{{ $profil['tahun_berdiri'] }}</dd>
-            </div>
-        @endif
+            @if ($profil['luas_tanah_m2'] !== null)
+                <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
+                    <dt class="text-sm font-medium text-neutral-600">Luas Tanah</dt>
+                    <dd class="mt-1 text-neutral-900 tabular-nums sm:col-span-2 sm:mt-0">{{ $profil['luas_tanah_m2'] }} m²</dd>
+                </div>
+            @endif
 
-        @if ($profil['luas_tanah_m2'] !== null)
-            <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
-                <dt class="text-sm font-medium text-neutral-600">Luas Tanah</dt>
-                <dd class="mt-1 text-neutral-900 tabular-nums sm:col-span-2 sm:mt-0">{{ $profil['luas_tanah_m2'] }} m²</dd>
-            </div>
-        @endif
+            @if ($profil['luas_bangunan_m2'] !== null)
+                <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
+                    <dt class="text-sm font-medium text-neutral-600">Luas Bangunan</dt>
+                    <dd class="mt-1 text-neutral-900 tabular-nums sm:col-span-2 sm:mt-0">{{ $profil['luas_bangunan_m2'] }} m²</dd>
+                </div>
+            @endif
 
-        @if ($profil['luas_bangunan_m2'] !== null)
-            <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
-                <dt class="text-sm font-medium text-neutral-600">Luas Bangunan</dt>
-                <dd class="mt-1 text-neutral-900 tabular-nums sm:col-span-2 sm:mt-0">{{ $profil['luas_bangunan_m2'] }} m²</dd>
-            </div>
-        @endif
-
-        @if (filled($profil['status_tanah']))
-            <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
-                <dt class="text-sm font-medium text-neutral-600">Status Tanah</dt>
-                <dd class="mt-1 text-neutral-900 sm:col-span-2 sm:mt-0 [overflow-wrap:anywhere]">{{ $profil['status_tanah'] }}</dd>
-            </div>
-        @endif
-    </dl>
+            @if (filled($profil['status_tanah']))
+                <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
+                    <dt class="text-sm font-medium text-neutral-600">Status Tanah</dt>
+                    <dd class="mt-1 text-neutral-900 sm:col-span-2 sm:mt-0 [overflow-wrap:anywhere]">{{ $profil['status_tanah'] }}</dd>
+                </div>
+            @endif
+        </dl>
+    @endif
 
     @if ($adaSejarah)
         <section aria-labelledby="sejarah-heading" class="space-y-4">

@@ -82,12 +82,20 @@ new class extends Component
 
         @if ($urlGambar !== null)
             <div>
-                <img
-                    src="{{ $urlGambar }}"
-                    alt="{{ $kabar->judul }}"
-                    loading="lazy"
-                    class="aspect-[4/3] w-full rounded-lg border border-neutral-200 bg-neutral-100 object-contain"
+                <a
+                    href="{{ $urlGambar }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-block max-w-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
                 >
+                    <img
+                        src="{{ $urlGambar }}"
+                        alt=""
+                        loading="lazy"
+                        class="block max-h-[80vh] w-auto max-w-full rounded-lg border border-neutral-200 bg-neutral-100 object-contain"
+                    >
+                    <span class="sr-only">Buka gambar ukuran penuh (buka di tab baru)</span>
+                </a>
             </div>
         @endif
 

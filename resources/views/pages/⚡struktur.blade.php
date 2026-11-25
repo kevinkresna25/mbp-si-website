@@ -20,6 +20,7 @@ new #[Title('Struktur Organisasi')] class extends Component
      *     id: int,
      *     nama: string,
      *     tingkat: int,
+     *     induk: ?string,
      *     anggota: list<array{id: int, jabatan: string, nama: string}>,
      * }>
      */
@@ -43,23 +44,25 @@ new #[Title('Struktur Organisasi')] class extends Component
      *     id: int,
      *     nama: string,
      *     tingkat: int,
+     *     induk: ?string,
      *     anggota: list<array{id: int, jabatan: string, nama: string}>,
      * }>  $hasil
      */
-    private static function ratakan(array $cabang, int $tingkat, array &$hasil): void
+    private static function ratakan(array $cabang, int $tingkat, array &$hasil, ?string $induk = null): void
     {
         foreach ($cabang as $unit) {
             $hasil[] = [
                 'id' => $unit['id'],
                 'nama' => $unit['nama'],
                 'tingkat' => $tingkat,
+                'induk' => $induk,
                 'anggota' => $unit['anggota'],
             ];
 
             /** @var list<array{id: int, nama: string, anggota: list<array{id: int, jabatan: string, nama: string}>, turunan: list<mixed>}> $turunan */
             $turunan = $unit['turunan'];
             if ($turunan !== []) {
-                self::ratakan($turunan, $tingkat + 1, $hasil);
+                self::ratakan($turunan, $tingkat + 1, $hasil, $unit['nama']);
             }
         }
     }
@@ -94,8 +97,10 @@ new #[Title('Struktur Organisasi')] class extends Component
                 @php
                     $kelasSection = match (true) {
                         $unit['tingkat'] === 1 => 'space-y-4 border-t border-neutral-200 pt-8 first:border-t-0 first:pt-0',
-                        $unit['tingkat'] === 2 => 'space-y-3 border-l-2 border-neutral-200 pl-4 sm:pl-6',
-                        default => 'space-y-3 border-l-2 border-neutral-200 pl-8 sm:pl-12',
+                        $unit['tingkat'] === 2 => 'space-y-3 border-l-2 border-neutral-200 pl-3 sm:pl-4',
+                        $unit['tingkat'] === 3 => 'ml-3 space-y-3 border-l-2 border-neutral-200 pl-3 sm:ml-4 sm:pl-4',
+                        $unit['tingkat'] === 4 => 'ml-6 space-y-3 border-l-2 border-neutral-200 pl-3 sm:ml-8 sm:pl-4',
+                        default => 'ml-9 space-y-3 border-l-2 border-neutral-200 pl-3 sm:ml-12 sm:pl-4',
                     };
                 @endphp
 
@@ -110,6 +115,9 @@ new #[Title('Struktur Organisasi')] class extends Component
                         </h3>
                     @else
                         <h4 id="unit-{{ $unit['id'] }}" class="text-base font-bold text-neutral-900 [overflow-wrap:anywhere]">
+                            @if ($unit['tingkat'] >= 4 && $unit['induk'] !== null)
+                                <span class="block text-sm font-normal text-neutral-600">{{ $unit['induk'] }}<span class="sr-only"> — </span></span>
+                            @endif
                             {{ $unit['nama'] }}
                         </h4>
                     @endif

@@ -10,7 +10,19 @@ use Livewire\WithPagination;
 
 new #[Title('Kabar')] class extends Component
 {
-    use WithPagination;
+    use WithPagination {
+        setPage as private baseSetPage;
+    }
+
+    public function setPage(mixed $page, string $pageName = 'page'): void
+    {
+        $sebelum = $this->getPage($pageName);
+        $this->baseSetPage($page, $pageName);
+
+        if ($this->getPage($pageName) !== $sebelum) {
+            $this->js("document.getElementById('kabar-heading')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })");
+        }
+    }
 
     /**
      * @return LengthAwarePaginator<int, Kabar>
@@ -57,7 +69,7 @@ new #[Title('Kabar')] class extends Component
 
 <div class="mx-auto max-w-3xl space-y-8">
     <header>
-        <h1 class="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
+        <h1 id="kabar-heading" class="scroll-mt-6 text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
             Kabar
         </h1>
     </header>
@@ -100,43 +112,6 @@ new #[Title('Kabar')] class extends Component
             @endforeach
         </div>
 
-        @if ($this->daftarKabar->hasPages())
-            <nav aria-label="Navigasi halaman kabar" class="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <p class="text-sm text-neutral-600 tabular-nums">
-                    Halaman {{ $this->daftarKabar->currentPage() }} dari {{ $this->daftarKabar->lastPage() }}
-                </p>
-                <div class="flex flex-wrap items-center gap-2">
-                    @if ($this->daftarKabar->onFirstPage())
-                        <span class="inline-flex min-h-11 items-center rounded-lg border border-neutral-200 px-3.5 py-2 text-sm font-medium text-neutral-400">
-                            Sebelumnya
-                        </span>
-                    @else
-                        <button
-                            type="button"
-                            wire:click="previousPage"
-                            wire:loading.attr="disabled"
-                            class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 disabled:opacity-60"
-                        >
-                            Sebelumnya
-                        </button>
-                    @endif
-
-                    @if ($this->daftarKabar->hasMorePages())
-                        <button
-                            type="button"
-                            wire:click="nextPage"
-                            wire:loading.attr="disabled"
-                            class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 disabled:opacity-60"
-                        >
-                            Berikutnya
-                        </button>
-                    @else
-                        <span class="inline-flex min-h-11 items-center rounded-lg border border-neutral-200 px-3.5 py-2 text-sm font-medium text-neutral-400">
-                            Berikutnya
-                        </span>
-                    @endif
-                </div>
-            </nav>
-        @endif
+        <x-paginasi :paginator="$this->daftarKabar" label="Navigasi halaman kabar" />
     @endif
 </div>
