@@ -16,6 +16,8 @@ use App\Support\Struktur;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -577,5 +579,56 @@ class StrukturTest extends TestCase
             ->assertOk()
             ->assertSee('href="'.route('struktur').'"', false)
             ->assertSee('Struktur Organisasi');
+    }
+
+    public function test_opsi_unit_induk_memuat_jalur_bantuan_form_dan_kolom_induk_tidak_sortable(): void
+    {
+        $bidangA = Unit::create(['nama' => 'Bidang A', 'urutan' => 1]);
+        $sieAcara = Unit::create(['nama' => 'Sie Acara', 'parent_id' => $bidangA->id, 'urutan' => 1]);
+        $timDekor = Unit::create(['nama' => 'Tim Dekor', 'parent_id' => $sieAcara->id, 'urutan' => 1]);
+        $bidangB = Unit::create(['nama' => 'Bidang B', 'urutan' => 2]);
+        $sieAcaraB = Unit::create(['nama' => 'Sie Acara', 'parent_id' => $bidangB->id, 'urutan' => 1]);
+
+        AnggotaUnit::create([
+            'unit_id' => $bidangA->id,
+            'jabatan' => 'Ketua Bidang',
+            'nama' => null,
+            'urutan' => 1,
+        ]);
+
+        $diharapkan = [
+            $bidangA->id => 'Bidang A',
+            $sieAcara->id => 'Bidang A › Sie Acara',
+            $timDekor->id => 'Bidang A › Sie Acara › Tim Dekor',
+            $bidangB->id => 'Bidang B',
+            $sieAcaraB->id => 'Bidang B › Sie Acara',
+        ];
+
+        $this->assertSame($diharapkan, Struktur::opsiInduk());
+
+        $this->actingAs($this->sekretariat)
+            ->get(UnitResource::getUrl('create'))
+            ->assertOk()
+            ->assertSee('Angka lebih kecil tampil lebih dulu.');
+
+        $this->actingAs($this->sekretariat)
+            ->get(UnitResource::getUrl('edit', ['record' => $bidangA]))
+            ->assertOk()
+            ->assertSee('Angka lebih kecil tampil lebih dulu.')
+            ->assertSee('Kosongkan bila kursi belum terisi. Kursi kosong tidak tampil di halaman publik.');
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(CreateUnit::class)
+            ->assertFormFieldExists('parent_id', function (Select $select) use ($diharapkan): bool {
+                $this->assertSame($diharapkan, $select->getOptions());
+
+                return true;
+            });
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(ListUnit::class)
+            ->assertTableColumnExists('induk.nama', fn (TextColumn $column): bool => ! $column->isSortable())
+            ->assertTableColumnExists('nama', fn (TextColumn $column): bool => $column->isSortable())
+            ->assertTableColumnExists('urutan', fn (TextColumn $column): bool => $column->isSortable());
     }
 }

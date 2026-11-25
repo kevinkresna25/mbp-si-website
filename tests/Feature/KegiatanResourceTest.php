@@ -16,6 +16,7 @@ use App\Support\JadwalKegiatan;
 use Carbon\Carbon;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\ToggleButtons;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -874,6 +875,32 @@ class KegiatanResourceTest extends TestCase
 
         $this->assertDatabaseMissing('kegiatan_libur', ['kegiatan_id' => $kegiatan->id, 'tanggal' => '2026-11-29']);
         $this->assertDatabaseHas('kegiatan_libur', ['kegiatan_id' => $kegiatan->id, 'tanggal' => '2026-11-20']);
+    }
+
+    public function test_opsi_ahad_dan_bantuan_tampil_pada_form_kegiatan(): void
+    {
+        $this->actingAs($this->sekretariat)
+            ->get(KegiatanResource::getUrl('create'))
+            ->assertOk()
+            ->assertSee('Bila dimatikan, Kegiatan tidak tampil di halaman publik.');
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(CreateKegiatan::class)
+            ->fillForm(['rutin' => true])
+            ->assertSee('Ahad')
+            ->assertFormFieldExists('hari', function (ToggleButtons $field): bool {
+                $this->assertSame([
+                    1 => 'Sen',
+                    2 => 'Sel',
+                    3 => 'Rab',
+                    4 => 'Kam',
+                    5 => 'Jum',
+                    6 => 'Sab',
+                    7 => 'Ahad',
+                ], $field->getOptions());
+
+                return true;
+            });
     }
 
     private function buatHeaderPng(int $lebar, int $tinggi): string

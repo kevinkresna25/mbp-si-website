@@ -65,7 +65,10 @@ class KabarResourceTest extends TestCase
         $this->actingAs($this->sekretariat)
             ->get(KabarResource::getUrl('create'))
             ->assertOk()
-            ->assertSee('Tampilkan di beranda sampai')
+            ->assertSee('Sematkan di urutan teratas beranda sampai')
+            ->assertSee('Kosongkan bila tidak perlu. Kabar terbaru tetap tampil di beranda.')
+            ->assertSee('Bila dimatikan, Kabar tidak tampil di halaman publik.')
+            ->assertDontSee('Tampilkan di beranda sampai')
             ->assertSee('Pakai akun Google masjid. Siapa pun yang punya tautan bisa melihat semua foto di album.');
 
         Livewire::actingAs($this->sekretariat)
