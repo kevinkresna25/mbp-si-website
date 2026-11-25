@@ -1,7 +1,7 @@
 # Tahap 4: Konten + Struktur Organisasi + impor Jamaah — rencana
 
 - **Branch:** `tahap-4-konten` (dibuat Claude dari `main` `e520872`)
-- **Status:** siap dikerjakan AG
+- **Status:** Task 1–10 selesai (head `c1209e9`); Task 11–13 tertunda (kuota AG habis 2026-11-25, reset sekitar 2026-12-01); R1–R5 terbuka
 - **Keputusan sumber:** grilling tahap 4 (pemilik, 2026-11-25; ringkasan di bawah), spec
   `docs/superpowers/specs/2026-11-23-rilis-1-design.md` modul 5 dan 7, `CONTEXT.md` (bagian Konten, Orang dan peran).
   Bila spec berbeda dari ringkasan ini, ringkasan ini yang berlaku.
@@ -401,3 +401,50 @@ kontak, cron `schedule:run` di Hostinger (**Butuh pemilik**, go-live), batas ung
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. -->
+
+Review Claude atas Task 1–10 (head `c1209e9`, VM: 545 lulus): standar, spesifikasi, keamanan (tanpa temuan tinggi/sedang),
+UI. Status semua butir: **terbuka**. Tiap perilaku baru dimulai dari tes yang gagal di VM; tutup dengan suite penuh + Pint.
+
+### R1 (Penting): jadwal dihitung di satu tempat
+- `⚡kegiatan-detail` menyalin `waktuMulai`, `parseJam`, `NAMA_BADAL`, dan batas 2 jam dari `JadwalKegiatan`; `⚡beranda`
+  punya `formatWaktuKegiatan`. Buka metode yang perlu di `JadwalKegiatan`, pakai dari halaman, hapus salinannya.
+- Nama hari/bulan disalin di enam tempat: pakai `locale('id')->translatedFormat(...)` (hari ketujuh tetap `Ahad`).
+- `sudahLewat` menghitung tanggal Libur sebagai tanggal: rutin yang sisa tanggalnya hanya Libur belum "lewat".
+- Rutin yang `sampai`-nya lewat tampil di "Sudah lewat" pada `/kegiatan` (kini hilang dari daftar).
+- `terdekat` menyertakan Kegiatan kemarin yang masih dalam batas 2 jam (mulai 23.30, dilihat 00.10).
+- Saat jadwal diubah, `kegiatan_libur` mendatang yang tidak lagi jatuh pada tanggal jadwal dihapus; rutin → sekali
+  menghapus semua Libur mendatangnya.
+
+### R2 (Penting): form kontak
+- Batas global 30/jam menutup form bagi semua orang cukup dengan dua IP: naikkan ke 200/jam.
+- `hit` dulu baru periksa jumlahnya, supaya kiriman serentak tidak lolos (per IP tetap 3/10 menit).
+- Validasi cukup di satu tempat; galat tidak dipetakan lewat awalan teks pesan.
+- Ringkasan galat tampil hanya bila ≥ 2 galat; kolom salah berborder merah; tautan Kebijakan Privasi di dekat tombol.
+
+### R3 (Penting): halaman publik
+- Libur: tulisan `Libur` menggantikan waktu di `⚡beranda`, `⚡kegiatan`, `⚡kegiatan-detail` (waktu tidak ditampilkan).
+- Poster di detail Kegiatan/Kabar: tinggi alami (`max-h-[80vh]`), bisa diketuk ke berkas gambarnya, `alt=""`.
+- Galeri: gambar berada di dalam tautan album, `alt=""`.
+- Struktur: indentasi bertambah per tingkat sampai tingkat 5; judul tingkat ≥ 4 tetap `h4` dengan nama induk kecil.
+- Border kolom isian `border-neutral-500` di satu kelas bersama (`⚡kontak`, `⚡akun`, `⚡konfirmasi-donasi`).
+- Menu HP: `Kontak` masuk menu bila muat; tepi bawah daftar diberi tanda bisa digulir. `Galeri` masuk kaki halaman.
+- `aria-current="true"` (bukan `page`) di halaman detail. Hapus jenis rangkap di detail Kegiatan dan baris `Nama Masjid`.
+- Paginasi: tombol di ujung tetap `<button>` dengan `aria-disabled`, daftar digulir ke judul.
+
+### R4 (Penting): panel
+- `Tampilkan di beranda sampai` → `Sematkan di urutan teratas beranda sampai`, bantuan: `Kosongkan bila tidak perlu.
+  Kabar terbaru tetap tampil di beranda.`
+- Opsi Unit induk memuat jalur (`Bidang A › Sie Acara`); bantuan untuk Tampil, Urutan, dan kursi kosong (tidak tampil
+  di halaman publik). `Ahd` → `Ahad`.
+- Kolom `induk.nama` di `UnitTable` tidak `sortable()` (urutannya tidak bekerja).
+
+### R5 (Penting): izin lewat Gate, gambar besar, alamat
+- `Struktur::simpanPeriode`, `ProfilMasjid::simpan`, `PesanKontak::tandaiDibaca`, aksi `ubahPeriode`: pakai
+  `Gate::forUser($oleh)->authorize(...)` dengan ability sendiri, bukan `hasRole` atau `create` milik Unit.
+- `Gambar`: perkecil **sebelum** memutar EXIF. Tes: JPEG 24 MP orientasi 6 berhasil dengan `memory_limit` 256M.
+- `KontenController`: `Cache-Control: private, max-age=300`. RichEditor: `fileAttachments(false)` atau setara.
+- `keuangan/cetak.blade.php` dan subjudul header memakai alamat dari `ProfilMasjid`, bukan config/teks tetap.
+
+**Kecil, dicatat saja:** duplikasi normalisasi profil/tautan/slug; `JadwalKegiatan` besar; guard berlebih; tes yang hanya
+mencerminkan rute; Pimpinan melihat daftar saja (tanpa halaman lihat di panel); tautan di tulisan tanpa "(tab baru)";
+h2 di isi tulisan; jendela 14 hari = hari ini + 14; IP bersama bila Hostinger memakai CDN (cek saat go-live).
