@@ -471,9 +471,30 @@ class DonasiPublikTest extends TestCase
             ->assertSee('id="nominal-bantuan"', false)
             ->assertDontSee('type="number"', false);
 
+        $konten = $halaman->getContent();
+        $this->assertMatchesRegularExpression(
+            '/<select\b(?=[^>]*id="kanal_donasi_id")(?=[^>]*class="[^"]*\bkolom-isian\b)(?![^>]*border-neutral-300)[^>]*>/',
+            $konten,
+        );
+        $this->assertMatchesRegularExpression(
+            '/<div\b(?=[^>]*class="[^"]*\bkolom-isian\b)(?![^>]*border-neutral-300)[^>]*>\s*<span[^>]*>Rp<\/span>\s*<input\b[^>]*id="nominal"/s',
+            $konten,
+        );
+        $this->assertMatchesRegularExpression(
+            '/<input\b(?=[^>]*id="tanggal_transfer")(?=[^>]*class="[^"]*\bkolom-isian\b)(?![^>]*border-neutral-300)[^>]*>/',
+            $konten,
+        );
+        $this->assertMatchesRegularExpression(
+            '/<input\b(?=[^>]*id="bukti")(?=[^>]*class="[^"]*\bkolom-isian\b)(?![^>]*border-neutral-300)[^>]*>/',
+            $konten,
+        );
+        $this->assertMatchesRegularExpression(
+            '/<textarea\b(?=[^>]*id="catatan")(?=[^>]*class="[^"]*\bkolom-isian\b)(?![^>]*border-neutral-300)[^>]*>/',
+            $konten,
+        );
         $this->assertMatchesRegularExpression(
             '/<input\b(?=[^>]*id="nominal")(?=[^>]*type="text")(?=[^>]*inputmode="numeric")(?=[^>]*autocomplete="off")(?=[^>]*aria-describedby="nominal-bantuan")[^>]*>/',
-            $halaman->getContent(),
+            $konten,
         );
 
         Livewire::actingAs($jamaah)

@@ -503,7 +503,7 @@ class StrukturTest extends TestCase
             ->assertDontSee('Unit Belum Terisi')
             ->assertDontSee('Jabatan Kosong');
 
-        // Pohon 4 tingkat untuk memeriksa heading h2/h3/h4 dan h4 paling dalam.
+        // Pohon 6 tingkat untuk memeriksa indentasi sampai tingkat 5, heading h2/h3/h4, dan nama induk kecil pada tingkat >= 4.
         Setting::put('struktur.periode', '2026–2029');
 
         $tingkat1 = Unit::create(['nama' => 'Dewan Harian', 'urutan' => 1]);
@@ -519,6 +519,12 @@ class StrukturTest extends TestCase
         $tingkat4 = Unit::create(['nama' => 'Sie Perlengkapan', 'parent_id' => $tingkat3->id, 'urutan' => 1]);
         AnggotaUnit::create(['unit_id' => $tingkat4->id, 'jabatan' => 'Anggota Sie', 'nama' => 'Hendra Wijaya', 'urutan' => 1]);
 
+        $tingkat5 = Unit::create(['nama' => 'Tim Audio', 'parent_id' => $tingkat4->id, 'urutan' => 1]);
+        AnggotaUnit::create(['unit_id' => $tingkat5->id, 'jabatan' => 'Operator', 'nama' => 'Rizky Pratama', 'urutan' => 1]);
+
+        $tingkat6 = Unit::create(['nama' => 'Sub Audio Masjid', 'parent_id' => $tingkat5->id, 'urutan' => 1]);
+        AnggotaUnit::create(['unit_id' => $tingkat6->id, 'jabatan' => 'Asisten', 'nama' => 'Dian Saputra', 'urutan' => 1]);
+
         $response = $this->get(route('struktur'));
         $response->assertOk()
             ->assertSee('Struktur Organisasi')
@@ -527,6 +533,8 @@ class StrukturTest extends TestCase
             ->assertSee('Koordinator — Budi Santoso')
             ->assertSee('PJ Kajian — Siti Aminah')
             ->assertSee('Anggota Sie — Hendra Wijaya')
+            ->assertSee('Operator — Rizky Pratama')
+            ->assertSee('Asisten — Dian Saputra')
             ->assertDontSee('Susunan pengurus belum diisi.')
             ->assertDontSee('Bendahara Kosong')
             ->assertDontSee('Unit Belum Terisi');
@@ -536,8 +544,33 @@ class StrukturTest extends TestCase
         $this->assertMatchesRegularExpression('/<h2\b[^>]*>.*?Dewan Harian\s*<\/h2>/s', $html);
         $this->assertMatchesRegularExpression('/<h3\b[^>]*>\s*Departemen Dakwah\s*<\/h3>/', $html);
         $this->assertMatchesRegularExpression('/<h4\b[^>]*>\s*Biro Kajian\s*<\/h4>/', $html);
-        $this->assertMatchesRegularExpression('/<h4\b[^>]*>\s*Sie Perlengkapan\s*<\/h4>/', $html);
+        $this->assertMatchesRegularExpression('/<h4\b[^>]*>\s*<span\b[^>]*\btext-sm\b[^>]*>.*?Biro Kajian.*?<\/span>\s*Sie Perlengkapan\s*<\/h4>/s', $html);
+        $this->assertMatchesRegularExpression('/<h4\b[^>]*>\s*<span\b[^>]*\btext-sm\b[^>]*>.*?Sie Perlengkapan.*?<\/span>\s*Tim Audio\s*<\/h4>/s', $html);
+        $this->assertMatchesRegularExpression('/<h4\b[^>]*>\s*<span\b[^>]*\btext-sm\b[^>]*>.*?Tim Audio.*?<\/span>\s*Sub Audio Masjid\s*<\/h4>/s', $html);
         $this->assertStringNotContainsString('<h5', $html);
+
+        $indent = function (Unit $unit) use ($html): int {
+            $cocok = [];
+            $this->assertSame(1, preg_match('/<section\b[^>]*wire:key="unit-'.$unit->id.'"[^>]*class="([^"]*)"/', $html, $cocok));
+            $kelas = $cocok[1];
+            preg_match('/(?:^|\s)ml-(\d+)/', $kelas, $ml);
+            preg_match('/(?:^|\s)pl-(\d+)/', $kelas, $pl);
+
+            return ((int) ($ml[1] ?? 0)) + ((int) ($pl[1] ?? 0));
+        };
+
+        $i1 = $indent($tingkat1);
+        $i2 = $indent($tingkat2);
+        $i3 = $indent($tingkat3);
+        $i4 = $indent($tingkat4);
+        $i5 = $indent($tingkat5);
+        $i6 = $indent($tingkat6);
+
+        $this->assertLessThan($i2, $i1);
+        $this->assertLessThan($i3, $i2);
+        $this->assertLessThan($i4, $i3);
+        $this->assertLessThan($i5, $i4);
+        $this->assertSame($i5, $i6);
 
         // Tautan di halaman Profil menuju Struktur Organisasi tampil.
         $this->get(route('profil'))

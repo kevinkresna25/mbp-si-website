@@ -743,7 +743,11 @@ class DataDiriTest extends TestCase
         $konten = $halaman->getContent();
 
         $this->assertMatchesRegularExpression(
-            '/<input\b(?=[^>]*id="no_wa")(?=[^>]*required)(?=[^>]*aria-describedby="no_wa-help")[^>]*>/',
+            '/<input\b(?=[^>]*id="nama")(?=[^>]*class="[^"]*\bkolom-isian\b)(?![^>]*border-neutral-300)[^>]*>/',
+            $konten,
+        );
+        $this->assertMatchesRegularExpression(
+            '/<input\b(?=[^>]*id="no_wa")(?=[^>]*required)(?=[^>]*aria-describedby="no_wa-help")(?=[^>]*class="[^"]*\bkolom-isian\b)(?![^>]*border-neutral-300)[^>]*>/',
             $konten,
         );
         $this->assertMatchesRegularExpression(
@@ -759,7 +763,7 @@ class DataDiriTest extends TestCase
         }
 
         $this->assertMatchesRegularExpression(
-            '/<input\b(?=[^>]*id="alamat")(?=[^>]*autocomplete="street-address")(?=[^>]*required)(?=[^>]*aria-describedby="alamat-help")[^>]*>/',
+            '/<input\b(?=[^>]*id="alamat")(?=[^>]*autocomplete="street-address")(?=[^>]*required)(?=[^>]*aria-describedby="alamat-help")(?=[^>]*class="[^"]*\bkolom-isian\b)(?![^>]*border-neutral-300)[^>]*>/',
             $konten,
         );
 

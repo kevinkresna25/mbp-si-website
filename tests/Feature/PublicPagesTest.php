@@ -84,6 +84,7 @@ class PublicPagesTest extends TestCase
             'Keuangan',
             'Donasi',
             'Profil',
+            'Kontak',
             'Masuk',
             'Mode gelap',
         ]);
@@ -95,6 +96,10 @@ class PublicPagesTest extends TestCase
         );
         $this->assertMatchesRegularExpression(
             '/<a\b(?=[^>]*href="'.preg_quote(route('kabar'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Kabar\s*<\/a>/',
+            $navTamu,
+        );
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('kontak'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Kontak\s*<\/a>/',
             $navTamu,
         );
 
@@ -111,6 +116,7 @@ class PublicPagesTest extends TestCase
             'Keuangan',
             'Donasi',
             'Profil',
+            'Kontak',
             'Panel',
             'Akun Saya',
             'Keluar',
@@ -124,18 +130,21 @@ class PublicPagesTest extends TestCase
         $kabar = Kabar::factory()->create(['tampil' => true]);
 
         foreach ([
-            [route('kegiatan'), route('kegiatan'), 'Kegiatan'],
-            [route('kegiatan.detail', $kegiatan), route('kegiatan'), 'Kegiatan'],
-            [route('kabar'), route('kabar'), 'Kabar'],
-            [route('kabar.detail', $kabar), route('kabar'), 'Kabar'],
-        ] as [$url, $hrefAktif, $labelAktif]) {
+            [route('kegiatan'), route('kegiatan'), 'Kegiatan', 'page'],
+            [route('kegiatan.detail', $kegiatan), route('kegiatan'), 'Kegiatan', 'true'],
+            [route('kabar'), route('kabar'), 'Kabar', 'page'],
+            [route('kabar.detail', $kabar), route('kabar'), 'Kabar', 'true'],
+            [route('kontak'), route('kontak'), 'Kontak', 'page'],
+        ] as [$url, $hrefAktif, $labelAktif, $nilaiAria]) {
             $response = $this->get($url);
             $response->assertOk();
 
             $html = $response->getContent();
-            $this->assertSame(1, substr_count($html, 'aria-current="page"'), "URL {$url} harus memiliki tepat satu aria-current=page.");
+            $nilaiLain = $nilaiAria === 'page' ? 'true' : 'page';
+            $this->assertSame(1, substr_count($html, 'aria-current="'.$nilaiAria.'"'), "URL {$url} harus memiliki tepat satu aria-current={$nilaiAria}.");
+            $this->assertSame(0, substr_count($html, 'aria-current="'.$nilaiLain.'"'), "URL {$url} tidak boleh memiliki aria-current={$nilaiLain}.");
             $this->assertMatchesRegularExpression(
-                '/<a\b(?=[^>]*href="'.preg_quote($hrefAktif, '/').'")(?=[^>]*aria-current="page")[^>]*>\s*'.preg_quote($labelAktif, '/').'\s*<\/a>/',
+                '/<a\b(?=[^>]*href="'.preg_quote($hrefAktif, '/').'")(?=[^>]*aria-current="'.$nilaiAria.'")[^>]*>\s*'.preg_quote($labelAktif, '/').'\s*<\/a>/',
                 $html,
             );
         }
@@ -151,6 +160,10 @@ class PublicPagesTest extends TestCase
             '/<a\b(?=[^>]*href="'.preg_quote(route('profil'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Profil\s*<\/a>/',
             $footer,
         );
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('galeri'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Galeri\s*<\/a>/',
+            $footer,
+        );
         $this->assertStringNotContainsString('aria-current="page"', $footer);
 
         Route::get('/__uji-struktur', fn (): string => 'ok')->name('struktur');
@@ -164,11 +177,12 @@ class PublicPagesTest extends TestCase
         $footerLengkap = $this->ambilBagian($denganRoute->getContent(), 'footer');
         $this->assertUrutanTeks($footerLengkap, [
             'Profil',
+            'Galeri',
             'Struktur Organisasi',
             'Kontak',
             'Kebijakan Privasi',
         ]);
-        foreach (['profil', 'struktur', 'kontak', 'privasi'] as $namaRoute) {
+        foreach (['profil', 'galeri', 'struktur', 'kontak', 'privasi'] as $namaRoute) {
             $this->assertMatchesRegularExpression(
                 '/<a\b(?=[^>]*href="'.preg_quote(route($namaRoute), '/').'")(?=[^>]*wire:navigate)[^>]*>/',
                 $footerLengkap,

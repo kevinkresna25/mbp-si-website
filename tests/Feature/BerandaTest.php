@@ -380,17 +380,19 @@ class BerandaTest extends TestCase
                 'Sabtu, 28 November 2026',
                 $ahadLibur->judul,
                 'Ahad, 29 November 2026',
-                "ba'da Subuh",
                 'Libur',
                 'Pemateri berhalangan',
                 'Lihat semua kegiatan',
                 'Kas Masjid',
             ])
+            ->assertDontSee("ba'da Subuh")
             ->assertDontSee($keenam->judul)
             ->assertDontSee($lewatHariIni->judul)
             ->assertDontSee($tersembunyi->judul)
             ->assertDontSee($jauh->judul)
             ->assertDontSee('Minggu');
+
+        $this->assertSame(1, substr_count($response->getContent(), 'Libur'));
 
         $this->assertMatchesRegularExpression(
             '/<a\b(?=[^>]*href="'.preg_quote(route('kegiatan.detail', $hariIni), '/').'")(?=[^>]*wire:navigate)[^>]*>/',

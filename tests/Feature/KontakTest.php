@@ -394,11 +394,14 @@ class KontakTest extends TestCase
         $this->assertSame('', trim(strip_tags($isiGalatPesan)));
         $this->assertStringNotContainsString('<ul', $isiGalatPesan);
         $this->assertStringNotContainsString('<p', $isiGalatPesan);
+        $this->assertStringContainsString('kolom-isian', $this->ambilTagKolom($htmlPesanSalah, 'textarea', 'pesan'));
         $this->assertStringContainsString($borderMerah, $this->ambilTagKolom($htmlPesanSalah, 'textarea', 'pesan'));
         $this->assertStringNotContainsString('border-neutral-300', $this->ambilTagKolom($htmlPesanSalah, 'textarea', 'pesan'));
-        $this->assertStringContainsString('border-neutral-300', $this->ambilTagKolom($htmlPesanSalah, 'input', 'nama'));
+        $this->assertStringContainsString('kolom-isian', $this->ambilTagKolom($htmlPesanSalah, 'input', 'nama'));
+        $this->assertStringNotContainsString('border-neutral-300', $this->ambilTagKolom($htmlPesanSalah, 'input', 'nama'));
         $this->assertStringNotContainsString($borderMerah, $this->ambilTagKolom($htmlPesanSalah, 'input', 'nama'));
-        $this->assertStringContainsString('border-neutral-300', $this->ambilTagKolom($htmlPesanSalah, 'input', 'kontak'));
+        $this->assertStringContainsString('kolom-isian', $this->ambilTagKolom($htmlPesanSalah, 'input', 'kontak'));
+        $this->assertStringNotContainsString('border-neutral-300', $this->ambilTagKolom($htmlPesanSalah, 'input', 'kontak'));
         $this->assertStringNotContainsString($borderMerah, $this->ambilTagKolom($htmlPesanSalah, 'input', 'kontak'));
 
         $satuGalatNama = Livewire::test('pages::kontak')
@@ -410,6 +413,7 @@ class KontakTest extends TestCase
 
         $htmlNamaSalah = $satuGalatNama->html();
         $this->assertSame('', trim(strip_tags($this->ambilIsiGalatKontak($htmlNamaSalah))));
+        $this->assertStringContainsString('kolom-isian', $this->ambilTagKolom($htmlNamaSalah, 'input', 'nama'));
         $this->assertStringContainsString($borderMerah, $this->ambilTagKolom($htmlNamaSalah, 'input', 'nama'));
         $this->assertStringNotContainsString('border-neutral-300', $this->ambilTagKolom($htmlNamaSalah, 'input', 'nama'));
 
@@ -422,6 +426,7 @@ class KontakTest extends TestCase
 
         $htmlKontakSalah = $satuGalatKontak->html();
         $this->assertSame('', trim(strip_tags($this->ambilIsiGalatKontak($htmlKontakSalah))));
+        $this->assertStringContainsString('kolom-isian', $this->ambilTagKolom($htmlKontakSalah, 'input', 'kontak'));
         $this->assertStringContainsString($borderMerah, $this->ambilTagKolom($htmlKontakSalah, 'input', 'kontak'));
         $this->assertStringNotContainsString('border-neutral-300', $this->ambilTagKolom($htmlKontakSalah, 'input', 'kontak'));
 
@@ -440,7 +445,8 @@ class KontakTest extends TestCase
         $this->assertStringContainsString('WhatsApp atau email wajib diisi.', $isiRingkasan);
         $this->assertStringContainsString($borderMerah, $this->ambilTagKolom($htmlDuaSalah, 'input', 'nama'));
         $this->assertStringContainsString($borderMerah, $this->ambilTagKolom($htmlDuaSalah, 'input', 'kontak'));
-        $this->assertStringContainsString('border-neutral-300', $this->ambilTagKolom($htmlDuaSalah, 'textarea', 'pesan'));
+        $this->assertStringContainsString('kolom-isian', $this->ambilTagKolom($htmlDuaSalah, 'textarea', 'pesan'));
+        $this->assertStringNotContainsString($borderMerah, $this->ambilTagKolom($htmlDuaSalah, 'textarea', 'pesan'));
     }
 
     public function test_prune_pesan_lebih_dari_satu_tahun_dan_jadwal_harian(): void

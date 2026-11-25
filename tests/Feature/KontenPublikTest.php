@@ -147,7 +147,6 @@ class KontenPublikTest extends TestCase
             ->assertSee('Kerja Bakti Halaman')
             ->assertSee('href="'.route('kegiatan.detail', $sekaliDatang).'"', false)
             ->assertSee('Ahad, 29 November 2026')
-            ->assertSee("ba'da Subuh")
             ->assertSee('Libur')
             ->assertSee('Renovasi aula')
             ->assertSee("Setiap Ahad ba'da Subuh")
@@ -168,7 +167,11 @@ class KontenPublikTest extends TestCase
             ->assertDontSee('Kegiatan Rahasia')
             ->assertDontSee('Kajian Bulan Depan Jauh');
 
-        $this->assertSame(1, substr_count($response->getContent(), $rutinBerakhir->judul));
+        $htmlKegiatan = $response->getContent();
+        $this->assertSame(1, substr_count($htmlKegiatan, $rutinBerakhir->judul));
+        $this->assertSame(1, preg_match('/id="akan-datang-heading".*?id="kegiatan-rutin-heading"/s', $htmlKegiatan, $bagianAkanDatang));
+        $this->assertStringNotContainsString("ba'da Subuh", $bagianAkanDatang[0]);
+        $this->assertStringNotContainsString('06.30', $bagianAkanDatang[0]);
     }
 
     public function test_paginasi_dan_keadaan_kosong_kegiatan(): void
@@ -198,6 +201,11 @@ class KontenPublikTest extends TestCase
             ->assertDontSee('Arsip Kegiatan 03')
             ->assertDontSee('Arsip Kegiatan 01');
 
+        $htmlSatu = $halamanSatu->getContent();
+        $this->assertMatchesRegularExpression('/<h2\b[^>]*id="sudah-lewat-heading"[^>]*\bscroll-mt-/', $htmlSatu);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\bdisabled\b)(?![^>]*wire:click)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlSatu);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="nextPage")(?![^>]*aria-disabled)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlSatu);
+
         $halamanDua = $this->get(route('kegiatan', ['page' => 2]));
         $halamanDua->assertOk()
             ->assertSee('Arsip Kegiatan 03')
@@ -205,10 +213,18 @@ class KontenPublikTest extends TestCase
             ->assertDontSee('Arsip Kegiatan 15')
             ->assertDontSee('Arsip Kegiatan 04');
 
+        $htmlDua = $halamanDua->getContent();
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlDua);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\bdisabled\b)(?![^>]*wire:click)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlDua);
+
         Livewire::test('pages::kegiatan')
             ->call('nextPage')
             ->assertSee('Arsip Kegiatan 03')
-            ->assertDontSee('Arsip Kegiatan 15');
+            ->assertDontSee('Arsip Kegiatan 15')
+            ->assertJs("document.getElementById('sudah-lewat-heading')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })")
+            ->call('previousPage')
+            ->assertSee('Arsip Kegiatan 15')
+            ->assertJs("document.getElementById('sudah-lewat-heading')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })");
     }
 
     public function test_detail_kegiatan_menampilkan_semua_isian_dan_404_bila_tersembunyi(): void
@@ -264,13 +280,27 @@ class KontenPublikTest extends TestCase
             ])
             ->assertDontSee('Minggu')
             ->assertSee($rutin->urlGambar(), false)
-            ->assertSee('alt="Kajian Tafsir Ahad"', false)
+            ->assertSee('alt=""', false)
+            ->assertDontSee('alt="Kajian Tafsir Ahad"', false)
             ->assertSee('loading="lazy"', false)
-            ->assertSee('aspect-', false)
+            ->assertSee('max-h-[80vh]', false)
+            ->assertDontSee('aspect-[4/3]', false)
             ->assertSee('href="https://photos.app.goo.gl/albumkajian1"', false)
             ->assertSee('rel="noopener noreferrer"', false)
             ->assertSee('target="_blank"', false)
             ->assertSee('tab baru');
+
+        $htmlDetail = $response->getContent();
+        $this->assertDoesNotMatchRegularExpression('/<header\b[^>]*>.*?Kajian\s*<\/p>/s', $htmlDetail);
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote($rutin->urlGambar(), '/').'")[^>]*>\s*<img\b(?=[^>]*src="'.preg_quote($rutin->urlGambar(), '/').'")(?=[^>]*alt="")(?=[^>]*max-h-\[80vh\])[^>]*>/s',
+            $htmlDetail,
+        );
+        $this->assertSame(1, preg_match('/<li\b[^>]*wire:key="berikutnya-0"[^>]*>(.*?)<\/li>/s', $htmlDetail, $barisLibur));
+        $this->assertStringContainsString('Libur', $barisLibur[1]);
+        $this->assertStringNotContainsString("ba'da Subuh", $barisLibur[1]);
+        $this->assertSame(1, preg_match('/<li\b[^>]*wire:key="berikutnya-1"[^>]*>(.*?)<\/li>/s', $htmlDetail, $barisNormal));
+        $this->assertStringContainsString("ba'da Subuh", $barisNormal[1]);
 
         $sekali = Kegiatan::factory()->create([
             'judul' => 'Santunan Anak Yatim',
@@ -346,6 +376,11 @@ class KontenPublikTest extends TestCase
             ->assertDontSee('Kabar Nomor 01')
             ->assertDontSee('Kabar Tersembunyi Terbaru');
 
+        $htmlKabarSatu = $halamanSatu->getContent();
+        $this->assertMatchesRegularExpression('/<h1\b[^>]*id="kabar-heading"[^>]*\bscroll-mt-/', $htmlKabarSatu);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\bdisabled\b)(?![^>]*wire:click)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlKabarSatu);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="nextPage")(?![^>]*aria-disabled)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlKabarSatu);
+
         $halamanDua = $this->get(route('kabar', ['page' => 2]));
 
         $halamanDua->assertOk()
@@ -353,10 +388,18 @@ class KontenPublikTest extends TestCase
             ->assertDontSee('Kabar Terbaru Dengan HTML')
             ->assertDontSee('Kabar Nomor 04');
 
+        $htmlKabarDua = $halamanDua->getContent();
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlKabarDua);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\bdisabled\b)(?![^>]*wire:click)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlKabarDua);
+
         Livewire::test('pages::kabar')
             ->call('nextPage')
             ->assertSee('Kabar Nomor 03')
-            ->assertDontSee('Kabar Nomor 12');
+            ->assertDontSee('Kabar Nomor 12')
+            ->assertJs("document.getElementById('kabar-heading')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })")
+            ->call('previousPage')
+            ->assertSee('Kabar Nomor 12')
+            ->assertJs("document.getElementById('kabar-heading')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })");
     }
 
     public function test_detail_kabar_membersihkan_xss_dari_database_dan_404_tersembunyi(): void
@@ -389,9 +432,11 @@ class KontenPublikTest extends TestCase
             ->assertSee('rel="noopener noreferrer"', false)
             ->assertSee('target="_blank"', false)
             ->assertSee($kabar->urlGambar(), false)
-            ->assertSee('alt="Laporan Penyaluran Zakat"', false)
+            ->assertSee('alt=""', false)
+            ->assertDontSee('alt="Laporan Penyaluran Zakat"', false)
             ->assertSee('loading="lazy"', false)
-            ->assertSee('aspect-', false)
+            ->assertSee('max-h-[80vh]', false)
+            ->assertDontSee('aspect-[4/3]', false)
             ->assertSee('href="https://drive.google.com/drive/folders/zakat123"', false)
             ->assertSee('tab baru')
             ->assertDontSee('<script>alert(3)</script>', false)
@@ -401,6 +446,11 @@ class KontenPublikTest extends TestCase
             ->assertDontSee('<iframe', false)
             ->assertDontSee('style=', false)
             ->assertDontSee('alert(', false);
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote($kabar->urlGambar(), '/').'")[^>]*>\s*<img\b(?=[^>]*src="'.preg_quote($kabar->urlGambar(), '/').'")(?=[^>]*alt="")(?=[^>]*max-h-\[80vh\])[^>]*>/s',
+            $response->getContent(),
+        );
 
         $this->assertMatchesRegularExpression('/<div class="isi-tulisan[^"]*">(.*?)<\/div>/s', $response->getContent());
         preg_match('/<div class="isi-tulisan[^"]*">(.*?)<\/div>/s', $response->getContent(), $cocok);
@@ -469,13 +519,19 @@ class KontenPublikTest extends TestCase
             ->assertSee('target="_blank"', false)
             ->assertSee('tab baru')
             ->assertSee($kegiatanDenganGambar->urlGambar(), false)
-            ->assertSee('alt="Dokumentasi Maulid Nabi"', false)
+            ->assertSee('alt=""', false)
             ->assertSee('loading="lazy"', false)
             ->assertSee('aspect-', false)
+            ->assertDontSee('alt="Dokumentasi Maulid Nabi"', false)
             ->assertDontSee('alt="Foto Kerja Bakti Warga"', false)
             ->assertDontSee('Kegiatan Tanpa Album')
             ->assertDontSee('Kabar Album Tersembunyi')
             ->assertDontSee('Belum ada foto.');
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="https:\/\/photos\.app\.goo\.gl\/maulid1")[^>]*>\s*<img\b(?=[^>]*src="'.preg_quote($kegiatanDenganGambar->urlGambar(), '/').'")(?=[^>]*alt="")[^>]*>.*?Dokumentasi Maulid Nabi.*?<\/a>/s',
+            $response->getContent(),
+        );
 
         // Batas maksimal 60 album terbaru.
         Kegiatan::query()->delete();
