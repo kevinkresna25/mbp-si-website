@@ -222,7 +222,7 @@ class KabarResourceTest extends TestCase
         foreach ([
             '',
             null,
-            '   ',
+            '<p>   </p>',
             '<p></p>',
             '<p><br></p>',
             '<p>&nbsp;</p>',

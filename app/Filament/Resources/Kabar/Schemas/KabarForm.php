@@ -11,6 +11,7 @@ use Carbon\CarbonInterface;
 use Closure;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
@@ -42,12 +43,11 @@ class KabarForm
                             ->required()
                             ->rules([
                                 static fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                                    if (HtmlBersih::kosong(is_string($value) ? $value : null)) {
+                                    if (HtmlBersih::kosong(self::renderHtmlIsi($value))) {
                                         $fail('Isi kabar wajib diisi.');
                                     }
                                 },
                             ])
-                            ->dehydrateStateUsing(fn (mixed $state): string => HtmlBersih::dari(is_string($state) ? $state : null))
                             ->columnSpanFull(),
                     ]),
 
@@ -119,7 +119,7 @@ class KabarForm
      */
     public static function normalisasiData(array $data): array
     {
-        $data['isi'] = HtmlBersih::dari(is_string($data['isi'] ?? null) ? $data['isi'] : null);
+        $data['isi'] = HtmlBersih::dari(self::renderHtmlIsi($data['isi'] ?? null));
         $data['tautan_album'] = filled($data['tautan_album'] ?? null)
             ? trim((string) $data['tautan_album'])
             : null;
@@ -129,6 +129,19 @@ class KabarForm
         $data['tampil'] = filter_var($data['tampil'] ?? true, FILTER_VALIDATE_BOOLEAN);
 
         return $data;
+    }
+
+    private static function renderHtmlIsi(mixed $nilai): string
+    {
+        if (is_string($nilai)) {
+            return $nilai;
+        }
+
+        if (is_array($nilai)) {
+            return RichContentRenderer::make($nilai)->toHtml();
+        }
+
+        return '';
     }
 
     private static function parseTanggal(mixed $nilai): ?CarbonImmutable
