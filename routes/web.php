@@ -59,3 +59,4 @@ Route::get('/kabar/{kabar:slug}/gambar', [KontenController::class, 'gambarKabar'
     ->name('kabar.gambar');
 
 Route::livewire('/galeri', 'pages::galeri')->name('galeri');
+Route::livewire('/kontak', 'pages::kontak')->name('kontak');
