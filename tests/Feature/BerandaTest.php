@@ -3,10 +3,14 @@
 namespace Tests\Feature;
 
 use App\Enums\JenisKategori;
+use App\Enums\JenisKegiatan;
 use App\Enums\Role;
 use App\Models\Dana;
+use App\Models\Kabar;
 use App\Models\Kampanye;
 use App\Models\Kategori;
+use App\Models\Kegiatan;
+use App\Models\KegiatanLibur;
 use App\Models\Rekening;
 use App\Models\Setting;
 use App\Models\User;
@@ -240,5 +244,273 @@ class BerandaTest extends TestCase
             ->assertDontSee('Target tercapai')
             ->assertDontSee('Kampanye Tidak Aktif')
             ->assertDontSee('Kampanye Besok');
+    }
+
+    public function test_kegiatan_terdekat_dan_kabar_kosong_tidak_tampil_di_beranda(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        Kegiatan::factory()->create([
+            'judul' => 'Kegiatan Tersembunyi Beranda',
+            'mulai' => '2026-11-26',
+            'jam' => '08:00',
+            'tampil' => false,
+        ]);
+
+        Kabar::factory()->create([
+            'judul' => 'Kabar Tersembunyi Beranda',
+            'sematkan_sampai' => '2026-12-01',
+            'tampil' => false,
+        ]);
+
+        $response = $this->get('/');
+
+        $response->assertOk()
+            ->assertDontSee('Kegiatan Terdekat')
+            ->assertDontSee('Lihat semua kegiatan')
+            ->assertDontSee('Lihat semua kabar')
+            ->assertDontSee('Kegiatan Tersembunyi Beranda')
+            ->assertDontSee('Kabar Tersembunyi Beranda');
+
+        $this->assertDoesNotMatchRegularExpression('/<h2\b[^>]*>.*?Kabar\s*<\/h2>/s', $response->getContent());
+    }
+
+    public function test_kegiatan_terdekat_tampil_sebelum_kas_masjid_dengan_hari_ini_besok_libur_dan_batas_5(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        $lewatHariIni = Kegiatan::factory()->create([
+            'judul' => 'Kajian Subuh Sudah Lewat',
+            'mulai' => '2026-11-25',
+            'jam' => '06:00',
+            'tampil' => true,
+        ]);
+
+        $tersembunyi = Kegiatan::factory()->create([
+            'judul' => 'Rapat Internal Tersembunyi',
+            'mulai' => '2026-11-25',
+            'jam' => '13:00',
+            'tampil' => false,
+        ]);
+
+        $hariIni = Kegiatan::factory()->create([
+            'judul' => 'Kajian Maghrib Hari Ini',
+            'jenis' => JenisKegiatan::Kajian,
+            'pemateri' => 'Ustadz Ahmad',
+            'tempat' => 'Masjid Bukit Palma',
+            'mulai' => '2026-11-25',
+            'jam' => '18:30',
+            'tampil' => true,
+        ]);
+
+        $besok = Kegiatan::factory()->create([
+            'judul' => 'Kerja Bakti Besok',
+            'jenis' => JenisKegiatan::Sosial,
+            'pemateri' => null,
+            'tema' => null,
+            'tempat' => 'Halaman Masjid',
+            'mulai' => '2026-11-26',
+            'jam' => '09:00',
+            'tampil' => true,
+        ]);
+
+        $jumat = Kegiatan::factory()->create([
+            'judul' => 'Kajian Jumat Pagi',
+            'mulai' => '2026-11-27',
+            'jam' => '08:00',
+            'tampil' => true,
+        ]);
+
+        $sabtu = Kegiatan::factory()->create([
+            'judul' => 'Santunan Sabtu Pagi',
+            'jenis' => JenisKegiatan::Sosial,
+            'pemateri' => null,
+            'tema' => null,
+            'mulai' => '2026-11-28',
+            'jam' => '08:00',
+            'tampil' => true,
+        ]);
+
+        $ahadLibur = Kegiatan::factory()->rutin([7])->create([
+            'judul' => 'Kajian Subuh Ahad',
+            'jenis' => JenisKegiatan::Kajian,
+            'pemateri' => 'Ustadz Hasan',
+            'tempat' => 'Ruang Utama',
+            'mulai' => '2026-11-01',
+            'jam' => null,
+            'badal' => 'subuh',
+            'tampil' => true,
+        ]);
+
+        KegiatanLibur::create([
+            'kegiatan_id' => $ahadLibur->id,
+            'tanggal' => '2026-11-29',
+            'alasan' => 'Pemateri berhalangan',
+        ]);
+
+        $keenam = Kegiatan::factory()->create([
+            'judul' => 'Kegiatan Keenam Terpotong',
+            'mulai' => '2026-11-30',
+            'jam' => '08:00',
+            'tampil' => true,
+        ]);
+
+        $jauh = Kegiatan::factory()->create([
+            'judul' => 'Kegiatan Bulan Depan Jauh',
+            'mulai' => '2026-12-15',
+            'jam' => '08:00',
+            'tampil' => true,
+        ]);
+
+        $response = $this->get('/');
+
+        $response->assertOk()
+            ->assertSeeInOrder([
+                'Jadwal Sholat Hari Ini',
+                'Kegiatan Terdekat',
+                $hariIni->judul,
+                'Hari ini',
+                '18.30',
+                $besok->judul,
+                'Besok',
+                '09.00',
+                $jumat->judul,
+                'Jumat, 27 November 2026',
+                $sabtu->judul,
+                'Sabtu, 28 November 2026',
+                $ahadLibur->judul,
+                'Ahad, 29 November 2026',
+                "ba'da Subuh",
+                'Libur',
+                'Pemateri berhalangan',
+                'Lihat semua kegiatan',
+                'Kas Masjid',
+            ])
+            ->assertDontSee($keenam->judul)
+            ->assertDontSee($lewatHariIni->judul)
+            ->assertDontSee($tersembunyi->judul)
+            ->assertDontSee($jauh->judul)
+            ->assertDontSee('Minggu');
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('kegiatan.detail', $hariIni), '/').'")(?=[^>]*wire:navigate)[^>]*>/',
+            $response->getContent(),
+        );
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('kegiatan'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Lihat semua kegiatan\b/',
+            $response->getContent(),
+        );
+    }
+
+    public function test_kabar_untuk_beranda_urutan_sematkan_terbaru_dan_batas_3(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-25 09:30:00', 'Asia/Jakarta'));
+        $tersembunyi = Kabar::factory()->create([
+            'judul' => 'Kabar Tersembunyi Disematkan',
+            'sematkan_sampai' => '2026-12-10',
+            'tampil' => false,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-10 09:00:00', 'Asia/Jakarta'));
+        $sematLama = Kabar::factory()->create([
+            'judul' => 'Kabar Disematkan Lebih Lama',
+            'sematkan_sampai' => '2026-12-10',
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-20 09:00:00', 'Asia/Jakarta'));
+        $sematHariIni = Kabar::factory()->create([
+            'judul' => 'Kabar Disematkan Hari Ini',
+            'sematkan_sampai' => '2026-11-25',
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-25 08:00:00', 'Asia/Jakarta'));
+        $sematLewatTerbaru = Kabar::factory()->create([
+            'judul' => 'Kabar Sematan Berakhir Kemarin',
+            'sematkan_sampai' => '2026-11-24',
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-24 12:00:00', 'Asia/Jakarta'));
+        $biasaKeempat = Kabar::factory()->create([
+            'judul' => 'Kabar Biasa Keempat',
+            'sematkan_sampai' => null,
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-01 09:00:00', 'Asia/Jakarta'));
+        $biasaLama = Kabar::factory()->create([
+            'judul' => 'Kabar Biasa Lama',
+            'sematkan_sampai' => null,
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        $this->assertSame(
+            [$sematHariIni->judul, $sematLama->judul, $sematLewatTerbaru->judul],
+            Kabar::untukBeranda()->pluck('judul')->all(),
+        );
+
+        Kegiatan::factory()->create([
+            'judul' => 'Kajian Pengantar Beranda',
+            'mulai' => '2026-11-26',
+            'jam' => '08:00',
+            'tampil' => true,
+        ]);
+
+        $response = $this->get('/');
+
+        $response->assertOk()
+            ->assertSeeInOrder([
+                'Jadwal Sholat Hari Ini',
+                'Kegiatan Terdekat',
+                'Lihat semua kegiatan',
+                'Kabar',
+                $sematHariIni->judul,
+                '20 November 2026',
+                $sematLama->judul,
+                '10 November 2026',
+                $sematLewatTerbaru->judul,
+                '25 November 2026',
+                'Lihat semua kabar',
+                'Kas Masjid',
+                'Infaq dan Donasi',
+            ])
+            ->assertDontSee($biasaKeempat->judul)
+            ->assertDontSee($biasaLama->judul)
+            ->assertDontSee($tersembunyi->judul);
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('kabar.detail', $sematHariIni), '/').'")(?=[^>]*wire:navigate)[^>]*>/',
+            $response->getContent(),
+        );
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('kabar'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Lihat semua kabar\b/',
+            $response->getContent(),
+        );
+
+        // Jika ada lebih dari 3 kabar yang disematkan aktif, tetap dibatasi 3 terbaru yang disematkan.
+        Carbon::setTestNow(Carbon::parse('2026-11-24 18:00:00', 'Asia/Jakarta'));
+        $sematBaruSatu = Kabar::factory()->create([
+            'judul' => 'Kabar Semat Baru Satu',
+            'sematkan_sampai' => '2026-11-28',
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-25 09:00:00', 'Asia/Jakarta'));
+        $sematBaruDua = Kabar::factory()->create([
+            'judul' => 'Kabar Semat Baru Dua',
+            'sematkan_sampai' => '2026-11-29',
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        $this->assertSame(
+            [$sematBaruDua->judul, $sematBaruSatu->judul, $sematHariIni->judul],
+            Kabar::untukBeranda()->pluck('judul')->all(),
+        );
     }
 }
