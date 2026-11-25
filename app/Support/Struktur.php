@@ -2,14 +2,13 @@
 
 namespace App\Support;
 
-use App\Enums\Role;
 use App\Exceptions\KontenException;
 use App\Models\AnggotaUnit;
 use App\Models\Setting;
 use App\Models\Unit;
 use App\Models\User;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 
 class Struktur
 {
@@ -103,9 +102,7 @@ class Struktur
 
     public static function simpanPeriode(?string $periode, User $oleh): void
     {
-        if (! $oleh->hasRole(Role::Sekretariat)) {
-            throw new AuthorizationException('Hanya Sekretariat yang dapat mengubah periode struktur organisasi.');
-        }
+        Gate::forUser($oleh)->authorize('ubahPeriode', Unit::class);
 
         $bersih = is_string($periode) ? trim($periode) : '';
 

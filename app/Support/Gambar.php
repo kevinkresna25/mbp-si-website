@@ -102,8 +102,6 @@ class Gambar
                 throw new KontenException(self::PESAN_BUKAN_GAMBAR);
             }
 
-            $gambar = self::terapkanOrientasiExif($gambar, $orientasi);
-
             $lebarAsli = imagesx($gambar);
             $tinggiAsli = imagesy($gambar);
 
@@ -136,6 +134,9 @@ class Gambar
                 imagealphablending($gambar, false);
                 imagesavealpha($gambar, true);
             }
+
+            // Putar EXIF setelah diperkecil agar gambar 24 MP tidak memakan dua buffer penuh di memori.
+            $gambar = self::terapkanOrientasiExif($gambar, $orientasi);
 
             return self::encodeWebp($gambar);
         } finally {

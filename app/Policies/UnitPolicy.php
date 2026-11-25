@@ -39,4 +39,9 @@ class UnitPolicy
     {
         return false;
     }
+
+    public function ubahPeriode(User $user): bool
+    {
+        return $user->hasRole(Role::Sekretariat);
+    }
 }

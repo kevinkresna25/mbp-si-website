@@ -33,8 +33,8 @@ class ListUnit extends ListRecords
                 ->label('Ubah periode')
                 ->icon('heroicon-o-calendar')
                 ->color('gray')
-                ->visible(fn (): bool => Gate::allows('create', Unit::class))
-                ->authorize(fn (): bool => Gate::allows('create', Unit::class))
+                ->visible(fn (): bool => Gate::allows('ubahPeriode', Unit::class))
+                ->authorize(fn (): bool => Gate::allows('ubahPeriode', Unit::class))
                 ->fillForm(fn (): array => [
                     'periode' => Struktur::periode(),
                 ])

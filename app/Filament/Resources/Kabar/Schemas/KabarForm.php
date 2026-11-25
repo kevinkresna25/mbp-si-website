@@ -34,6 +34,7 @@ class KabarForm
                             ->columnSpanFull(),
                         RichEditor::make('isi')
                             ->label('Isi')
+                            ->fileAttachments(false)
                             ->toolbarButtons([
                                 ['bold', 'italic', 'link'],
                                 ['h2', 'h3'],

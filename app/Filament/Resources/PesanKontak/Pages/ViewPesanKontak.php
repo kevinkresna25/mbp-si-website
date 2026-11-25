@@ -7,6 +7,7 @@ use App\Filament\Resources\PesanKontak\Tables\PesanKontakTable;
 use App\Models\PesanKontak;
 use App\Models\User;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Support\Facades\Gate;
 
 class ViewPesanKontak extends ViewRecord
 {
@@ -19,7 +20,7 @@ class ViewPesanKontak extends ViewRecord
         $pengguna = auth()->user();
         $pesan = $this->getRecord();
 
-        if ($pengguna instanceof User && $pesan instanceof PesanKontak) {
+        if ($pengguna instanceof User && $pesan instanceof PesanKontak && Gate::forUser($pengguna)->allows('tandaiDibaca', $pesan)) {
             $pesan->tandaiDibaca($pengguna);
         }
     }

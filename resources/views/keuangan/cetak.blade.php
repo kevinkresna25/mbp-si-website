@@ -1,3 +1,6 @@
+@php
+    $alamatMasjid = \App\Support\ProfilMasjid::ambil()['alamat'];
+@endphp
 <!DOCTYPE html>
 <html lang="id">
     <head>
@@ -162,7 +165,9 @@
             <header class="cetak-kepala">
                 <div>
                     <p class="cetak-masjid">{{ config('masjid.nama') }}</p>
-                    <p class="cetak-alamat">{{ config('masjid.alamat') }}</p>
+                    @if (filled($alamatMasjid))
+                        <p class="cetak-alamat">{{ $alamatMasjid }}</p>
+                    @endif
                     <h1 class="cetak-judul">Laporan Keuangan {{ $laporan['periode'] }}</h1>
                     <span class="cetak-status">
                         {{ $sudahTutupBuku ? 'Sudah Tutup Buku' : 'Belum Tutup Buku' }}

@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use App\Enums\Role;
 use App\Exceptions\DonasiException;
 use App\Models\User;
 use App\Support\DataJamaah;
@@ -20,6 +19,7 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use UnitEnum;
 
@@ -51,7 +51,7 @@ class PengaturanProfil extends Page
     {
         $user = auth()->user();
 
-        return $user instanceof User && $user->hasRole(Role::Sekretariat);
+        return $user instanceof User && Gate::forUser($user)->allows('ubahProfilMasjid');
     }
 
     public function mount(): void
@@ -221,6 +221,7 @@ class PengaturanProfil extends Page
     {
         return RichEditor::make($nama)
             ->label($label)
+            ->fileAttachments(false)
             ->toolbarButtons([
                 ['bold', 'italic', 'link'],
                 ['h2', 'h3'],

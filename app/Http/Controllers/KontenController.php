@@ -35,7 +35,7 @@ class KontenController extends Controller
 
         return Storage::disk('local')->response($path, null, [
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'public, max-age=3600',
+            'Cache-Control' => 'private, max-age=300',
         ]);
     }
 

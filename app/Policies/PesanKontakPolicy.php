@@ -38,6 +38,11 @@ class PesanKontakPolicy
         return false;
     }
 
+    public function tandaiDibaca(User $user, PesanKontak $pesanKontak): bool
+    {
+        return $user->hasRole(Role::Sekretariat);
+    }
+
     private function bisaLihat(User $user): bool
     {
         return $user->hasRole(Role::Sekretariat)

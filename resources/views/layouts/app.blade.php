@@ -1,7 +1,7 @@
 @php
     $tautan = 'block rounded-lg px-3 py-2.5 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
     $tautanKaki = 'inline-flex min-h-11 items-center text-neutral-700 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:text-neutral-900 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
-    $alamatKaki = \App\Support\ProfilMasjid::ambil()['alamat'];
+    $alamatMasjid = \App\Support\ProfilMasjid::ambil()['alamat'];
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -36,7 +36,9 @@
                     </span>
                     <span class="min-w-0">
                         <span class="block text-[1.05rem] leading-tight font-bold">{{ config('masjid.nama') }}</span>
-                        <span class="hidden text-sm text-neutral-600 min-[400px]:block">Citraland Utara, Surabaya</span>
+                        @if (filled($alamatMasjid))
+                            <span class="hidden text-sm text-neutral-600 min-[400px]:block [overflow-wrap:anywhere]">{{ $alamatMasjid }}</span>
+                        @endif
                     </span>
                 </a>
 
@@ -144,8 +146,8 @@
         <footer class="border-t border-neutral-200 bg-white">
             <div class="mx-auto max-w-5xl px-4 py-8 text-neutral-600 sm:px-6">
                 <p class="font-bold text-neutral-900">{{ config('masjid.nama') }}</p>
-                @if (filled($alamatKaki))
-                    <p class="mt-1">{{ $alamatKaki }}</p>
+                @if (filled($alamatMasjid))
+                    <p class="mt-1">{{ $alamatMasjid }}</p>
                 @endif
 
                 @if (Route::has('profil') || Route::has('galeri') || Route::has('struktur') || Route::has('kontak') || Route::has('privasi'))

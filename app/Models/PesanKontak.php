@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
-use App\Enums\Role;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
+use Illuminate\Support\Facades\Gate;
 
 #[Fillable([
     'nama',
@@ -49,7 +49,9 @@ class PesanKontak extends Model
      */
     public function tandaiDibaca(User $oleh): void
     {
-        if ($this->dibaca_pada !== null || ! $oleh->hasRole(Role::Sekretariat)) {
+        Gate::forUser($oleh)->authorize('tandaiDibaca', $this);
+
+        if ($this->dibaca_pada !== null) {
             return;
         }
 

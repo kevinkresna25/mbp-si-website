@@ -2,12 +2,11 @@
 
 namespace App\Support;
 
-use App\Enums\Role;
 use App\Exceptions\DonasiException;
 use App\Exceptions\KontenException;
 use App\Models\Setting;
 use App\Models\User;
-use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 class ProfilMasjid
@@ -111,9 +110,7 @@ class ProfilMasjid
      */
     public static function simpan(array $data, User $oleh): void
     {
-        if (! $oleh->hasRole(Role::Sekretariat)) {
-            throw new AuthorizationException('Hanya Sekretariat yang dapat mengubah profil masjid.');
-        }
+        Gate::forUser($oleh)->authorize('ubahProfilMasjid');
 
         $profil = self::ambil();
 
