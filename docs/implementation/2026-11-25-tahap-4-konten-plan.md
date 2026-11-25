@@ -1,7 +1,7 @@
 # Tahap 4: Konten + Struktur Organisasi + impor Jamaah — rencana
 
 - **Branch:** `tahap-4-konten` (dibuat Claude dari `main` `e520872`)
-- **Status:** Task 1–10 selesai (head `c1209e9`); Task 11–13 dan R1–R5 selesai (head `b487ada`); R6 dikerjakan AG
+- **Status:** Task 1–10 selesai (head `c1209e9`); Task 11–13 dan R1–R6 selesai (head `49dc939`, VM: 586 lulus, 6940 asersi, Pint 233 berkas)
 - **Keputusan sumber:** grilling tahap 4 (pemilik, 2026-11-25; ringkasan di bawah), spec
   `docs/superpowers/specs/2026-11-23-rilis-1-design.md` modul 5 dan 7, `CONTEXT.md` (bagian Konten, Orang dan peran).
   Bila spec berbeda dari ringkasan ini, ringkasan ini yang berlaku.
@@ -462,7 +462,7 @@ h2 di isi tulisan; jendela 14 hari = hari ini + 14; IP bersama bila Hostinger me
 Pemeriksaan Claude atas Task 11–13 dan R1–R5 (head `b487ada`, VM: 581 lulus, Pint 233 berkas): **R1–R5 selesai**. Review
 standar, spesifikasi, keamanan, dan UI atas bagian baru menyisakan R6.
 
-### R6 (Penting): tabel impor dan sisa kecil — Status: terbuka
+### R6 (Penting): tabel impor dan sisa kecil — Status: selesai
 - `impor-jamaah.blade.php`: kolom `Pilih` menjadi kolom pertama; `wire:model` tanpa `.live` (2.000 baris: tiap klik mengirim
   ±5 MB, 1,4–1,8 detik di VM); jumlah di tombol dihitung di klien (`x-text` dari `$wire.barisDipilih`), server tetap memeriksa
   ulang. Pembungkus tabel `role="region"`, `tabindex="0"`, `aria-label`. Caption dalam mode gelap memenuhi kontras 4,5:1.
