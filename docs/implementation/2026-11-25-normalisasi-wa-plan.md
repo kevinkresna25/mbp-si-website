@@ -1,7 +1,7 @@
 # Normalisasi nomor WhatsApp — rencana
 
 - **Branch:** `normalisasi-wa` (dibuat Claude dari `main` `2fe6815`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai (Task 1, R1–R2), di `main` `461cf0e`, deploy uji 2026-11-25
 - **Keputusan sumber:** pemilik 2026-11-25: telepon rumah ditolak; nomor luar negeri diterima.
 
 ## Konteks untuk AG
@@ -81,5 +81,15 @@ context7 dipanggil langsung sebagai alat MCP; jangan membaca berkas di `~/.gemin
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. -->
 
-- R1 (Penting): `normalisasiWa` masih menyimpan nomor salah (dibuktikan di VM pada `42aba16`) → aturan tambahan, semua dengan pesan galat yang sama: (a) isian lebih dari 100 karakter (`mb_strlen`) ditolak sebelum regex apa pun, dan regex yang gagal (`preg_match` mengembalikan `false`) ditolak, tidak dianggap lolos; (b) kelompok 1–2 angka di ujung sesudah `/`, `(`, `,`, `;`, atau `&` ditolak; (c) `+` hanya berlaku bila di antara `+` dan angka pertama tidak ada huruf; (d) bila `luar`, `(0)` (boleh berspasi di dalamnya) dibuang dulu sebelum angkanya diambil; (e) awalan `00` yang diikuti `8` ditolak (kode +8x harus ditulis dengan `+`). Tes ditambah ke provider yang ada: ditolak `08123456789/90`, `08123456789 (2)`, `08123456789, 2`, `+6581234567/68`, `008123456789`, `0081 90 1234 5678`, `08O123456789` + 2000 huruf `a`, 101 angka, `"08123456789\xFF"`; luar negeri `+44 (0)7911 123456` → `+447911123456`; Indonesia `WA+Telegram: 8123456789` → `628123456789`. Contoh lama tetap lulus. | status: terbuka
-- R2 (Kecil): `normalisasiPencarianWa` membuat cari akhiran `000`, `008`, atau `620` menampilkan hampir semua jamaah → awalan `0062` menjadi `62`; awalan `00` lain dan awalan `620` hanya diubah bila angkanya minimal 8 digit. Tes: `searchTable('620')` dan `searchTable('000')` tidak menampilkan `628123456789`; kandidat Gabungkan dengan cari `+62 0812 3456 789` menemukan catatannya (lewat `getSearchResults`/opsi Select aksi `gabungkan`, pola tes Gabungkan yang ada). | status: terbuka
+- R1 (Penting): `normalisasiWa` masih menyimpan nomor salah (dibuktikan di VM pada `42aba16`) → aturan tambahan, semua dengan pesan galat yang sama: (a) isian lebih dari 100 karakter (`mb_strlen`) ditolak sebelum regex apa pun, dan regex yang gagal (`preg_match` mengembalikan `false`) ditolak, tidak dianggap lolos; (b) kelompok 1–2 angka di ujung sesudah `/`, `(`, `,`, `;`, atau `&` ditolak; (c) `+` hanya berlaku bila di antara `+` dan angka pertama tidak ada huruf; (d) bila `luar`, `(0)` (boleh berspasi di dalamnya) dibuang dulu sebelum angkanya diambil; (e) awalan `00` yang diikuti `8` ditolak (kode +8x harus ditulis dengan `+`). Tes ditambah ke provider yang ada: ditolak `08123456789/90`, `08123456789 (2)`, `08123456789, 2`, `+6581234567/68`, `008123456789`, `0081 90 1234 5678`, `08O123456789` + 2000 huruf `a`, 101 angka, `"08123456789\xFF"`; luar negeri `+44 (0)7911 123456` → `+447911123456`; Indonesia `WA+Telegram: 8123456789` → `628123456789`. Contoh lama tetap lulus. | status: selesai (ee57122)
+- R2 (Kecil): `normalisasiPencarianWa` membuat cari akhiran `000`, `008`, atau `620` menampilkan hampir semua jamaah → awalan `0062` menjadi `62`; awalan `00` lain dan awalan `620` hanya diubah bila angkanya minimal 8 digit. Tes: `searchTable('620')` dan `searchTable('000')` tidak menampilkan `628123456789`; kandidat Gabungkan dengan cari `+62 0812 3456 789` menemukan catatannya (lewat `getSearchResults`/opsi Select aksi `gabungkan`, pola tes Gabungkan yang ada). | status: selesai (a21528a)
+
+## Hasil
+
+- 2026-11-25: merge lokal ke `main` (`461cf0e`, fast-forward). Suite VM `461cf0e`: 421 passed (3995 assertions), Pint PASS
+  161 berkas. Deploy uji `461cf0e`, tanpa migrasi; 5 Jamaah dan 4 users tetap. Cadangan
+  `~/backups/mbp-{db,storage}-pre-normalisasi-wa-20261125-043353.*`, image `mbp-website:pre-normalisasi-wa` (= `c71e0dc`).
+- Review: standar tanpa pelanggaran; spesifikasi: R1 (Penting), R2 (Kecil). `security-review` tidak dijalankan: perubahan di
+  luar area wajib (form di belakang login, hanya pembacaan nomor). Review UI tidak dijalankan: hanya teks galat yang berubah.
+- Batas: `+812…` (lupa 62) terbaca Jepang; kode +8x wajib ditulis dengan `+`; cari nomor luar negeri `00xx` berspasi di
+  tabel panel tidak menemukan (Filament memecah kata cari).

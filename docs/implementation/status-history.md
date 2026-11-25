@@ -88,3 +88,12 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   bukan lewat pipa.
 - Deploy uji `c71e0dc`; cadangan `~/backups/mbp-{db,storage}-pre-revisi-data-diri-20261125-010013.*`, image
   `mbp-website:pre-revisi-data-diri`; image `pre-tahap-3-donasi-jamaah` dihapus. Disk VM kini 47 GB bebas.
+
+## 2026-11-25 — Normalisasi nomor WhatsApp
+
+- Pemilik bertanya soal ragam tulisan nomor WA; pemeriksaan di VM menemukan `+62 0812…`, `0062…`, dan huruf di tengah
+  angka tersimpan salah. Keputusan pemilik: telepon rumah ditolak, nomor luar negeri diterima (disimpan `+…`).
+- AG: Task 1, R1–R2. R1 dari review spesifikasi (nomor tambahan `/90`, `(2)`, nol dobel, `+44 (0)`, isian sangat panjang).
+  Suite VM `461cf0e`: 421 passed, Pint PASS.
+- Deploy uji `461cf0e`; cadangan `~/backups/mbp-{db,storage}-pre-normalisasi-wa-20261125-043353.*`, image
+  `mbp-website:pre-normalisasi-wa`.

@@ -77,3 +77,6 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   `~/backups/mbp-db-pre-revisi-data-diri-20261125-010013.sql.gz` dan
   `~/backups/mbp-storage-pre-revisi-data-diri-20261125-010013.tar.gz`. Rollback wajib memulihkan cadangan DB
   (migrasi menghapus kolom lama).
+- 2026-11-25 normalisasi WA (`461cf0e`, tanpa migrasi): image `mbp-website:pre-normalisasi-wa` (= `c71e0dc`), cadangan
+  `~/backups/mbp-db-pre-normalisasi-wa-20261125-043353.sql.gz` dan
+  `~/backups/mbp-storage-pre-normalisasi-wa-20261125-043353.tar.gz`. Image `pre-revisi-data-diri` masih ada.

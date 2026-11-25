@@ -88,15 +88,15 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** tahap 3 (Donasi + Jamaah) + revisi Data Diri selesai di `main` (`c71e0dc`, 2026-11-25): Kanal Donasi, Kampanye,
+- **Posisi:** tahap 3 (Donasi + Jamaah) + revisi Data Diri + normalisasi WA selesai di `main` (`461cf0e`, 2026-11-25): Kanal Donasi, Kampanye,
   Konfirmasi Donasi (verifikasi Bendahara), Jamaah + Gabungkan (ADR 0005), gerbang Data Diri (empat isian wajib) + `/akun`, Wilayah, `/donasi`,
   bagian Infaq di beranda, panel Filament ikut warna emas + font lokal. Tahap 1–2 dan arah visual (`DESIGN.md`)
   sudah lebih dulu.
-- **Deploy uji:** `c71e0dc` di `https://masjid.thelol.me` (2026-11-25) + data contoh `KeuanganContohSeeder` dan
+- **Deploy uji:** `461cf0e` di `https://masjid.thelol.me` (2026-11-25) + data contoh `KeuanganContohSeeder` dan
   `DonasiContohSeeder`. Login Google jalan (OAuth client milik pemilik, mode *Testing*: akun lain harus didaftarkan
   sebagai test user); akun pemilik Admin, belum punya Peran Bendahara, dan akan diminta melengkapi Data Diri.
-- **Rollback terbaru:** image `mbp-website:pre-revisi-data-diri` (= `4072f20`) + cadangan
-  `~/backups/mbp-*-pre-revisi-data-diri-20261125-010013.*` (resep di skill `vm-deploy`).
+- **Rollback terbaru:** image `mbp-website:pre-normalisasi-wa` (= `c71e0dc`, skema sama) + cadangan
+  `~/backups/mbp-*-pre-normalisasi-wa-20261125-043353.*` (resep di skill `vm-deploy`).
 - **▶ Berikutnya:** grilling **tahap 4 Konten + Struktur Organisasi** (ronde 1 Q1–Q8 menunggu jawaban pemilik; profil, kegiatan, pengumuman,
   artikel/kajian termasuk daftar kajian di beranda, galeri, kontak, Struktur Organisasi bertingkat, halaman
   Kebijakan Privasi untuk Publish OAuth Google). Bahan: modul Konten dan Struktur Organisasi di
