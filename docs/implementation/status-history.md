@@ -74,3 +74,17 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   berkas skema context7 (izin ditambah, rencana diperjelas); skill `security-review` gagal lagi (`origin/HEAD`).
 - Deploy uji `4072f20` + `DonasiContohSeeder`; cadangan `~/backups/mbp-{db,storage}-pre-tahap-3-donasi-jamaah-20261124-202207.*`,
   image `mbp-website:pre-tahap-3-donasi-jamaah`; image `pre-desain-beranda` dihapus (disk ~2,8 GB bebas).
+
+## 2026-11-25 — Revisi Data Diri, Wilayah, dan nominal
+
+- Pemilik merevisi tahap 3: Jamaah yang login wajib melengkapi nama, WhatsApp, jenis kelamin, alamat; pengurus hanya
+  wajib nama dan alamat. Alamat satu kolom; Wilayah (Dalam perum / Luar perum / Perlu dicek) ditebak dari alamat dan
+  bisa dibetulkan pengurus. Termasuk perbaikan nominal `Rp50.000,00` yang terbaca 5.000.000 (dibuat perbaikan R1 tahap 3).
+- AG: Task 1–6, R1–R3. Task 1 BLOCKED sekali (rencana Claude bertentangan untuk `5.00`), R2 BLOCKED sekali (jaringan VM).
+- Review kode dan keamanan tanpa temuan Penting; review UI: R1 (pesan WhatsApp tanpa cara memperbaiki). Suite VM
+  `c71e0dc`: 362 passed, Pint PASS.
+- Hambatan: jaringan keluar VM putus-nyambung; build deploy berhasil di percobaan ke-8 dari pengulangan (build mengunduh
+  font Bunny dan mengecek registry Docker). `docker compose exec -T` memakan stdin: skrip VM dijalankan dari berkas,
+  bukan lewat pipa.
+- Deploy uji `c71e0dc`; cadangan `~/backups/mbp-{db,storage}-pre-revisi-data-diri-20261125-010013.*`, image
+  `mbp-website:pre-revisi-data-diri`; image `pre-tahap-3-donasi-jamaah` dihapus. Disk VM kini 47 GB bebas.

@@ -1,7 +1,7 @@
 # Revisi Data Diri, Wilayah, dan nominal — rencana
 
 - **Branch:** `revisi-data-diri` (dibuat Claude dari `main` `7b46b53`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai (Task 1–6, R1–R3), di `main` `c71e0dc`, deploy uji 2026-11-25
 - **Keputusan sumber:** pemilik 2026-11-25 (revisi tahap 3, Q1–Q5, ringkasan di bawah). Mengubah keputusan tahap 3
   tentang WA opsional, pilihan tempat tinggal, dan "form dilewati bila tertaut lewat email". ADR 0005 tetap.
 
@@ -224,5 +224,18 @@ Aturan:
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. -->
 
 - R1 (Penting): galat nomor WhatsApp tidak memberi cara memperbaiki (WCAG 3.3.3), padahal kini wajib → di `DataJamaah::normalisasiWa` pesannya menjadi `Nomor WhatsApp tidak valid. Tulis nomor yang diawali 08 atau 62, mis. 0812xxxxxxxx.`; bantuan `no_wa-help` di `/akun` menjadi `Dipakai pengurus untuk menghubungi Anda. Contoh: 0812xxxxxxxx`. Tes di `DataDiriTest` dan `DataJamaahTest` disesuaikan dulu dan harus GAGAL sebelum implementasi. | status: selesai (e423421)
-- R2 (Kecil): jamaah yang sudah punya catatan tetapi belum lengkap tetap membaca `Isi sekali saja. …` → bila `$this->jamaah !== null` dan belum lengkap, kalimat di bawah judul `/akun` menjadi `Lengkapi data yang masih kosong, lalu periksa data yang sudah terisi.`; tanpa catatan kalimat lama tetap. Satu tes di `DataDiriTest` untuk kedua keadaan. | status: terbuka
-- R3 (Kecil): widget `WilayahJamaah` tampil tanpa judul → `protected ?string $heading = 'Wilayah Jamaah';` dan `->description('Alamat belum terbaca. Periksa lalu tetapkan.')` pada Stat Perlu dicek (periksa properti heading `StatsOverviewWidget` Filament 5 lewat context7). Satu asersi di `WilayahJamaahTest`. | status: terbuka
+- R2 (Kecil): jamaah yang sudah punya catatan tetapi belum lengkap tetap membaca `Isi sekali saja. …` → bila `$this->jamaah !== null` dan belum lengkap, kalimat di bawah judul `/akun` menjadi `Lengkapi data yang masih kosong, lalu periksa data yang sudah terisi.`; tanpa catatan kalimat lama tetap. Satu tes di `DataDiriTest` untuk kedua keadaan. | status: selesai (40edb60)
+- R3 (Kecil): widget `WilayahJamaah` tampil tanpa judul → `protected ?string $heading = 'Wilayah Jamaah';` dan `->description('Alamat belum terbaca. Periksa lalu tetapkan.')` pada Stat Perlu dicek (periksa properti heading `StatsOverviewWidget` Filament 5 lewat context7). Satu asersi di `WilayahJamaahTest`. | status: selesai (a9e5ce4)
+
+## Hasil
+
+- 2026-11-25: merge lokal ke `main` (`c71e0dc`, fast-forward). Suite VM `c71e0dc`: 362 passed (3848 assertions), Pint
+  PASS 161 berkas. Deploy uji `c71e0dc`; migrasi `2026_11_25_000004` jalan: 5 Jamaah (3 Dalam perum, 2 Luar perum),
+  sidik isi kelimanya dan `updated_at` sama sebelum dan sesudah. Cadangan
+  `~/backups/mbp-{db,storage}-pre-revisi-data-diri-20261125-010013.*`, image `mbp-website:pre-revisi-data-diri` (= `4072f20`).
+- Review: standar dan spesifikasi tanpa temuan Penting; keamanan tanpa temuan; UI: R1 (Penting), R2 dan R3 (Kecil).
+- Dibiarkan (Kecil): jenis kelamin tidak bisa dikosongkan lagi di panel; galat nominal tampil sendirian sebelum galat
+  lain; form panel tidak menampilkan Wilayah; pola notifikasi dan warna Wilayah berulang; alamat `Blk.`/`C.5` atau
+  `C5/55 Bukit Palma` jatuh ke Perlu dicek; blok lama tanpa nomor rumah (mis. `C-5`) menjadi Perlu dicek bila
+  pengurus memilih "Ikuti deteksi alamat".
+- Belum teruji: browser nyata (login → Data Diri → Konfirmasi, aksi Ubah Wilayah, widget).

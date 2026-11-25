@@ -69,7 +69,11 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
 - 2026-11-24 arah visual + beranda (`main` sesudah `4a5b5e3`, beberapa deploy selama review): image
   `mbp-website:pre-desain-beranda` (= `4a5b5e3`), cadangan `~/backups/mbp-db-pre-desain-beranda-20261124-071419.sql.gz`
   dan `~/backups/mbp-storage-pre-desain-beranda-20261124-071419.tar.gz`. Deploy terakhir `d84e695`.
-- 2026-11-25 tahap 3 Donasi + Jamaah (`4072f20`): image `mbp-website:pre-tahap-3-donasi-jamaah` (= `d84e695`),
-  cadangan `~/backups/mbp-db-pre-tahap-3-donasi-jamaah-20261124-202207.sql.gz` dan
+- 2026-11-25 tahap 3 Donasi + Jamaah (`4072f20`): image `mbp-website:pre-tahap-3-donasi-jamaah` (= `d84e695`) sudah
+  dihapus; cadangan `~/backups/mbp-db-pre-tahap-3-donasi-jamaah-20261124-202207.sql.gz` dan
   `~/backups/mbp-storage-pre-tahap-3-donasi-jamaah-20261124-202207.tar.gz`. Image `pre-desain-beranda` sudah dihapus
   (disk). Data contoh: `php artisan db:seed --class=DonasiContohSeeder --force` (butuh `KeuanganContohSeeder`).
+- 2026-11-25 revisi Data Diri (`c71e0dc`): image `mbp-website:pre-revisi-data-diri` (= `4072f20`), cadangan
+  `~/backups/mbp-db-pre-revisi-data-diri-20261125-010013.sql.gz` dan
+  `~/backups/mbp-storage-pre-revisi-data-diri-20261125-010013.tar.gz`. Rollback wajib memulihkan cadangan DB
+  (migrasi menghapus kolom lama).
