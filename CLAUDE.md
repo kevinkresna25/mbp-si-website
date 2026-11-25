@@ -97,12 +97,12 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   sebagai test user); akun pemilik Admin, belum punya Peran Bendahara, dan akan diminta melengkapi Data Diri.
 - **Rollback terbaru:** image `mbp-website:pre-normalisasi-wa` (= `c71e0dc`, skema sama) + cadangan
   `~/backups/mbp-*-pre-normalisasi-wa-20261125-043353.*` (resep di skill `vm-deploy`).
-- **▶ Berikutnya:** grilling **tahap 4 Konten + Struktur Organisasi** (ronde 1 Q1–Q8 menunggu jawaban pemilik; profil, kegiatan, pengumuman,
+- **▶ Berikutnya:** grilling **tahap 4 Konten + Struktur Organisasi** (grilling selesai, dikerjakan di branch `tahap-4-konten`; profil, kegiatan, pengumuman,
   artikel/kajian termasuk daftar kajian di beranda, galeri, kontak, Struktur Organisasi bertingkat, halaman
   Kebijakan Privasi untuk Publish OAuth Google). Bahan: modul Konten dan Struktur Organisasi di
   `docs/superpowers/specs/2026-11-23-rilis-1-design.md`, `CONTEXT.md` (Struktur Organisasi, Unit, Jabatan),
   `DESIGN.md`. **Butuh pemilik:** label "data contoh" di deploy uji; Kanal Donasi dan Kampanye asli (nomor BSI,
-  QRIS, target) diisi Bendahara lewat panel; jumlah Jamaah di buku/Excel (menentukan impor CSV).
+  QRIS, target) diisi Bendahara lewat panel.
 - **Antrean:** penyesuaian atau redesain UI/UX sesudah semua fitur rilis 1 ada (keputusan pemilik 2026-11-24;
   `DESIGN.md` dianggap hidup). **Butuh pemilik:** daftar Rekening asli dan nomornya dari Bendahara (lewat panel);
   uji sekali di subdomain Hostinger; `git push` (lokal jauh di depan `origin`).
