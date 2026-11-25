@@ -256,6 +256,69 @@ class GambarTest extends TestCase
         $this->assertSame('256M', ini_get('memory_limit'));
     }
 
+    public function test_jpeg_24_megapiksel_orientasi_6_berhasil_dalam_batas_memori_256m(): void
+    {
+        Storage::fake('local');
+
+        $im = imagecreatetruecolor(6000, 4000);
+        $merah = imagecolorallocate($im, 230, 30, 30);
+        $biru = imagecolorallocate($im, 30, 60, 230);
+        imagefilledrectangle($im, 0, 0, 5999, 1999, $merah);
+        imagefilledrectangle($im, 0, 2000, 5999, 3999, $biru);
+
+        ob_start();
+        imagejpeg($im, null, 75);
+        $jpegAsli = (string) ob_get_clean();
+        $im = null;
+
+        $jpegDenganExif = $this->sisipkanExifOrientasiDanGps($jpegAsli, 6);
+        $jpegAsli = '';
+
+        $tmp = $this->buatPathSementara();
+        file_put_contents($tmp, $jpegDenganExif);
+        $jpegDenganExif = '';
+        gc_collect_cycles();
+
+        $batasMemoriAsli = ini_get('memory_limit');
+        ini_set('memory_limit', '256M');
+
+        try {
+            $this->assertSame('256M', ini_get('memory_limit'));
+            $memoriAwal = memory_get_usage();
+            memory_reset_peak_usage();
+
+            $path = Gambar::simpan(new UploadedFile($tmp, 'kamera-24mp.jpg', 'image/jpeg', null, true), 'kegiatan');
+            $puncakMemori = memory_get_peak_usage();
+        } finally {
+            if (is_string($batasMemoriAsli) && $batasMemoriAsli !== '') {
+                ini_set('memory_limit', $batasMemoriAsli);
+            }
+        }
+
+        // Memperkecil 24 MP sebelum memutar EXIF menjaga lonjakan puncak jauh di bawah 2x buffer 24 MP.
+        $this->assertLessThan(150 * 1024 * 1024, $puncakMemori - $memoriAwal);
+
+        Storage::disk('local')->assertExists($path);
+        $bytesHasil = Storage::disk('local')->get($path);
+        $this->assertStringNotContainsString('Exif', $bytesHasil);
+        $this->assertStringNotContainsString('GPSLatitude', $bytesHasil);
+
+        $hasil = imagecreatefromstring($bytesHasil);
+        $this->assertInstanceOf(GdImage::class, $hasil);
+        $this->assertSame(1067, imagesx($hasil));
+        $this->assertSame(1600, imagesy($hasil));
+
+        $rgbKanan = imagecolorat($hasil, 900, 800);
+        $this->assertGreaterThan(180, ($rgbKanan >> 16) & 0xFF);
+        $this->assertLessThan(80, $rgbKanan & 0xFF);
+
+        $rgbKiri = imagecolorat($hasil, 160, 800);
+        $this->assertGreaterThan(180, $rgbKiri & 0xFF);
+        $this->assertLessThan(80, ($rgbKiri >> 16) & 0xFF);
+
+        $hasil = null;
+    }
+
     private function buatUploadedJpeg(int $lebar, int $tinggi, string $nama): UploadedFile
     {
         $im = imagecreatetruecolor($lebar, $tinggi);

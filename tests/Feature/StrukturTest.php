@@ -331,6 +331,62 @@ class StrukturTest extends TestCase
         }
     }
 
+    public function test_ubah_periode_memakai_ability_ubah_periode_bukan_create(): void
+    {
+        $tolakCreate = true;
+        $tolakUbahPeriode = false;
+
+        Gate::before(function (User $user, string $ability) use (&$tolakCreate, &$tolakUbahPeriode): ?bool {
+            if ($tolakCreate && $ability === 'create') {
+                return false;
+            }
+
+            if ($tolakUbahPeriode && $ability === 'ubahPeriode') {
+                return false;
+            }
+
+            return null;
+        });
+
+        try {
+            // Ability create ditolak tidak menghalangi aksi ubahPeriode maupun Struktur::simpanPeriode.
+            Livewire::actingAs($this->sekretariat)
+                ->test(ListUnit::class)
+                ->assertActionHidden('create')
+                ->assertActionVisible('ubahPeriode')
+                ->mountAction('ubahPeriode')
+                ->fillForm(['periode' => '2027–2030'])
+                ->callMountedAction()
+                ->assertHasNoFormErrors();
+
+            $this->assertSame('2027–2030', Struktur::periode());
+
+            Struktur::simpanPeriode('2028–2031', $this->sekretariat);
+            $this->assertSame('2028–2031', Struktur::periode());
+
+            // Ability ubahPeriode ditolak lewat Gate menyembunyikan aksi dan menolak simpanPeriode walau Sekretariat.
+            $tolakCreate = false;
+            $tolakUbahPeriode = true;
+
+            Livewire::actingAs($this->sekretariat)
+                ->test(ListUnit::class)
+                ->assertActionVisible('create')
+                ->assertActionHidden('ubahPeriode');
+
+            try {
+                Struktur::simpanPeriode('2029–2032', $this->sekretariat);
+                $this->fail('Struktur::simpanPeriode harus mengikuti Gate ability ubahPeriode.');
+            } catch (AuthorizationException) {
+                $this->addToAssertionCount(1);
+            }
+
+            $this->assertSame('2028–2031', Struktur::periode());
+        } finally {
+            $tolakCreate = false;
+            $tolakUbahPeriode = false;
+        }
+    }
+
     public function test_akses_peran_dan_policy_unit(): void
     {
         $unit = Unit::create(['nama' => 'Bidang Ibadah', 'urutan' => 1]);
@@ -340,6 +396,7 @@ class StrukturTest extends TestCase
         $this->assertTrue(Gate::forUser($this->sekretariat)->allows('create', Unit::class));
         $this->assertTrue(Gate::forUser($this->sekretariat)->allows('update', $unit));
         $this->assertTrue(Gate::forUser($this->sekretariat)->allows('delete', $unit));
+        $this->assertTrue(Gate::forUser($this->sekretariat)->allows('ubahPeriode', Unit::class));
         $this->assertFalse(Gate::forUser($this->sekretariat)->allows('deleteAny', Unit::class));
 
         // Pimpinan hanya bisa melihat.
@@ -348,6 +405,7 @@ class StrukturTest extends TestCase
         $this->assertFalse(Gate::forUser($this->pimpinan)->allows('create', Unit::class));
         $this->assertFalse(Gate::forUser($this->pimpinan)->allows('update', $unit));
         $this->assertFalse(Gate::forUser($this->pimpinan)->allows('delete', $unit));
+        $this->assertFalse(Gate::forUser($this->pimpinan)->allows('ubahPeriode', Unit::class));
         $this->assertFalse(Gate::forUser($this->pimpinan)->allows('deleteAny', Unit::class));
 
         $this->actingAs($this->pimpinan)
@@ -388,6 +446,7 @@ class StrukturTest extends TestCase
             $this->assertFalse(Gate::forUser($pengguna)->allows('create', Unit::class));
             $this->assertFalse(Gate::forUser($pengguna)->allows('update', $unit));
             $this->assertFalse(Gate::forUser($pengguna)->allows('delete', $unit));
+            $this->assertFalse(Gate::forUser($pengguna)->allows('ubahPeriode', Unit::class));
 
             $this->actingAs($pengguna)->get(UnitResource::getUrl('index'))->assertForbidden();
             $this->actingAs($pengguna)->get(UnitResource::getUrl('create'))->assertForbidden();

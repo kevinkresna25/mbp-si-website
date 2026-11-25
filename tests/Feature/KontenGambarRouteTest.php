@@ -34,8 +34,9 @@ class KontenGambarRouteTest extends TestCase
             ->assertHeader('X-Content-Type-Options', 'nosniff');
 
         $cacheControl = (string) $response->headers->get('Cache-Control');
-        $this->assertStringContainsString('public', $cacheControl);
-        $this->assertStringContainsString('max-age=3600', $cacheControl);
+        $this->assertStringContainsString('private', $cacheControl);
+        $this->assertStringContainsString('max-age=300', $cacheControl);
+        $this->assertStringNotContainsString('public', $cacheControl);
 
         // Jamaah yang belum melengkapi Data Diri tetap bisa melihat gambar publik.
         $tanpaDataDiri = User::factory()->tanpaDataDiri()->create();
@@ -107,8 +108,9 @@ class KontenGambarRouteTest extends TestCase
             ->assertHeader('X-Content-Type-Options', 'nosniff');
 
         $cacheControl = (string) $response->headers->get('Cache-Control');
-        $this->assertStringContainsString('public', $cacheControl);
-        $this->assertStringContainsString('max-age=3600', $cacheControl);
+        $this->assertStringContainsString('private', $cacheControl);
+        $this->assertStringContainsString('max-age=300', $cacheControl);
+        $this->assertStringNotContainsString('public', $cacheControl);
     }
 
     public function test_gambar_kabar_tersembunyi_atau_tidak_valid_404(): void

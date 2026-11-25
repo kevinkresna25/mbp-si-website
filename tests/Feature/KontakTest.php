@@ -522,14 +522,25 @@ class KontakTest extends TestCase
 
         $this->assertSame('2', PesanKontakResource::getNavigationBadge());
 
-        // Policy: tidak ada yang bisa membuat atau mengubah; hanya Sekretariat yang bisa menghapus.
+        // Policy: tidak ada yang bisa membuat atau mengubah; hanya Sekretariat yang bisa menghapus dan menandai dibaca.
         $this->assertFalse(Gate::forUser($this->sekretariat)->allows('create', PesanKontak::class));
         $this->assertFalse(Gate::forUser($this->sekretariat)->allows('update', $pesanXss));
         $this->assertTrue(Gate::forUser($this->sekretariat)->allows('delete', $pesanXss));
+        $this->assertTrue(Gate::forUser($this->sekretariat)->allows('tandaiDibaca', $pesanXss));
         $this->assertFalse(Gate::forUser($this->sekretariat)->allows('deleteAny', PesanKontak::class));
         $this->assertFalse(Gate::forUser($this->pimpinan)->allows('create', PesanKontak::class));
         $this->assertFalse(Gate::forUser($this->pimpinan)->allows('update', $pesanXss));
         $this->assertFalse(Gate::forUser($this->pimpinan)->allows('delete', $pesanXss));
+        $this->assertFalse(Gate::forUser($this->pimpinan)->allows('tandaiDibaca', $pesanXss));
+
+        try {
+            $pesanXss->tandaiDibaca($this->pimpinan);
+            $this->fail('Pimpinan tidak boleh memanggil tandaiDibaca secara langsung.');
+        } catch (AuthorizationException) {
+            $this->addToAssertionCount(1);
+        }
+
+        $this->assertNull($pesanXss->fresh()->dibaca_pada);
 
         // Pimpinan bisa melihat daftar dan detail, tetapi tidak mengisi dibaca_pada dan tidak bisa menghapus.
         $this->actingAs($this->pimpinan)
@@ -650,6 +661,15 @@ class KontakTest extends TestCase
         ];
 
         foreach ($penggunaDitolak as $pengguna) {
+            $this->assertFalse(Gate::forUser($pengguna)->allows('tandaiDibaca', $pesan));
+
+            try {
+                $pesan->tandaiDibaca($pengguna);
+                $this->fail('Pengguna tanpa hak tidak boleh memanggil tandaiDibaca.');
+            } catch (AuthorizationException) {
+                $this->addToAssertionCount(1);
+            }
+
             $this->actingAs($pengguna)
                 ->get(PesanKontakResource::getUrl('index'))
                 ->assertForbidden();
@@ -660,6 +680,25 @@ class KontakTest extends TestCase
 
             Livewire::actingAs($pengguna)->test(ListPesanKontak::class)->assertForbidden();
             Livewire::actingAs($pengguna)->test(ViewPesanKontak::class, ['record' => $pesan->getRouteKey()])->assertForbidden();
+        }
+
+        // Bila Gate menolak tandaiDibaca, pemanggilan langsung oleh Sekretariat juga ditolak.
+        $tolakTandaiDibaca = true;
+        Gate::before(function (User $user, string $ability) use (&$tolakTandaiDibaca): ?bool {
+            return $tolakTandaiDibaca && $ability === 'tandaiDibaca' ? false : null;
+        });
+
+        try {
+            try {
+                $pesan->tandaiDibaca($this->sekretariat);
+                $this->fail('PesanKontak::tandaiDibaca harus melalui Gate::forUser($oleh)->authorize.');
+            } catch (AuthorizationException) {
+                $this->addToAssertionCount(1);
+            }
+
+            $this->assertNull($pesan->fresh()->dibaca_pada);
+        } finally {
+            $tolakTandaiDibaca = false;
         }
     }
 

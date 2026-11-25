@@ -95,6 +95,7 @@ class KabarResourceTest extends TestCase
 
                 $this->assertSame($wajibAda, $aktual);
                 $this->assertNotContains('attachFiles', $tombol);
+                $this->assertFalse($editor->hasFileAttachments());
 
                 return true;
             })

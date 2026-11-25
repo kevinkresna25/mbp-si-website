@@ -12,6 +12,7 @@ use DomainException;
 use Filament\Forms\Components\RichEditor;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -95,6 +96,7 @@ class ProfilMasjidTest extends TestCase
 
                 $this->assertSame($wajibAda, $aktual);
                 $this->assertNotContains('attachFiles', $tombol);
+                $this->assertFalse($editor->hasFileAttachments());
 
                 return true;
             });
@@ -298,6 +300,8 @@ class ProfilMasjidTest extends TestCase
     {
         $sekretariat = User::factory()->withRoles(Role::Sekretariat)->create();
 
+        $this->assertTrue(Gate::forUser($sekretariat)->allows('ubahProfilMasjid'));
+
         $this->actingAs($sekretariat)
             ->get(PengaturanProfil::getUrl())
             ->assertOk();
@@ -315,6 +319,8 @@ class ProfilMasjidTest extends TestCase
         ];
 
         foreach ($penggunaDitolak as $pengguna) {
+            $this->assertFalse(Gate::forUser($pengguna)->allows('ubahProfilMasjid'));
+
             $this->actingAs($pengguna)
                 ->get(PengaturanProfil::getUrl())
                 ->assertForbidden();
@@ -329,6 +335,26 @@ class ProfilMasjidTest extends TestCase
             } catch (AuthorizationException) {
                 $this->addToAssertionCount(1);
             }
+        }
+
+        // Bila Gate menolak ubahProfilMasjid, Sekretariat pun ditolak oleh ProfilMasjid::simpan dan halaman pengaturan.
+        $tolakUbahProfil = true;
+        Gate::before(function (User $user, string $ability) use (&$tolakUbahProfil): ?bool {
+            return $tolakUbahProfil && $ability === 'ubahProfilMasjid' ? false : null;
+        });
+
+        try {
+            $this->actingAs($sekretariat)->get(PengaturanProfil::getUrl())->assertForbidden();
+            Livewire::actingAs($sekretariat)->test(PengaturanProfil::class)->assertForbidden();
+
+            try {
+                ProfilMasjid::simpan(['alamat' => 'Jl. Ditolak Gate'], $sekretariat);
+                $this->fail('ProfilMasjid::simpan harus memakai Gate ubahProfilMasjid.');
+            } catch (AuthorizationException) {
+                $this->addToAssertionCount(1);
+            }
+        } finally {
+            $tolakUbahProfil = false;
         }
     }
 

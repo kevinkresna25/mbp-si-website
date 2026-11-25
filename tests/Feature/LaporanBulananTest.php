@@ -10,6 +10,7 @@ use App\Filament\Pages\TutupBukuPage;
 use App\Models\Dana;
 use App\Models\Kategori;
 use App\Models\Rekening;
+use App\Models\Setting;
 use App\Models\TutupBuku;
 use App\Models\User;
 use App\Support\Keuangan;
@@ -656,6 +657,33 @@ class LaporanBulananTest extends TestCase
 
         $this->actingAs($staf)->get('/keuangan/cetak/2026/13')->assertNotFound();
         $this->actingAs($staf)->get('/keuangan/cetak/bukan/11')->assertNotFound();
+    }
+
+    public function test_versi_cetak_memakai_alamat_dari_profil_masjid(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $url = route('keuangan.cetak', ['tahun' => 2026, 'bulan' => 11]);
+
+        $this->actingAs($staf)->get($url)
+            ->assertOk()
+            ->assertSee('Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197');
+
+        Setting::put('profil', [
+            'alamat' => 'Jl. Bukit Palma Blok E9 No. 1, Surabaya',
+        ]);
+
+        $this->actingAs($staf)->get($url)
+            ->assertOk()
+            ->assertSee('Jl. Bukit Palma Blok E9 No. 1, Surabaya')
+            ->assertDontSee('Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197');
+
+        Setting::put('profil', [
+            'alamat' => null,
+        ]);
+
+        $this->actingAs($staf)->get($url)
+            ->assertOk()
+            ->assertDontSee('class="cetak-alamat"', false);
     }
 
     public function test_tutup_buku_lewat_halaman(): void

@@ -204,12 +204,45 @@ class PublicPagesTest extends TestCase
         $this->assertStringNotContainsString('Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197', $footer);
     }
 
+    public function test_subjudul_header_menggunakan_alamat_dari_profil_masjid(): void
+    {
+        $bawaan = $this->get('/');
+        $bawaan->assertOk();
+
+        $headerBawaan = $this->ambilBagian($bawaan->getContent(), 'header');
+        $this->assertStringContainsString('Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197', $headerBawaan);
+
+        Setting::put('profil', [
+            'alamat' => 'Jl. Bukit Palma Blok E9 No. 1, Surabaya',
+        ]);
+
+        $diubah = $this->get('/');
+        $diubah->assertOk();
+
+        $headerDiubah = $this->ambilBagian($diubah->getContent(), 'header');
+        $this->assertStringContainsString('Jl. Bukit Palma Blok E9 No. 1, Surabaya', $headerDiubah);
+        $this->assertStringNotContainsString('Citraland Utara, Surabaya', $headerDiubah);
+
+        Setting::put('profil', [
+            'alamat' => null,
+        ]);
+
+        $kosong = $this->get('/');
+        $kosong->assertOk();
+
+        $headerKosong = $this->ambilBagian($kosong->getContent(), 'header');
+        $this->assertStringNotContainsString('Citraland Utara, Surabaya', $headerKosong);
+        $this->assertStringNotContainsString('Jl. Bukit Palma Blok E9 No. 1, Surabaya', $headerKosong);
+    }
+
     private function ambilBagian(string $html, string $tag): string
     {
         $cocok = [];
-        $pola = $tag === 'nav'
-            ? '/<nav\b[^>]*aria-label="Navigasi utama"[^>]*>.*?<\/nav>/s'
-            : '/<footer\b[^>]*>.*?<\/footer>/s';
+        $pola = match ($tag) {
+            'header' => '/<header\b[^>]*>.*?<\/header>/s',
+            'nav' => '/<nav\b[^>]*aria-label="Navigasi utama"[^>]*>.*?<\/nav>/s',
+            default => '/<footer\b[^>]*>.*?<\/footer>/s',
+        };
 
         $this->assertSame(1, preg_match($pola, $html, $cocok), "Elemen {$tag} tidak ditemukan.");
 
