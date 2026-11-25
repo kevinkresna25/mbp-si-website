@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Exceptions\KontenException;
 use App\Models\PesanKontak;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 
 class Kontak
 {
@@ -18,7 +19,7 @@ class Kontak
 
     private const int JENDELA_IP_DETIK = 600;
 
-    private const int BATAS_GLOBAL = 30;
+    private const int BATAS_GLOBAL = 200;
 
     private const int JENDELA_GLOBAL_DETIK = 3600;
 
@@ -31,47 +32,40 @@ class Kontak
      */
     public static function kirim(array $data, string $kunciBatas): PesanKontak
     {
-        $nama = self::bersihkanTeks($data['nama'] ?? null);
-        if ($nama === '') {
-            throw new KontenException('Nama wajib diisi.');
-        }
-        if (mb_strlen($nama) > self::MAX_NAMA) {
-            throw new KontenException('Nama paling banyak 100 karakter.');
-        }
+        $dibersihkan = [
+            'nama' => self::bersihkanTeks($data['nama'] ?? null),
+            'kontak' => self::bersihkanTeks($data['kontak'] ?? null),
+            'pesan' => self::bersihkanTeks($data['pesan'] ?? null),
+        ];
 
-        $kontak = self::bersihkanTeks($data['kontak'] ?? null);
-        if ($kontak === '') {
-            throw new KontenException('WhatsApp atau email wajib diisi.');
-        }
-        if (mb_strlen($kontak) > self::MAX_KONTAK) {
-            throw new KontenException('WhatsApp atau email paling banyak 100 karakter.');
-        }
+        $validator = Validator::make($dibersihkan, [
+            'nama' => ['required', 'string', 'max:'.self::MAX_NAMA],
+            'kontak' => ['required', 'string', 'max:'.self::MAX_KONTAK],
+            'pesan' => ['required', 'string', 'max:'.self::MAX_PESAN],
+        ], [
+            'nama.required' => 'Nama wajib diisi.',
+            'nama.max' => 'Nama paling banyak '.self::MAX_NAMA.' karakter.',
+            'kontak.required' => 'WhatsApp atau email wajib diisi.',
+            'kontak.max' => 'WhatsApp atau email paling banyak '.self::MAX_KONTAK.' karakter.',
+            'pesan.required' => 'Pesan wajib diisi.',
+            'pesan.max' => 'Pesan paling banyak '.self::MAX_PESAN.' karakter.',
+        ]);
 
-        $pesan = self::bersihkanTeks($data['pesan'] ?? null);
-        if ($pesan === '') {
-            throw new KontenException('Pesan wajib diisi.');
-        }
-        if (mb_strlen($pesan) > self::MAX_PESAN) {
-            throw new KontenException('Pesan paling banyak 2000 karakter.');
+        if ($validator->fails()) {
+            throw KontenException::dariValidasi($validator->errors());
         }
 
         $kunciIp = 'kontak:ip:'.hash('sha256', $kunciBatas);
 
-        if (
-            RateLimiter::tooManyAttempts($kunciIp, self::BATAS_PER_IP)
-            || RateLimiter::tooManyAttempts(self::KUNCI_GLOBAL, self::BATAS_GLOBAL)
-        ) {
+        if (RateLimiter::hit($kunciIp, self::JENDELA_IP_DETIK) > self::BATAS_PER_IP) {
             throw new KontenException('Terlalu banyak pesan. Coba lagi beberapa menit lagi.');
         }
 
-        RateLimiter::hit($kunciIp, self::JENDELA_IP_DETIK);
-        RateLimiter::hit(self::KUNCI_GLOBAL, self::JENDELA_GLOBAL_DETIK);
+        if (RateLimiter::hit(self::KUNCI_GLOBAL, self::JENDELA_GLOBAL_DETIK) > self::BATAS_GLOBAL) {
+            throw new KontenException('Terlalu banyak pesan. Coba lagi beberapa menit lagi.');
+        }
 
-        return PesanKontak::create([
-            'nama' => $nama,
-            'kontak' => $kontak,
-            'pesan' => $pesan,
-        ]);
+        return PesanKontak::create($dibersihkan);
     }
 
     private static function bersihkanTeks(mixed $nilai): string

@@ -1,8 +1,9 @@
 <?php
 
+use App\Exceptions\KontenException;
 use App\Support\Kontak;
 use App\Support\ProfilMasjid;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Route;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -60,47 +61,25 @@ new #[Title('Kontak')] class extends Component
             return;
         }
 
-        $namaBersih = trim($this->nama);
-        $kontakBersih = trim($this->kontak);
-        $pesanBersih = trim(str_replace(["\r\n", "\r"], "\n", $this->pesan));
-
-        $validator = Validator::make([
-            'nama' => $namaBersih,
-            'kontak' => $kontakBersih,
-            'pesan' => $pesanBersih,
-        ], [
-            'nama' => ['required', 'string', 'max:100'],
-            'kontak' => ['required', 'string', 'max:100'],
-            'pesan' => ['required', 'string', 'max:2000'],
-        ], [
-            'nama.required' => 'Nama wajib diisi.',
-            'nama.max' => 'Nama paling banyak 100 karakter.',
-            'kontak.required' => 'WhatsApp atau email wajib diisi.',
-            'kontak.max' => 'WhatsApp atau email paling banyak 100 karakter.',
-            'pesan.required' => 'Pesan wajib diisi.',
-            'pesan.max' => 'Pesan paling banyak 2000 karakter.',
-        ]);
-
-        if ($validator->fails()) {
-            $this->setErrorBag($validator->errors());
-            $kolomPertama = $validator->errors()->keys()[0] ?? null;
-            if (is_string($kolomPertama) && in_array($kolomPertama, ['nama', 'kontak', 'pesan'], true)) {
-                $this->fokusElemen($kolomPertama);
-            }
-
-            return;
-        }
-
         try {
             Kontak::kirim([
-                'nama' => $namaBersih,
-                'kontak' => $kontakBersih,
-                'pesan' => $pesanBersih,
+                'nama' => $this->nama,
+                'kontak' => $this->kontak,
+                'pesan' => $this->pesan,
             ], (string) request()->ip());
         } catch (DomainException $e) {
-            $kolom = $this->kolomUntukGalat($e->getMessage());
-            $this->addError($kolom, $e->getMessage());
-            $this->fokusElemen($kolom === 'form' ? 'galat-kontak' : $kolom);
+            if ($e instanceof KontenException && $e->galat !== null) {
+                $this->setErrorBag($e->galat);
+                $kolomPertama = $e->galat->keys()[0] ?? null;
+                if (is_string($kolomPertama) && in_array($kolomPertama, ['nama', 'kontak', 'pesan'], true)) {
+                    $this->fokusElemen($kolomPertama);
+                }
+
+                return;
+            }
+
+            $this->addError('form', $e->getMessage());
+            $this->fokusElemen('galat-kontak');
 
             return;
         }
@@ -108,16 +87,6 @@ new #[Title('Kontak')] class extends Component
         $this->reset(['nama', 'kontak', 'pesan', 'situs']);
         $this->pesanStatus = 'Pesan terkirim. Pengurus akan menghubungi Anda.';
         $this->fokusElemen('status-kontak');
-    }
-
-    private function kolomUntukGalat(string $pesan): string
-    {
-        return match (true) {
-            str_starts_with($pesan, 'Nama') => 'nama',
-            str_starts_with($pesan, 'WhatsApp atau email') => 'kontak',
-            str_starts_with($pesan, 'Pesan') => 'pesan',
-            default => 'form',
-        };
     }
 
     private function fokusElemen(string $id): void
@@ -129,7 +98,9 @@ new #[Title('Kontak')] class extends Component
 
 @php
     $lengkung = '<svg aria-hidden="true" viewBox="0 0 16 12" class="mr-2 inline size-[0.8em] align-[-0.05em]" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12V8a6 6 0 0 1 12 0v4"/></svg>';
-    $kelasInput = 'mt-1.5 block min-h-11 w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-base text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
+    $kelasInput = 'mt-1.5 block min-h-11 w-full rounded-lg border bg-white px-3.5 py-2.5 text-base text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
+    $borderNormal = 'border-neutral-300';
+    $borderGalat = 'border-[color:light-dark(#b91c1c,#fca5a5)]';
     $tautanGaris = 'inline-flex min-h-11 items-center gap-1.5 font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 [overflow-wrap:anywhere]';
     $profil = $this->profil;
     $petaSah = filled($profil['tautan_peta']) && ProfilMasjid::tautanPetaSah($profil['tautan_peta']);
@@ -177,18 +148,16 @@ new #[Title('Kontak')] class extends Component
                 aria-atomic="true"
                 class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
             >
-                @if ($errors->any())
-                    @if ($errors->count() === 1)
-                        <p class="border-y border-[color:light-dark(#b91c1c,#fca5a5)] bg-white px-4 py-3 text-[color:light-dark(#b91c1c,#fca5a5)]">
-                            {{ $errors->first() }}
-                        </p>
-                    @else
-                        <ul class="list-disc space-y-1 border-y border-[color:light-dark(#b91c1c,#fca5a5)] bg-white py-3 pr-4 pl-9 text-[color:light-dark(#b91c1c,#fca5a5)]">
-                            @foreach ($errors->all() as $galat)
-                                <li>{{ $galat }}</li>
-                            @endforeach
-                        </ul>
-                    @endif
+                @if ($errors->count() >= 2)
+                    <ul class="list-disc space-y-1 border-y border-[color:light-dark(#b91c1c,#fca5a5)] bg-white py-3 pr-4 pl-9 text-[color:light-dark(#b91c1c,#fca5a5)]">
+                        @foreach ($errors->all() as $galat)
+                            <li>{{ $galat }}</li>
+                        @endforeach
+                    </ul>
+                @elseif ($errors->has('form'))
+                    <p class="border-y border-[color:light-dark(#b91c1c,#fca5a5)] bg-white px-4 py-3 text-[color:light-dark(#b91c1c,#fca5a5)]">
+                        {{ $errors->first('form') }}
+                    </p>
                 @endif
             </div>
 
@@ -205,7 +174,7 @@ new #[Title('Kontak')] class extends Component
                     required
                     wire:model="nama"
                     @error('nama') aria-invalid="true" aria-describedby="nama-error" @enderror
-                    class="{{ $kelasInput }}"
+                    class="{{ $kelasInput }} {{ $errors->has('nama') ? $borderGalat : $borderNormal }}"
                 >
                 @error('nama')
                     <p id="nama-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
@@ -227,7 +196,7 @@ new #[Title('Kontak')] class extends Component
                     wire:model="kontak"
                     aria-describedby="{{ $errors->has('kontak') ? 'kontak-help kontak-error' : 'kontak-help' }}"
                     @error('kontak') aria-invalid="true" @enderror
-                    class="{{ $kelasInput }}"
+                    class="{{ $kelasInput }} {{ $errors->has('kontak') ? $borderGalat : $borderNormal }}"
                 >
                 <p id="kontak-help" class="mt-1.5 text-sm text-neutral-600">
                     Dipakai pengurus untuk membalas pesan Anda.
@@ -252,7 +221,7 @@ new #[Title('Kontak')] class extends Component
                     wire:model="pesan"
                     aria-describedby="{{ $errors->has('pesan') ? 'pesan-help pesan-error' : 'pesan-help' }}"
                     @error('pesan') aria-invalid="true" @enderror
-                    class="{{ $kelasInput }}"
+                    class="{{ $kelasInput }} {{ $errors->has('pesan') ? $borderGalat : $borderNormal }}"
                 ></textarea>
                 <p id="pesan-help" class="mt-1.5 text-sm text-neutral-600">
                     Maksimal 2.000 karakter.
@@ -276,7 +245,7 @@ new #[Title('Kontak')] class extends Component
                 >
             </div>
 
-            <div class="pt-2">
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2">
                 <button
                     type="submit"
                     wire:loading.attr="disabled"
@@ -286,6 +255,16 @@ new #[Title('Kontak')] class extends Component
                     <span wire:loading.remove wire:target="kirim">Kirim Pesan</span>
                     <span wire:loading wire:target="kirim">Mengirim…</span>
                 </button>
+
+                @if (Route::has('privasi'))
+                    <a
+                        href="{{ route('privasi') }}"
+                        wire:navigate
+                        class="{{ $tautanGaris }}"
+                    >
+                        Kebijakan Privasi
+                    </a>
+                @endif
             </div>
         </form>
 
