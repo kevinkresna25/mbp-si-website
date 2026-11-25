@@ -13,6 +13,8 @@ class WilayahJamaah extends StatsOverviewWidget
 {
     protected static bool $isLazy = false;
 
+    protected ?string $heading = 'Wilayah Jamaah';
+
     protected ?string $pollingInterval = null;
 
     public static function canView(): bool
@@ -35,7 +37,7 @@ class WilayahJamaah extends StatsOverviewWidget
             ->map(function (Wilayah $wilayah) use ($jumlahPerWilayah): Stat {
                 $jumlah = (int) ($jumlahPerWilayah[$wilayah->value] ?? 0);
 
-                return Stat::make($wilayah->label(), $jumlah)
+                $stat = Stat::make($wilayah->label(), $jumlah)
                     ->color(match ($wilayah) {
                         Wilayah::DalamPerum => 'success',
                         Wilayah::LuarPerum => 'gray',
@@ -48,6 +50,10 @@ class WilayahJamaah extends StatsOverviewWidget
                             ],
                         ],
                     ]));
+
+                return $wilayah === Wilayah::PerluDicek
+                    ? $stat->description('Alamat belum terbaca. Periksa lalu tetapkan.')
+                    : $stat;
             })
             ->all();
     }
