@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Kegiatan\Schemas;
 
 use App\Enums\JenisKegiatan;
-use App\Filament\Resources\Kegiatan\KegiatanResource;
 use App\Filament\Support\IsianGambar;
 use App\Models\Kegiatan;
 use App\Rules\TautanAlbum;
@@ -383,7 +382,7 @@ class KegiatanForm
 
         $berikutnya = JadwalKegiatan::berikutnya($sementara);
         $teksBerikutnya = $berikutnya !== null
-            ? KegiatanResource::formatTanggalJam($berikutnya->mulai)
+            ? JadwalKegiatan::formatTanggalJam($berikutnya->mulai)
             : 'Tidak ada jadwal lagi';
 
         return new HtmlString(

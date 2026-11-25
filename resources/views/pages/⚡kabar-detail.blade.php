@@ -7,24 +7,6 @@ use Livewire\Component;
 
 new class extends Component
 {
-    /**
-     * @var array<int, string>
-     */
-    private const array NAMA_BULAN = [
-        1 => 'Januari',
-        2 => 'Februari',
-        3 => 'Maret',
-        4 => 'April',
-        5 => 'Mei',
-        6 => 'Juni',
-        7 => 'Juli',
-        8 => 'Agustus',
-        9 => 'September',
-        10 => 'Oktober',
-        11 => 'November',
-        12 => 'Desember',
-    ];
-
     public Kabar $kabar;
 
     public function mount(Kabar $kabar): void
@@ -45,7 +27,7 @@ new class extends Component
             return '';
         }
 
-        return "{$waktu->day} ".self::NAMA_BULAN[$waktu->month]." {$waktu->year}";
+        return $waktu->locale('id')->translatedFormat('j F Y');
     }
 
     #[Computed]

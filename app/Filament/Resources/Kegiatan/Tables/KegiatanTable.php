@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Kegiatan\Tables;
 
 use App\Enums\JenisKegiatan;
-use App\Filament\Resources\Kegiatan\KegiatanResource;
 use App\Models\Kegiatan;
 use App\Models\KegiatanLibur;
 use App\Models\User;
@@ -59,7 +58,7 @@ class KegiatanTable
                         $item = JadwalKegiatan::berikutnya($record);
 
                         return $item !== null
-                            ? KegiatanResource::formatTanggalJam($item->mulai)
+                            ? JadwalKegiatan::formatTanggalJam($item->mulai)
                             : '—';
                     }),
                 IconColumn::make('tampil')
@@ -176,13 +175,15 @@ class KegiatanTable
             return $query;
         }
 
-        $hariIni = now('Asia/Jakarta')->toDateString();
+        $sekarang = now('Asia/Jakarta');
+        $hariIni = $sekarang->toDateString();
+        $kemarin = $sekarang->subDay()->toDateString();
 
-        // Baris hari ini (Sekali) atau rutin berbatas >= hari ini perlu evaluasi jam/libur lewat JadwalKegiatan::sudahLewat.
+        // Baris kemarin..hari ini (Sekali) atau rutin berbatas >= kemarin perlu evaluasi jam/libur lewat JadwalKegiatan::sudahLewat.
         $kandidatBatas = Kegiatan::query()
-            ->where(function (Builder $q) use ($hariIni): void {
-                $q->where(fn (Builder $s) => $s->where('rutin', false)->where('mulai', $hariIni))
-                    ->orWhere(fn (Builder $s) => $s->where('rutin', true)->whereNotNull('sampai')->where('sampai', '>=', $hariIni));
+            ->where(function (Builder $q) use ($kemarin, $hariIni): void {
+                $q->where(fn (Builder $s) => $s->where('rutin', false)->whereBetween('mulai', [$kemarin, $hariIni]))
+                    ->orWhere(fn (Builder $s) => $s->where('rutin', true)->whereNotNull('sampai')->where('sampai', '>=', $kemarin));
             })
             ->get();
 
@@ -208,9 +209,9 @@ class KegiatanTable
             });
         }
 
-        return $query->where(function (Builder $q) use ($hariIni, $lewatBatasIds): void {
-            $q->where(fn (Builder $s) => $s->where('rutin', false)->where('mulai', '<', $hariIni))
-                ->orWhere(fn (Builder $s) => $s->where('rutin', true)->whereNotNull('sampai')->where('sampai', '<', $hariIni));
+        return $query->where(function (Builder $q) use ($kemarin, $lewatBatasIds): void {
+            $q->where(fn (Builder $s) => $s->where('rutin', false)->where('mulai', '<', $kemarin))
+                ->orWhere(fn (Builder $s) => $s->where('rutin', true)->whereNotNull('sampai')->where('sampai', '<', $kemarin));
 
             if ($lewatBatasIds !== []) {
                 $q->orWhereIn('id', $lewatBatasIds);
@@ -248,7 +249,7 @@ class KegiatanTable
                 continue;
             }
 
-            $opsi[$tanggalStr] = KegiatanResource::formatTanggalDenganHari($tanggal);
+            $opsi[$tanggalStr] = JadwalKegiatan::formatTanggalDenganHari($tanggal);
             if (count($opsi) >= self::MAKS_OPSI_LIBUR) {
                 break;
             }
@@ -274,7 +275,7 @@ class KegiatanTable
             ->filter(fn (KegiatanLibur $item): bool => $item->tanggal->gte($hariIni))
             ->sortBy(fn (KegiatanLibur $item): string => $item->tanggal->format('Y-m-d'))
             ->mapWithKeys(function (KegiatanLibur $item): array {
-                $label = KegiatanResource::formatTanggalDenganHari($item->tanggal);
+                $label = JadwalKegiatan::formatTanggalDenganHari($item->tanggal);
                 if (filled($item->alasan)) {
                     $label .= " — {$item->alasan}";
                 }

@@ -1,59 +1,13 @@
 <?php
 
 use App\Models\Kegiatan;
-use App\Models\KegiatanLibur;
+use App\Support\JadwalItem;
 use App\Support\JadwalKegiatan;
-use App\Support\JadwalSholat;
-use Carbon\CarbonImmutable;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 new class extends Component
 {
-    private const int HARI_MAKS = 366;
-
-    /**
-     * @var array<int, string>
-     */
-    private const array NAMA_HARI = [
-        1 => 'Senin',
-        2 => 'Selasa',
-        3 => 'Rabu',
-        4 => 'Kamis',
-        5 => 'Jumat',
-        6 => 'Sabtu',
-        7 => 'Ahad',
-    ];
-
-    /**
-     * @var array<int, string>
-     */
-    private const array NAMA_BULAN = [
-        1 => 'Januari',
-        2 => 'Februari',
-        3 => 'Maret',
-        4 => 'April',
-        5 => 'Mei',
-        6 => 'Juni',
-        7 => 'Juli',
-        8 => 'Agustus',
-        9 => 'September',
-        10 => 'Oktober',
-        11 => 'November',
-        12 => 'Desember',
-    ];
-
-    /**
-     * @var array<string, string>
-     */
-    private const array NAMA_BADAL = [
-        'subuh' => 'Subuh',
-        'dzuhur' => 'Dzuhur',
-        'ashar' => 'Ashar',
-        'maghrib' => 'Maghrib',
-        'isya' => 'Isya',
-    ];
-
     public Kegiatan $kegiatan;
 
     public function mount(Kegiatan $kegiatan): void
@@ -77,44 +31,14 @@ new class extends Component
             return [];
         }
 
-        $sekarang = now('Asia/Jakarta')->toImmutable();
-        $dari = $sekarang->startOfDay();
-        $sampai = $dari->addDays(self::HARI_MAKS);
-        $tanggals = JadwalKegiatan::tanggalAntara($this->kegiatan, $dari, $sampai);
-
-        if ($tanggals === []) {
-            return [];
-        }
-
-        $liburs = $this->kegiatan->libur()
-            ->whereBetween('tanggal', [$dari->format('Y-m-d'), $sampai->format('Y-m-d')])
-            ->get()
-            ->keyBy(fn (KegiatanLibur $item): string => $item->tanggal->format('Y-m-d'));
-
-        $cacheSholat = [];
-        $hasil = [];
-
-        foreach ($tanggals as $tanggal) {
-            $waktuMulai = $this->waktuMulaiUntukTanggal($tanggal, $cacheSholat);
-            if ($waktuMulai === null || $waktuMulai->addHours(2)->lt($sekarang)) {
-                continue;
-            }
-
-            $libur = $liburs->get($tanggal->format('Y-m-d'));
-
-            $hasil[] = [
-                'tanggal' => self::formatTanggalDenganHari($tanggal),
-                'waktu' => $this->formatWaktu($waktuMulai),
-                'apakah_libur' => $libur !== null,
-                'alasan_libur' => $libur?->alasan,
-            ];
-
-            if (count($hasil) >= 5) {
-                break;
-            }
-        }
-
-        return $hasil;
+        return JadwalKegiatan::daftarBerikutnya($this->kegiatan, 5)
+            ->map(fn (JadwalItem $item): array => [
+                'tanggal' => JadwalKegiatan::formatTanggalDenganHari($item->mulai),
+                'waktu' => JadwalKegiatan::formatWaktu($item->kegiatan, $item->mulai, denganPukul: true),
+                'apakah_libur' => $item->libur !== null,
+                'alasan_libur' => $item->libur?->alasan,
+            ])
+            ->all();
     }
 
     public function render(): mixed
@@ -125,57 +49,6 @@ new class extends Component
 
         return $this->view()
             ->title($this->kegiatan->judul);
-    }
-
-    /**
-     * @param  array<string, array{imsak: string, subuh: string, terbit: string, dzuhur: string, ashar: string, maghrib: string, isya: string}>  $cacheSholat
-     */
-    private function waktuMulaiUntukTanggal(CarbonImmutable $tanggal, array &$cacheSholat): ?CarbonImmutable
-    {
-        $badal = is_string($this->kegiatan->badal) ? strtolower(trim($this->kegiatan->badal)) : '';
-
-        if ($badal !== '' && isset(self::NAMA_BADAL[$badal])) {
-            $kunci = $tanggal->format('Y-m-d');
-            $cacheSholat[$kunci] ??= JadwalSholat::hari($tanggal);
-            $jam = self::parseJam($cacheSholat[$kunci][$badal] ?? null);
-
-            return $jam !== null ? $tanggal->setTime($jam[0], $jam[1]) : null;
-        }
-
-        $jam = self::parseJam($this->kegiatan->jam);
-
-        return $jam !== null ? $tanggal->setTime($jam[0], $jam[1]) : null;
-    }
-
-    private function formatWaktu(CarbonImmutable $waktuMulai): string
-    {
-        $badal = is_string($this->kegiatan->badal) ? strtolower(trim($this->kegiatan->badal)) : '';
-
-        if ($badal !== '' && isset(self::NAMA_BADAL[$badal])) {
-            return "ba'da ".self::NAMA_BADAL[$badal];
-        }
-
-        return 'pukul '.$waktuMulai->format('H.i');
-    }
-
-    /**
-     * @return array{0: int, 1: int}|null
-     */
-    private static function parseJam(?string $jam): ?array
-    {
-        if ($jam === null || preg_match('/^([01]?[0-9]|2[0-3]):([0-5][0-9])(?::[0-5][0-9])?$/', trim($jam), $cocok) !== 1) {
-            return null;
-        }
-
-        return [(int) $cocok[1], (int) $cocok[2]];
-    }
-
-    private static function formatTanggalDenganHari(CarbonImmutable $tanggal): string
-    {
-        $hari = self::NAMA_HARI[$tanggal->dayOfWeekIso];
-        $bulan = self::NAMA_BULAN[$tanggal->month];
-
-        return "{$hari}, {$tanggal->day} {$bulan} {$tanggal->year}";
     }
 };
 ?>

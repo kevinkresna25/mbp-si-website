@@ -7,6 +7,7 @@ use App\Models\Kegiatan;
 use App\Models\KegiatanLibur;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Carbon\Exceptions\InvalidFormatException;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,37 +26,6 @@ class JadwalKegiatan
     private const int HARI_MAKS_BERIKUTNYA = 366;
 
     private const int MAX_ALASAN_LIBUR = 150;
-
-    /**
-     * @var array<int, string>
-     */
-    private const array NAMA_HARI = [
-        1 => 'Senin',
-        2 => 'Selasa',
-        3 => 'Rabu',
-        4 => 'Kamis',
-        5 => 'Jumat',
-        6 => 'Sabtu',
-        7 => 'Ahad',
-    ];
-
-    /**
-     * @var array<int, string>
-     */
-    private const array NAMA_BULAN = [
-        1 => 'Januari',
-        2 => 'Februari',
-        3 => 'Maret',
-        4 => 'April',
-        5 => 'Mei',
-        6 => 'Juni',
-        7 => 'Juli',
-        8 => 'Agustus',
-        9 => 'September',
-        10 => 'Oktober',
-        11 => 'November',
-        12 => 'Desember',
-    ];
 
     /**
      * @var array<string, string>
@@ -146,8 +116,9 @@ class JadwalKegiatan
         }
 
         $sekarang = self::sekarang();
-        $dari = $sekarang->startOfDay();
-        $sampai = $dari->addDays($hari);
+        $hariIni = $sekarang->startOfDay();
+        $dari = $hariIni->subDay();
+        $sampai = $hariIni->addDays($hari);
         $dariStr = $dari->format('Y-m-d');
         $sampaiStr = $sampai->format('Y-m-d');
 
@@ -205,14 +176,44 @@ class JadwalKegiatan
     public static function berikutnya(Kegiatan $kegiatan): ?JadwalItem
     {
         $sekarang = self::sekarang();
-        $dari = $sekarang->startOfDay();
-        $sampai = $dari->addDays(self::HARI_MAKS_BERIKUTNYA);
+        $hariIni = $sekarang->startOfDay();
 
-        return self::cariBerikutnya($kegiatan, $sekarang, $dari, $sampai);
+        return self::kandidatJadwal(
+            $kegiatan,
+            $sekarang,
+            $hariIni->subDay(),
+            $hariIni->addDays(self::HARI_MAKS_BERIKUTNYA),
+            sertakanLibur: false,
+            maks: 1,
+        )->first();
     }
 
     /**
-     * Menentukan apakah Kegiatan sudah tidak memiliki jadwal lagi.
+     * Mengambil daftar jadwal Kegiatan mendatang (termasuk yang Libur) hingga 366 hari ke depan.
+     *
+     * @return Collection<int, JadwalItem>
+     */
+    public static function daftarBerikutnya(Kegiatan $kegiatan, int $maks = 5): Collection
+    {
+        if ($maks <= 0) {
+            return collect();
+        }
+
+        $sekarang = self::sekarang();
+        $hariIni = $sekarang->startOfDay();
+
+        return self::kandidatJadwal(
+            $kegiatan,
+            $sekarang,
+            $hariIni->subDay(),
+            $hariIni->addDays(self::HARI_MAKS_BERIKUTNYA),
+            sertakanLibur: true,
+            maks: $maks,
+        );
+    }
+
+    /**
+     * Menentukan apakah Kegiatan sudah tidak memiliki jadwal lagi (tanggal Libur tetap dihitung sebagai jadwal).
      */
     public static function sudahLewat(Kegiatan $kegiatan): bool
     {
@@ -223,6 +224,7 @@ class JadwalKegiatan
 
         $sekarang = self::sekarang();
         $hariIni = $sekarang->startOfDay();
+        $kemarin = $hariIni->subDay();
 
         if (! $kegiatan->rutin) {
             $cacheSholat = [];
@@ -238,13 +240,21 @@ class JadwalKegiatan
             return false;
         }
 
-        if ($sampai->lt($hariIni)) {
+        if ($sampai->lt($kemarin)) {
             return true;
         }
 
         $batasCek = $sampai->min($hariIni->max($mulai)->addDays(self::HARI_MAKS_BERIKUTNYA));
+        $cacheSholat = [];
 
-        return self::cariBerikutnya($kegiatan, $sekarang, $hariIni, $batasCek) === null;
+        foreach (self::tanggalAntara($kegiatan, $kemarin, $batasCek) as $tanggal) {
+            $waktuMulai = self::waktuMulai($kegiatan, $tanggal, $cacheSholat);
+            if ($waktuMulai !== null && ! self::sudahMelewatiBatas($waktuMulai, $sekarang)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -281,7 +291,7 @@ class JadwalKegiatan
 
         $bagianHari = count($daftarHari) === 7
             ? 'hari'
-            : self::gabungDaftar(array_map(fn (int $h): string => self::NAMA_HARI[$h], $daftarHari));
+            : self::gabungDaftar(array_map(fn (int $h): string => self::namaHari($h), $daftarHari));
 
         if ($daftarPekan === null) {
             $kalimat = "Setiap {$bagianHari} {$teksWaktu}";
@@ -368,30 +378,115 @@ class JadwalKegiatan
         $kegiatan->unsetRelation('libur');
     }
 
-    private static function cariBerikutnya(
+    /**
+     * Menghapus Libur mendatang yang tidak lagi jatuh pada tanggal jadwal (atau seluruh Libur mendatang bila rutin -> sekali).
+     */
+    public static function bersihkanLiburTidakCocok(Kegiatan $kegiatan): void
+    {
+        $hariIniStr = self::sekarang()->startOfDay()->format('Y-m-d');
+
+        if (! $kegiatan->rutin) {
+            $terhapus = KegiatanLibur::query()
+                ->where('kegiatan_id', $kegiatan->id)
+                ->where('tanggal', '>=', $hariIniStr)
+                ->delete();
+
+            if ($terhapus > 0) {
+                $kegiatan->unsetRelation('libur');
+            }
+
+            return;
+        }
+
+        $liburMendatang = KegiatanLibur::query()
+            ->where('kegiatan_id', $kegiatan->id)
+            ->where('tanggal', '>=', $hariIniStr)
+            ->get();
+
+        if ($liburMendatang->isEmpty()) {
+            return;
+        }
+
+        $hapusIds = [];
+        foreach ($liburMendatang as $libur) {
+            if (self::tanggalAntara($kegiatan, $libur->tanggal, $libur->tanggal) === []) {
+                $hapusIds[] = $libur->id;
+            }
+        }
+
+        if ($hapusIds !== []) {
+            KegiatanLibur::query()->whereIn('id', $hapusIds)->delete();
+            $kegiatan->unsetRelation('libur');
+        }
+    }
+
+    public static function formatTanggal(CarbonInterface $tanggal): string
+    {
+        return self::keZona($tanggal)->locale('id')->translatedFormat('j F Y');
+    }
+
+    public static function formatTanggalDenganHari(CarbonInterface $tanggal): string
+    {
+        $lokal = self::keZona($tanggal);
+
+        return self::namaHari($lokal->dayOfWeekIso).', '.self::formatTanggal($lokal);
+    }
+
+    public static function formatTanggalJam(CarbonInterface $waktu): string
+    {
+        $lokal = self::keZona($waktu);
+
+        return self::formatTanggalDenganHari($lokal).' pukul '.$lokal->format('H.i');
+    }
+
+    public static function formatWaktu(Kegiatan $kegiatan, CarbonInterface $mulai, bool $denganPukul = false): string
+    {
+        $badal = self::kunciBadal($kegiatan);
+        if ($badal !== null) {
+            return "ba'da ".self::NAMA_BADAL[$badal];
+        }
+
+        $lokal = self::keZona($mulai);
+
+        return ($denganPukul ? 'pukul ' : '').$lokal->format('H.i');
+    }
+
+    /**
+     * @return Collection<int, JadwalItem>
+     */
+    private static function kandidatJadwal(
         Kegiatan $kegiatan,
         CarbonImmutable $sekarang,
         CarbonImmutable $dari,
         CarbonImmutable $sampai,
-    ): ?JadwalItem {
+        bool $sertakanLibur,
+        int $maks,
+    ): Collection {
         $tanggalKandidat = self::tanggalAntara($kegiatan, $dari, $sampai);
         if ($tanggalKandidat === []) {
-            return null;
+            return collect();
         }
 
-        $liburTanggals = [];
+        $liburPerTanggal = collect();
         if ($kegiatan->exists) {
-            $liburTanggals = KegiatanLibur::query()
-                ->where('kegiatan_id', $kegiatan->id)
-                ->whereBetween('tanggal', [$dari->format('Y-m-d'), $sampai->format('Y-m-d')])
-                ->get(['tanggal'])
-                ->mapWithKeys(fn (KegiatanLibur $item): array => [$item->tanggal->format('Y-m-d') => true])
-                ->all();
+            $daftarLibur = $kegiatan->relationLoaded('libur')
+                ? $kegiatan->libur
+                : KegiatanLibur::query()
+                    ->where('kegiatan_id', $kegiatan->id)
+                    ->whereBetween('tanggal', [$dari->format('Y-m-d'), $sampai->format('Y-m-d')])
+                    ->get();
+
+            $liburPerTanggal = $daftarLibur->keyBy(
+                fn (KegiatanLibur $item): string => $item->tanggal->format('Y-m-d'),
+            );
         }
 
         $cacheSholat = [];
+        $hasil = [];
+
         foreach ($tanggalKandidat as $tanggal) {
-            if (isset($liburTanggals[$tanggal->format('Y-m-d')])) {
+            $libur = $liburPerTanggal->get($tanggal->format('Y-m-d'));
+            if (! $sertakanLibur && $libur !== null) {
                 continue;
             }
 
@@ -400,10 +495,13 @@ class JadwalKegiatan
                 continue;
             }
 
-            return new JadwalItem($kegiatan, $mulai, null);
+            $hasil[] = new JadwalItem($kegiatan, $mulai, $sertakanLibur ? $libur : null);
+            if (count($hasil) >= $maks) {
+                break;
+            }
         }
 
-        return null;
+        return collect($hasil);
     }
 
     private static function sekarang(): CarbonImmutable
@@ -518,14 +616,21 @@ class JadwalKegiatan
         return array_values($hasil);
     }
 
-    private static function formatTanggal(CarbonImmutable $tanggal): string
+    private static function keZona(CarbonInterface $waktu): CarbonImmutable
     {
-        return $tanggal->day.' '.self::NAMA_BULAN[$tanggal->month].' '.$tanggal->year;
+        return CarbonImmutable::instance($waktu)->setTimezone(self::TIMEZONE);
     }
 
-    private static function formatTanggalDenganHari(CarbonImmutable $tanggal): string
+    private static function namaHari(int $hariIso): string
     {
-        return self::NAMA_HARI[$tanggal->dayOfWeekIso].', '.self::formatTanggal($tanggal);
+        if ($hariIso === 7) {
+            return 'Ahad';
+        }
+
+        // 2026-11-23 adalah Senin (ISO 1).
+        return CarbonImmutable::create(2026, 11, 22 + $hariIso, 0, 0, 0, self::TIMEZONE)
+            ->locale('id')
+            ->translatedFormat('l');
     }
 
     /**

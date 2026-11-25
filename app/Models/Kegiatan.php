@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\JenisKegiatan;
 use App\Models\Concerns\PunyaGambar;
+use App\Support\JadwalKegiatan;
 use Database\Factories\KegiatanFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -52,6 +53,12 @@ class Kegiatan extends Model
         static::creating(function (self $kegiatan): void {
             if (blank($kegiatan->slug)) {
                 $kegiatan->slug = self::buatSlugUnik((string) $kegiatan->judul);
+            }
+        });
+
+        static::updated(function (self $kegiatan): void {
+            if ($kegiatan->wasChanged(['rutin', 'mulai', 'sampai', 'hari', 'pekan'])) {
+                JadwalKegiatan::bersihkanLiburTidakCocok($kegiatan);
             }
         });
     }

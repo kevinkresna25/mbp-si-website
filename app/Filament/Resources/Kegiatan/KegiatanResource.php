@@ -9,7 +9,6 @@ use App\Filament\Resources\Kegiatan\Schemas\KegiatanForm;
 use App\Filament\Resources\Kegiatan\Tables\KegiatanTable;
 use App\Models\Kegiatan;
 use BackedEnum;
-use Carbon\CarbonImmutable;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
@@ -17,37 +16,6 @@ use UnitEnum;
 
 class KegiatanResource extends Resource
 {
-    /**
-     * @var array<int, string>
-     */
-    private const array NAMA_HARI = [
-        1 => 'Senin',
-        2 => 'Selasa',
-        3 => 'Rabu',
-        4 => 'Kamis',
-        5 => 'Jumat',
-        6 => 'Sabtu',
-        7 => 'Ahad',
-    ];
-
-    /**
-     * @var array<int, string>
-     */
-    private const array NAMA_BULAN = [
-        1 => 'Januari',
-        2 => 'Februari',
-        3 => 'Maret',
-        4 => 'April',
-        5 => 'Mei',
-        6 => 'Juni',
-        7 => 'Juli',
-        8 => 'Agustus',
-        9 => 'September',
-        10 => 'Oktober',
-        11 => 'November',
-        12 => 'Desember',
-    ];
-
     protected static ?string $model = Kegiatan::class;
 
     protected static string|UnitEnum|null $navigationGroup = 'Konten';
@@ -83,18 +51,5 @@ class KegiatanResource extends Resource
             'create' => CreateKegiatan::route('/create'),
             'edit' => EditKegiatan::route('/{record}/edit'),
         ];
-    }
-
-    public static function formatTanggalDenganHari(CarbonImmutable $tanggal): string
-    {
-        $hari = self::NAMA_HARI[$tanggal->dayOfWeekIso];
-        $bulan = self::NAMA_BULAN[$tanggal->month];
-
-        return "{$hari}, {$tanggal->day} {$bulan} {$tanggal->year}";
-    }
-
-    public static function formatTanggalJam(CarbonImmutable $waktu): string
-    {
-        return self::formatTanggalDenganHari($waktu).' pukul '.$waktu->format('H.i');
     }
 }

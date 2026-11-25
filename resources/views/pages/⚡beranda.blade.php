@@ -18,37 +18,6 @@ new class extends Component
 {
     private const LIMA_WAKTU = ['subuh' => 'Subuh', 'dzuhur' => 'Dzuhur', 'ashar' => 'Ashar', 'maghrib' => 'Maghrib', 'isya' => 'Isya'];
 
-    /**
-     * @var array<int, string>
-     */
-    private const array NAMA_HARI = [
-        1 => 'Senin',
-        2 => 'Selasa',
-        3 => 'Rabu',
-        4 => 'Kamis',
-        5 => 'Jumat',
-        6 => 'Sabtu',
-        7 => 'Ahad',
-    ];
-
-    /**
-     * @var array<int, string>
-     */
-    private const array NAMA_BULAN = [
-        1 => 'Januari',
-        2 => 'Februari',
-        3 => 'Maret',
-        4 => 'April',
-        5 => 'Mei',
-        6 => 'Juni',
-        7 => 'Juli',
-        8 => 'Agustus',
-        9 => 'September',
-        10 => 'Oktober',
-        11 => 'November',
-        12 => 'Desember',
-    ];
-
     #[Computed]
     public function sekarang(): CarbonImmutable
     {
@@ -193,18 +162,7 @@ new class extends Component
             return 'Besok';
         }
 
-        return self::NAMA_HARI[$mulai->dayOfWeekIso].', '.$mulai->day.' '.self::NAMA_BULAN[$mulai->month].' '.$mulai->year;
-    }
-
-    public function formatWaktuKegiatan(Kegiatan $kegiatan, CarbonImmutable $mulai): string
-    {
-        $badal = is_string($kegiatan->badal) ? strtolower(trim($kegiatan->badal)) : '';
-
-        if ($badal !== '' && isset(self::LIMA_WAKTU[$badal])) {
-            return "ba'da ".self::LIMA_WAKTU[$badal];
-        }
-
-        return $mulai->format('H.i');
+        return JadwalKegiatan::formatTanggalDenganHari($mulai);
     }
 
     public function formatTanggalKabar(Kabar $kabar): string
@@ -215,7 +173,7 @@ new class extends Component
             return '';
         }
 
-        return $waktu->day.' '.self::NAMA_BULAN[$waktu->month].' '.$waktu->year;
+        return $waktu->locale('id')->translatedFormat('j F Y');
     }
 
     /**
@@ -356,7 +314,7 @@ new class extends Component
                         <p class="mt-1.5 text-neutral-700 tabular-nums">
                             <span>{{ $this->formatTanggalKegiatan($item->mulai) }}</span>
                             <span aria-hidden="true"> · </span>
-                            <span class="font-semibold text-neutral-900">{{ $this->formatWaktuKegiatan($kegiatan, $item->mulai) }}</span>
+                            <span class="font-semibold text-neutral-900">{{ JadwalKegiatan::formatWaktu($kegiatan, $item->mulai) }}</span>
                         </p>
 
                         @if ($meta !== [])

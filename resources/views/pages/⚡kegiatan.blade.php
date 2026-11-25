@@ -3,7 +3,6 @@
 use App\Models\Kegiatan;
 use App\Support\JadwalItem;
 use App\Support\JadwalKegiatan;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -15,48 +14,6 @@ use Livewire\WithPagination;
 new #[Title('Kegiatan')] class extends Component
 {
     use WithPagination;
-
-    /**
-     * @var array<int, string>
-     */
-    private const array NAMA_HARI = [
-        1 => 'Senin',
-        2 => 'Selasa',
-        3 => 'Rabu',
-        4 => 'Kamis',
-        5 => 'Jumat',
-        6 => 'Sabtu',
-        7 => 'Ahad',
-    ];
-
-    /**
-     * @var array<int, string>
-     */
-    private const array NAMA_BULAN = [
-        1 => 'Januari',
-        2 => 'Februari',
-        3 => 'Maret',
-        4 => 'April',
-        5 => 'Mei',
-        6 => 'Juni',
-        7 => 'Juli',
-        8 => 'Agustus',
-        9 => 'September',
-        10 => 'Oktober',
-        11 => 'November',
-        12 => 'Desember',
-    ];
-
-    /**
-     * @var array<string, string>
-     */
-    private const array NAMA_BADAL = [
-        'subuh' => 'Subuh',
-        'dzuhur' => 'Dzuhur',
-        'ashar' => 'Ashar',
-        'maghrib' => 'Maghrib',
-        'isya' => 'Isya',
-    ];
 
     /**
      * Jadwal 30 hari mendatang dikelompokkan per tanggal.
@@ -74,7 +31,7 @@ new #[Title('Kegiatan')] class extends Component
 
                 return [
                     'tanggal_kunci' => $kunci,
-                    'tanggal_label' => self::formatTanggalDenganHari($pertama->mulai),
+                    'tanggal_label' => JadwalKegiatan::formatTanggalDenganHari($pertama->mulai),
                     'items' => $grup->values(),
                 ];
             })
@@ -89,13 +46,13 @@ new #[Title('Kegiatan')] class extends Component
     #[Computed]
     public function kegiatanRutin(): Collection
     {
-        $hariIni = now('Asia/Jakarta')->toDateString();
+        $kemarin = now('Asia/Jakarta')->subDay()->toDateString();
 
         return Kegiatan::tampil()
             ->where('rutin', true)
-            ->where(function (Builder $query) use ($hariIni): void {
+            ->where(function (Builder $query) use ($kemarin): void {
                 $query->whereNull('sampai')
-                    ->orWhere('sampai', '>=', $hariIni);
+                    ->orWhere('sampai', '>=', $kemarin);
             })
             ->orderBy('judul')
             ->orderBy('id')
@@ -105,53 +62,40 @@ new #[Title('Kegiatan')] class extends Component
     }
 
     /**
-     * Arsip Kegiatan sekali yang sudah lewat, terbaru dulu.
+     * Arsip Kegiatan sekali maupun rutin yang sudah lewat, terbaru dulu.
      *
      * @return LengthAwarePaginator<int, Kegiatan>
      */
     #[Computed]
     public function sudahLewat(): LengthAwarePaginator
     {
-        $hariIni = now('Asia/Jakarta')->toDateString();
+        $sekarang = now('Asia/Jakarta');
+        $hariIni = $sekarang->toDateString();
+        $kemarin = $sekarang->subDay()->toDateString();
 
-        $lewatHariIniIds = Kegiatan::tampil()
-            ->where('rutin', false)
-            ->where('mulai', $hariIni)
+        $lewatPerluCekIds = Kegiatan::tampil()
+            ->where(function (Builder $query) use ($kemarin, $hariIni): void {
+                $query->where(fn (Builder $q) => $q->where('rutin', false)->whereBetween('mulai', [$kemarin, $hariIni]))
+                    ->orWhere(fn (Builder $q) => $q->where('rutin', true)->whereNotNull('sampai')->where('sampai', '>=', $kemarin));
+            })
             ->get()
             ->filter(fn (Kegiatan $kegiatan): bool => JadwalKegiatan::sudahLewat($kegiatan))
             ->pluck('id')
             ->all();
 
         return Kegiatan::tampil()
-            ->where('rutin', false)
-            ->where(function (Builder $query) use ($hariIni, $lewatHariIniIds): void {
-                $query->where('mulai', '<', $hariIni);
+            ->where(function (Builder $query) use ($kemarin, $lewatPerluCekIds): void {
+                $query->where(fn (Builder $q) => $q->where('rutin', false)->where('mulai', '<', $kemarin))
+                    ->orWhere(fn (Builder $q) => $q->where('rutin', true)->whereNotNull('sampai')->where('sampai', '<', $kemarin));
 
-                if ($lewatHariIniIds !== []) {
-                    $query->orWhereIn('id', $lewatHariIniIds);
+                if ($lewatPerluCekIds !== []) {
+                    $query->orWhereIn('id', $lewatPerluCekIds);
                 }
             })
-            ->orderByDesc('mulai')
+            ->orderByRaw('COALESCE(sampai, mulai) DESC')
             ->orderByDesc('jam')
             ->orderByDesc('id')
             ->paginate(12);
-    }
-
-    public function formatWaktu(Kegiatan $kegiatan, CarbonImmutable $mulai): string
-    {
-        if (is_string($kegiatan->badal) && isset(self::NAMA_BADAL[$kegiatan->badal])) {
-            return "ba'da ".self::NAMA_BADAL[$kegiatan->badal];
-        }
-
-        return $mulai->format('H.i');
-    }
-
-    private static function formatTanggalDenganHari(CarbonImmutable $tanggal): string
-    {
-        $hari = self::NAMA_HARI[$tanggal->dayOfWeekIso];
-        $bulan = self::NAMA_BULAN[$tanggal->month];
-
-        return "{$hari}, {$tanggal->day} {$bulan} {$tanggal->year}";
     }
 };
 ?>
@@ -214,7 +158,7 @@ new #[Title('Kegiatan')] class extends Component
 
                                         <div class="flex flex-wrap items-center gap-2">
                                             <span class="font-semibold text-neutral-900 tabular-nums">
-                                                {{ $this->formatWaktu($kegiatan, $item->mulai) }}
+                                                {{ JadwalKegiatan::formatWaktu($kegiatan, $item->mulai) }}
                                             </span>
                                             @if ($item->libur !== null)
                                                 <span class="inline-flex items-center rounded-md border border-neutral-400 bg-white px-2.5 py-0.5 text-sm font-semibold text-neutral-900">
