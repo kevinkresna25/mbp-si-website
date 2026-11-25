@@ -3,6 +3,7 @@
 use App\Http\Controllers\DonasiController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\KeuanganController;
+use App\Http\Controllers\KontenController;
 use Illuminate\Support\Facades\Route;
 
 Route::livewire('/', 'pages::beranda')->name('beranda');
@@ -44,3 +45,9 @@ Route::get('/keuangan/cetak/{tahun}/{bulan}', [KeuanganController::class, 'cetak
     ->where(['tahun' => '[0-9]{4}', 'bulan' => '[0-9]{1,2}'])
     ->middleware('auth')
     ->name('keuangan.cetak');
+
+Route::get('/kegiatan/{kegiatan:slug}/gambar', [KontenController::class, 'gambarKegiatan'])
+    ->name('kegiatan.gambar');
+
+Route::get('/kabar/{kabar:slug}/gambar', [KontenController::class, 'gambarKabar'])
+    ->name('kabar.gambar');
