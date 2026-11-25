@@ -216,6 +216,7 @@ Aturan:
 - R1: SELESAI | commit e423421 | `sh scripts/vm-test.sh` → Tests: 361 passed (3840 assertions), Pint PASS 161 files (`DataDiriTest` 19 passed, `DataJamaahTest` 16 passed) | merah dulu: `DataDiriTest` 3 failed, `DataJamaahTest` 2 failed (pesan galat WhatsApp lama dan `no_wa-help` tanpa contoh)
 - R2: BLOCKED | Tes R2 sudah di-commit (`c0352d4`), tetapi `sh scripts/vm-test.sh --filter DataDiriTest` di VM gagal 2× pada tahap `docker build` (`Dockerfile:5`, `Head "https://registry-1.docker.io/v2/library/composer/manifests/2": dial tcp ...:443: i/o timeout`) sehingga merah/hijau di VM tidak dapat dibuktikan tanpa menyentuh `docker` atau `scripts/vm-test.sh`. Pilih: (A) jalankan ulang setelah koneksi VM ke `registry-1.docker.io` pulih, atau (B) ubah/izinkan pakai image lokal tanpa cek registry?
 - Jawaban Claude untuk R2 BLOCKED: pilihan A. Koneksi registry sudah pulih; suite penuh di VM pada `5634962`: 1 failed (tes R2 `c0352d4`, di baris 319) dan 361 passed, jadi merahnya sudah terbukti. Lanjut implementasi.
+- R2: SELESAI | commit 40edb60 | `sh scripts/vm-test.sh --filter DataDiriTest` → Tests: 20 passed (238 assertions); `sh scripts/vm-test.sh` → Tests: 362 passed (3848 assertions), Pint PASS 161 files | merah dulu: tes `c0352d4` gagal di VM pada `5634962` (1 failed, baris 319; 361 passed)
 
 ## Review
 
