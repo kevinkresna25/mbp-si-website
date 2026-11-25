@@ -340,10 +340,10 @@ class JamaahResourceTest extends TestCase
             ->searchTable('0062 812')
             ->assertCanSeeTableRecords([$indonesia])
             ->assertCanNotSeeTableRecords([$singapura, $lain])
-            ->searchTable('0065 8123')
+            ->searchTable('00658123')
             ->assertCanSeeTableRecords([$singapura])
             ->assertCanNotSeeTableRecords([$indonesia, $lain])
-            ->searchTable('0065 812')
+            ->searchTable('0065812')
             ->assertCanNotSeeTableRecords([$indonesia, $singapura, $lain]);
     }
 
