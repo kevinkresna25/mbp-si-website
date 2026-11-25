@@ -7,6 +7,7 @@ use App\Filament\Resources\Kabar\KabarResource;
 use App\Filament\Resources\Kabar\Pages\CreateKabar;
 use App\Filament\Resources\Kabar\Pages\EditKabar;
 use App\Filament\Resources\Kabar\Pages\ListKabar;
+use App\Filament\Resources\Kabar\Schemas\KabarForm;
 use App\Models\Kabar;
 use App\Models\User;
 use Carbon\Carbon;
@@ -226,8 +227,8 @@ class KabarResourceTest extends TestCase
             '<p></p>',
             '<p><br></p>',
             '<p>&nbsp;</p>',
-            '<script>alert(1)</script>',
-            '<iframe src="https://evil.test"></iframe>',
+            '<p><script>alert(1)</script></p>',
+            '<p><iframe src="https://evil.test"></iframe></p>',
         ] as $isiKosong) {
             Livewire::actingAs($this->sekretariat)
                 ->test(CreateKabar::class)
@@ -286,6 +287,7 @@ class KabarResourceTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame('<p>Pembaruan resmi.</p>', $kabar->fresh()->isi);
+        $this->assertSame('', KabarForm::normalisasiData(['isi' => '<script>alert(1)</script>'])['isi']);
 
         // Judul melebihi 150 karakter dan tautan album tidak sah ditolak.
         Livewire::actingAs($this->sekretariat)
@@ -335,6 +337,7 @@ class KabarResourceTest extends TestCase
         $gambarLama = $kabar->gambar;
         Livewire::actingAs($this->sekretariat)
             ->test(EditKabar::class, ['record' => $kabar->getRouteKey()])
+            ->fillForm(['gambar' => []])
             ->fillForm([
                 'gambar' => UploadedFile::fake()->image('kanopi-baru.png', 600, 400),
             ])
@@ -345,6 +348,12 @@ class KabarResourceTest extends TestCase
         $this->assertNotSame($gambarLama, $kabar->gambar);
         Storage::disk('local')->assertMissing($gambarLama);
         Storage::disk('local')->assertExists($kabar->gambar);
+
+        $infoBaru = getimagesizefromstring(Storage::disk('local')->get($kabar->gambar));
+        $this->assertIsArray($infoBaru);
+        $this->assertSame(600, $infoBaru[0]);
+        $this->assertSame(400, $infoBaru[1]);
+        $this->assertSame(IMAGETYPE_WEBP, $infoBaru[2]);
 
         // Gambar korup menjadi error validasi, bukan 500.
         Livewire::actingAs($this->sekretariat)
