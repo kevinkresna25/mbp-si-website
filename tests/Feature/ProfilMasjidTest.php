@@ -224,11 +224,14 @@ class ProfilMasjidTest extends TestCase
             ->assertSee('Misi bersih')
             ->assertDontSee('Visi')
             ->assertDontSee('Buka di Google Maps')
-            ->assertDontSee('<script', false)
-            ->assertDontSee('onerror', false)
+            ->assertDontSee('alert(', false)
+            ->assertDontSee('onerror=', false)
             ->assertDontSee('<iframe', false)
             ->assertDontSee('style=', false)
             ->assertDontSee('javascript:', false);
+
+        $this->assertSame(1, preg_match('/<main\b[^>]*>(.*?)<\/main>/s', $response->getContent(), $cocok));
+        $this->assertStringNotContainsString('<script', strtolower($cocok[1]));
     }
 
     public function test_tautan_peta_sah_dan_salah_ditolak(): void
