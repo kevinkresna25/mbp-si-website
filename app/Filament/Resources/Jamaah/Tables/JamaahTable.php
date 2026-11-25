@@ -48,7 +48,7 @@ class JamaahTable
                         return $query->where(function (Builder $sub) use ($angka, $angkaNormal): void {
                             $sub->where('no_wa', 'like', "%{$angka}%");
 
-                            if ($angkaNormal !== $angka) {
+                            if ($angkaNormal !== '' && $angkaNormal !== $angka) {
                                 $sub->orWhere('no_wa', 'like', "%{$angkaNormal}%");
                             }
                         });
@@ -322,6 +322,14 @@ class JamaahTable
 
     private static function normalisasiPencarianWa(string $angka): string
     {
+        if (str_starts_with($angka, '00')) {
+            $angka = substr($angka, 2);
+        }
+
+        if (str_starts_with($angka, '620')) {
+            $angka = '62'.substr($angka, 3);
+        }
+
         return match (true) {
             str_starts_with($angka, '0') => '62'.substr($angka, 1),
             str_starts_with($angka, '8') => '62'.$angka,

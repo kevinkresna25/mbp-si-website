@@ -26,7 +26,8 @@ class JamaahForm
                     ->maxLength(100),
                 TextInput::make('no_wa')
                     ->label('Nomor WhatsApp')
-                    ->tel()
+                    ->type('tel')
+                    ->inputMode('tel')
                     ->nullable()
                     ->helperText('Opsional. Disarankan, supaya pengurus bisa menghubungi jamaah.')
                     ->dehydrateStateUsing(function (?string $state): ?string {

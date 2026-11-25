@@ -17,28 +17,53 @@ class DataJamaah
 
     private const int MAX_ALAMAT = 255;
 
+    private const string PESAN_WA_TIDAK_VALID = 'Nomor WhatsApp tidak valid. Tulis nomor HP, mis. 0812xxxxxxxx, atau nomor luar negeri diawali +, mis. +65xxxxxxxx.';
+
     /**
-     * Menormalkan nomor WhatsApp ke format 62… atau null bila kosong.
+     * Menormalkan nomor WhatsApp ke format 62…, +… untuk nomor luar negeri, atau null bila kosong.
      */
     public function normalisasiWa(?string $input): ?string
     {
-        if ($input === null || trim($input) === '') {
+        if ($input === null || preg_match('/^\s*$/u', $input) === 1) {
             return null;
         }
 
-        $angka = preg_replace('/\D+/', '', $input) ?? '';
-
-        if (str_starts_with($angka, '0')) {
-            $angka = '62'.substr($angka, 1);
-        } elseif (str_starts_with($angka, '8')) {
-            $angka = '62'.$angka;
+        if (preg_match('/[0-9].*\p{L}.*[0-9]/su', $input) === 1) {
+            throw new DonasiException(self::PESAN_WA_TIDAK_VALID);
         }
 
-        if (preg_match('/^62\d{8,13}$/', $angka) !== 1) {
-            throw new DonasiException('Nomor WhatsApp tidak valid. Tulis nomor yang diawali 08 atau 62, mis. 0812xxxxxxxx.');
+        $adaPlus = preg_match('/^[^0-9]*\+/u', $input) === 1;
+        $angka = preg_replace('/[^0-9]+/', '', $input) ?? '';
+
+        $luar = false;
+        if (str_starts_with($angka, '00')) {
+            $angka = substr($angka, 2);
+            $luar = true;
+        } elseif ($adaPlus && ! str_starts_with($angka, '0')) {
+            $luar = true;
         }
 
-        return $angka;
+        $nasional = null;
+        if (str_starts_with($angka, '62')) {
+            $sisa = substr($angka, 2);
+            $nasional = str_starts_with($sisa, '0') ? substr($sisa, 1) : $sisa;
+        } elseif (! $luar) {
+            if (str_starts_with($angka, '0')) {
+                $nasional = substr($angka, 1);
+            } elseif (str_starts_with($angka, '8')) {
+                $nasional = $angka;
+            }
+        }
+
+        if ($nasional !== null && preg_match('/^8[0-9]{7,12}$/', $nasional) === 1) {
+            return '62'.$nasional;
+        }
+
+        if ($luar && ! str_starts_with($angka, '62') && preg_match('/^[1-9][0-9]{7,14}$/', $angka) === 1) {
+            return '+'.$angka;
+        }
+
+        throw new DonasiException(self::PESAN_WA_TIDAK_VALID);
     }
 
     /**
