@@ -53,6 +53,7 @@ class DataJamaahTest extends TestCase
             'catatan di belakang' => ['08123456789 (istri)'],
             'karakter arah tepi dan nbsp/non-breaking hyphen dengan +62' => ["\u{202A}+62\u{00A0}812\u{2011}3456\u{2011}789\u{202C}"],
             'karakter arah tepi dan nbsp/non-breaking hyphen lokal' => ["\u{202A}0812\u{00A0}3456\u{2011}789\u{202C}"],
+            'awalan teks mengandung + sebelum huruf' => ['WA+Telegram: 8123456789'],
         ];
     }
 
@@ -73,6 +74,8 @@ class DataJamaahTest extends TestCase
             'malaysia' => ['+60 12-345 6789', '+60123456789'],
             'jepang' => ['+81 90-1234-5678', '+819012345678'],
             'arab saudi' => ['+966 50 123 4567', '+966501234567'],
+            'inggris +44 (0)' => ['+44 (0)7911 123456', '+447911123456'],
+            'inggris +44 ( 0 ) berspasi' => ['+44 ( 0 ) 7911 123456', '+447911123456'],
         ];
     }
 
@@ -126,6 +129,18 @@ class DataJamaahTest extends TestCase
             'luar negeri tanpa + atau 00' => ['6581234567'],
             'luar negeri terlalu pendek' => ['+1234567'],
             'luar negeri terlalu panjang' => ['+1234567890123456'],
+            'dua nomor pendek dipisah garis miring' => ['08123456789/90'],
+            'dua nomor pendek dalam kurung' => ['08123456789 (2)'],
+            'dua nomor pendek dipisah koma' => ['08123456789, 2'],
+            'dua nomor pendek dipisah titik koma' => ['08123456789; 2'],
+            'dua nomor pendek dipisah dan' => ['08123456789 & 2'],
+            'luar negeri dua nomor pendek dipisah garis miring' => ['+6581234567/68'],
+            'awalan 00 diikuti 8' => ['008123456789'],
+            'awalan 00 diikuti 8 berspasi' => ['0081 90 1234 5678'],
+            'terlalu panjang dengan huruf' => ['08O123456789'.str_repeat('a', 2000)],
+            'terlalu panjang 101 angka' => [str_repeat('8', 101)],
+            'terlalu panjang 101 spasi' => [str_repeat(' ', 101)],
+            'utf-8 tidak valid' => ["08123456789\xFF"],
         ];
     }
 
