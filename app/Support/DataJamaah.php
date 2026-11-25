@@ -17,6 +17,8 @@ class DataJamaah
 
     private const int MAX_ALAMAT = 255;
 
+    private const int MAX_WA_INPUT = 100;
+
     private const string PESAN_WA_TIDAK_VALID = 'Nomor WhatsApp tidak valid. Tulis nomor HP, mis. 0812xxxxxxxx, atau nomor luar negeri diawali +, mis. +65xxxxxxxx.';
 
     /**
@@ -24,23 +26,47 @@ class DataJamaah
      */
     public function normalisasiWa(?string $input): ?string
     {
-        if ($input === null || preg_match('/^\s*$/u', $input) === 1) {
+        if ($input === null) {
             return null;
         }
 
-        if (preg_match('/[0-9].*\p{L}.*[0-9]/su', $input) === 1) {
+        if (mb_strlen($input) > self::MAX_WA_INPUT) {
             throw new DonasiException(self::PESAN_WA_TIDAK_VALID);
         }
 
-        $adaPlus = preg_match('/^[^0-9]*\+/u', $input) === 1;
-        $angka = preg_replace('/[^0-9]+/', '', $input) ?? '';
+        if ($this->cocokRegex('/^\s*$/u', $input)) {
+            return null;
+        }
 
-        $luar = false;
+        if ($this->cocokRegex('/[0-9].*\p{L}.*[0-9]/su', $input)) {
+            throw new DonasiException(self::PESAN_WA_TIDAK_VALID);
+        }
+
+        if ($this->cocokRegex('/[\/(,;&][^0-9]*[0-9]{1,2}[^0-9]*$/u', $input)) {
+            throw new DonasiException(self::PESAN_WA_TIDAK_VALID);
+        }
+
+        $adaPlus = $this->cocokRegex('/^[^0-9]*\+[^\p{L}0-9]*[0-9]/u', $input);
+        $angka = $this->ambilAngka($input);
+
+        $luar = str_starts_with($angka, '00') || ($adaPlus && ! str_starts_with($angka, '0'));
+        if ($luar) {
+            $tanpaNolKurung = preg_replace('/\(\s*0\s*\)/u', '', $input);
+            if ($tanpaNolKurung === null) {
+                throw new DonasiException(self::PESAN_WA_TIDAK_VALID);
+            }
+
+            $angka = $this->ambilAngka($tanpaNolKurung);
+        }
+
+        $dari00 = false;
         if (str_starts_with($angka, '00')) {
             $angka = substr($angka, 2);
-            $luar = true;
-        } elseif ($adaPlus && ! str_starts_with($angka, '0')) {
-            $luar = true;
+            $dari00 = true;
+        }
+
+        if ($dari00 && str_starts_with($angka, '8')) {
+            throw new DonasiException(self::PESAN_WA_TIDAK_VALID);
         }
 
         $nasional = null;
@@ -55,11 +81,11 @@ class DataJamaah
             }
         }
 
-        if ($nasional !== null && preg_match('/^8[0-9]{7,12}$/', $nasional) === 1) {
+        if ($nasional !== null && $this->cocokRegex('/^8[0-9]{7,12}$/', $nasional)) {
             return '62'.$nasional;
         }
 
-        if ($luar && ! str_starts_with($angka, '62') && preg_match('/^[1-9][0-9]{7,14}$/', $angka) === 1) {
+        if ($luar && ! str_starts_with($angka, '62') && $this->cocokRegex('/^[1-9][0-9]{7,14}$/', $angka)) {
             return '+'.$angka;
         }
 
@@ -266,5 +292,25 @@ class DataJamaah
         }
 
         return $parsed;
+    }
+
+    private function cocokRegex(string $pola, string $subjek): bool
+    {
+        $hasil = preg_match($pola, $subjek);
+        if ($hasil === false) {
+            throw new DonasiException(self::PESAN_WA_TIDAK_VALID);
+        }
+
+        return $hasil === 1;
+    }
+
+    private function ambilAngka(string $teks): string
+    {
+        $angka = preg_replace('/[^0-9]+/u', '', $teks);
+        if ($angka === null) {
+            throw new DonasiException(self::PESAN_WA_TIDAK_VALID);
+        }
+
+        return $angka;
     }
 }
