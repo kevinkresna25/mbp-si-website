@@ -82,7 +82,7 @@ class TransaksiResourceTest extends TestCase
             ->assertNotified()
             ->assertSee('Infaq Kotak Jumat')
             ->assertSee('Rp500.000')
-            ->assertSee('Staf Amanah');
+            ->assertCanNotRenderTableColumn('pembuat.name');
 
         $transaksi = Transaksi::query()->firstOrFail();
         $this->assertSame(JenisTransaksi::Biasa, $transaksi->jenis);
@@ -905,11 +905,9 @@ class TransaksiResourceTest extends TestCase
             'keterangan' => 'Infaq Oktober',
             'bukti' => null,
         ], $staf);
-        $keuangan->tutupBuku(2026, 10, $bendahara);
 
         Livewire::actingAs($bendahara)
             ->test(ListTransaksi::class)
-            ->assertActionVisible(TestAction::make('penyesuaian')->table($lamaOktober))
             ->callAction('saldoAwal', data: [
                 'tanggal' => '2026-11-01',
                 'dana_id' => $operasional->id,
@@ -917,7 +915,13 @@ class TransaksiResourceTest extends TestCase
                 'nominal' => 1000000,
             ])
             ->assertHasNoFormErrors()
-            ->assertNotified()
+            ->assertNotified();
+
+        $keuangan->tutupBuku(2026, 10, $bendahara);
+
+        Livewire::actingAs($bendahara)
+            ->test(ListTransaksi::class)
+            ->assertActionVisible(TestAction::make('penyesuaian')->table($lamaOktober))
             ->callAction('transfer', data: [
                 'tanggal' => '2026-11-10',
                 'dana_id' => $operasional->id,

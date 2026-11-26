@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\JenisTransaksi;
 use App\Enums\Role;
 use App\Models\Transaksi;
+use App\Models\TutupBuku;
 use App\Models\User;
 use App\Support\Keuangan;
 
@@ -32,7 +33,8 @@ class TransaksiPolicy
 
     public function saldoAwal(User $user): bool
     {
-        return $user->hasRole(Role::Bendahara);
+        return $user->hasRole(Role::Bendahara)
+            && TutupBuku::query()->doesntExist();
     }
 
     public function pindahDana(User $user): bool

@@ -14,6 +14,7 @@ use App\Support\Rupiah;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Textarea;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
@@ -47,11 +48,20 @@ class TransaksiTable
                 TextColumn::make('tanggal')
                     ->label('Tanggal')
                     ->date('d M Y')
+                    ->description(fn (Transaksi $record): string => $record->kategori?->nama ?? '—')
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('tanggal', $direction)->orderBy('id', $direction)),
                 TextColumn::make('jenis')
                     ->label('Jenis')
                     ->badge()
-                    ->formatStateUsing(fn (JenisTransaksi|string|null $state): string => self::parseJenis($state)?->label() ?? (string) $state)
+                    ->formatStateUsing(function (JenisTransaksi|string|null $state, Transaksi $record): string {
+                        $jenis = self::parseJenis($state);
+
+                        if ($jenis === JenisTransaksi::Biasa) {
+                            return $record->arah->label();
+                        }
+
+                        return $jenis?->label() ?? (string) $state;
+                    })
                     ->color(fn (JenisTransaksi|string|null $state): string => match (self::parseJenis($state)) {
                         JenisTransaksi::Biasa => 'gray',
                         JenisTransaksi::SaldoAwal => 'info',
@@ -61,18 +71,18 @@ class TransaksiTable
                     }),
                 TextColumn::make('kategori.nama')
                     ->label('Kategori')
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->visibleFrom('md'),
                 TextColumn::make('dana.nama')
-                    ->label('Dana'),
+                    ->label('Dana')
+                    ->visibleFrom('md'),
                 TextColumn::make('rekening.nama')
-                    ->label('Rekening'),
-                TextColumn::make('masuk')
-                    ->label('Masuk')
-                    ->state(fn (Transaksi $record): ?string => $record->arah === Arah::Masuk ? Rupiah::format($record->nominal) : null)
-                    ->alignEnd(),
-                TextColumn::make('keluar')
-                    ->label('Keluar')
-                    ->state(fn (Transaksi $record): ?string => $record->arah === Arah::Keluar ? Rupiah::format($record->nominal) : null)
+                    ->label('Rekening')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('nominal')
+                    ->label('Nominal')
+                    ->formatStateUsing(fn (Transaksi $record): string => ($record->arah === Arah::Masuk ? '+' : "\u{2212}").Rupiah::format($record->nominal))
+                    ->color(fn (Transaksi $record): string => $record->arah === Arah::Masuk ? 'success' : 'danger')
                     ->alignEnd(),
                 TextColumn::make('keterangan')
                     ->label('Keterangan')
@@ -87,9 +97,11 @@ class TransaksiTable
                         return $state;
                     })
                     ->placeholder('—')
+                    ->visibleFrom('md')
                     ->searchable(),
                 TextColumn::make('pembuat.name')
-                    ->label('Pembuat'),
+                    ->label('Pembuat')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
@@ -134,79 +146,83 @@ class TransaksiTable
                     ->color('gray')
                     ->url(fn (Transaksi $record): string => route('keuangan.bukti', $record), shouldOpenInNewTab: true)
                     ->visible(fn (Transaksi $record): bool => filled($record->bukti)),
-                Action::make('koreksi')
-                    ->label('Koreksi')
-                    ->icon('heroicon-o-pencil-square')
-                    ->modalHeading('Koreksi Transaksi')
-                    ->visible(fn (Transaksi $record): bool => Gate::allows('koreksi', $record))
-                    ->authorize('koreksi')
-                    ->fillForm(fn (Transaksi $record): array => [
-                        'tanggal' => $record->tanggal->format('Y-m-d'),
-                        'kategori_id' => $record->kategori_id,
-                        'dana_id' => $record->dana_id,
-                        'rekening_id' => $record->rekening_id,
-                        'nominal' => $record->nominal,
-                        'keterangan' => $record->keterangan,
-                        'bukti' => $record->bukti,
-                    ])
-                    ->schema(TransaksiForm::koreksiFields())
-                    ->action(function (array $data, Transaksi $record, Action $action): void {
-                        TransaksiForm::jalankan(
-                            $action,
-                            fn (User $user): Transaksi => app(Keuangan::class)->koreksi(
-                                $record,
-                                TransaksiForm::ekstrakDataBiasa($data, $record->bukti),
-                                (string) $data['alasan'],
-                                $user,
-                            ),
-                            'Transaksi berhasil dikoreksi.',
-                        );
-                    }),
-                Action::make('batalkan')
-                    ->label('Batalkan')
-                    ->icon('heroicon-o-x-circle')
-                    ->color('danger')
-                    ->requiresConfirmation()
-                    ->modalHeading('Batalkan Transaksi')
-                    ->modalDescription(fn (Transaksi $record): string => $record->pasangan_id !== null
-                        ? 'Kedua sisi Transfer / Pindah Dana akan dibatalkan dan tetap tersimpan sebagai jejak.'
-                        : 'Transaksi yang dibatalkan tetap tersimpan sebagai jejak dan tidak dihitung dalam saldo.')
-                    ->modalSubmitActionLabel('Batalkan Transaksi')
-                    ->visible(fn (Transaksi $record): bool => Gate::allows('batalkan', $record))
-                    ->authorize('batalkan')
-                    ->schema([
-                        Textarea::make('alasan')
-                            ->label('Alasan Pembatalan')
-                            ->rows(2)
-                            ->required(),
-                    ])
-                    ->action(function (array $data, Transaksi $record, Action $action): void {
-                        TransaksiForm::jalankan(
-                            $action,
-                            fn (User $user) => app(Keuangan::class)->batalkan($record, (string) $data['alasan'], $user),
-                            'Transaksi berhasil dibatalkan.',
-                        );
-                    }),
-                Action::make('penyesuaian')
-                    ->label('Penyesuaian')
-                    ->icon('heroicon-o-adjustments-horizontal')
-                    ->modalHeading('Transaksi Penyesuaian')
-                    ->visible(fn (Transaksi $record): bool => Gate::allows('penyesuaian', Transaksi::class)
-                        && app(Keuangan::class)->bulanSudahDitutup($record->tanggal))
-                    ->authorize('penyesuaian')
-                    ->schema(TransaksiForm::penyesuaianFields())
-                    ->action(function (array $data, Transaksi $record, Action $action): void {
-                        TransaksiForm::jalankan(
-                            $action,
-                            fn (User $user): Transaksi => app(Keuangan::class)->penyesuaian(
-                                $record,
-                                TransaksiForm::ekstrakDataPenyesuaian($data, null),
-                                (string) $data['alasan'],
-                                $user,
-                            ),
-                            'Transaksi Penyesuaian berhasil dicatat.',
-                        );
-                    }),
+                ActionGroup::make([
+                    Action::make('koreksi')
+                        ->label('Koreksi')
+                        ->icon('heroicon-o-pencil-square')
+                        ->modalHeading('Koreksi Transaksi')
+                        ->modalDescription('Membatalkan Transaksi ini dan langsung mencatat penggantinya yang benar. Hanya untuk bulan yang belum Tutup Buku.')
+                        ->visible(fn (Transaksi $record): bool => Gate::allows('koreksi', $record))
+                        ->authorize('koreksi')
+                        ->fillForm(fn (Transaksi $record): array => [
+                            'tanggal' => $record->tanggal->format('Y-m-d'),
+                            'kategori_id' => $record->kategori_id,
+                            'dana_id' => $record->dana_id,
+                            'rekening_id' => $record->rekening_id,
+                            'nominal' => $record->nominal,
+                            'keterangan' => $record->keterangan,
+                            'bukti' => $record->bukti,
+                        ])
+                        ->schema(TransaksiForm::koreksiFields())
+                        ->action(function (array $data, Transaksi $record, Action $action): void {
+                            TransaksiForm::jalankan(
+                                $action,
+                                fn (User $user): Transaksi => app(Keuangan::class)->koreksi(
+                                    $record,
+                                    TransaksiForm::ekstrakDataBiasa($data, $record->bukti),
+                                    (string) $data['alasan'],
+                                    $user,
+                                ),
+                                'Transaksi berhasil dikoreksi.',
+                            );
+                        }),
+                    Action::make('batalkan')
+                        ->label('Batalkan')
+                        ->icon('heroicon-o-x-circle')
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->modalHeading('Batalkan Transaksi')
+                        ->modalDescription(fn (Transaksi $record): string => $record->pasangan_id !== null
+                            ? 'Kedua sisi Transfer / Pindah Dana akan dibatalkan dan tetap tersimpan sebagai jejak.'
+                            : 'Transaksi yang dibatalkan tetap tersimpan sebagai jejak dan tidak dihitung dalam saldo.')
+                        ->modalSubmitActionLabel('Batalkan Transaksi')
+                        ->visible(fn (Transaksi $record): bool => Gate::allows('batalkan', $record))
+                        ->authorize('batalkan')
+                        ->schema([
+                            Textarea::make('alasan')
+                                ->label('Alasan Pembatalan')
+                                ->rows(2)
+                                ->required(),
+                        ])
+                        ->action(function (array $data, Transaksi $record, Action $action): void {
+                            TransaksiForm::jalankan(
+                                $action,
+                                fn (User $user) => app(Keuangan::class)->batalkan($record, (string) $data['alasan'], $user),
+                                'Transaksi berhasil dibatalkan.',
+                            );
+                        }),
+                    Action::make('penyesuaian')
+                        ->label('Penyesuaian')
+                        ->icon('heroicon-o-adjustments-horizontal')
+                        ->modalHeading('Transaksi Penyesuaian')
+                        ->modalDescription('Membetulkan kesalahan dari bulan yang sudah Tutup Buku. Dicatat di bulan berjalan.')
+                        ->visible(fn (Transaksi $record): bool => Gate::allows('penyesuaian', Transaksi::class)
+                            && app(Keuangan::class)->bulanSudahDitutup($record->tanggal))
+                        ->authorize('penyesuaian')
+                        ->schema(TransaksiForm::penyesuaianFields())
+                        ->action(function (array $data, Transaksi $record, Action $action): void {
+                            TransaksiForm::jalankan(
+                                $action,
+                                fn (User $user): Transaksi => app(Keuangan::class)->penyesuaian(
+                                    $record,
+                                    TransaksiForm::ekstrakDataPenyesuaian($data, null),
+                                    (string) $data['alasan'],
+                                    $user,
+                                ),
+                                'Transaksi Penyesuaian berhasil dicatat.',
+                            );
+                        }),
+                ]),
             ]);
     }
 

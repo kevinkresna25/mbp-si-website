@@ -15,6 +15,7 @@ use App\Support\Rupiah;
 use Closure;
 use DomainException;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -63,6 +64,7 @@ class KonfirmasiDonasiTable
                 TextColumn::make('tanggal_transfer')
                     ->label('Tanggal transfer')
                     ->date('d M Y')
+                    ->visibleFrom('md')
                     ->sortable(),
                 TextColumn::make('catatan')
                     ->label('Catatan')
@@ -76,7 +78,8 @@ class KonfirmasiDonasiTable
 
                         return $state;
                     })
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->visibleFrom('md'),
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
@@ -111,12 +114,6 @@ class KonfirmasiDonasiTable
                         ->all()),
             ])
             ->recordActions([
-                Action::make('lihatBukti')
-                    ->label('Lihat bukti')
-                    ->icon('heroicon-o-paper-clip')
-                    ->color('gray')
-                    ->url(fn (KonfirmasiDonasi $record): string => route('donasi.bukti', $record), shouldOpenInNewTab: true)
-                    ->visible(fn (KonfirmasiDonasi $record): bool => filled($record->bukti) && Gate::allows('view', $record)),
                 Action::make('terima')
                     ->label('Terima')
                     ->icon('heroicon-o-check-circle')
@@ -160,77 +157,85 @@ class KonfirmasiDonasiTable
                             'Konfirmasi donasi diterima dan Transaksi dicatat.',
                         );
                     }),
-                Action::make('tolak')
-                    ->label('Tolak')
-                    ->icon('heroicon-o-x-circle')
-                    ->color('danger')
-                    ->modalHeading('Tolak Konfirmasi Donasi')
-                    ->visible(fn (KonfirmasiDonasi $record): bool => self::bolehVerifikasi($record))
-                    ->authorize('verifikasi')
-                    ->schema([
-                        Textarea::make('alasan')
-                            ->label('Alasan Penolakan')
-                            ->rows(3)
-                            ->maxLength(500)
-                            ->required(),
-                    ])
-                    ->action(function (array $data, KonfirmasiDonasi $record, Action $action): void {
-                        self::jalankan(
-                            $action,
-                            fn (User $user) => app(Donasi::class)->tolak($record, (string) $data['alasan'], $user),
-                            'Konfirmasi donasi ditolak.',
-                        );
-                    }),
-                Action::make('cocokkan')
-                    ->label('Cocokkan')
-                    ->icon('heroicon-o-link')
-                    ->color('info')
-                    ->modalHeading('Cocokkan Konfirmasi Donasi')
-                    ->visible(fn (KonfirmasiDonasi $record): bool => self::bolehVerifikasi($record))
-                    ->authorize('verifikasi')
-                    ->schema(function (KonfirmasiDonasi $record): array {
-                        $opsi = self::kandidatOptions($record);
+                ActionGroup::make([
+                    Action::make('lihatBukti')
+                        ->label('Lihat bukti')
+                        ->icon('heroicon-o-paper-clip')
+                        ->color('gray')
+                        ->url(fn (KonfirmasiDonasi $record): string => route('donasi.bukti', $record), shouldOpenInNewTab: true)
+                        ->visible(fn (KonfirmasiDonasi $record): bool => filled($record->bukti) && Gate::allows('view', $record)),
+                    Action::make('cocokkan')
+                        ->label('Cocokkan')
+                        ->icon('heroicon-o-link')
+                        ->color('info')
+                        ->modalHeading('Cocokkan Konfirmasi Donasi')
+                        ->visible(fn (KonfirmasiDonasi $record): bool => self::bolehVerifikasi($record))
+                        ->authorize('verifikasi')
+                        ->schema(function (KonfirmasiDonasi $record): array {
+                            $opsi = self::kandidatOptions($record);
 
-                        if ($opsi === []) {
+                            if ($opsi === []) {
+                                return [
+                                    TextEntry::make('tidak_ada_kandidat')
+                                        ->hiddenLabel()
+                                        ->state('Belum ada Transaksi yang cocok.'),
+                                ];
+                            }
+
                             return [
-                                TextEntry::make('tidak_ada_kandidat')
-                                    ->hiddenLabel()
-                                    ->state('Belum ada Transaksi yang cocok.'),
+                                Select::make('transaksi_id')
+                                    ->label('Transaksi')
+                                    ->options($opsi)
+                                    ->required(),
                             ];
-                        }
+                        })
+                        ->modalSubmitAction(fn (Action $action, ?KonfirmasiDonasi $record): Action => ($record === null || self::kandidatOptions($record) === [])
+                            ? $action->hidden()
+                            : $action)
+                        ->action(function (array $data, KonfirmasiDonasi $record, Action $action): void {
+                            if (blank($data['transaksi_id'] ?? null)) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Belum ada Transaksi yang cocok.')
+                                    ->send();
 
-                        return [
-                            Select::make('transaksi_id')
-                                ->label('Transaksi')
-                                ->options($opsi)
+                                $action->halt();
+
+                                return;
+                            }
+
+                            self::jalankan(
+                                $action,
+                                fn (User $user) => app(Donasi::class)->cocokkan(
+                                    $record,
+                                    Transaksi::query()->findOrFail((int) $data['transaksi_id']),
+                                    $user,
+                                ),
+                                'Konfirmasi donasi dicocokkan ke Transaksi.',
+                            );
+                        }),
+                    Action::make('tolak')
+                        ->label('Tolak')
+                        ->icon('heroicon-o-x-circle')
+                        ->color('danger')
+                        ->modalHeading('Tolak Konfirmasi Donasi')
+                        ->visible(fn (KonfirmasiDonasi $record): bool => self::bolehVerifikasi($record))
+                        ->authorize('verifikasi')
+                        ->schema([
+                            Textarea::make('alasan')
+                                ->label('Alasan Penolakan')
+                                ->rows(3)
+                                ->maxLength(500)
                                 ->required(),
-                        ];
-                    })
-                    ->modalSubmitAction(fn (Action $action, ?KonfirmasiDonasi $record): Action => ($record === null || self::kandidatOptions($record) === [])
-                        ? $action->hidden()
-                        : $action)
-                    ->action(function (array $data, KonfirmasiDonasi $record, Action $action): void {
-                        if (blank($data['transaksi_id'] ?? null)) {
-                            Notification::make()
-                                ->danger()
-                                ->title('Belum ada Transaksi yang cocok.')
-                                ->send();
-
-                            $action->halt();
-
-                            return;
-                        }
-
-                        self::jalankan(
-                            $action,
-                            fn (User $user) => app(Donasi::class)->cocokkan(
-                                $record,
-                                Transaksi::query()->findOrFail((int) $data['transaksi_id']),
-                                $user,
-                            ),
-                            'Konfirmasi donasi dicocokkan ke Transaksi.',
-                        );
-                    }),
+                        ])
+                        ->action(function (array $data, KonfirmasiDonasi $record, Action $action): void {
+                            self::jalankan(
+                                $action,
+                                fn (User $user) => app(Donasi::class)->tolak($record, (string) $data['alasan'], $user),
+                                'Konfirmasi donasi ditolak.',
+                            );
+                        }),
+                ]),
             ]);
     }
 

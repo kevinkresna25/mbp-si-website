@@ -21,6 +21,7 @@ class ListTransaksi extends ListRecords
             Action::make('catat')
                 ->label('Catat Transaksi')
                 ->icon('heroicon-o-plus')
+                ->modalDescription('Uang masuk atau keluar sehari-hari, misalnya infaq Jumat atau bayar listrik.')
                 ->visible(fn (): bool => Gate::allows('catat', Transaksi::class))
                 ->schema(TransaksiForm::catatFields())
                 ->action(function (array $data, Action $action): void {
@@ -37,6 +38,7 @@ class ListTransaksi extends ListRecords
                 ->label('Transfer')
                 ->icon('heroicon-o-arrows-right-left')
                 ->color('gray')
+                ->modalDescription('Memindahkan uang antar-Rekening dalam Dana yang sama, misalnya setor kas tunai ke bank. Bukan pemasukan atau pengeluaran.')
                 ->visible(fn (): bool => Gate::allows('transfer', Transaksi::class))
                 ->schema(TransaksiForm::transferFields())
                 ->action(function (array $data, Action $action): void {
@@ -58,6 +60,7 @@ class ListTransaksi extends ListRecords
                 ->label('Pindah Dana')
                 ->icon('heroicon-o-arrow-path')
                 ->color('gray')
+                ->modalDescription('Mengalihkan uang dari satu Dana ke Dana lain tanpa memindahkan uangnya, misalnya Operasional menalangi Pembangunan.')
                 ->visible(fn (): bool => Gate::allows('pindahDana', Transaksi::class))
                 ->schema(TransaksiForm::pindahDanaFields())
                 ->action(function (array $data, Action $action): void {
@@ -79,6 +82,7 @@ class ListTransaksi extends ListRecords
                 ->label('Saldo Awal')
                 ->icon('heroicon-o-banknotes')
                 ->color('gray')
+                ->modalDescription('Saldo tiap Dana dan Rekening pada hari mulai memakai website. Tombol ini hilang sesudah Tutup Buku pertama.')
                 ->visible(fn (): bool => Gate::allows('saldoAwal', Transaksi::class))
                 ->schema(TransaksiForm::saldoAwalFields())
                 ->action(function (array $data, Action $action): void {

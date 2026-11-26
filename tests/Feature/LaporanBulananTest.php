@@ -484,10 +484,10 @@ class LaporanBulananTest extends TestCase
         ], $bendahara);
         $keuangan->transfer($operasional->id, $kasTunai->id, $bsi->id, 300000, '2026-10-15', null, $bendahara);
         $keuangan->pindahDana($operasional->id, $pembangunan->id, $bsi->id, 150000, '2026-10-20', 'Bantuan', $bendahara);
+        $keuangan->saldoAwal($pembangunan->id, $kasTunai->id, 2000000, '2026-11-01', $bendahara);
         $keuangan->tutupBuku(2026, 10, $bendahara);
 
         // November 2026
-        $keuangan->saldoAwal($pembangunan->id, $kasTunai->id, 2000000, '2026-11-01', $bendahara);
         $keuangan->catat([
             'tanggal' => '2026-11-05',
             'kategori_id' => $this->kategori('Infaq Kotak Jumat')->id,
