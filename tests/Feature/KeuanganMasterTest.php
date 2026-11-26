@@ -286,13 +286,19 @@ class KeuanganMasterTest extends TestCase
             'bukti' => null,
         ], $bendahara);
 
+        $responsHapus = Gate::forUser($bendahara)->inspect('delete', $infaqJumat);
+        $this->assertTrue($responsHapus->denied());
+        $this->assertSame('Sudah dipakai di Transaksi. Nonaktifkan lewat Ubah.', $responsHapus->message());
         $this->assertFalse(Gate::forUser($bendahara)->allows('delete', $infaqJumat));
         $this->assertFalse(Gate::forUser($bendahara)->allows('deleteAny', Kategori::class));
 
         Livewire::actingAs($bendahara)
             ->test(ListKategori::class)
             ->assertOk()
-            ->assertActionHidden(TestAction::make('delete')->table($infaqJumat))
+            ->assertActionVisible(TestAction::make('delete')->table($infaqJumat))
+            ->assertActionDisabled(TestAction::make('delete')->table($infaqJumat))
+            ->assertActionVisible(TestAction::make('delete')->table($listrik))
+            ->assertActionEnabled(TestAction::make('delete')->table($listrik))
             ->filterTable('jenis', JenisKategori::Pemasukan->value)
             ->assertCanSeeTableRecords([$infaqJumat])
             ->assertCanNotSeeTableRecords([$listrik]);
@@ -300,7 +306,8 @@ class KeuanganMasterTest extends TestCase
         Livewire::actingAs($bendahara)
             ->test(EditKategori::class, ['record' => $infaqJumat->getRouteKey()])
             ->assertOk()
-            ->assertActionHidden('delete')
+            ->assertActionVisible('delete')
+            ->assertActionDisabled('delete')
             ->assertFormFieldDisabled('jenis')
             ->fillForm([
                 'nama' => 'Infaq Kotak Jumat',
@@ -413,15 +420,21 @@ class KeuanganMasterTest extends TestCase
             'bukti' => null,
         ], $bendahara);
 
+        $responsHapus = Gate::forUser($bendahara)->inspect('delete', $bsi);
+        $this->assertTrue($responsHapus->denied());
+        $this->assertSame('Sudah dipakai di Transaksi. Nonaktifkan lewat Ubah.', $responsHapus->message());
+
         Livewire::actingAs($bendahara)
             ->test(ListRekening::class)
             ->assertSee('Rp500.000')
-            ->assertActionHidden(TestAction::make('delete')->table($bsi));
+            ->assertActionVisible(TestAction::make('delete')->table($bsi))
+            ->assertActionDisabled(TestAction::make('delete')->table($bsi));
 
         Livewire::actingAs($bendahara)
             ->test(EditRekening::class, ['record' => $bsi->getRouteKey()])
             ->assertOk()
-            ->assertActionHidden('delete')
+            ->assertActionVisible('delete')
+            ->assertActionDisabled('delete')
             ->fillForm([
                 'aktif' => false,
             ])
@@ -489,7 +502,8 @@ class KeuanganMasterTest extends TestCase
         Livewire::actingAs($bendahara)
             ->test(ListDana::class)
             ->assertSee('Rp250.000')
-            ->assertActionHidden(TestAction::make('delete')->table($danaAcara));
+            ->assertActionVisible(TestAction::make('delete')->table($danaAcara))
+            ->assertActionDisabled(TestAction::make('delete')->table($danaAcara));
 
         Livewire::actingAs($bendahara)
             ->test(EditDana::class, ['record' => $danaAcara->getRouteKey()])
@@ -546,6 +560,89 @@ class KeuanganMasterTest extends TestCase
             ->assertNotified();
 
         $this->assertDatabaseMissing('dana', ['id' => $danaKosong->id]);
+    }
+
+    public function test_tombol_hapus_terpakai_nonaktif_dengan_alasan(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $pimpinan = User::factory()->withRoles(Role::Pimpinan)->create();
+
+        $danaDipakai = Dana::create(['nama' => 'Dana Kegiatan']);
+        $danaKosong = Dana::create(['nama' => 'Dana Kosong']);
+        $rekeningDipakai = Rekening::create([
+            'nama' => 'BSI Dipakai',
+            'jenis' => JenisRekening::Bank,
+            'nomor' => '7001112223',
+        ]);
+        $rekeningKosong = Rekening::create([
+            'nama' => 'BSI Kosong',
+            'jenis' => JenisRekening::Bank,
+            'nomor' => '7004445556',
+        ]);
+        $kategoriDipakai = Kategori::create([
+            'nama' => 'Kategori Dipakai',
+            'jenis' => JenisKategori::Pemasukan,
+        ]);
+        $kategoriKosong = Kategori::create([
+            'nama' => 'Kategori Kosong',
+            'jenis' => JenisKategori::Pemasukan,
+        ]);
+
+        app(Keuangan::class)->catat([
+            'tanggal' => '2026-11-24',
+            'kategori_id' => $kategoriDipakai->id,
+            'dana_id' => $danaDipakai->id,
+            'rekening_id' => $rekeningDipakai->id,
+            'nominal' => 100000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $bendahara);
+
+        $pasangan = [
+            [ListDana::class, EditDana::class, $danaDipakai, $danaKosong],
+            [ListRekening::class, EditRekening::class, $rekeningDipakai, $rekeningKosong],
+            [ListKategori::class, EditKategori::class, $kategoriDipakai, $kategoriKosong],
+        ];
+
+        foreach ($pasangan as [$halamanDaftar, $halamanEdit, $dipakai, $kosong]) {
+            $respons = Gate::forUser($bendahara)->inspect('delete', $dipakai);
+            $this->assertTrue($respons->denied());
+            $this->assertSame('Sudah dipakai di Transaksi. Nonaktifkan lewat Ubah.', $respons->message());
+            $this->assertTrue(Gate::forUser($bendahara)->allows('delete', $kosong));
+
+            Livewire::actingAs($bendahara)
+                ->test($halamanDaftar)
+                ->assertOk()
+                ->assertActionVisible(TestAction::make('delete')->table($dipakai))
+                ->assertActionDisabled(TestAction::make('delete')->table($dipakai))
+                ->assertActionVisible(TestAction::make('delete')->table($kosong))
+                ->assertActionEnabled(TestAction::make('delete')->table($kosong));
+
+            Livewire::actingAs($bendahara)
+                ->test($halamanEdit, ['record' => $dipakai->getRouteKey()])
+                ->assertOk()
+                ->assertActionVisible('delete')
+                ->assertActionDisabled('delete');
+
+            Livewire::actingAs($bendahara)
+                ->test($halamanEdit, ['record' => $kosong->getRouteKey()])
+                ->assertOk()
+                ->assertActionVisible('delete')
+                ->assertActionEnabled('delete');
+
+            foreach ([$staf, $pimpinan] as $nonBendahara) {
+                $responsLain = Gate::forUser($nonBendahara)->inspect('delete', $dipakai);
+                $this->assertTrue($responsLain->denied());
+                $this->assertNull($responsLain->message());
+
+                Livewire::actingAs($nonBendahara)
+                    ->test($halamanDaftar)
+                    ->assertOk()
+                    ->assertActionHidden(TestAction::make('delete')->table($dipakai))
+                    ->assertActionHidden(TestAction::make('delete')->table($kosong));
+            }
+        }
     }
 
     private function dana(string $kode): Dana

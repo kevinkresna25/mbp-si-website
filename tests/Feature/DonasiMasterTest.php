@@ -473,6 +473,10 @@ class DonasiMasterTest extends TestCase
             'status' => StatusKonfirmasi::Menunggu,
         ]);
 
+        $responsHapus = Gate::forUser($this->bendahara)->inspect('delete', $kanalTerpakai);
+        $this->assertTrue($responsHapus->denied());
+        $this->assertSame('Sudah dipakai di Konfirmasi Donasi. Nonaktifkan lewat Ubah.', $responsHapus->message());
+
         $this->assertFalse(Gate::forUser($this->bendahara)->allows('delete', $kanalTerpakai));
         $this->assertTrue(Gate::forUser($this->bendahara)->allows('delete', $kanalKosong));
         $this->assertFalse(Gate::forUser($this->bendahara)->allows('deleteAny', KanalDonasi::class));
@@ -480,18 +484,40 @@ class DonasiMasterTest extends TestCase
         Livewire::actingAs($this->bendahara)
             ->test(EditKanalDonasi::class, ['record' => $kanalTerpakai->getRouteKey()])
             ->assertOk()
-            ->assertActionHidden('delete');
+            ->assertActionVisible('delete')
+            ->assertActionDisabled('delete');
+
+        Livewire::actingAs($this->bendahara)
+            ->test(EditKanalDonasi::class, ['record' => $kanalKosong->getRouteKey()])
+            ->assertOk()
+            ->assertActionVisible('delete')
+            ->assertActionEnabled('delete');
 
         Livewire::actingAs($this->bendahara)
             ->test(ListKanalDonasi::class)
             ->assertOk()
-            ->assertActionHidden(TestAction::make('delete')->table($kanalTerpakai))
+            ->assertActionVisible(TestAction::make('delete')->table($kanalTerpakai))
+            ->assertActionDisabled(TestAction::make('delete')->table($kanalTerpakai))
             ->assertActionVisible(TestAction::make('delete')->table($kanalKosong))
+            ->assertActionEnabled(TestAction::make('delete')->table($kanalKosong))
             ->callAction(TestAction::make('delete')->table($kanalKosong))
             ->assertNotified();
 
         $this->assertDatabaseMissing('kanal_donasi', ['id' => $kanalKosong->id]);
         $this->assertDatabaseHas('kanal_donasi', ['id' => $kanalTerpakai->id]);
+
+        foreach ([Role::StafKeuangan, Role::Pimpinan] as $role) {
+            $pengguna = User::factory()->withRoles($role)->create();
+            $responsNonBendahara = Gate::forUser($pengguna)->inspect('delete', $kanalTerpakai);
+
+            $this->assertTrue($responsNonBendahara->denied());
+            $this->assertNull($responsNonBendahara->message());
+
+            Livewire::actingAs($pengguna)
+                ->test(ListKanalDonasi::class)
+                ->assertOk()
+                ->assertActionHidden(TestAction::make('delete')->table($kanalTerpakai));
+        }
     }
 
     public function test_bendahara_membuat_kampanye(): void
