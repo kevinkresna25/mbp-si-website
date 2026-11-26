@@ -225,7 +225,7 @@ class DasborTest extends TestCase
             ->call('mountDefaultActions')
             ->assertSet('mountedActions.0.name', 'catat')
             ->assertSet('mountedActions.0.context.mountedFromUrl', true)
-            ->assertSee('Uang masuk atau keluar sehari-hari, misalnya infaq Jumat atau bayar listrik.');
+            ->assertMountedActionModalSee('Uang masuk atau keluar sehari-hari, misalnya infaq Jumat atau bayar listrik.');
 
         $this->actingAs($stafKeuangan);
         $this->assertTrue(Pintasan::canView());
