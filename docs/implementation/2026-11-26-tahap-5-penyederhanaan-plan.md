@@ -267,6 +267,7 @@ Aturan:
 - Task 5: SELESAI | commit d9678b4 | `sh scripts/vm-test.sh --filter "DonasiMaster|DonasiPublik"` → Tests: 28 passed (667 assertions) | merah dulu (2 failed, 26 passed di be053f6); suite penuh 607 passed (7362 assertions), Pint PASS (237 files)
 - Di luar cakupan terlihat: app/Policies/KanalDonasiPolicy.php:10-49 dan app/Policies/KampanyePolicy.php:9-40 belum mendefinisikan method reorder() (tidak disentuh)
 - R1: SELESAI | commit 50f4a99 | `sh scripts/vm-test.sh --filter "DonasiMaster|DonasiPublik"` → Tests: 29 passed (697 assertions) | merah dulu (1 failed, 14 passed di DonasiMasterTest, commit 4e92915); suite penuh 608 passed (7392 assertions), Pint PASS (237 files)
+- Task 6: SELESAI | commit b123949 | `sh scripts/vm-test.sh --filter "Dasbor|WilayahJamaah|PanelAccess"` → Tests: 17 passed (289 assertions) | merah dulu (3 failed di DasborTest, commit a80e032); impl 2207ff1; suite penuh 611 passed (7494 assertions), Pint PASS (240 files)
 
 ## Review
 
