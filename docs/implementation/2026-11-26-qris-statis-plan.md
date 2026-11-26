@@ -158,6 +158,7 @@ Aturan:
 - Task N: SELESAI | commit <sha7> | `<perintah tes>` → <ringkasan tes> | <catatan singkat>
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
+- Task 1: SELESAI | commit 5d91ae7 | `sh scripts/vm-test.sh --filter PayloadQrisTest && sh scripts/vm-test.sh --filter QrisStatisMasjidTest && sh scripts/vm-test.sh --filter PanelQrisTest && sh scripts/vm-test.sh --filter SedekahQrisLayananTest && sh scripts/vm-test.sh --filter SedekahQrisPublikTest` → PayloadQrisTest: Tests: 9 passed (43 assertions); QrisStatisMasjidTest: Tests: 3 passed (20 assertions); PanelQrisTest: Tests: 5 passed (292 assertions); SedekahQrisLayananTest: Tests: 8 passed (55 assertions); SedekahQrisPublikTest: Tests: 9 passed (122 assertions) | merah dulu (606bd90): 6 failed + 3 failed + 1 failed (urai/dariStatis, gerbang statis, field statis belum ada); normalisasi qris.statis menghapus spasi tepi dan baris baru/tab sambil mempertahankan spasi internal tag 59/60
 
 ## Review
 
