@@ -33,37 +33,17 @@ class Keuangan
     {
         Gate::forUser($oleh)->authorize('catat', Transaksi::class);
 
-        $input = $this->siapkanInputBiasa($data);
+        return $this->simpanTransaksiBiasa($data, $oleh);
+    }
 
-        return DB::transaction(function () use ($input, $oleh): Transaksi {
-            $rekening = $this->kunciRekening([$input['rekening_id']])->get($input['rekening_id']);
-
-            $this->pastikanBulanTerbuka($input['tanggal']);
-
-            $dana = Dana::query()->findOrFail($input['dana_id']);
-            $kategori = Kategori::query()->findOrFail($input['kategori_id']);
-
-            $this->pastikanAktif($dana, $rekening, $kategori);
-
-            $pasanganSaldo = $this->catatSaldoSebelum([[$dana, $rekening]]);
-
-            $transaksi = Transaksi::create([
-                'tanggal' => $input['tanggal']->format('Y-m-d'),
-                'jenis' => JenisTransaksi::Biasa,
-                'arah' => $this->arahDariKategori($kategori),
-                'dana_id' => $dana->id,
-                'rekening_id' => $rekening->id,
-                'kategori_id' => $kategori->id,
-                'nominal' => $input['nominal'],
-                'keterangan' => $input['keterangan'],
-                'bukti' => $input['bukti'],
-                'dibuat_oleh' => $oleh->id,
-            ]);
-
-            $this->pastikanSaldoCukup($pasanganSaldo, $input['tanggal']);
-
-            return $transaksi;
-        });
+    /**
+     * Mencatat Transaksi biasa oleh sistem tanpa pemeriksaan Gate, khusus untuk pelunasan Sedekah QRIS.
+     *
+     * @param  array{tanggal: string, kategori_id: int, dana_id: int, rekening_id: int, nominal: int, keterangan?: ?string, bukti?: ?string}  $data
+     */
+    public function catatSistem(array $data, User $atasNama): Transaksi
+    {
+        return $this->simpanTransaksiBiasa($data, $atasNama);
     }
 
     /**
@@ -776,6 +756,44 @@ class Keuangan
         }
 
         return $trimmed;
+    }
+
+    /**
+     * @param  array{tanggal: string, kategori_id: int, dana_id: int, rekening_id: int, nominal: int, keterangan?: ?string, bukti?: ?string}  $data
+     */
+    private function simpanTransaksiBiasa(array $data, User $oleh): Transaksi
+    {
+        $input = $this->siapkanInputBiasa($data);
+
+        return DB::transaction(function () use ($input, $oleh): Transaksi {
+            $rekening = $this->kunciRekening([$input['rekening_id']])->get($input['rekening_id']);
+
+            $this->pastikanBulanTerbuka($input['tanggal']);
+
+            $dana = Dana::query()->findOrFail($input['dana_id']);
+            $kategori = Kategori::query()->findOrFail($input['kategori_id']);
+
+            $this->pastikanAktif($dana, $rekening, $kategori);
+
+            $pasanganSaldo = $this->catatSaldoSebelum([[$dana, $rekening]]);
+
+            $transaksi = Transaksi::create([
+                'tanggal' => $input['tanggal']->format('Y-m-d'),
+                'jenis' => JenisTransaksi::Biasa,
+                'arah' => $this->arahDariKategori($kategori),
+                'dana_id' => $dana->id,
+                'rekening_id' => $rekening->id,
+                'kategori_id' => $kategori->id,
+                'nominal' => $input['nominal'],
+                'keterangan' => $input['keterangan'],
+                'bukti' => $input['bukti'],
+                'dibuat_oleh' => $oleh->id,
+            ]);
+
+            $this->pastikanSaldoCukup($pasanganSaldo, $input['tanggal']);
+
+            return $transaksi;
+        });
     }
 
     /**
