@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\Kontak;
 use Carbon\Carbon;
 use Filament\Actions\Testing\TestAction;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -700,6 +701,97 @@ class KontakTest extends TestCase
         } finally {
             $tolakTandaiDibaca = false;
         }
+    }
+
+    public function test_tautan_balas_email(): void
+    {
+        $pesan = new PesanKontak([
+            'nama' => 'Ahmad Contoh',
+            'kontak' => 'jamaah@contoh.test',
+            'pesan' => 'Assalamualaikum.',
+        ]);
+
+        $this->assertSame('mailto:jamaah@contoh.test', $pesan->tautanBalas());
+    }
+
+    public function test_tautan_balas_wa(): void
+    {
+        $lokal = new PesanKontak([
+            'nama' => 'Ahmad Contoh',
+            'kontak' => '0812-3456-7890',
+            'pesan' => 'Assalamualaikum.',
+        ]);
+        $luarNegeri = new PesanKontak([
+            'nama' => 'Budi Contoh',
+            'kontak' => '+65 8123 4567',
+            'pesan' => 'Assalamualaikum.',
+        ]);
+
+        $this->assertSame('https://wa.me/6281234567890', $lokal->tautanBalas());
+        $this->assertSame('https://wa.me/6581234567', $luarNegeri->tautanBalas());
+    }
+
+    public function test_tautan_balas_tidak_dikenali(): void
+    {
+        $tidakDikenali = new PesanKontak([
+            'nama' => 'Ahmad Contoh',
+            'kontak' => 'hubungi saya di masjid',
+            'pesan' => 'Assalamualaikum.',
+        ]);
+        $kosong = new PesanKontak([
+            'nama' => 'Ahmad Contoh',
+            'kontak' => '   ',
+            'pesan' => 'Assalamualaikum.',
+        ]);
+
+        $this->assertNull($tidakDikenali->tautanBalas());
+        $this->assertNull($kosong->tautanBalas());
+    }
+
+    public function test_kolom_kontak_berupa_tautan(): void
+    {
+        $pesanWa = PesanKontak::create([
+            'nama' => 'Ahmad Contoh',
+            'kontak' => '081234567890',
+            'pesan' => 'Mohon info jadwal sholat.',
+        ]);
+        $pesanEmail = PesanKontak::create([
+            'nama' => 'Budi Contoh',
+            'kontak' => 'jamaah@contoh.test',
+            'pesan' => 'Mohon info kajian.',
+        ]);
+        $pesanPolos = PesanKontak::create([
+            'nama' => 'Siti Contoh',
+            'kontak' => 'hubungi saya di masjid',
+            'pesan' => 'Mohon info pendaftaran TPA.',
+        ]);
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(ListPesanKontak::class)
+            ->assertOk()
+            ->assertSee('href="https://wa.me/6281234567890"', false)
+            ->assertSee('href="mailto:jamaah@contoh.test"', false)
+            ->assertTableColumnExists('kontak', fn (TextColumn $column): bool => $column->shouldOpenUrlInNewTab(), $pesanWa)
+            ->assertTableColumnExists('pesan', fn (TextColumn $column): bool => $column->getVisibleFrom() === 'md', $pesanWa);
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(ViewPesanKontak::class, ['record' => $pesanWa->getRouteKey()])
+            ->assertOk()
+            ->assertSee('href="https://wa.me/6281234567890"', false)
+            ->assertSee('target="_blank"', false);
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(ViewPesanKontak::class, ['record' => $pesanEmail->getRouteKey()])
+            ->assertOk()
+            ->assertSee('href="mailto:jamaah@contoh.test"', false)
+            ->assertSee('target="_blank"', false);
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(ViewPesanKontak::class, ['record' => $pesanPolos->getRouteKey()])
+            ->assertOk()
+            ->assertSee('hubungi saya di masjid')
+            ->assertDontSee('https://wa.me/', false)
+            ->assertDontSee('mailto:', false);
     }
 
     private function ambilIsiGalatKontak(string $html): string
