@@ -134,7 +134,7 @@ class SedekahQrisContohSeederTest extends TestCase
         $this->assertSame($users[7]->name, $terbanyak->first()['nama']);
         $this->assertSame(
             980_000,
-            SedekahQris::query()
+            (int) SedekahQris::query()
                 ->where('user_id', $users[7]->id)
                 ->where('sembunyikan_nama', false)
                 ->sum('nominal'),
