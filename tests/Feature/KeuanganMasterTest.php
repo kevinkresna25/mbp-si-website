@@ -224,25 +224,46 @@ class KeuanganMasterTest extends TestCase
     public function test_dana_bawaan_tidak_bisa_dihapus_atau_dinonaktifkan(): void
     {
         $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
-        $operasional = $this->dana('operasional');
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $pimpinan = User::factory()->withRoles(Role::Pimpinan)->create();
+        $daftarBawaan = [
+            $this->dana('operasional'),
+            $this->dana('pembangunan'),
+            $this->dana('zakat_fitrah'),
+            $this->dana('zakat_mal'),
+        ];
+        $operasional = $daftarBawaan[0];
         $sosial = Dana::create(['nama' => 'Sosial']);
 
-        $this->assertFalse(Gate::forUser($bendahara)->allows('delete', $operasional));
+        foreach ($daftarBawaan as $danaBawaan) {
+            $responsHapus = Gate::forUser($bendahara)->inspect('delete', $danaBawaan);
+            $this->assertTrue($responsHapus->denied());
+            $this->assertSame('Dana bawaan tidak bisa dihapus.', $responsHapus->message());
+            $this->assertFalse(Gate::forUser($bendahara)->allows('delete', $danaBawaan));
+        }
+
         $this->assertTrue(Gate::forUser($bendahara)->allows('delete', $sosial));
 
-        Livewire::actingAs($bendahara)
+        $daftarTest = Livewire::actingAs($bendahara)
             ->test(ListDana::class)
             ->assertOk()
-            ->assertCanSeeTableRecords([$operasional, $sosial])
+            ->assertCanSeeTableRecords([...$daftarBawaan, $sosial])
             ->assertSee('Ya')
             ->assertSee('Tidak')
-            ->assertActionHidden(TestAction::make('delete')->table($operasional))
-            ->assertActionVisible(TestAction::make('delete')->table($sosial));
+            ->assertActionVisible(TestAction::make('delete')->table($sosial))
+            ->assertActionEnabled(TestAction::make('delete')->table($sosial));
+
+        foreach ($daftarBawaan as $danaBawaan) {
+            $daftarTest
+                ->assertActionVisible(TestAction::make('delete')->table($danaBawaan))
+                ->assertActionDisabled(TestAction::make('delete')->table($danaBawaan));
+        }
 
         Livewire::actingAs($bendahara)
             ->test(EditDana::class, ['record' => $operasional->getRouteKey()])
             ->assertOk()
-            ->assertActionHidden('delete')
+            ->assertActionVisible('delete')
+            ->assertActionDisabled('delete')
             ->fillForm([
                 'aktif' => false,
             ])
@@ -266,6 +287,31 @@ class KeuanganMasterTest extends TestCase
         $operasional->refresh();
         $this->assertSame('Operasional Utama', $operasional->nama);
         $this->assertTrue($operasional->aktif);
+
+        app(Keuangan::class)->catat([
+            'tanggal' => '2026-11-24',
+            'kategori_id' => $this->kategori('Pemasukan Umum')->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $this->kasTunai()->id,
+            'nominal' => 100000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $bendahara);
+
+        $responsDipakai = Gate::forUser($bendahara)->inspect('delete', $operasional);
+        $this->assertTrue($responsDipakai->denied());
+        $this->assertSame('Dana bawaan tidak bisa dihapus.', $responsDipakai->message());
+
+        foreach ([$staf, $pimpinan] as $nonBendahara) {
+            $responsNonBendahara = Gate::forUser($nonBendahara)->inspect('delete', $operasional);
+            $this->assertTrue($responsNonBendahara->denied());
+            $this->assertNull($responsNonBendahara->message());
+
+            Livewire::actingAs($nonBendahara)
+                ->test(ListDana::class)
+                ->assertOk()
+                ->assertActionHidden(TestAction::make('delete')->table($operasional));
+        }
     }
 
     public function test_kategori_terpakai_tidak_bisa_dihapus(): void
