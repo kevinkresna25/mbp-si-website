@@ -277,7 +277,7 @@ class DonasiKonfirmasiTest extends TestCase
                 'kanal_donasi_id' => $kanal->id,
                 'nominal' => 100_000,
                 'tanggal_transfer' => '2026-11-24',
-                'bukti' => 'bukti-donasi/bukti-rekening-nonaktif.png',
+                'bukti' => 'bukti-donasi/buktirekeningnonaktif.png',
                 'catatan' => null,
             ], $this->jamaahA);
             $this->fail('Kanal dengan Rekening nonaktif seharusnya ditolak.');
