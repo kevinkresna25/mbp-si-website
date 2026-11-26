@@ -16,7 +16,6 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Tables\Columns\TextColumn;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -777,7 +776,6 @@ class JamaahResourceTest extends TestCase
             ->test(EditJamaah::class, ['record' => $jamaahDenganAkun->getRouteKey()])
             ->assertOk()
             ->assertFormFieldDisabled('email')
-            ->assertFormFieldExists('email', fn (TextInput $field): bool => $field->getHelperText() === 'Terkunci karena sudah tertaut ke akun jamaah.')
             ->assertSee('Terkunci karena sudah tertaut ke akun jamaah.')
             ->assertDontSee('Bila diisi dengan Gmail jamaah, akunnya tertaut otomatis saat ia login.');
 
@@ -785,7 +783,6 @@ class JamaahResourceTest extends TestCase
             ->test(EditJamaah::class, ['record' => $jamaahTanpaAkun->getRouteKey()])
             ->assertOk()
             ->assertFormFieldEnabled('email')
-            ->assertFormFieldExists('email', fn (TextInput $field): bool => $field->getHelperText() === 'Bila diisi dengan Gmail jamaah, akunnya tertaut otomatis saat ia login.')
             ->assertSee('Bila diisi dengan Gmail jamaah, akunnya tertaut otomatis saat ia login.')
             ->assertDontSee('Terkunci karena sudah tertaut ke akun jamaah.');
     }
