@@ -95,7 +95,7 @@ class PanelQrisTest extends TestCase
     public function test_pengaturan_qris_hanya_bendahara(): void
     {
         $this->assertSame('Donasi', PengaturanQris::getNavigationGroup());
-        $this->assertSame('Pengaturan QRIS', PengaturanQris::getTitle());
+        $this->assertSame('Pengaturan QRIS', PengaturanQris::getNavigationLabel());
 
         $this->actingAs($this->bendahara)
             ->get(PengaturanQris::getUrl())
@@ -103,9 +103,13 @@ class PanelQrisTest extends TestCase
             ->assertSee('Pengaturan QRIS')
             ->assertSee('Sedekah QRIS dicatat ke Rekening dan Kategori ini. Rekap QRIS poster/kotak masuk ke Dana yang dipilih.');
 
-        Livewire::actingAs($this->bendahara)
+        $komponen = Livewire::actingAs($this->bendahara)
             ->test(PengaturanQris::class)
-            ->assertOk()
+            ->assertOk();
+
+        $this->assertSame('Pengaturan QRIS', $komponen->instance()->getTitle());
+
+        $komponen
             ->fillForm([
                 'rekening_id' => $this->bsi->id,
                 'kategori_id' => $this->pemasukanUmum->id,
@@ -157,7 +161,7 @@ class PanelQrisTest extends TestCase
         $komponen = Livewire::actingAs($this->bendahara)
             ->test(PengaturanQris::class)
             ->assertOk()
-            ->assertFormFieldExists('rekening_id', function (Select $select): bool {
+            ->assertFormFieldExists('rekening_id', function (Select $select) use ($rekeningNonaktif): bool {
                 $opsi = $select->getOptions();
 
                 $this->assertSame('Rekening penerima QRIS', $select->getLabel());
@@ -167,7 +171,7 @@ class PanelQrisTest extends TestCase
 
                 return true;
             })
-            ->assertFormFieldExists('kategori_id', function (Select $select): bool {
+            ->assertFormFieldExists('kategori_id', function (Select $select) use ($kategoriAktifLain, $kategoriNonaktif): bool {
                 $opsi = $select->getOptions();
 
                 $this->assertSame('Kategori pemasukan', $select->getLabel());
@@ -178,7 +182,7 @@ class PanelQrisTest extends TestCase
 
                 return true;
             })
-            ->assertFormFieldExists('dana_rekap_id', function (Select $select): bool {
+            ->assertFormFieldExists('dana_rekap_id', function (Select $select) use ($danaNonaktif): bool {
                 $opsi = $select->getOptions();
 
                 $this->assertSame('Dana untuk Rekap QRIS', $select->getLabel());
