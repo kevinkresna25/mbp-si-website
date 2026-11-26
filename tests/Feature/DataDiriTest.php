@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\JenisKategori;
 use App\Enums\JenisKelamin;
 use App\Enums\JenisRekening;
 use App\Enums\Role;
@@ -11,7 +10,6 @@ use App\Enums\Wilayah;
 use App\Models\Dana;
 use App\Models\Jamaah;
 use App\Models\KanalDonasi;
-use App\Models\Kategori;
 use App\Models\KonfirmasiDonasi;
 use App\Models\Rekening;
 use App\Models\User;
