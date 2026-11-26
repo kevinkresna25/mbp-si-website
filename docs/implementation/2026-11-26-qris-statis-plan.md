@@ -1,7 +1,7 @@
 # QR Sedekah dari QRIS statis masjid, penjelasan Papan Sedekah, data contoh — rencana
 
 - **Branch:** `qris-statis` (dibuat Claude dari `main` `bfb8a21`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai (head `d2a8f56`; VM 703 lulus, 10193 asersi, Pint 274 berkas; Claude memeriksa ulang di VM)
 - **Keputusan sumber:** pemilik 2026-11-26 sesudah mencoba demo QRIS dinamis ("ikut saranmu"):
   - Q1: QR di halaman bayar dibuat dari QRIS statis masjid supaya bisa dibayar sungguhan. Website tetap tidak tahu kapan QR
     dibayar (itu butuh API BSI), jadi pelunasan di situs uji tetap lewat tombol Simulasikan pembayaran.
@@ -179,3 +179,5 @@ Aturan:
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
+- R1 (Kecil): Task 2 BLOCKED karena email `jamaah1.contoh` sudah dipakai `DonasiContohSeeder` dan pola hari ambigu → dijawab
+  Claude di log (`sedekah{n}.contoh`, pola pasti) | status: selesai (`55045c0`)
