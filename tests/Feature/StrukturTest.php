@@ -81,7 +81,6 @@ class StrukturTest extends TestCase
                 ->fillForm([
                     'nama' => '  Dewan Pembina  ',
                     'parent_id' => null,
-                    'urutan' => 1,
                     'anggota' => [
                         [
                             'jabatan' => '  Ketua Dewan  ',
@@ -106,7 +105,6 @@ class StrukturTest extends TestCase
                 ->fillForm([
                     'nama' => 'Departemen Dakwah',
                     'parent_id' => $dewan->id,
-                    'urutan' => 2,
                     'anggota' => [
                         [
                             'jabatan' => 'Koordinator',
@@ -140,7 +138,6 @@ class StrukturTest extends TestCase
                 ->fillForm([
                     'nama' => 'Departemen Dakwah',
                     'parent_id' => $dewan->id,
-                    'urutan' => 2,
                     'anggota' => [
                         [
                             'jabatan' => 'Sekretaris',
@@ -183,7 +180,6 @@ class StrukturTest extends TestCase
                 ->fillForm([
                     'nama' => $induk->nama,
                     'parent_id' => $calonIndukSalah,
-                    'urutan' => $induk->urutan,
                 ])
                 ->call('save')
                 ->assertHasFormErrors(['parent_id'])
@@ -207,7 +203,6 @@ class StrukturTest extends TestCase
             ->fillForm([
                 'nama' => $cucu->nama,
                 'parent_id' => $induk->id,
-                'urutan' => 2,
             ])
             ->call('save')
             ->assertHasNoFormErrors()
@@ -227,19 +222,20 @@ class StrukturTest extends TestCase
             'urutan' => 1,
         ]);
 
-        // Dari tabel dan halaman Edit, menghapus Unit yang masih punya Unit di bawahnya ditolak dengan pesan khusus.
+        // Dari tabel dan halaman Edit, tombol Hapus Unit yang masih punya Unit di bawahnya nonaktif dan tidak menghapus data.
         Livewire::actingAs($this->sekretariat)
             ->test(ListUnit::class)
-            ->mountAction(TestAction::make('delete')->table($induk))
-            ->callMountedAction()
-            ->assertNotified('Hapus atau pindahkan Unit di bawahnya dulu.');
+            ->assertActionVisible(TestAction::make('delete')->table($induk))
+            ->assertActionDisabled(TestAction::make('delete')->table($induk))
+            ->callTableAction(DeleteAction::class, $induk);
 
         $this->assertDatabaseHas('unit', ['id' => $induk->id]);
 
         Livewire::actingAs($this->sekretariat)
             ->test(EditUnit::class, ['record' => $induk->getRouteKey()])
-            ->callAction(DeleteAction::class)
-            ->assertNotified('Hapus atau pindahkan Unit di bawahnya dulu.');
+            ->assertActionVisible('delete')
+            ->assertActionDisabled('delete')
+            ->callAction(DeleteAction::class);
 
         $this->assertDatabaseHas('unit', ['id' => $induk->id]);
 
@@ -668,12 +664,11 @@ class StrukturTest extends TestCase
         $this->actingAs($this->sekretariat)
             ->get(UnitResource::getUrl('create'))
             ->assertOk()
-            ->assertSee('Angka lebih kecil tampil lebih dulu.');
+            ->assertSee('Kosongkan bila Unit berada di tingkat paling atas.');
 
         $this->actingAs($this->sekretariat)
             ->get(UnitResource::getUrl('edit', ['record' => $bidangA]))
             ->assertOk()
-            ->assertSee('Angka lebih kecil tampil lebih dulu.')
             ->assertSee('Kosongkan bila kursi belum terisi. Kursi kosong tidak tampil di halaman publik.');
 
         Livewire::actingAs($this->sekretariat)
@@ -687,7 +682,134 @@ class StrukturTest extends TestCase
         Livewire::actingAs($this->sekretariat)
             ->test(ListUnit::class)
             ->assertTableColumnExists('induk.nama', fn (TextColumn $column): bool => ! $column->isSortable())
-            ->assertTableColumnExists('nama', fn (TextColumn $column): bool => $column->isSortable())
-            ->assertTableColumnExists('urutan', fn (TextColumn $column): bool => $column->isSortable());
+            ->assertTableColumnExists('nama', fn (TextColumn $column): bool => $column->isSortable());
+    }
+
+    public function test_unit_punya_anak_tidak_bisa_dihapus_dengan_alasan(): void
+    {
+        $unitInduk = Unit::create(['nama' => 'Departemen Dakwah', 'urutan' => 1]);
+        $unitAnak = Unit::create(['nama' => 'Biro Kajian', 'parent_id' => $unitInduk->id, 'urutan' => 1]);
+
+        $responsInduk = Gate::forUser($this->sekretariat)->inspect('delete', $unitInduk);
+        $this->assertTrue($responsInduk->denied());
+        $this->assertSame('Masih ada Unit di bawahnya. Hapus atau pindahkan dulu.', $responsInduk->message());
+        $this->assertFalse(Gate::forUser($this->sekretariat)->allows('delete', $unitInduk));
+
+        $this->assertTrue(Gate::forUser($this->sekretariat)->allows('delete', $unitAnak));
+
+        $responsPimpinan = Gate::forUser($this->pimpinan)->inspect('delete', $unitInduk);
+        $this->assertTrue($responsPimpinan->denied());
+        $this->assertNull($responsPimpinan->message());
+    }
+
+    public function test_hapus_unit_punya_anak_nonaktif_di_tabel(): void
+    {
+        $unitInduk = Unit::create(['nama' => 'Departemen Dakwah', 'urutan' => 1]);
+        $unitAnak = Unit::create(['nama' => 'Biro Kajian', 'parent_id' => $unitInduk->id, 'urutan' => 1]);
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(ListUnit::class)
+            ->assertOk()
+            ->assertActionVisible(TestAction::make('delete')->table($unitInduk))
+            ->assertActionDisabled(TestAction::make('delete')->table($unitInduk))
+            ->callTableAction(DeleteAction::class, $unitInduk)
+            ->assertActionVisible(TestAction::make('delete')->table($unitAnak))
+            ->assertActionEnabled(TestAction::make('delete')->table($unitAnak));
+
+        $this->assertModelExists($unitInduk);
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(EditUnit::class, ['record' => $unitInduk->getRouteKey()])
+            ->assertOk()
+            ->assertActionVisible('delete')
+            ->assertActionDisabled('delete')
+            ->callAction(DeleteAction::class);
+
+        $this->assertModelExists($unitInduk);
+
+        Livewire::actingAs($this->pimpinan)
+            ->test(ListUnit::class)
+            ->assertOk()
+            ->assertActionHidden(TestAction::make('delete')->table($unitInduk))
+            ->assertActionHidden(TestAction::make('delete')->table($unitAnak));
+    }
+
+    public function test_hanya_sekretariat_boleh_mengurutkan_unit(): void
+    {
+        $unitPertama = Unit::create(['nama' => 'Unit Pertama', 'urutan' => 1]);
+        $unitKedua = Unit::create(['nama' => 'Unit Kedua', 'urutan' => 2]);
+
+        $this->assertTrue(Gate::forUser($this->sekretariat)->allows('reorder', Unit::class));
+        $this->assertFalse(Gate::forUser($this->pimpinan)->allows('reorder', Unit::class));
+
+        $komponenSekretariat = Livewire::actingAs($this->sekretariat)
+            ->test(ListUnit::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$unitPertama, $unitKedua], inOrder: true);
+
+        $tabel = $komponenSekretariat->instance()->getTable();
+        $this->assertTrue($tabel->isReorderable());
+        $this->assertSame('urutan', $tabel->getReorderColumn());
+        $this->assertNull($tabel->getColumn('urutan'));
+
+        $komponenSekretariat->call('reorderTable', [(string) $unitKedua->getKey(), (string) $unitPertama->getKey()]);
+
+        $this->assertLessThan($unitPertama->fresh()->urutan, $unitKedua->fresh()->urutan);
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(ListUnit::class)
+            ->assertCanSeeTableRecords([$unitKedua->fresh(), $unitPertama->fresh()], inOrder: true);
+
+        $komponenPimpinan = Livewire::actingAs($this->pimpinan)
+            ->test(ListUnit::class)
+            ->assertOk();
+        $this->assertFalse($komponenPimpinan->instance()->getTable()->isReorderable());
+
+        $urutanPertama = $unitPertama->fresh()->urutan;
+        $urutanKedua = $unitKedua->fresh()->urutan;
+
+        $komponenPimpinan->call('reorderTable', [(string) $unitPertama->getKey(), (string) $unitKedua->getKey()]);
+
+        $this->assertSame($urutanPertama, $unitPertama->fresh()->urutan);
+        $this->assertSame($urutanKedua, $unitKedua->fresh()->urutan);
+    }
+
+    public function test_unit_baru_masuk_paling_bawah(): void
+    {
+        Unit::create(['nama' => 'Unit Satu', 'urutan' => 1]);
+        Unit::create(['nama' => 'Unit Lima', 'urutan' => 5]);
+
+        $unitBaru = Unit::create(['nama' => 'Unit Baru']);
+        $this->assertSame(6, $unitBaru->urutan);
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(CreateUnit::class)
+            ->fillForm([
+                'nama' => 'Unit Lewat Form',
+                'parent_id' => null,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $unitForm = Unit::query()->where('nama', 'Unit Lewat Form')->firstOrFail();
+        $this->assertSame(7, $unitForm->urutan);
+
+        $unitNull = Unit::create(['nama' => 'Unit Null', 'urutan' => null]);
+        $this->assertSame(8, $unitNull->urutan);
+    }
+
+    public function test_form_unit_tanpa_isian_urutan(): void
+    {
+        $unit = Unit::create(['nama' => 'Unit Contoh', 'urutan' => 1]);
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(CreateUnit::class)
+            ->assertOk()
+            ->assertFormFieldDoesNotExist('urutan');
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(EditUnit::class, ['record' => $unit->getRouteKey()])
+            ->assertOk()
+            ->assertFormFieldDoesNotExist('urutan');
     }
 }
