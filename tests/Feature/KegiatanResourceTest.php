@@ -14,9 +14,14 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Support\JadwalKegiatan;
 use Carbon\Carbon;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -901,6 +906,79 @@ class KegiatanResourceTest extends TestCase
 
                 return true;
             });
+    }
+
+    public function test_jenis_kegiatan_baru_bawaan_lainnya(): void
+    {
+        Livewire::actingAs($this->sekretariat)
+            ->test(CreateKegiatan::class)
+            ->assertFormSet(['jenis' => 'lainnya'])
+            ->assertFormFieldExists('tempat', fn (TextInput $field): bool => $field->getPlaceholder() === 'Contoh: Aula lantai 2')
+            ->assertSee('Kosongkan bila di masjid.')
+            ->fillForm([
+                'judul' => 'Kerja Bakti Masjid',
+                'mulai' => '2026-12-12',
+                'jam' => '07:00',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $kegiatan = Kegiatan::query()->where('judul', 'Kerja Bakti Masjid')->firstOrFail();
+        $this->assertSame(JenisKegiatan::Lainnya, $kegiatan->jenis);
+    }
+
+    public function test_modal_liburkan_dijelaskan(): void
+    {
+        $rutin = Kegiatan::factory()->rutin([7])->create([
+            'judul' => 'Kajian Ahad Pagi',
+            'mulai' => '2026-11-01',
+            'jam' => '05:30',
+            'badal' => null,
+        ]);
+        KegiatanLibur::create([
+            'kegiatan_id' => $rutin->id,
+            'tanggal' => '2026-11-29',
+            'alasan' => 'Renovasi',
+        ]);
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(ListKegiatan::class)
+            ->assertActionExists(
+                TestAction::make('liburkan')->table($rutin),
+                fn (Action $action): bool => $action->getModalDescription() === 'Tanggal yang dipilih tampil sebagai Libur di jadwal publik. Tanggal lain tetap berjalan seperti biasa.',
+            )
+            ->assertActionExists(
+                TestAction::make('batalkanLibur')->table($rutin),
+                fn (Action $action): bool => $action->getModalDescription() === 'Tanggal yang dipilih kembali tampil sebagai jadwal biasa.',
+            );
+    }
+
+    public function test_aksi_jarang_di_menu_titik_tiga(): void
+    {
+        $kegiatan = Kegiatan::factory()->rutin([7])->create([
+            'judul' => 'Kajian Ahad',
+            'mulai' => '2026-11-01',
+            'jam' => '05:30',
+            'badal' => null,
+        ]);
+
+        $komponen = Livewire::actingAs($this->sekretariat)
+            ->test(ListKegiatan::class)
+            ->assertTableColumnExists('judul', fn (TextColumn $column): bool => $column->getVisibleFrom() === null, $kegiatan)
+            ->assertTableColumnExists('berikutnya', fn (TextColumn $column): bool => $column->getVisibleFrom() === null, $kegiatan)
+            ->assertTableColumnExists('jenis', fn (TextColumn $column): bool => $column->getVisibleFrom() === 'md', $kegiatan)
+            ->assertTableColumnExists('jadwal', fn (TextColumn $column): bool => $column->getVisibleFrom() === 'md', $kegiatan);
+
+        $recordActions = array_values($komponen->instance()->getTable()->getRecordActions());
+        $this->assertCount(2, $recordActions);
+        $this->assertInstanceOf(EditAction::class, $recordActions[0]);
+        $this->assertSame('edit', $recordActions[0]->getName());
+        $this->assertInstanceOf(ActionGroup::class, $recordActions[1]);
+        $this->assertSame(
+            ['liburkan', 'batalkanLibur', 'delete'],
+            array_keys($recordActions[1]->getFlatActions()),
+        );
     }
 
     private function buatHeaderPng(int $lebar, int $tinggi): string
