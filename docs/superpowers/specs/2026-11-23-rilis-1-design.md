@@ -57,5 +57,5 @@ Tiap tahap: rencana untuk AG → review → merge lokal → deploy uji `masjid.t
 2. **Keuangan**.
 3. **Donasi + Jamaah**.
 4. **Konten + Struktur Organisasi**.
-5. **Inventaris + Mustahik + Zakat**.
+5. **Inventaris + Mustahik + Zakat**: ditunda pemilik (2026-11-26); tahap 5 dipakai untuk penyederhanaan panel.
 6. **Go-live**: Saldo Awal, domain utama, masjidku.net pensiun (**Butuh pemilik**).

@@ -88,18 +88,21 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** tahap 4 (Konten + Struktur Organisasi + impor Jamaah CSV) selesai di `main` (`78371ee`, 2026-11-25): Kegiatan
-  (sekali/rutin, Libur), Kabar, Galeri, profil dari panel, Kontak, Struktur, Kebijakan Privasi, `/panel/jamaah/impor`.
-  Tahap 1–3, revisi Data Diri, normalisasi WA, dan arah visual (`DESIGN.md`) sudah lebih dulu.
-- **Deploy uji:** `78371ee` di `https://masjid.thelol.me` (2026-11-25) + data contoh `KeuanganContohSeeder`,
+- **Posisi:** tahap 5 (penyederhanaan panel) selesai di `main` (`4646369`, 2026-11-26): info bank hanya di Rekening, Kanal
+  Donasi diringkas, Kategori bawaan tinggal Pemasukan Umum/Pengeluaran Umum, Hapus terkunci tampil dengan alasan, tabel
+  Transaksi/Konfirmasi muat di HP, seret-geser urutan, Dasbor tugas + pintasan, laporan meringkas Dana kosong. Tahap 1–4,
+  revisi Data Diri, normalisasi WA, dan arah visual (`DESIGN.md`) sudah lebih dulu.
+- **Deploy uji:** `4646369` di `https://masjid.thelol.me` (2026-11-26) + data contoh `KeuanganContohSeeder`,
   `DonasiContohSeeder`, `KontenContohSeeder`. Login Google jalan (OAuth client milik pemilik, mode *Testing*: akun lain
-  harus didaftarkan sebagai test user); akun pemilik Admin, perlu diberi Peran lain untuk mencoba panelnya.
-- **Rollback terbaru:** image `mbp-website:pre-tahap-4-konten` (= `461cf0e`) + cadangan
-  `~/backups/mbp-*-pre-tahap-4-konten-20261125-115225.*` (resep di skill `vm-deploy`).
-- **▶ Berikutnya:** grilling **tahap 5 Inventaris + Mustahik + Zakat** (bahan: modul 3, 4, 6 di
-  `docs/superpowers/specs/2026-11-23-rilis-1-design.md`, `CONTEXT.md`). **Butuh pemilik lebih dulu:** foto buku zakat.
-- **Antrean:** penyesuaian atau redesain UI/UX sesudah semua fitur rilis 1 ada (keputusan pemilik 2026-11-24;
-  `DESIGN.md` dianggap hidup). **Butuh pemilik:** periksa teks Kebijakan Privasi; label "data contoh" di deploy uji;
-  Kanal Donasi, Kampanye, Rekening asli diisi Bendahara lewat panel; uji sekali di subdomain Hostinger; cron
-  `schedule:run`, batas unggah, dan IP pengunjung (CDN) di Hostinger saat go-live; `git push` (lokal jauh di depan
-  `origin`).
+  harus didaftarkan sebagai test user); akun pemilik Admin dan hanya melihat menu Keuangan, Donasi, Pengguna, Jadwal Sholat.
+- **Rollback terbaru:** image `mbp-website:pre-tahap-5-penyederhanaan` (= `78371ee`) + cadangan
+  `~/backups/mbp-*-pre-tahap-5-penyederhanaan-20261126-033333.*`; migrasi 000008–000009 mengubah data, jadi pulihkan DB juga
+  (resep di skill `vm-deploy`).
+- **▶ Berikutnya:** grilling **penyederhanaan ronde 2**: menu yang belum ditelusuri (Kegiatan, Kabar, Profil, Struktur,
+  Pesan Kontak, Jamaah, Impor, Pengguna, Jadwal Sholat) dari sudut pandang pengurus awam, ditambah hasil coba pemilik di HP.
+  Butuh akun dengan Peran Sekretariat/Publikasi/Data Jamaah (pemilik memberi Peran itu ke akunnya, atau berbagi cookie lagi).
+- **Antrean:** Inventaris, Mustahik, modul Zakat (ditunda pemilik 2026-11-26; Zakat butuh foto buku zakat); go-live (Saldo
+  Awal, domain utama); penyesuaian atau redesain UI/UX sesudah semua fitur rilis 1 ada (`DESIGN.md` dianggap hidup). **Butuh
+  pemilik:** periksa teks Kebijakan Privasi; label "data contoh" di deploy uji; Kanal Donasi, Kampanye, Rekening asli diisi
+  Bendahara lewat panel; uji sekali di subdomain Hostinger; cron `schedule:run`, batas unggah, dan IP pengunjung (CDN) di
+  Hostinger saat go-live; `git push` (lokal jauh di depan `origin`).

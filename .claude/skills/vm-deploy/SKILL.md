@@ -84,3 +84,8 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   cadangan `~/backups/mbp-db-pre-tahap-4-konten-20261125-115225.sql.gz` dan
   `~/backups/mbp-storage-pre-tahap-4-konten-20261125-115225.tar.gz`. Migrasi hanya menambah tabel. Data contoh:
   `php artisan db:seed --class=KontenContohSeeder --force` (menolak bila sudah ada Kegiatan, Kabar, Unit, atau periode).
+- 2026-11-26 tahap 5 Penyederhanaan (`4646369`, migrasi 000008–000009): image `mbp-website:pre-tahap-5-penyederhanaan`
+  (= `78371ee`), cadangan `~/backups/mbp-db-pre-tahap-5-penyederhanaan-20261126-033333.sql.gz` dan
+  `~/backups/mbp-storage-pre-tahap-5-penyederhanaan-20261126-033333.tar.gz`. Migrasi mengubah data: info bank Kanal pindah ke
+  Rekening, kolom Kanal lama dihapus, kategori bawaan lama yang tidak dipakai dihapus (000009 tanpa `down`), jadi rollback
+  butuh pemulihan cadangan DB, bukan hanya image.

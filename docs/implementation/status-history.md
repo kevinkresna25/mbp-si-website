@@ -108,3 +108,17 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   Task 11 (reset 134 jam; pemilik mengganti akun AG).
 - Deploy uji `78371ee` + `KontenContohSeeder`; cadangan `~/backups/mbp-{db,storage}-pre-tahap-4-konten-20261125-115225.*`,
   image `mbp-website:pre-tahap-4-konten` (= `461cf0e`); image `pre-revisi-data-diri` dihapus.
+
+## 2026-11-26 — Tahap 5: Penyederhanaan panel
+
+- Pemilik mencoba panel dan bingung (nomor rekening di dua tempat, 16 Kategori bawaan, Hapus hilang tanpa alasan). Keputusan:
+  Inventaris, Mustahik, modul Zakat ditunda; tahap 5 diganti penyederhanaan. Claude memeriksa 16 halaman panel lewat cookie
+  pemilik (hanya GET; permintaan lain diblokir di peramban headless; berkas cookie dihapus sesudahnya).
+- Info bank hanya di Rekening; Kanal Donasi = Nama, Dana, Rekening, QRIS. Kategori bawaan: Pemasukan Umum, Pengeluaran Umum.
+  Hapus terkunci tampil nonaktif dengan alasan. Tabel Transaksi/Konfirmasi muat di HP. Seret-geser urutan. Dasbor berisi
+  tugas Bendahara dan pintasan. Laporan meringkas Dana kosong.
+- AG: Task 1–8, R1–R5. R1 (reviewer AG, keamanan): peran lihat-saja bisa mengubah urutan. R2–R5 dari review standar,
+  spesifikasi, dan keamanan. Suite VM `a0360cf`: 614 passed (7623 assertions), Pint PASS.
+- Hambatan: reviewer Task 1 DENIED (`Select-String` dengan subekspresi); diulang dengan petunjuk satu perintah per panggilan.
+- Deploy uji `4646369`; cadangan `~/backups/mbp-{db,storage}-pre-tahap-5-penyederhanaan-20261126-033333.*`, image
+  `mbp-website:pre-tahap-5-penyederhanaan` (= `78371ee`).

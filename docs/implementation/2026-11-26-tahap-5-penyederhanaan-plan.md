@@ -249,6 +249,15 @@ Aturan:
 - **Verifikasi (VM):** `sh scripts/vm-test.sh` (suite penuh) dan lint Pint lewat skrip yang sama (skill vm-test).
 - **Kriteria selesai:** 0 failed, Pint bersih; angka passed/skipped dicatat di log.
 
+## Hasil
+
+Merge lokal ke `main` (`4646369`, fast-forward; suite VM `a0360cf`: 614 lulus, 7623 asersi, Pint 240 berkas; sesudahnya hanya
+dokumen). Deploy uji 2026-11-26 dengan migrasi `000008`–`000009`: info bank Kanal contoh pindah ke Rekening "BSI (contoh)",
+kategori tinggal 2 Umum + 9 lama yang dipakai data contoh, `/donasi` membaca nomor dari Rekening, semua rute publik 200, log
+tanpa galat. Review keamanan tanpa temuan tinggi/sedang. Belum dicoba: tampilan panel di peramban sungguhan (HP dan laptop).
+Catatan kecil: `/donasi/qris/{kanal}` masih menyajikan QRIS bila Rekening-nya nonaktif (hanya lewat URL langsung); Kanal yang
+hanya punya bank/atas nama tanpa nomor tidak tersalin oleh migrasi 000008 (tidak ada di data uji).
+
 ## Butuh pemilik
 
 - Sesudah deploy uji: coba panel di HP (Transaksi, Konfirmasi Donasi, Dasbor, form Rekening dan Kanal Donasi).
