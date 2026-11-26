@@ -35,6 +35,15 @@ class Kampanye extends Model
         'aktif' => true,
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function (self $kampanye): void {
+            if ($kampanye->urutan === null || $kampanye->urutan === 0) {
+                $kampanye->urutan = ((int) static::query()->max('urutan')) + 1;
+            }
+        });
+    }
+
     /**
      * @return array<string, string>
      */

@@ -16,7 +16,8 @@ class KanalDonasiTable
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['dana', 'rekening']))
-            ->defaultSort(fn (Builder $query): Builder => $query->orderBy('urutan')->orderBy('id'))
+            ->reorderable('urutan')
+            ->defaultSort('urutan')
             ->columns([
                 TextColumn::make('nama')
                     ->label('Nama')
@@ -34,9 +35,6 @@ class KanalDonasiTable
                     ->badge()
                     ->state(fn (KanalDonasi $record): string => filled($record->qris) ? 'Ya' : 'Tidak')
                     ->color(fn (string $state): string => $state === 'Ya' ? 'success' : 'gray'),
-                TextColumn::make('urutan')
-                    ->label('Urutan')
-                    ->sortable(),
                 IconColumn::make('aktif')
                     ->label('Aktif')
                     ->boolean(),

@@ -66,13 +66,6 @@ class KampanyeForm
                     ->visibility('private')
                     ->preventFilePathTampering()
                     ->nullable(),
-                TextInput::make('urutan')
-                    ->label('Urutan')
-                    ->integer()
-                    ->minValue(0)
-                    ->maxValue(65535)
-                    ->default(0)
-                    ->required(),
                 Toggle::make('aktif')
                     ->label('Aktif')
                     ->default(true),

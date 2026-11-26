@@ -17,7 +17,8 @@ class KampanyeTable
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('dana'))
-            ->defaultSort(fn (Builder $query): Builder => $query->orderBy('urutan')->orderBy('id'))
+            ->reorderable('urutan')
+            ->defaultSort('urutan')
             ->columns([
                 TextColumn::make('judul')
                     ->label('Judul')

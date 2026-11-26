@@ -29,6 +29,15 @@ class KanalDonasi extends Model
         'aktif' => true,
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function (self $kanal): void {
+            if ($kanal->urutan === null || $kanal->urutan === 0) {
+                $kanal->urutan = ((int) static::query()->max('urutan')) + 1;
+            }
+        });
+    }
+
     /**
      * @return array<string, string>
      */
