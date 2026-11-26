@@ -22,10 +22,14 @@ class UserForm
                 CheckboxList::make('roles')
                     ->label('Peran')
                     ->options(Role::options())
+                    ->descriptions(Role::descriptions())
                     ->formatStateUsing(fn (mixed $state): array => collect($state)
                         ->map(fn (Role|string $role): string => $role instanceof Role ? $role->value : (string) $role)
                         ->all())
-                    ->columns(2),
+                    ->columns([
+                        'default' => 1,
+                        'md' => 2,
+                    ]),
             ]);
     }
 }

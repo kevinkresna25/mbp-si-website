@@ -19,7 +19,8 @@ class UsersTable
             ->columns([
                 ImageColumn::make('avatar')
                     ->label('Avatar')
-                    ->circular(),
+                    ->circular()
+                    ->visibleFrom('md'),
                 TextColumn::make('name')
                     ->label('Nama')
                     ->searchable()
@@ -27,7 +28,8 @@ class UsersTable
                 TextColumn::make('email')
                     ->label('Email')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('md'),
                 TextColumn::make('roles')
                     ->label('Peran')
                     ->badge()
