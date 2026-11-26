@@ -245,6 +245,8 @@ Aturan:
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
+- Task 1: SELESAI | commit b7262d8 | `sh scripts/vm-test.sh --filter StrukturTest` → Tests: 14 passed (399 assertions) | merah dulu (7 failed, 7 passed di StrukturTest, commit 79f3b52); suite penuh 619 passed (7680 assertions), Pint PASS (240 files)
+
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
