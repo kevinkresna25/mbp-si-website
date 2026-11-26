@@ -686,6 +686,79 @@ class LaporanBulananTest extends TestCase
             ->assertDontSee('class="cetak-alamat"', false);
     }
 
+    public function test_dana_kosong_satu_baris(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $pembangunan = $this->dana('pembangunan');
+        $zakatFitrah = $this->dana('zakat_fitrah');
+        $zakatMal = $this->dana('zakat_mal');
+        $kasTunai = $this->kasTunai();
+        $pemasukanUmum = $this->kategori('Pemasukan Umum');
+        $pengeluaranUmum = $this->kategori('Pengeluaran Umum', JenisKategori::Pengeluaran);
+
+        $keuangan = app(Keuangan::class);
+
+        // Operasional hanya punya saldo awal bulan dari transaksi Oktober (tanpa transaksi di November).
+        $keuangan->catat([
+            'tanggal' => '2026-10-15',
+            'kategori_id' => $pemasukanUmum->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 200000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $staf);
+
+        // Pembangunan punya pemasukan dan pengeluaran seimbang di November (saldo akhir 0).
+        $keuangan->catat([
+            'tanggal' => '2026-11-10',
+            'kategori_id' => $pemasukanUmum->id,
+            'dana_id' => $pembangunan->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 100000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $staf);
+        $keuangan->catat([
+            'tanggal' => '2026-11-12',
+            'kategori_id' => $pengeluaranUmum->id,
+            'dana_id' => $pembangunan->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 100000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $staf);
+
+        Livewire::actingAs($staf)
+            ->test(LaporanKeuangan::class)
+            ->assertOk()
+            ->assertSee('Ringkasan keuangan Operasional bulan November 2026')
+            ->assertSee('Ringkasan keuangan Pembangunan bulan November 2026')
+            ->assertDontSee('Operasional: tidak ada transaksi bulan ini.')
+            ->assertDontSee('Pembangunan: tidak ada transaksi bulan ini.')
+            ->assertSeeHtml('<p class="laporan-nihil">Zakat Fitrah: tidak ada transaksi bulan ini.</p>')
+            ->assertSeeHtml('<p class="laporan-nihil">Zakat Mal: tidak ada transaksi bulan ini.</p>')
+            ->assertDontSee('Ringkasan keuangan Zakat Fitrah')
+            ->assertDontSee('Ringkasan keuangan Zakat Mal')
+            ->assertDontSeeHtml('id="laporan-dana-'.$zakatFitrah->id.'"')
+            ->assertDontSeeHtml('id="laporan-dana-'.$zakatMal->id.'"');
+
+        $this->actingAs($staf)
+            ->get(route('keuangan.cetak', ['tahun' => 2026, 'bulan' => 11]))
+            ->assertOk()
+            ->assertSee('Ringkasan keuangan Operasional bulan November 2026')
+            ->assertSee('Ringkasan keuangan Pembangunan bulan November 2026')
+            ->assertDontSee('Operasional: tidak ada transaksi bulan ini.')
+            ->assertDontSee('Pembangunan: tidak ada transaksi bulan ini.')
+            ->assertSee('<p class="laporan-nihil">Zakat Fitrah: tidak ada transaksi bulan ini.</p>', false)
+            ->assertSee('<p class="laporan-nihil">Zakat Mal: tidak ada transaksi bulan ini.</p>', false)
+            ->assertDontSee('Ringkasan keuangan Zakat Fitrah')
+            ->assertDontSee('Ringkasan keuangan Zakat Mal')
+            ->assertDontSee('id="laporan-dana-'.$zakatFitrah->id.'"', false)
+            ->assertDontSee('id="laporan-dana-'.$zakatMal->id.'"', false);
+    }
+
     public function test_tutup_buku_lewat_halaman(): void
     {
         $bendahara = User::factory()->withRoles(Role::Bendahara)->create(['name' => 'Bendahara Amanah']);
