@@ -20,7 +20,11 @@ use App\Models\User;
 use App\Support\Donasi;
 use App\Support\Keuangan;
 use Carbon\Carbon;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Select;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -604,6 +608,35 @@ class KonfirmasiDonasiResourceTest extends TestCase
 
         $this->get(route('donasi.bukti', $konfirmasi))
             ->assertRedirect(route('login'));
+    }
+
+    public function test_tabel_konfirmasi_siap_untuk_hp(): void
+    {
+        Storage::fake('local');
+
+        $konfirmasi = $this->buatKonfirmasi($this->jamaahA, catatan: 'Transfer untuk infaq pembangunan');
+
+        $komponen = Livewire::actingAs($this->bendahara)
+            ->test(ListKonfirmasiDonasi::class)
+            ->assertTableColumnHasDescription('user.name', '6281234567890', $konfirmasi)
+            ->assertTableColumnExists('tanggal_transfer', fn (TextColumn $column): bool => $column->getVisibleFrom() === 'md', $konfirmasi)
+            ->assertTableColumnExists('catatan', fn (TextColumn $column): bool => $column->getVisibleFrom() === 'md' && $column->getCharacterLimit() === 40, $konfirmasi)
+            ->assertActionVisible(TestAction::make('terima')->table($konfirmasi))
+            ->assertActionVisible(TestAction::make('lihatBukti')->table($konfirmasi))
+            ->assertActionVisible(TestAction::make('cocokkan')->table($konfirmasi))
+            ->assertActionVisible(TestAction::make('tolak')->table($konfirmasi))
+            ->mountAction(TestAction::make('terima')->table($konfirmasi))
+            ->assertFormFieldExists('kategori_id', fn (Select $select): bool => $select->getPlaceholder() === 'Pilih kategori');
+
+        $recordActions = array_values($komponen->instance()->getTable()->getRecordActions());
+        $this->assertCount(2, $recordActions);
+        $this->assertInstanceOf(Action::class, $recordActions[0]);
+        $this->assertSame('terima', $recordActions[0]->getName());
+        $this->assertInstanceOf(ActionGroup::class, $recordActions[1]);
+        $this->assertSame(
+            ['lihatBukti', 'cocokkan', 'tolak'],
+            array_keys($recordActions[1]->getFlatActions()),
+        );
     }
 
     private function buatKonfirmasi(

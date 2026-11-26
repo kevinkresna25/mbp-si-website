@@ -15,10 +15,16 @@ use App\Models\Transaksi;
 use App\Models\User;
 use App\Support\Keuangan;
 use Carbon\Carbon;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Select;
+use Filament\Support\Enums\Alignment;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -1075,6 +1081,244 @@ class TransaksiResourceTest extends TestCase
             ->filterTable('bulan', '2026-02')
             ->assertCanSeeTableRecords([$februari])
             ->assertCanNotSeeTableRecords([$maret]);
+    }
+
+    public function test_kolom_jenis_menampilkan_arah(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $operasional = $this->dana('operasional');
+        $pembangunan = $this->dana('pembangunan');
+        $kasTunai = $this->kasTunai();
+        $bsi = Rekening::create([
+            'nama' => 'BSI',
+            'jenis' => JenisRekening::Bank,
+        ]);
+        $pemasukan = $this->kategori('Pemasukan Umum');
+        $pengeluaran = $this->kategori('Pengeluaran Umum', JenisKategori::Pengeluaran);
+
+        $keuangan = app(Keuangan::class);
+        $saldoAwal = $keuangan->saldoAwal($operasional->id, $kasTunai->id, 1_000_000, '2026-10-01', $bendahara);
+        $biasaMasuk = $keuangan->catat([
+            'tanggal' => '2026-10-10',
+            'kategori_id' => $pemasukan->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 500_000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $bendahara);
+        $biasaKeluar = $keuangan->catat([
+            'tanggal' => '2026-10-15',
+            'kategori_id' => $pengeluaran->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 100_000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $bendahara);
+        $keuangan->tutupBuku(2026, 10, $bendahara);
+
+        [$transferKeluar] = $keuangan->transfer(
+            $operasional->id,
+            $kasTunai->id,
+            $bsi->id,
+            200_000,
+            '2026-11-10',
+            null,
+            $bendahara,
+        );
+        [$pindahKeluar] = $keuangan->pindahDana(
+            $operasional->id,
+            $pembangunan->id,
+            $bsi->id,
+            50_000,
+            '2026-11-15',
+            'Talangan',
+            $bendahara,
+        );
+        $penyesuaian = $keuangan->penyesuaian($biasaMasuk, [
+            'tanggal' => '2026-11-20',
+            'arah' => Arah::Keluar->value,
+            'kategori_id' => $pemasukan->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 25_000,
+        ], 'Koreksi Oktober', $bendahara);
+
+        Livewire::actingAs($bendahara)
+            ->test(ListTransaksi::class)
+            ->assertTableColumnFormattedStateSet('jenis', 'Masuk', record: $biasaMasuk)
+            ->assertTableColumnFormattedStateSet('jenis', 'Keluar', record: $biasaKeluar)
+            ->assertTableColumnFormattedStateSet('jenis', 'Transfer', record: $transferKeluar)
+            ->assertTableColumnFormattedStateSet('jenis', 'Pindah Dana', record: $pindahKeluar)
+            ->assertTableColumnFormattedStateSet('jenis', 'Saldo Awal', record: $saldoAwal)
+            ->assertTableColumnFormattedStateSet('jenis', 'Penyesuaian', record: $penyesuaian);
+    }
+
+    public function test_satu_kolom_nominal(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $pemasukan = $this->kategori('Pemasukan Umum');
+        $pengeluaran = $this->kategori('Pengeluaran Umum', JenisKategori::Pengeluaran);
+
+        $keuangan = app(Keuangan::class);
+        $saldoAwal = $keuangan->saldoAwal($operasional->id, $kasTunai->id, 100_000, '2026-11-01', $bendahara);
+        $masuk = $keuangan->catat([
+            'tanggal' => '2026-11-10',
+            'kategori_id' => $pemasukan->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 1_000,
+            'keterangan' => 'Infaq contoh',
+            'bukti' => null,
+        ], $bendahara);
+        $keluar = $keuangan->catat([
+            'tanggal' => '2026-11-11',
+            'kategori_id' => $pengeluaran->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 1_000,
+            'keterangan' => 'Belanja contoh',
+            'bukti' => null,
+        ], $bendahara);
+
+        $komponen = Livewire::actingAs($bendahara)
+            ->test(ListTransaksi::class)
+            ->assertTableColumnFormattedStateSet('nominal', '+Rp1.000', record: $masuk)
+            ->assertTableColumnFormattedStateSet('nominal', "\u{2212}Rp1.000", record: $keluar)
+            ->assertTableColumnExists('nominal', fn (TextColumn $column): bool => $column->getColor() === 'success' && $column->getAlignment() === Alignment::End, $masuk)
+            ->assertTableColumnExists('nominal', fn (TextColumn $column): bool => $column->getColor() === 'danger' && $column->getAlignment() === Alignment::End, $keluar)
+            ->assertSee('+Rp1.000')
+            ->assertSee("\u{2212}Rp1.000")
+            ->assertTableColumnHasDescription('tanggal', 'Pemasukan Umum', $masuk)
+            ->assertTableColumnHasDescription('tanggal', '—', $saldoAwal)
+            ->assertTableColumnExists('kategori.nama', fn (TextColumn $column): bool => $column->getVisibleFrom() === 'md', $masuk)
+            ->assertTableColumnExists('dana.nama', fn (TextColumn $column): bool => $column->getVisibleFrom() === 'md', $masuk)
+            ->assertTableColumnExists('keterangan', fn (TextColumn $column): bool => $column->getVisibleFrom() === 'md', $masuk)
+            ->assertTableColumnExists('rekening.nama', fn (TextColumn $column): bool => $column->isToggledHiddenByDefault(), $masuk)
+            ->assertTableColumnExists('pembuat.name', fn (TextColumn $column): bool => $column->isToggledHiddenByDefault(), $masuk);
+
+        $table = $komponen->instance()->getTable();
+        $this->assertNull($table->getColumn('masuk'));
+        $this->assertNull($table->getColumn('keluar'));
+        $this->assertNotNull($table->getColumn('nominal'));
+
+        $recordActions = array_values($table->getRecordActions());
+        $this->assertCount(2, $recordActions);
+        $this->assertInstanceOf(Action::class, $recordActions[0]);
+        $this->assertSame('bukti', $recordActions[0]->getName());
+        $this->assertInstanceOf(ActionGroup::class, $recordActions[1]);
+        $this->assertSame(
+            ['koreksi', 'batalkan', 'penyesuaian'],
+            array_keys($recordActions[1]->getFlatActions()),
+        );
+    }
+
+    public function test_saldo_awal_hilang_sesudah_tutup_buku_pertama(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $pemasukan = $this->kategori('Pemasukan Umum');
+
+        $keuangan = app(Keuangan::class);
+
+        Livewire::actingAs($bendahara)
+            ->test(ListTransaksi::class)
+            ->assertActionVisible('saldoAwal');
+
+        $this->assertTrue(Gate::forUser($bendahara)->allows('saldoAwal', Transaksi::class));
+
+        $keuangan->catat([
+            'tanggal' => '2026-10-15',
+            'kategori_id' => $pemasukan->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 500_000,
+            'keterangan' => null,
+            'bukti' => null,
+        ], $bendahara);
+        $keuangan->tutupBuku(2026, 10, $bendahara);
+
+        Livewire::actingAs($bendahara)
+            ->test(ListTransaksi::class)
+            ->assertActionHidden('saldoAwal');
+
+        $this->assertFalse(Gate::forUser($bendahara)->allows('saldoAwal', Transaksi::class));
+
+        $this->expectException(AuthorizationException::class);
+
+        $keuangan->saldoAwal($operasional->id, $kasTunai->id, 1_000_000, '2026-11-01', $bendahara);
+    }
+
+    public function test_penjelasan_tombol(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $bsi = Rekening::create([
+            'nama' => 'BSI',
+            'jenis' => JenisRekening::Bank,
+        ]);
+        $pemasukan = $this->kategori('Pemasukan Umum');
+
+        $keuangan = app(Keuangan::class);
+        $biasaOktober = $keuangan->catat([
+            'tanggal' => '2026-10-15',
+            'kategori_id' => $pemasukan->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 500_000,
+            'keterangan' => 'Oktober',
+            'bukti' => null,
+        ], $bendahara);
+        $biasaNovember = $keuangan->catat([
+            'tanggal' => '2026-11-24',
+            'kategori_id' => $pemasukan->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 300_000,
+            'keterangan' => 'November',
+            'bukti' => null,
+        ], $bendahara);
+        [$transfer] = $keuangan->transfer(
+            $operasional->id,
+            $kasTunai->id,
+            $bsi->id,
+            100_000,
+            '2026-11-24',
+            null,
+            $bendahara,
+        );
+
+        Livewire::actingAs($bendahara)
+            ->test(ListTransaksi::class)
+            ->assertActionExists('catat', fn (Action $action): bool => $action->getModalDescription() === 'Uang masuk atau keluar sehari-hari, misalnya infaq Jumat atau bayar listrik.')
+            ->assertActionExists('transfer', fn (Action $action): bool => $action->getModalDescription() === 'Memindahkan uang antar-Rekening dalam Dana yang sama, misalnya setor kas tunai ke bank. Bukan pemasukan atau pengeluaran.')
+            ->assertActionExists('pindahDana', fn (Action $action): bool => $action->getModalDescription() === 'Mengalihkan uang dari satu Dana ke Dana lain tanpa memindahkan uangnya, misalnya Operasional menalangi Pembangunan.')
+            ->assertActionExists('saldoAwal', fn (Action $action): bool => $action->getModalDescription() === 'Saldo tiap Dana dan Rekening pada hari mulai memakai website. Tombol ini hilang sesudah Tutup Buku pertama.')
+            ->assertActionExists(TestAction::make('koreksi')->table($biasaNovember), fn (Action $action): bool => $action->getModalDescription() === 'Membatalkan Transaksi ini dan langsung mencatat penggantinya yang benar. Hanya untuk bulan yang belum Tutup Buku.')
+            ->assertActionExists(TestAction::make('batalkan')->table($biasaNovember), fn (Action $action): bool => $action->getModalDescription() === 'Transaksi yang dibatalkan tetap tersimpan sebagai jejak dan tidak dihitung dalam saldo.')
+            ->assertActionExists(TestAction::make('batalkan')->table($transfer), fn (Action $action): bool => $action->getModalDescription() === 'Kedua sisi Transfer / Pindah Dana akan dibatalkan dan tetap tersimpan sebagai jejak.');
+
+        $keuangan->tutupBuku(2026, 10, $bendahara);
+
+        Livewire::actingAs($bendahara)
+            ->test(ListTransaksi::class)
+            ->assertActionExists(TestAction::make('penyesuaian')->table($biasaOktober), fn (Action $action): bool => $action->getModalDescription() === 'Membetulkan kesalahan dari bulan yang sudah Tutup Buku. Dicatat di bulan berjalan.');
+    }
+
+    public function test_isian_pilihan_menyebut_namanya(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+
+        Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->mountAction('catat')
+            ->assertFormFieldExists('dana_id', fn (Select $select): bool => $select->getPlaceholder() === 'Pilih dana')
+            ->assertMountedActionModalSee('Pilih dana');
     }
 
     private function dana(string $kode): Dana
