@@ -31,8 +31,12 @@ class DanaPolicy
 
     public function delete(User $user, Dana $dana): bool|Response
     {
-        if (! $user->hasRole(Role::Bendahara) || $dana->isBawaan()) {
+        if (! $user->hasRole(Role::Bendahara)) {
             return false;
+        }
+
+        if ($dana->isBawaan()) {
+            return Response::deny('Dana bawaan tidak bisa dihapus.');
         }
 
         if ($dana->isDipakai()) {
