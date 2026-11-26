@@ -7,6 +7,8 @@ use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -188,5 +190,69 @@ class UserResourceTest extends TestCase
         $this->assertFalse($otherAdmin->hasRole(Role::Admin));
         $this->assertTrue($otherAdmin->hasRole(Role::Sekretariat));
         $this->assertCount(1, $otherAdmin->roles);
+    }
+
+    public function test_setiap_peran_punya_penjelasan(): void
+    {
+        $diharapkan = [
+            Role::Admin->value => 'Mengatur Peran pengguna dan koreksi Jadwal Sholat.',
+            Role::Pimpinan->value => 'Melihat Keuangan, Donasi, Kegiatan, Kabar, Struktur, Pesan Kontak, dan Jamaah tanpa mengubah.',
+            Role::Bendahara->value => 'Mengurus Keuangan dan Donasi: Transaksi, Dana, Rekening, Kategori, Kanal Donasi, Kampanye, Konfirmasi Donasi, Tutup Buku.',
+            Role::StafKeuangan->value => 'Mencatat Transaksi dan Transfer, serta mengoreksi atau membatalkan catatannya sendiri.',
+            Role::PanitiaZakat->value => 'Belum dipakai: modul Zakat belum ada.',
+            Role::Sekretariat->value => 'Mengurus Kegiatan, Kabar, Profil Masjid, Struktur, dan Pesan Kontak.',
+            Role::Publikasi->value => 'Menulis Kabar dan Kegiatan.',
+            Role::DataJamaah->value => 'Mengurus data Jamaah dan impor.',
+            Role::Inventaris->value => 'Belum dipakai: modul Inventaris belum ada.',
+        ];
+
+        $deskripsi = Role::descriptions();
+
+        $this->assertSame(array_keys($diharapkan), array_keys($deskripsi));
+        $this->assertCount(count(Role::cases()), $deskripsi);
+
+        foreach (Role::cases() as $role) {
+            $this->assertArrayHasKey($role->value, $deskripsi);
+            $this->assertSame($diharapkan[$role->value], $deskripsi[$role->value]);
+            $this->assertSame($diharapkan[$role->value], $role->description());
+        }
+    }
+
+    public function test_form_pengguna_menampilkan_penjelasan_peran(): void
+    {
+        $admin = User::factory()->withRoles(Role::Admin)->create();
+        $target = User::factory()->create([
+            'name' => 'Ahmad Contoh',
+            'email' => 'ahmad@contoh.test',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(EditUser::class, ['record' => $target->getRouteKey()])
+            ->assertOk()
+            ->assertSee('Mengatur Peran pengguna dan koreksi Jadwal Sholat.')
+            ->assertSee('Melihat Keuangan, Donasi, Kegiatan, Kabar, Struktur, Pesan Kontak, dan Jamaah tanpa mengubah.')
+            ->assertSee('Mengurus Keuangan dan Donasi: Transaksi, Dana, Rekening, Kategori, Kanal Donasi, Kampanye, Konfirmasi Donasi, Tutup Buku.')
+            ->assertSee('Mencatat Transaksi dan Transfer, serta mengoreksi atau membatalkan catatannya sendiri.')
+            ->assertSee('Belum dipakai: modul Zakat belum ada.')
+            ->assertSee('Mengurus Kegiatan, Kabar, Profil Masjid, Struktur, dan Pesan Kontak.')
+            ->assertSee('Menulis Kabar dan Kegiatan.')
+            ->assertSee('Mengurus data Jamaah dan impor.')
+            ->assertSee('Belum dipakai: modul Inventaris belum ada.');
+    }
+
+    public function test_tabel_pengguna_menyembunyikan_avatar_dan_email_di_hp(): void
+    {
+        $admin = User::factory()->withRoles(Role::Admin)->create([
+            'name' => 'Admin Contoh',
+            'email' => 'admin@contoh.test',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(ListUsers::class)
+            ->assertOk()
+            ->assertTableColumnExists('avatar', fn (ImageColumn $column): bool => $column->getVisibleFrom() === 'md', $admin)
+            ->assertTableColumnExists('name', fn (TextColumn $column): bool => $column->getVisibleFrom() === null, $admin)
+            ->assertTableColumnExists('email', fn (TextColumn $column): bool => $column->getVisibleFrom() === 'md', $admin)
+            ->assertTableColumnExists('roles', fn (TextColumn $column): bool => $column->getVisibleFrom() === null, $admin);
     }
 }
