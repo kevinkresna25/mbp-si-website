@@ -30,7 +30,7 @@ Aturan:
 
 - **Satu perintah shell per panggilan alat**, tanpa `;`, `&&`, atau `|` (kecuali di dalam string `ssh vmtest`). Mulai dengan
   `git branch --show-current`, lalu `git status` di panggilan terpisah. `git branch -a` tidak diizinkan. Satu perintah yang
-  ditolak menghentikan seluruh run. Untuk mencari teks, pakai satu `Select-String` biasa per panggilan, tanpa subekspresi.
+  ditolak menghentikan seluruh run. Untuk mencari teks, pakai satu `Select-String` biasa per panggilan, tanpa subekspresi. `git bundle list-heads` tidak diizinkan dan tidak perlu (resep bundle di skill ag-execute cukup).
 - Commit memakai conventional commits, tanpa atribusi AI dan tanpa push. Tes ditulis dulu, gagal, lalu lulus, semuanya di VM.
 - Tanpa paket Composer/npm baru, tanpa migrasi baru, dan tanpa mengubah enum atau isi database.
 - Teks pengguna berbahasa Indonesia. **Teks yang ditulis di rencana ini dipakai persis.**
@@ -258,3 +258,4 @@ Aturan:
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
+- Task 6: berhenti sesudah commit tes `f82b63b` (perintah `git bundle list-heads` ditolak izin). Lanjutkan dari implementasi; tes sudah ada.
