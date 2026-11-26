@@ -37,4 +37,9 @@ class KampanyePolicy
     {
         return false;
     }
+
+    public function reorder(User $user): bool
+    {
+        return $user->hasRole(Role::Bendahara);
+    }
 }
