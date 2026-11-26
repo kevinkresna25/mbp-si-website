@@ -264,6 +264,8 @@ Aturan:
 - Task 2: SELESAI | commit 06d57df | `sh scripts/vm-test.sh` → Tests: 598 passed (7058 assertions), Pint PASS (237 files) | merah dulu (7 failed, 14 passed di MigrasiKategoriBawaan|KonfirmasiDonasiResource|KeuanganSkema); hijau terfilter 21 passed (286 assertions)
 - Task 3: SELESAI | commit a52e2cc | `sh scripts/vm-test.sh --filter "KeuanganMaster|DonasiMaster"` → Tests: 21 passed (852 assertions) | merah dulu (5 failed, 16 passed); suite penuh 599 passed (7207 assertions), Pint PASS (237 files)
 - Task 4: SELESAI | commit db9e71b | `sh scripts/vm-test.sh --filter "TransaksiResource|KonfirmasiDonasiResource"` → Tests: 39 passed (690 assertions) | merah dulu (6 failed, 33 passed di 833a941); impl 7c8059f; suite penuh 605 passed (7312 assertions), Pint PASS (237 files)
+- Task 5: SELESAI | commit d9678b4 | `sh scripts/vm-test.sh --filter "DonasiMaster|DonasiPublik"` → Tests: 28 passed (667 assertions) | merah dulu (2 failed, 26 passed di be053f6); suite penuh 607 passed (7362 assertions), Pint PASS (237 files)
+- Di luar cakupan terlihat: app/Policies/KanalDonasiPolicy.php:10-49 dan app/Policies/KampanyePolicy.php:9-40 belum mendefinisikan method reorder() (tidak disentuh)
 
 ## Review
 
