@@ -246,6 +246,7 @@ Aturan:
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
 - Task 1: SELESAI | commit b7262d8 | `sh scripts/vm-test.sh --filter StrukturTest` → Tests: 14 passed (399 assertions) | merah dulu (7 failed, 7 passed di StrukturTest, commit 79f3b52); suite penuh 619 passed (7680 assertions), Pint PASS (240 files)
+- Task 2: SELESAI | commit 9e9e850 | `sh scripts/vm-test.sh --filter Kegiatan` → Tests: 44 passed (733 assertions) | merah dulu (3 failed, 13 passed di KegiatanResourceTest, commit 904d9c5); suite penuh 622 passed (7709 assertions), Pint PASS (240 files)
 
 ## Review
 
