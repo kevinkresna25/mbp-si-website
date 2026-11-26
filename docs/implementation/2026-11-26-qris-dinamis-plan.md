@@ -383,6 +383,7 @@ Aturan:
 - Task 3: SELESAI | commit e6f4a89 | `sh scripts/vm-test.sh --filter SedekahQrisLayananTest && sh scripts/vm-test.sh --filter KeuanganCatatTest` → SedekahQrisLayananTest: Tests: 8 passed (55 assertions); KeuanganCatatTest: Tests: 22 passed (133 assertions) | merah dulu: 7 failed, 1 passed (Target class [App\Support\Qris\SedekahQrisLayanan] does not exist)
 - Task 4: SELESAI | commit a9dcd7b | `sh scripts/vm-test.sh --filter PanelQrisTest` → Tests: 4 passed (247 assertions) | merah dulu: 4 failed (Class "App\Filament\Pages\PengaturanQris" not found, Class "App\Filament\Resources\SedekahQris\SedekahQrisResource" not found); implementasi d15bdf7
 - Task 5: SELESAI | commit 2d21ee4 | `sh scripts/vm-test.sh --filter SedekahQrisPublikTest && sh scripts/vm-test.sh --filter DonasiPublikTest` → SedekahQrisPublikTest: Tests: 9 passed (122 assertions); DonasiPublikTest: Tests: 15 passed (234 assertions) | merah dulu: 9 failed (bagian Sedekah lewat QRIS belum ada dan Route [sedekah.qris] not defined)
+- Task 6: SELESAI | commit 3e46e55 | `sh scripts/vm-test.sh --filter PapanSedekahTest && sh scripts/vm-test.sh --filter DataDiriTest` → PapanSedekahTest: Tests: 7 passed (73 assertions); DataDiriTest: Tests: 21 passed (254 assertions) (plus SedekahQrisPublikTest: 9 passed, DonasiPublikTest: 15 passed) | merah dulu: 7 failed (Class "App\Support\Qris\PapanSedekah" not found dan Route [papan-sedekah] not defined); tes 8e6eee6
 
 ## Review
 
