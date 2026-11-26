@@ -379,6 +379,7 @@ Aturan:
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 - Task 1: SELESAI | commit e3becaa | `sh scripts/vm-test.sh --filter QrisSkemaTest` → Tests: 5 passed (44 assertions) | merah dulu: 5 failed (tabel/kolom belum ada dan Class "App\Models\SedekahQris" not found)
+- Task 2: SELESAI | commit a1c1c48 | `sh scripts/vm-test.sh --filter PayloadQrisTest && sh scripts/vm-test.sh --filter BsiTiruanTest` → PayloadQrisTest: Tests: 3 passed (9 assertions); BsiTiruanTest: Tests: 2 passed (26 assertions) | merah dulu: 3 failed + 2 failed (kelas PayloadQris, BsiTiruan, dan interface GerbangQris belum ada)
 
 ## Review
 
