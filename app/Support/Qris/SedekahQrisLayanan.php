@@ -33,7 +33,26 @@ class SedekahQrisLayanan
 
     public function siap(): bool
     {
-        return $this->muatRekeningDanKategoriQris() !== null;
+        if ($this->muatRekeningDanKategoriQris() === null) {
+            return false;
+        }
+
+        if (config('qris.gerbang') !== 'statis') {
+            return true;
+        }
+
+        $statis = Setting::get('qris.statis');
+        if (! is_string($statis) || $statis === '') {
+            return false;
+        }
+
+        try {
+            $tag = PayloadQris::urai($statis);
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+
+        return ($tag['01'] ?? null) === '11';
     }
 
     public function buat(User $user, int $danaId, int $nominal, bool $sembunyikanNama): SedekahQris
@@ -186,9 +205,14 @@ class SedekahQrisLayanan
         $s->refresh();
     }
 
+    public static function simulasiDiizinkan(): bool
+    {
+        return (bool) config('qris.simulasi') && in_array(config('qris.gerbang'), ['tiruan', 'statis'], true);
+    }
+
     public function simulasikan(SedekahQris $s, User $oleh): Transaksi
     {
-        if (! config('qris.simulasi') || config('qris.gerbang') !== 'tiruan') {
+        if (! self::simulasiDiizinkan()) {
             throw new QrisException('Simulasi tidak tersedia.');
         }
 

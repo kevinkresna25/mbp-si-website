@@ -35,7 +35,7 @@ new #[Title('Bayar Sedekah')] class extends Component
     #[Computed]
     public function bisaSimulasi(): bool
     {
-        return (bool) config('qris.simulasi') && config('qris.gerbang') === 'tiruan';
+        return SedekahQrisLayanan::simulasiDiizinkan();
     }
 
     #[Computed]

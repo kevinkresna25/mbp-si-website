@@ -63,4 +63,87 @@ class PayloadQris
 
         return $denganPenandaCrc.self::crc16($denganPenandaCrc);
     }
+
+    /**
+     * Mengurai teks QRIS EMVCo (tanpa tag 63) dan memvalidasi CRC-16 di akhir.
+     *
+     * @return array<int|string, string>
+     */
+    public static function urai(string $payload): array
+    {
+        if (preg_match('/6304[0-9A-F]{4}$/', $payload) !== 1) {
+            throw new InvalidArgumentException('Teks QRIS tidak valid.');
+        }
+
+        $batasCrc = strlen($payload) - 4;
+        if (substr($payload, $batasCrc) !== self::crc16(substr($payload, 0, $batasCrc))) {
+            throw new InvalidArgumentException('Teks QRIS tidak valid.');
+        }
+
+        $hasil = [];
+        $posisi = 0;
+        $panjangTotal = strlen($payload);
+        $tagTerakhir = null;
+
+        while ($posisi < $panjangTotal) {
+            if ($posisi + 4 > $panjangTotal) {
+                throw new InvalidArgumentException('Teks QRIS tidak valid.');
+            }
+
+            $tag = substr($payload, $posisi, 2);
+            $panjangTeks = substr($payload, $posisi + 2, 2);
+
+            if (preg_match('/^\d{2}$/', $tag) !== 1 || preg_match('/^\d{2}$/', $panjangTeks) !== 1) {
+                throw new InvalidArgumentException('Teks QRIS tidak valid.');
+            }
+
+            $panjang = (int) $panjangTeks;
+            if ($posisi + 4 + $panjang > $panjangTotal) {
+                throw new InvalidArgumentException('Teks QRIS tidak valid.');
+            }
+
+            $nilai = substr($payload, $posisi + 4, $panjang);
+            $tagTerakhir = $tag;
+
+            if ($tag === '63') {
+                if ($posisi + 4 + $panjang !== $panjangTotal || $panjang !== 4) {
+                    throw new InvalidArgumentException('Teks QRIS tidak valid.');
+                }
+            } else {
+                $hasil[$tag] = $nilai;
+            }
+
+            $posisi += 4 + $panjang;
+        }
+
+        if ($tagTerakhir !== '63') {
+            throw new InvalidArgumentException('Teks QRIS tidak valid.');
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Membentuk teks QRIS dinamis bernominal dari QRIS statis (tag 01 = 11).
+     */
+    public static function dariStatis(string $statis, int $nominal): string
+    {
+        if ($nominal <= 0) {
+            throw new InvalidArgumentException('Nominal QRIS tidak valid.');
+        }
+
+        $tag = self::urai($statis);
+
+        if (($tag['01'] ?? null) !== '11') {
+            throw new InvalidArgumentException('Teks ini bukan QRIS statis.');
+        }
+
+        // Tag 62 tidak dipasang karena tanpa API BSI referensi tidak dipakai dan panjangnya (>25) melewati batas subtag 62/05.
+        unset($tag['54'], $tag['55'], $tag['56'], $tag['57'], $tag['62']);
+
+        $tag['01'] = '12';
+        $tag['54'] = (string) $nominal;
+
+        return self::susun($tag);
+    }
 }

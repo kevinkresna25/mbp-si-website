@@ -1,6 +1,7 @@
 <?php
 
 return [
+    // tiruan | statis (QR dari QRIS statis masjid) | bsi kelak
     'gerbang' => env('QRIS_GERBANG', 'tiruan'),
     'simulasi' => (bool) env('QRIS_SIMULASI', false),
     'nominal_min' => 1000,

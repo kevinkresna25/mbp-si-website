@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\User;
 use App\Support\Qris\BsiTiruan;
 use App\Support\Qris\GerbangQris;
+use App\Support\Qris\QrisStatisMasjid;
 use Filament\Forms\Components\Select;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -21,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(GerbangQris::class, fn (): GerbangQris => match (config('qris.gerbang')) {
             'tiruan' => $this->app->make(BsiTiruan::class),
+            'statis' => $this->app->make(QrisStatisMasjid::class),
             default => throw new InvalidArgumentException('Gerbang QRIS tidak dikenal.'),
         });
     }

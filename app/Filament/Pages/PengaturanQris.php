@@ -10,15 +10,20 @@ use App\Models\Kategori;
 use App\Models\Rekening;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Qris\PayloadQris;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
+use InvalidArgumentException;
 use UnitEnum;
 
 /**
@@ -58,6 +63,7 @@ class PengaturanQris extends Page
             'rekening_id' => Setting::get('qris.rekening_id'),
             'kategori_id' => Setting::get('qris.kategori_id'),
             'dana_rekap_id' => Setting::get('qris.dana_rekap_id'),
+            'statis' => Setting::get('qris.statis'),
         ]);
     }
 
@@ -84,6 +90,35 @@ class PengaturanQris extends Page
                                 ->options(fn (): array => self::danaRekapAktifOptions())
                                 ->searchable()
                                 ->nullable(),
+                            Textarea::make('statis')
+                                ->label('Teks QRIS statis masjid')
+                                ->rows(3)
+                                ->helperText('Pindai QR poster QRIS masjid dengan aplikasi pemindai QR biasa (bukan aplikasi bank), lalu tempel teksnya di sini. Diawali 000201.')
+                                ->nullable()
+                                ->dehydrateStateUsing(fn (?string $state): ?string => self::normalisasiStatis($state))
+                                ->rules([
+                                    static fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                                        $statis = self::normalisasiStatis(is_string($value) ? $value : null);
+
+                                        if ($statis === null) {
+                                            return;
+                                        }
+
+                                        try {
+                                            $tag = PayloadQris::urai($statis);
+                                        } catch (InvalidArgumentException) {
+                                            $fail('Teks QRIS tidak terbaca. Salin ulang dari aplikasi pemindai QR.');
+
+                                            return;
+                                        }
+
+                                        if (($tag['01'] ?? null) !== '11') {
+                                            $fail('Teks ini bukan QRIS statis.');
+                                        }
+                                    },
+                                ]),
+                            Text::make(fn (): string => self::ringkasanStatisTersimpan() ?? '')
+                                ->visible(fn (): bool => self::ringkasanStatisTersimpan() !== null),
                         ]),
                 ])
                     ->livewireSubmitHandler('save')
@@ -110,6 +145,10 @@ class PengaturanQris extends Page
         Setting::put(
             'qris.dana_rekap_id',
             $state['dana_rekap_id'] !== null ? (int) $state['dana_rekap_id'] : null,
+        );
+        Setting::put(
+            'qris.statis',
+            self::normalisasiStatis(is_string($state['statis'] ?? null) ? $state['statis'] : null),
         );
 
         Notification::make()
@@ -166,5 +205,43 @@ class PengaturanQris extends Page
             ->reject(fn (Dana $dana): bool => $dana->isZakat())
             ->pluck('nama', 'id')
             ->all();
+    }
+
+    private static function normalisasiStatis(?string $nilai): ?string
+    {
+        if ($nilai === null) {
+            return null;
+        }
+
+        // Hanya hapus spasi tepi dan baris baru/tab hasil salin-tempel; spasi di dalam tag 59/60 (nama merchant/kota) tetap dipertahankan.
+        $bersih = trim(str_replace(["\r", "\n", "\t"], '', $nilai));
+
+        return $bersih === '' ? null : $bersih;
+    }
+
+    private static function ringkasanStatisTersimpan(): ?string
+    {
+        $statis = Setting::get('qris.statis');
+
+        if (! is_string($statis) || $statis === '') {
+            return null;
+        }
+
+        try {
+            $tag = PayloadQris::urai($statis);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+
+        if (($tag['01'] ?? null) !== '11') {
+            return null;
+        }
+
+        $ringkasan = collect([$tag['59'] ?? null, $tag['60'] ?? null])
+            ->map(fn (?string $bagian): ?string => filled($bagian) ? trim($bagian) : null)
+            ->filter()
+            ->implode(', ');
+
+        return $ringkasan !== '' ? "Terbaca: {$ringkasan}" : null;
     }
 }
