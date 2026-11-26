@@ -261,6 +261,7 @@ Aturan:
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
 - Task 1: SELESAI | commit 353f30f | `sh scripts/vm-test.sh --filter "MigrasiInfoBank|Donasi"` → Tests: 77 passed (1108 assertions) | merah dulu (61 failed, 16 passed); grep app resources database/seeders bersih; suite penuh 594 passed + Pint bersih
+- Task 2: SELESAI | commit 06d57df | `sh scripts/vm-test.sh` → Tests: 598 passed (7058 assertions), Pint PASS (237 files) | merah dulu (7 failed, 14 passed di MigrasiKategoriBawaan|KonfirmasiDonasiResource|KeuanganSkema); hijau terfilter 21 passed (286 assertions)
 
 ## Review
 
