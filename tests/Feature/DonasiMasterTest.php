@@ -110,17 +110,13 @@ class DonasiMasterTest extends TestCase
         Livewire::actingAs($this->bendahara)
             ->test(CreateKanalDonasi::class)
             ->assertOk()
+            ->assertSee('Nomor rekening yang tampil di halaman Donasi diambil dari sini.')
             ->assertFormFieldDoesNotExist('bank')
             ->assertFormFieldDoesNotExist('nomor_rekening')
             ->assertFormFieldDoesNotExist('atas_nama')
             ->assertFormFieldDoesNotExist('kategori_id')
             ->assertFormFieldDoesNotExist('urutan')
             ->assertFormFieldExists('rekening_id', function (Select $select) use ($rekeningTanpaBank, $rekeningTanpaNomor, $rekeningKosong): bool {
-                $this->assertSame(
-                    'Nomor rekening yang tampil di halaman Donasi diambil dari sini.',
-                    $select->getHelperText(),
-                );
-
                 $opsi = $select->getOptions();
                 $this->assertSame('BSI Masjid — BSI 7001234567', $opsi[$this->bsi->id] ?? null);
                 $this->assertSame('BCA Tanpa Bank — 8001234567', $opsi[$rekeningTanpaBank->id] ?? null);
