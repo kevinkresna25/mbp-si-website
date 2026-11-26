@@ -160,6 +160,17 @@ Aturan:
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 - Task 1: SELESAI | commit 5d91ae7 | `sh scripts/vm-test.sh --filter PayloadQrisTest && sh scripts/vm-test.sh --filter QrisStatisMasjidTest && sh scripts/vm-test.sh --filter PanelQrisTest && sh scripts/vm-test.sh --filter SedekahQrisLayananTest && sh scripts/vm-test.sh --filter SedekahQrisPublikTest` → PayloadQrisTest: Tests: 9 passed (43 assertions); QrisStatisMasjidTest: Tests: 3 passed (20 assertions); PanelQrisTest: Tests: 5 passed (292 assertions); SedekahQrisLayananTest: Tests: 8 passed (55 assertions); SedekahQrisPublikTest: Tests: 9 passed (122 assertions) | merah dulu (606bd90): 6 failed + 3 failed + 1 failed (urai/dariStatis, gerbang statis, field statis belum ada); normalisasi qris.statis menghapus spasi tepi dan baris baru/tab sambil mempertahankan spasi internal tag 59/60
 - Task 2: BLOCKED | (1) `DonasiContohSeeder` sudah membuat `jamaah1.contoh@example.com` dan `jamaah2.contoh@example.com` (sudah ada di situs uji), sehingga syarat lewati bila `jamaah1.contoh@example.com` sudah ada akan selalu melewati `SedekahQrisContohSeeder`: pilih (A) memakai prefix email lain (mis. `sedekah{1..10}.contoh@example.com`) dan guard `SedekahQris::query()->exists()`, atau (B) tetap `jamaah{1..10}.contoh@example.com` dengan guard `SedekahQris::query()->exists()` dan memakai ulang user dari `DonasiContohSeeder`? (2) Pada `Carbon::setTestNow` tanggal 1 dengan "tanggal sama digabung", jamaah 3 hanya tersisa 1 sedekah sehingga jika disembunyikan tidak masuk 8 nama peringkat: pilih (A) gabung per kombinasi `(tanggal, sembunyikan_nama)` agar jamaah 3 punya 1 tampil + 1 tersembunyi di tanggal 1, atau (B) jamaah 3 hanya menyembunyikan 1 sedekah bila setelah penggabungan tersisa >1 sedekah? (3) Apakah pola "`n` sampai `n+5` hari berbeda" berarti tanggal `n..n+5` (masing-masing 6 hari pada tanggal 20, seri diurutkan `pertama_at`) atau jumlah hari yang berbeda antarjamaah?
+- Jawaban Claude untuk BLOCKED Task 2 (berlaku di atas langkah Task 2):
+  1. Email user contoh `sedekah{1..10}.contoh@example.com`. Seeder dilewati (warn) bila `sedekah1.contoh@example.com` sudah
+     ada. **Jangan** memakai guard `SedekahQris::query()->exists()`, karena situs uji sudah punya sedekah milik pemilik.
+     Tes `test_membuat_jamaah_dan_sedekah_contoh` dan `test_dijalankan_dua_kali_tidak_menggandakan` memakai email ini.
+  2. Pilihan (B): jamaah 3 menyembunyikan satu sedekahnya hanya bila setelah penggabungan punya lebih dari satu sedekah.
+     Pada tanggal 1, peringkat cukup berisi jamaah yang punya sedekah tidak tersembunyi (tes tanggal 1 memeriksa: semua sedekah
+     bertanggal 1, `hambaAllah` > 0, tidak ada nama jamaah 9 dan 10 di peringkat).
+  3. Pola pasti: jamaah `n` (1–8) bersedekah pada `11 − n` hari: tanggal `1 + 2k + ((n + 1) mod 2)` untuk
+     `k = 0 … 10 − n`, dibatasi ≤ hari ini (tanggal yang lewat dibuang, tanggal sama digabung). Nominal tiap sedekah jamaah
+     `n` = Rp5.000 × n². Jamaah 9 dan 10: tanggal 2 dan 4 (dibatasi sama), Rp50.000 per sedekah, semuanya disembunyikan.
+     Pada tanggal 20: Terajin berurutan jamaah 1 sampai 8, Terbanyak jamaah 8 sampai 1.
 
 ## Review
 
