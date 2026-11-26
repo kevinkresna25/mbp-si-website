@@ -1,7 +1,7 @@
 # QRIS dinamis (BSI tiruan), Papan Sedekah, Rekap QRIS — rencana
 
 - **Branch:** `qris-dinamis` (dibuat Claude dari `main` `8799fb7`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai (head `9143840`; VM 687 lulus, 8663 asersi, Pint 270 berkas; Claude memeriksa ulang di VM)
 - **Keputusan sumber:** `docs/superpowers/specs/2026-11-26-qris-dinamis-relawan-design.md` (grilling disetujui pemilik
   2026-11-26), glosarium `CONTEXT.md` bagian Donasi (Sedekah QRIS, QRIS poster/kotak, Rekap QRIS, Papan Sedekah). Relawan
   pembangunan **tidak** termasuk rencana ini (menunggu keputusan rapat).
@@ -391,3 +391,17 @@ Aturan:
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
+- R1 (Kecil): simulasi hanya dijaga `QRIS_SIMULASI` (default false); deploy uji memakai `APP_ENV=production`, jadi penjaga
+  `isProduction()` tidak bisa dipakai → `.env.example` mencatat `QRIS_GERBANG`/`QRIS_SIMULASI`; go-live Hostinger: jangan
+  isi `QRIS_SIMULASI`, dan sembunyikan atau tunda Sedekah QRIS sampai BSI asli (gerbang tiruan membuat QR yang tidak bisa
+  dibayar) | status: selesai (catatan go-live)
+- R2 (Kecil, untuk BSI asli): `lunasi()` menolak sedekah yang sudah kedaluwarsa; kabar lunas BSI yang telat datang harus
+  tetap tercatat → putuskan saat menulis gerbang BSI asli | status: terbuka
+- R3 (Kecil): kueri "Dana aktif non-zakat" ditulis empat kali (`RekapQrisLayanan`, `PengaturanQris`, `⚡donasi`, cek di dua
+  layanan); `'Asia/Jakarta'` tersebar; sumber lunas berupa string; warna badge mencocokkan teks label; galat dipetakan ke
+  kolom lewat awalan pesan → rapikan saat menyentuh berkas itu lagi | status: terbuka
+- R4 (Kecil): Rekap memilih Dana dari setelan `qris.dana_rekap_id` (bisa diganti Bendahara), spek menyebut Infaq Umum; tanggal
+  awal rekap pertama bebas diisi; Transaksi rekap bertanggal akhir periode sehingga gagal bila bulannya sudah ditutup buku
+  | status: diterima (sesuai rencana)
+- R5 (Kecil, di luar cakupan): `composer audit` menemukan 6 advisori di paket Symfony bawaan (html-sanitizer, http-kernel,
+  mailer, routing; perbaikan di 7.4.24/8.1.12) → naikkan versi patch di tahap terpisah | status: terbuka
