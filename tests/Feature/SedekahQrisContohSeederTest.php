@@ -1,0 +1,273 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\JenisKategori;
+use App\Enums\JenisRekening;
+use App\Enums\StatusSedekahQris;
+use App\Models\Dana;
+use App\Models\Kategori;
+use App\Models\Rekening;
+use App\Models\SedekahQris;
+use App\Models\Setting;
+use App\Models\Transaksi;
+use App\Models\User;
+use App\Support\Qris\GerbangQris;
+use App\Support\Qris\PapanSedekah;
+use App\Support\Qris\SedekahQrisLayanan;
+use Carbon\Carbon;
+use Database\Seeders\SedekahQrisContohSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SedekahQrisContohSeederTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
+    public function test_membuat_jamaah_dan_sedekah_contoh(): void
+    {
+        Carbon::setTestNow('2026-11-20 10:00:00');
+        [$rekening, $kategori] = $this->siapkanQris();
+
+        $danaNonaktif = Dana::create([
+            'nama' => 'Dana Nonaktif Contoh',
+            'aktif' => false,
+        ]);
+
+        $this->artisan('db:seed', ['--class' => SedekahQrisContohSeeder::class])
+            ->assertExitCode(0);
+
+        $users = collect(range(1, 10))->mapWithKeys(function (int $nomor): array {
+            $user = User::query()->where('email', "sedekah{$nomor}.contoh@example.com")->first();
+            $this->assertNotNull($user, "User sedekah{$nomor}.contoh@example.com harus dibuat.");
+            $this->assertTrue($user->roles === null || $user->roles->isEmpty());
+            $this->assertFalse($user->isPengurus());
+
+            return [$nomor => $user];
+        });
+
+        $semuaSedekah = SedekahQris::query()->with('transaksi')->get();
+        $this->assertNotEmpty($semuaSedekah);
+
+        $gerbang = app(GerbangQris::class);
+        $danaIdsDipakai = [];
+
+        foreach ($semuaSedekah as $sedekah) {
+            $this->assertSame(StatusSedekahQris::Lunas, $sedekah->status);
+            $this->assertSame('simulasi', $sedekah->sumber_lunas);
+            $this->assertStringStartsWith('SQ-', $sedekah->referensi);
+            $this->assertGreaterThan(3, strlen($sedekah->referensi));
+            $this->assertSame($gerbang->buatQr($sedekah), $sedekah->qr_content);
+            $this->assertNotNull($sedekah->created_at);
+            $this->assertNotNull($sedekah->kedaluwarsa_at);
+            $this->assertTrue($sedekah->kedaluwarsa_at->equalTo($sedekah->created_at->addMinutes(15)));
+
+            $lunasWib = $sedekah->lunas_at?->setTimezone('Asia/Jakarta');
+            $this->assertNotNull($lunasWib);
+            $this->assertSame('2026-11', $lunasWib->format('Y-m'));
+            $this->assertLessThanOrEqual(20, $lunasWib->day);
+            $this->assertGreaterThanOrEqual('07:00', $lunasWib->format('H:i'));
+            $this->assertLessThanOrEqual('21:00', $lunasWib->format('H:i'));
+
+            $transaksi = $sedekah->transaksi;
+            $this->assertNotNull($transaksi);
+            $this->assertSame($lunasWib->format('Y-m-d'), $transaksi->tanggal->format('Y-m-d'));
+            $this->assertSame($sedekah->nominal, $transaksi->nominal);
+            $this->assertSame($sedekah->dana_id, $transaksi->dana_id);
+            $this->assertSame($rekening->id, $transaksi->rekening_id);
+            $this->assertSame($kategori->id, $transaksi->kategori_id);
+            $this->assertSame($sedekah->user_id, $transaksi->dibuat_oleh);
+
+            $danaIdsDipakai[] = $sedekah->dana_id;
+        }
+
+        $danaNonZakatIds = Dana::query()
+            ->where('aktif', true)
+            ->get()
+            ->reject(fn (Dana $dana): bool => $dana->isZakat())
+            ->pluck('id')
+            ->all();
+
+        $this->assertSame([], array_diff(array_unique($danaIdsDipakai), $danaNonZakatIds));
+        $this->assertNotContains($danaNonaktif->id, $danaIdsDipakai);
+        $this->assertGreaterThan(1, count(array_unique($danaIdsDipakai)));
+
+        $sedekahJamaah3 = SedekahQris::query()->where('user_id', $users[3]->id)->get();
+        $this->assertSame(1, $sedekahJamaah3->where('sembunyikan_nama', true)->count());
+        $this->assertGreaterThan(0, $sedekahJamaah3->where('sembunyikan_nama', false)->count());
+
+        foreach ([9, 10] as $nomorRahasia) {
+            $sedekahRahasia = SedekahQris::query()->where('user_id', $users[$nomorRahasia]->id)->get();
+            $this->assertNotEmpty($sedekahRahasia);
+            $this->assertTrue($sedekahRahasia->every(fn (SedekahQris $s): bool => $s->sembunyikan_nama));
+        }
+
+        $terajin = PapanSedekah::terajin(2026, 11);
+        $terbanyak = PapanSedekah::terbanyak(2026, 11);
+
+        $this->assertCount(8, $terajin);
+        $this->assertCount(8, $terbanyak);
+        $this->assertCount(8, $terajin->pluck('nama')->unique());
+        $this->assertCount(8, $terbanyak->pluck('nama')->unique());
+
+        $namaTerajin = $terajin->pluck('nama')->all();
+        $namaTerbanyak = $terbanyak->pluck('nama')->all();
+
+        for ($n = 1; $n <= 8; $n++) {
+            $this->assertContains($users[$n]->name, $namaTerajin);
+            $this->assertContains($users[$n]->name, $namaTerbanyak);
+        }
+
+        foreach ([9, 10] as $nomorRahasia) {
+            $this->assertNotContains($users[$nomorRahasia]->name, $namaTerajin);
+            $this->assertNotContains($users[$nomorRahasia]->name, $namaTerbanyak);
+        }
+
+        $this->assertSame($users[1]->name, $terajin->first()['nama']);
+        $this->assertSame($users[7]->name, $terbanyak->first()['nama']);
+        $this->assertSame(
+            980_000,
+            SedekahQris::query()
+                ->where('user_id', $users[7]->id)
+                ->where('sembunyikan_nama', false)
+                ->sum('nominal'),
+        );
+        $this->assertNotSame($namaTerajin, $namaTerbanyak);
+        $this->assertGreaterThan(0, PapanSedekah::hambaAllah(2026, 11));
+
+        $this->get(route('papan-sedekah'))
+            ->assertOk()
+            ->assertSee($users[1]->name)
+            ->assertSee($users[7]->name)
+            ->assertDontSee($users[9]->name)
+            ->assertDontSee($users[10]->name)
+            ->assertSee('Hamba Allah:');
+    }
+
+    public function test_aman_pada_tanggal_satu(): void
+    {
+        Carbon::setTestNow('2026-11-01 10:00:00');
+        $this->siapkanQris();
+
+        $this->artisan('db:seed', ['--class' => SedekahQrisContohSeeder::class])
+            ->assertExitCode(0);
+
+        $semuaSedekah = SedekahQris::query()->with('transaksi')->get();
+        $this->assertNotEmpty($semuaSedekah);
+
+        foreach ($semuaSedekah as $sedekah) {
+            $this->assertSame('2026-11-01', $sedekah->lunas_at?->setTimezone('Asia/Jakarta')->format('Y-m-d'));
+            $this->assertSame('2026-11-01', $sedekah->transaksi?->tanggal->format('Y-m-d'));
+        }
+
+        $this->assertGreaterThan(0, PapanSedekah::hambaAllah(2026, 11));
+
+        $namaTerajin = PapanSedekah::terajin(2026, 11)->pluck('nama')->all();
+        $namaTerbanyak = PapanSedekah::terbanyak(2026, 11)->pluck('nama')->all();
+
+        $this->assertNotEmpty($namaTerajin);
+        $this->assertNotEmpty($namaTerbanyak);
+
+        foreach ([9, 10] as $nomorRahasia) {
+            $userRahasia = User::query()->where('email', "sedekah{$nomorRahasia}.contoh@example.com")->firstOrFail();
+            $this->assertNotContains($userRahasia->name, $namaTerajin);
+            $this->assertNotContains($userRahasia->name, $namaTerbanyak);
+        }
+
+        $jamaah3 = User::query()->where('email', 'sedekah3.contoh@example.com')->firstOrFail();
+        $this->assertContains($jamaah3->name, $namaTerajin);
+        $this->assertContains($jamaah3->name, $namaTerbanyak);
+    }
+
+    public function test_dijalankan_dua_kali_tidak_menggandakan(): void
+    {
+        Carbon::setTestNow('2026-11-20 10:00:00');
+        $this->siapkanQris();
+
+        $this->artisan('db:seed', ['--class' => SedekahQrisContohSeeder::class])
+            ->assertExitCode(0);
+
+        $jumlahUserContoh = User::query()->where('email', 'like', 'sedekah%.contoh@example.com')->count();
+        $jumlahSedekah = SedekahQris::query()->count();
+        $jumlahTransaksi = Transaksi::query()->count();
+
+        $this->assertSame(10, $jumlahUserContoh);
+
+        $this->artisan('db:seed', ['--class' => SedekahQrisContohSeeder::class])
+            ->expectsOutputToContain('sudah ada')
+            ->assertExitCode(0);
+
+        $this->assertSame(10, User::query()->where('email', 'like', 'sedekah%.contoh@example.com')->count());
+        $this->assertSame($jumlahSedekah, SedekahQris::query()->count());
+        $this->assertSame($jumlahTransaksi, Transaksi::query()->count());
+    }
+
+    public function test_tetap_berjalan_bila_sudah_ada_sedekah_pemilik(): void
+    {
+        Carbon::setTestNow('2026-11-20 10:00:00');
+        $this->siapkanQris();
+
+        $pemilik = User::factory()->create(['email' => 'pemilik@example.com']);
+        $operasional = Dana::query()->where('kode', 'operasional')->firstOrFail();
+        $layanan = app(SedekahQrisLayanan::class);
+        $sedekahPemilik = $layanan->buat($pemilik, $operasional->id, 100_000, false);
+        $layanan->lunasi($sedekahPemilik, 'simulasi');
+
+        $this->artisan('db:seed', ['--class' => SedekahQrisContohSeeder::class])
+            ->assertExitCode(0);
+
+        $this->assertSame(10, User::query()->where('email', 'like', 'sedekah%.contoh@example.com')->count());
+        $this->assertGreaterThan(1, SedekahQris::query()->count());
+    }
+
+    public function test_dilewati_bila_qris_belum_disiapkan(): void
+    {
+        Carbon::setTestNow('2026-11-20 10:00:00');
+
+        $this->artisan('db:seed', ['--class' => SedekahQrisContohSeeder::class])
+            ->expectsOutputToContain('QRIS belum disiapkan')
+            ->assertExitCode(0);
+
+        $this->assertSame(0, User::query()->count());
+        $this->assertSame(0, SedekahQris::query()->count());
+        $this->assertSame(0, Transaksi::query()->count());
+
+        config(['qris.gerbang' => 'statis']);
+        $this->siapkanQris();
+
+        $this->artisan('db:seed', ['--class' => SedekahQrisContohSeeder::class])
+            ->expectsOutputToContain('QRIS belum disiapkan')
+            ->assertExitCode(0);
+
+        $this->assertSame(0, User::query()->count());
+        $this->assertSame(0, SedekahQris::query()->count());
+        $this->assertSame(0, Transaksi::query()->count());
+    }
+
+    /**
+     * @return array{0: Rekening, 1: Kategori}
+     */
+    private function siapkanQris(): array
+    {
+        $rekening = Rekening::create([
+            'nama' => 'BSI QRIS Contoh',
+            'jenis' => JenisRekening::Bank,
+            'nomor' => '7001112223',
+            'aktif' => true,
+        ]);
+
+        $kategori = $this->kategori('Pemasukan Umum', JenisKategori::Pemasukan);
+
+        Setting::put('qris.rekening_id', $rekening->id);
+        Setting::put('qris.kategori_id', $kategori->id);
+
+        return [$rekening, $kategori];
+    }
+}

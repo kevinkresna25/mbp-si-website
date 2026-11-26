@@ -253,6 +253,48 @@ class PapanSedekahTest extends TestCase
             ->assertSee('href="'.route('papan-sedekah').'"', false);
     }
 
+    public function test_penjelasan_tab(): void
+    {
+        $kosong = $this->get(route('papan-sedekah'));
+
+        $kosong->assertOk();
+
+        preg_match('/id="panel-terajin"[^>]*>(.*?)<\/div>/s', $kosong->getContent(), $cocokTerajin);
+        preg_match('/id="panel-terbanyak"[^>]*>(.*?)<\/div>/s', $kosong->getContent(), $cocokTerbanyak);
+
+        $this->assertNotEmpty($cocokTerajin);
+        $this->assertNotEmpty($cocokTerbanyak);
+        $this->assertStringContainsString('Diurutkan dari jumlah hari bersedekah bulan ini.', $cocokTerajin[1]);
+        $this->assertStringNotContainsString('Diurutkan dari total sedekah bulan ini. Nominal tidak ditampilkan.', $cocokTerajin[1]);
+        $this->assertStringContainsString('Diurutkan dari total sedekah bulan ini. Nominal tidak ditampilkan.', $cocokTerbanyak[1]);
+        $this->assertStringNotContainsString('Diurutkan dari jumlah hari bersedekah bulan ini.', $cocokTerbanyak[1]);
+
+        $jamaah = User::factory()->create(['name' => 'Jamaah Penjelasan']);
+        $this->buatLunas($jamaah, 25_000, CarbonImmutable::create(2026, 11, 10, 9, 0, 0, 'Asia/Jakarta'));
+
+        $terisi = $this->get(route('papan-sedekah'));
+
+        $terisi->assertOk();
+
+        preg_match('/id="panel-terajin"[^>]*>(.*?)<\/div>/s', $terisi->getContent(), $panelTerajinTerisi);
+        preg_match('/id="panel-terbanyak"[^>]*>(.*?)<\/div>/s', $terisi->getContent(), $panelTerbanyakTerisi);
+
+        $this->assertNotEmpty($panelTerajinTerisi);
+        $this->assertNotEmpty($panelTerbanyakTerisi);
+
+        $posisiPenjelasanTerajin = strpos($panelTerajinTerisi[1], 'Diurutkan dari jumlah hari bersedekah bulan ini.');
+        $posisiNamaTerajin = strpos($panelTerajinTerisi[1], 'Jamaah Penjelasan');
+        $this->assertNotFalse($posisiPenjelasanTerajin);
+        $this->assertNotFalse($posisiNamaTerajin);
+        $this->assertLessThan($posisiNamaTerajin, $posisiPenjelasanTerajin);
+
+        $posisiPenjelasanTerbanyak = strpos($panelTerbanyakTerisi[1], 'Diurutkan dari total sedekah bulan ini. Nominal tidak ditampilkan.');
+        $posisiNamaTerbanyak = strpos($panelTerbanyakTerisi[1], 'Jamaah Penjelasan');
+        $this->assertNotFalse($posisiPenjelasanTerbanyak);
+        $this->assertNotFalse($posisiNamaTerbanyak);
+        $this->assertLessThan($posisiNamaTerbanyak, $posisiPenjelasanTerbanyak);
+    }
+
     public function test_setelan_akun_sembunyikan_nama(): void
     {
         $user = User::factory()->create(['sembunyikan_nama' => false]);
