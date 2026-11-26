@@ -18,6 +18,7 @@
 - [2026-11-25 Tahap 4: Konten + Struktur Organisasi](implementation/2026-11-25-tahap-4-konten-plan.md)
 - [2026-11-26 Tahap 5: Penyederhanaan panel](implementation/2026-11-26-tahap-5-penyederhanaan-plan.md)
 - [2026-11-26 Penyederhanaan panel ronde 2](implementation/2026-11-26-penyederhanaan-ronde-2-plan.md)
+- [2026-11-26 QRIS dinamis (BSI tiruan), Papan Sedekah, Rekap QRIS](implementation/2026-11-26-qris-dinamis-plan.md)
 
 ## Riwayat
 

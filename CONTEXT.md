@@ -140,6 +140,24 @@ sebelum website dipakai + pemasukan ke Dana itu sejak Kampanye dimulai; Pindah D
 dihitung. Melewati target tidak menghentikan donasi.
 _Avoid_: lelang (di poster hanya berarti ajakan), program, galang dana
 
+**Sedekah QRIS**:
+Sedekah Jamaah yang login lewat QR dinamis buatan website: Jamaah memilih Dana dan nominal, QR berlaku 15 menit, dan
+begitu lunas langsung menjadi Transaksi pemasukan atas namanya tanpa Konfirmasi Donasi. Saat ini lunas lewat BSI
+tiruan (simulasi di situs uji); nanti lewat API resmi BSI.
+_Avoid_: pembayaran, top up
+
+**QRIS poster/kotak**:
+QRIS statis masjid yang dicetak di poster atau kotak infaq. Pembayarnya tidak dikenali, jadi dicatat lewat Rekap QRIS.
+
+**Rekap QRIS**:
+Pencatatan QRIS poster/kotak per periode: total QRIS periode itu dari aplikasi merchant dikurangi Sedekah QRIS yang
+sudah lunas di periode yang sama; sisanya menjadi satu Transaksi. Periode berikutnya selalu mulai sehari sesudah rekap
+terakhir, jadi tidak ada hari yang terlewat.
+
+**Papan Sedekah**:
+Peringkat bulanan Sedekah QRIS: Terajin (jumlah hari bersedekah) dan Terbanyak (urutan nama, tanpa nominal).
+Sedekah dengan nama disembunyikan tidak ikut peringkat dan dihitung bersama sebagai **Hamba Allah**.
+
 ## Zakat
 
 **ZISWAF**:
