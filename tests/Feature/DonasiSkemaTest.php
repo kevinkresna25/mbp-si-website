@@ -12,7 +12,6 @@ use App\Models\Dana;
 use App\Models\Jamaah;
 use App\Models\Kampanye;
 use App\Models\KanalDonasi;
-use App\Models\Kategori;
 use App\Models\KonfirmasiDonasi;
 use App\Models\Rekening;
 use App\Models\User;
@@ -83,8 +82,8 @@ class DonasiSkemaTest extends TestCase
             'jenis' => JenisRekening::Bank,
             'nomor' => '7001234567',
         ]);
-        $infaqTransfer = $this->kategoriPemasukan('Infaq Transfer');
-        $renovasi = $this->kategoriPengeluaran('Pembangunan dan Renovasi');
+        $infaqTransfer = $this->kategori('Infaq Transfer');
+        $renovasi = $this->kategori('Pembangunan dan Renovasi', JenisKategori::Pengeluaran);
 
         $kampanye = Kampanye::create([
             'judul' => 'Atap dan Menara',
@@ -167,7 +166,7 @@ class DonasiSkemaTest extends TestCase
         $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
         $pembangunan = $this->dana('pembangunan');
         $kasTunai = $this->kasTunai();
-        $infaqTransfer = $this->kategoriPemasukan('Infaq Transfer');
+        $infaqTransfer = $this->kategori('Infaq Transfer');
 
         $kampanye = Kampanye::create([
             'judul' => 'Renovasi Wudhu',
@@ -202,7 +201,7 @@ class DonasiSkemaTest extends TestCase
         $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
         $pembangunan = $this->dana('pembangunan');
         $kasTunai = $this->kasTunai();
-        $infaqTransfer = $this->kategoriPemasukan('Infaq Transfer');
+        $infaqTransfer = $this->kategori('Infaq Transfer');
 
         $kampanye = Kampanye::create([
             'judul' => 'Atap dan Menara',
@@ -298,7 +297,7 @@ class DonasiSkemaTest extends TestCase
             'jenis' => JenisRekening::Bank,
             'nomor' => '7001112223',
         ]);
-        $infaqTransfer = $this->kategoriPemasukan('Infaq Transfer');
+        $infaqTransfer = $this->kategori('Infaq Transfer');
 
         $kanal = KanalDonasi::create([
             'nama' => 'Infaq Pembangunan',
@@ -393,7 +392,7 @@ class DonasiSkemaTest extends TestCase
             'jenis' => JenisRekening::Bank,
             'nomor' => '7009998887',
         ]);
-        $infaqTransfer = $this->kategoriPemasukan('Infaq Transfer');
+        $infaqTransfer = $this->kategori('Infaq Transfer');
 
         $kanalAktif = KanalDonasi::create([
             'nama' => 'Infaq Operasional',
@@ -454,21 +453,5 @@ class DonasiSkemaTest extends TestCase
     private function kasTunai(): Rekening
     {
         return Rekening::query()->where('nama', 'Kas Tunai')->firstOrFail();
-    }
-
-    private function kategoriPemasukan(string $nama): Kategori
-    {
-        return Kategori::query()
-            ->where('jenis', JenisKategori::Pemasukan)
-            ->where('nama', $nama)
-            ->firstOrFail();
-    }
-
-    private function kategoriPengeluaran(string $nama): Kategori
-    {
-        return Kategori::query()
-            ->where('jenis', JenisKategori::Pengeluaran)
-            ->where('nama', $nama)
-            ->firstOrFail();
     }
 }

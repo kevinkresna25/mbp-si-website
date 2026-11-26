@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
 use App\Enums\Role;
 use App\Models\Dana;
-use App\Models\Kategori;
 use App\Models\Rekening;
 use App\Models\User;
 use App\Support\Keuangan;
@@ -79,7 +79,7 @@ class KeuanganPublikTest extends TestCase
         ], $staf);
         $keuangan->catat([
             'tanggal' => '2026-10-12',
-            'kategori_id' => $this->kategori('Honor Marbot')->id,
+            'kategori_id' => $this->kategori('Honor Marbot', JenisKategori::Pengeluaran)->id,
             'dana_id' => $operasional->id,
             'rekening_id' => $kasTunai->id,
             'nominal' => 300000,
@@ -93,7 +93,7 @@ class KeuanganPublikTest extends TestCase
         // Bulan November belum Tutup Buku: angkanya tidak boleh bocor ke halaman publik.
         $keuangan->catat([
             'tanggal' => '2026-11-15',
-            'kategori_id' => $this->kategori('Listrik dan Air')->id,
+            'kategori_id' => $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran)->id,
             'dana_id' => $operasional->id,
             'rekening_id' => $kasTunai->id,
             'nominal' => 777777,
@@ -146,7 +146,7 @@ class KeuanganPublikTest extends TestCase
         ], $staf);
         $keuangan->catat([
             'tanggal' => '2026-10-10',
-            'kategori_id' => $this->kategori('Listrik dan Air')->id,
+            'kategori_id' => $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran)->id,
             'dana_id' => $operasional->id,
             'rekening_id' => $kasTunai->id,
             'nominal' => 150000,
@@ -157,7 +157,7 @@ class KeuanganPublikTest extends TestCase
 
         $keuangan->catat([
             'tanggal' => '2026-11-05',
-            'kategori_id' => $this->kategori('Honor Marbot')->id,
+            'kategori_id' => $this->kategori('Honor Marbot', JenisKategori::Pengeluaran)->id,
             'dana_id' => $operasional->id,
             'rekening_id' => $kasTunai->id,
             'nominal' => 125000,
@@ -205,7 +205,7 @@ class KeuanganPublikTest extends TestCase
 
         $keuangan->catat([
             'tanggal' => '2026-11-12',
-            'kategori_id' => $this->kategori('Listrik dan Air')->id,
+            'kategori_id' => $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran)->id,
             'dana_id' => $operasional->id,
             'rekening_id' => $kasTunai->id,
             'nominal' => 777777,
@@ -274,10 +274,5 @@ class KeuanganPublikTest extends TestCase
     private function kasTunai(): Rekening
     {
         return Rekening::query()->where('nama', 'Kas Tunai')->firstOrFail();
-    }
-
-    private function kategori(string $nama): Kategori
-    {
-        return Kategori::query()->where('nama', $nama)->firstOrFail();
     }
 }

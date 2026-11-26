@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
 use App\Enums\Role;
 use App\Enums\StatusKonfirmasi;
@@ -50,10 +49,7 @@ class DonasiPublikTest extends TestCase
             'jenis' => JenisRekening::Bank,
             'nomor' => '7001234567',
         ]);
-        $this->infaqTransfer = Kategori::query()
-            ->where('jenis', JenisKategori::Pemasukan)
-            ->where('nama', 'Infaq Transfer')
-            ->firstOrFail();
+        $this->infaqTransfer = $this->kategori('Infaq Transfer');
     }
 
     protected function tearDown(): void

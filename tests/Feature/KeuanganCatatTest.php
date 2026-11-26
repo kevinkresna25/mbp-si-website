@@ -73,7 +73,7 @@ class KeuanganCatatTest extends TestCase
         $operasional = $this->dana('operasional');
         $kasTunai = $this->kasTunai();
         $infaqJumat = $this->kategori('Infaq Kotak Jumat');
-        $listrik = $this->kategori('Listrik dan Air');
+        $listrik = $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran);
 
         $keuangan = app(Keuangan::class);
         $keuangan->catat([
@@ -107,7 +107,7 @@ class KeuanganCatatTest extends TestCase
         $operasional = $this->dana('operasional');
         $kasTunai = $this->kasTunai();
         $infaqJumat = $this->kategori('Infaq Kotak Jumat');
-        $listrik = $this->kategori('Listrik dan Air');
+        $listrik = $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran);
 
         $keuangan = app(Keuangan::class);
         $keuangan->catat([
@@ -145,7 +145,7 @@ class KeuanganCatatTest extends TestCase
         $operasional = $this->dana('operasional');
         $kasTunai = $this->kasTunai();
         $infaqJumat = $this->kategori('Infaq Kotak Jumat');
-        $listrik = $this->kategori('Listrik dan Air');
+        $listrik = $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran);
 
         $keuangan = app(Keuangan::class);
         $keuangan->catat([
@@ -198,7 +198,7 @@ class KeuanganCatatTest extends TestCase
             'jenis' => JenisRekening::Bank,
         ]);
         $infaqJumat = $this->kategori('Infaq Kotak Jumat');
-        $listrik = $this->kategori('Listrik dan Air');
+        $listrik = $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran);
 
         $keuangan = app(Keuangan::class);
         $keuangan->catat([
@@ -864,7 +864,7 @@ class KeuanganCatatTest extends TestCase
             'jenis' => JenisRekening::Bank,
         ]);
         $infaqJumat = $this->kategori('Infaq Kotak Jumat');
-        $listrik = $this->kategori('Listrik dan Air');
+        $listrik = $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran);
 
         $keuangan = app(Keuangan::class);
         $keuangan->catat([
@@ -962,7 +962,7 @@ class KeuanganCatatTest extends TestCase
         $operasional = $this->dana('operasional');
         $kasTunai = $this->kasTunai();
         $infaqJumat = $this->kategori('Infaq Kotak Jumat');
-        $listrik = $this->kategori('Listrik dan Air');
+        $listrik = $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran);
 
         $keuangan = app(Keuangan::class);
         $keuangan->catat([
@@ -998,10 +998,5 @@ class KeuanganCatatTest extends TestCase
     private function kasTunai(): Rekening
     {
         return Rekening::query()->where('nama', 'Kas Tunai')->firstOrFail();
-    }
-
-    private function kategori(string $nama): Kategori
-    {
-        return Kategori::query()->where('nama', $nama)->firstOrFail();
     }
 }

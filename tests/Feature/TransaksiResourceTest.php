@@ -3,13 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\Arah;
+use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
 use App\Enums\JenisTransaksi;
 use App\Enums\Role;
 use App\Filament\Resources\Transaksi\Pages\ListTransaksi;
 use App\Filament\Resources\Transaksi\TransaksiResource;
 use App\Models\Dana;
-use App\Models\Kategori;
 use App\Models\Rekening;
 use App\Models\Transaksi;
 use App\Models\User;
@@ -93,7 +93,7 @@ class TransaksiResourceTest extends TestCase
         $operasional = $this->dana('operasional');
         $kasTunai = $this->kasTunai();
         $infaqJumat = $this->kategori('Infaq Kotak Jumat');
-        $listrik = $this->kategori('Listrik dan Air');
+        $listrik = $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran);
 
         app(Keuangan::class)->catat([
             'tanggal' => '2026-11-20',
@@ -442,7 +442,7 @@ class TransaksiResourceTest extends TestCase
         $operasional = $this->dana('operasional');
         $kasTunai = $this->kasTunai();
         $infaqJumat = $this->kategori('Infaq Kotak Jumat');
-        $listrik = $this->kategori('Listrik dan Air');
+        $listrik = $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran);
 
         app(Keuangan::class)->catat([
             'tanggal' => '2026-11-20',
@@ -498,7 +498,7 @@ class TransaksiResourceTest extends TestCase
         $operasional = $this->dana('operasional');
         $kasTunai = $this->kasTunai();
         $infaqJumat = $this->kategori('Infaq Kotak Jumat');
-        $listrik = $this->kategori('Listrik dan Air');
+        $listrik = $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran);
         $pathLama = UploadedFile::fake()->image('lama.jpg')->store('bukti-transaksi', 'local');
 
         $keuangan = app(Keuangan::class);
@@ -1085,10 +1085,5 @@ class TransaksiResourceTest extends TestCase
     private function kasTunai(): Rekening
     {
         return Rekening::query()->where('nama', 'Kas Tunai')->firstOrFail();
-    }
-
-    private function kategori(string $nama): Kategori
-    {
-        return Kategori::query()->where('nama', $nama)->firstOrFail();
     }
 }

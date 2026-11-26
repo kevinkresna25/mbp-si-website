@@ -2,13 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Enums\JenisKategori;
 use App\Enums\JenisKegiatan;
 use App\Enums\Role;
 use App\Models\Dana;
 use App\Models\Kabar;
 use App\Models\Kampanye;
-use App\Models\Kategori;
 use App\Models\Kegiatan;
 use App\Models\KegiatanLibur;
 use App\Models\Rekening;
@@ -138,10 +136,7 @@ class BerandaTest extends TestCase
         $pembangunan = Dana::query()->where('kode', 'pembangunan')->firstOrFail();
         $operasional = Dana::query()->where('kode', 'operasional')->firstOrFail();
         $kasTunai = Rekening::query()->where('nama', 'Kas Tunai')->firstOrFail();
-        $infaqTransfer = Kategori::query()
-            ->where('jenis', JenisKategori::Pemasukan)
-            ->where('nama', 'Infaq Transfer')
-            ->firstOrFail();
+        $infaqTransfer = $this->kategori('Infaq Transfer');
 
         Kampanye::create([
             'judul' => 'Renovasi Tempat Wudhu',

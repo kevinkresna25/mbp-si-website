@@ -59,28 +59,6 @@ class KeuanganSkemaTest extends TestCase
 
     public function test_kategori_awal_ada(): void
     {
-        $expectedPemasukan = [
-            'Infaq Kotak Jumat',
-            'Infaq Kotak Harian',
-            'Infaq Transfer',
-            'Zakat Fitrah',
-            'Zakat Mal',
-            'Pemasukan Lain-lain',
-        ];
-
-        $expectedPengeluaran = [
-            'Listrik dan Air',
-            'Honor Imam dan Khatib',
-            'Honor Marbot',
-            'Kebersihan dan Perawatan',
-            'Kegiatan Dakwah',
-            'Konsumsi',
-            'ATK dan Administrasi',
-            'Penyaluran Zakat',
-            'Pembangunan dan Renovasi',
-            'Pengeluaran Lain-lain',
-        ];
-
         $pemasukan = Kategori::query()
             ->where('jenis', JenisKategori::Pemasukan)
             ->orderBy('id')
@@ -91,12 +69,12 @@ class KeuanganSkemaTest extends TestCase
             ->orderBy('id')
             ->get();
 
-        $this->assertCount(6, $pemasukan);
-        $this->assertSame($expectedPemasukan, $pemasukan->pluck('nama')->all());
+        $this->assertCount(1, $pemasukan);
+        $this->assertSame(['Pemasukan Umum'], $pemasukan->pluck('nama')->all());
         $this->assertTrue($pemasukan->every(fn (Kategori $k): bool => $k->aktif === true));
 
-        $this->assertCount(10, $pengeluaran);
-        $this->assertSame($expectedPengeluaran, $pengeluaran->pluck('nama')->all());
+        $this->assertCount(1, $pengeluaran);
+        $this->assertSame(['Pengeluaran Umum'], $pengeluaran->pluck('nama')->all());
         $this->assertTrue($pengeluaran->every(fn (Kategori $k): bool => $k->aktif === true));
     }
 
@@ -105,7 +83,7 @@ class KeuanganSkemaTest extends TestCase
         $user = User::factory()->create();
         $dana = Dana::query()->where('kode', 'operasional')->firstOrFail();
         $rekening = Rekening::query()->where('nama', 'Kas Tunai')->firstOrFail();
-        $kategori = Kategori::query()->where('nama', 'Infaq Kotak Jumat')->firstOrFail();
+        $kategori = $this->kategori('Infaq Kotak Jumat');
 
         $berlaku = Transaksi::create([
             'tanggal' => '2026-11-24',

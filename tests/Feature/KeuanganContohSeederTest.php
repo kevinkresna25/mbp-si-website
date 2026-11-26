@@ -6,7 +6,6 @@ use App\Enums\JenisRekening;
 use App\Enums\JenisTransaksi;
 use App\Enums\Role;
 use App\Models\Dana;
-use App\Models\Kategori;
 use App\Models\Rekening;
 use App\Models\Transaksi;
 use App\Models\TutupBuku;
@@ -135,7 +134,7 @@ class KeuanganContohSeederTest extends TestCase
         $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
         $operasional = Dana::query()->where('kode', 'operasional')->firstOrFail();
         $kasTunai = Rekening::query()->where('nama', 'Kas Tunai')->firstOrFail();
-        $kategori = Kategori::query()->where('nama', 'Infaq Kotak Jumat')->firstOrFail();
+        $kategori = $this->kategori('Infaq Kotak Jumat');
 
         app(Keuangan::class)->catat([
             'tanggal' => '2026-11-10',

@@ -274,7 +274,7 @@ class KeuanganMasterTest extends TestCase
         $operasional = $this->dana('operasional');
         $kasTunai = $this->kasTunai();
         $infaqJumat = $this->kategori('Infaq Kotak Jumat');
-        $listrik = $this->kategori('Listrik dan Air');
+        $listrik = $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran);
 
         app(Keuangan::class)->catat([
             'tanggal' => '2026-11-24',
@@ -395,7 +395,7 @@ class KeuanganMasterTest extends TestCase
         $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
         $operasional = $this->dana('operasional');
         $infaqJumat = $this->kategori('Infaq Kotak Jumat');
-        $listrik = $this->kategori('Listrik dan Air');
+        $listrik = $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran);
         $bsi = Rekening::create([
             'nama' => 'BSI',
             'jenis' => JenisRekening::Bank,
@@ -461,7 +461,7 @@ class KeuanganMasterTest extends TestCase
         $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
         $kasTunai = $this->kasTunai();
         $infaqJumat = $this->kategori('Infaq Kotak Jumat');
-        $konsumsi = $this->kategori('Konsumsi');
+        $konsumsi = $this->kategori('Konsumsi', JenisKategori::Pengeluaran);
 
         Livewire::actingAs($bendahara)
             ->test(CreateDana::class)
@@ -556,10 +556,5 @@ class KeuanganMasterTest extends TestCase
     private function kasTunai(): Rekening
     {
         return Rekening::query()->where('nama', 'Kas Tunai')->firstOrFail();
-    }
-
-    private function kategori(string $nama): Kategori
-    {
-        return Kategori::query()->where('nama', $nama)->firstOrFail();
     }
 }

@@ -79,19 +79,13 @@ class KonfirmasiDonasiResourceTest extends TestCase
             'jenis' => JenisRekening::Bank,
             'nomor' => '7001234567',
         ]);
-        $this->infaqTransfer = Kategori::query()
-            ->where('jenis', JenisKategori::Pemasukan)
-            ->where('nama', 'Infaq Transfer')
-            ->firstOrFail();
+        $this->infaqTransfer = $this->kategori('Infaq Transfer');
         $this->donasiPembangunan = Kategori::create([
             'nama' => 'Donasi Pembangunan',
             'jenis' => JenisKategori::Pemasukan,
             'aktif' => true,
         ]);
-        $this->listrik = Kategori::query()
-            ->where('jenis', JenisKategori::Pengeluaran)
-            ->where('nama', 'Listrik dan Air')
-            ->firstOrFail();
+        $this->listrik = $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran);
 
         $this->kanal = KanalDonasi::create([
             'nama' => 'Infaq Pembangunan BSI',
@@ -233,13 +227,18 @@ class KonfirmasiDonasiResourceTest extends TestCase
             ])
             ->assertHasFormErrors(['kategori_id']);
 
+        $pemasukanUmum = Kategori::query()
+            ->where('jenis', JenisKategori::Pemasukan)
+            ->where('nama', 'Pemasukan Umum')
+            ->firstOrFail();
+
         Livewire::actingAs($this->bendahara)
             ->test(ListKonfirmasiDonasi::class)
             ->mountAction(TestAction::make('terima')->table($konfirmasi))
             ->assertSchemaStateSet([
                 'tanggal' => '2026-11-22',
                 'nominal' => 300_000,
-                'kategori_id' => null,
+                'kategori_id' => $pemasukanUmum->id,
             ])
             ->fillForm([
                 'tanggal' => '2026-11-23',
@@ -290,13 +289,18 @@ class KonfirmasiDonasiResourceTest extends TestCase
             tanggalTransfer: '2026-10-20',
         );
 
+        $pemasukanUmum = Kategori::query()
+            ->where('jenis', JenisKategori::Pemasukan)
+            ->where('nama', 'Pemasukan Umum')
+            ->firstOrFail();
+
         $komponen = Livewire::actingAs($this->bendahara)
             ->test(ListKonfirmasiDonasi::class)
             ->mountAction(TestAction::make('terima')->table($konfirmasi))
             ->assertSchemaStateSet([
                 'tanggal' => '2026-11-24',
                 'nominal' => 200_000,
-                'kategori_id' => null,
+                'kategori_id' => $pemasukanUmum->id,
             ])
             ->fillForm([
                 'tanggal' => '2026-10-20',
@@ -323,6 +327,42 @@ class KonfirmasiDonasiResourceTest extends TestCase
 
         $this->assertSame(StatusKonfirmasi::Diterima, $konfirmasi->fresh()->status);
         $this->assertSame(2, Transaksi::query()->count());
+    }
+
+    public function test_terima_isian_awal_pemasukan_umum(): void
+    {
+        Storage::fake('local');
+
+        $pemasukanUmum = Kategori::query()
+            ->where('jenis', JenisKategori::Pemasukan)
+            ->where('nama', 'Pemasukan Umum')
+            ->firstOrFail();
+
+        $konfirmasi = $this->buatKonfirmasi(
+            $this->jamaahA,
+            nominal: 250_000,
+            tanggalTransfer: '2026-11-22',
+        );
+
+        Livewire::actingAs($this->bendahara)
+            ->test(ListKonfirmasiDonasi::class)
+            ->mountAction(TestAction::make('terima')->table($konfirmasi))
+            ->assertSchemaStateSet([
+                'tanggal' => '2026-11-22',
+                'nominal' => 250_000,
+                'kategori_id' => $pemasukanUmum->id,
+            ]);
+
+        $pemasukanUmum->update(['aktif' => false]);
+
+        Livewire::actingAs($this->bendahara)
+            ->test(ListKonfirmasiDonasi::class)
+            ->mountAction(TestAction::make('terima')->table($konfirmasi))
+            ->assertSchemaStateSet([
+                'tanggal' => '2026-11-22',
+                'nominal' => 250_000,
+                'kategori_id' => null,
+            ]);
     }
 
     public function test_tolak_lewat_aksi(): void

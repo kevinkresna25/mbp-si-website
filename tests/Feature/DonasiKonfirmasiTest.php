@@ -75,14 +75,8 @@ class DonasiKonfirmasiTest extends TestCase
             'jenis' => JenisRekening::Bank,
             'nomor' => '7001234567',
         ]);
-        $this->infaqTransfer = Kategori::query()
-            ->where('jenis', JenisKategori::Pemasukan)
-            ->where('nama', 'Infaq Transfer')
-            ->firstOrFail();
-        $this->renovasi = Kategori::query()
-            ->where('jenis', JenisKategori::Pengeluaran)
-            ->where('nama', 'Pembangunan dan Renovasi')
-            ->firstOrFail();
+        $this->infaqTransfer = $this->kategori('Infaq Transfer');
+        $this->renovasi = $this->kategori('Pembangunan dan Renovasi', JenisKategori::Pengeluaran);
 
         $this->kanal = KanalDonasi::create([
             'nama' => 'Infaq Pembangunan',

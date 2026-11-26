@@ -3,12 +3,12 @@
 namespace Tests\Feature;
 
 use App\Enums\Arah;
+use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
 use App\Enums\Role;
 use App\Filament\Pages\LaporanKeuangan;
 use App\Filament\Pages\TutupBukuPage;
 use App\Models\Dana;
-use App\Models\Kategori;
 use App\Models\Rekening;
 use App\Models\Setting;
 use App\Models\TutupBuku;
@@ -86,7 +86,7 @@ class LaporanBulananTest extends TestCase
         ], $staf);
         $keuangan->catat([
             'tanggal' => '2026-11-15',
-            'kategori_id' => $this->kategori('Listrik dan Air')->id,
+            'kategori_id' => $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran)->id,
             'dana_id' => $operasional->id,
             'rekening_id' => $kasTunai->id,
             'nominal' => 150000,
@@ -95,7 +95,7 @@ class LaporanBulananTest extends TestCase
         ], $staf);
         $keuangan->catat([
             'tanggal' => '2026-11-16',
-            'kategori_id' => $this->kategori('Honor Marbot')->id,
+            'kategori_id' => $this->kategori('Honor Marbot', JenisKategori::Pengeluaran)->id,
             'dana_id' => $operasional->id,
             'rekening_id' => $kasTunai->id,
             'nominal' => 200000,
@@ -114,7 +114,7 @@ class LaporanBulananTest extends TestCase
         ], $staf);
         $keuangan->catat([
             'tanggal' => '2026-11-19',
-            'kategori_id' => $this->kategori('Pembangunan dan Renovasi')->id,
+            'kategori_id' => $this->kategori('Pembangunan dan Renovasi', JenisKategori::Pengeluaran)->id,
             'dana_id' => $pembangunan->id,
             'rekening_id' => $kasTunai->id,
             'nominal' => 400000,
@@ -134,7 +134,7 @@ class LaporanBulananTest extends TestCase
         ], $bendahara);
         $keuangan->catat([
             'tanggal' => '2026-11-08',
-            'kategori_id' => $this->kategori('Pengeluaran Lain-lain')->id,
+            'kategori_id' => $this->kategori('Pengeluaran Lain-lain', JenisKategori::Pengeluaran)->id,
             'dana_id' => $danaNonaktifAdaTransaksi->id,
             'rekening_id' => $kasTunai->id,
             'nominal' => 120000,
@@ -302,7 +302,7 @@ class LaporanBulananTest extends TestCase
         $kasTunai = $this->kasTunai();
         $infaqJumat = $this->kategori('Infaq Kotak Jumat');
         $infaqTransfer = $this->kategori('Infaq Transfer');
-        $listrik = $this->kategori('Listrik dan Air');
+        $listrik = $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran);
 
         $keuangan = app(Keuangan::class);
         $lamaInfaq = $keuangan->catat([
@@ -422,7 +422,7 @@ class LaporanBulananTest extends TestCase
         ], $staf);
         $batalKeluar = $keuangan->catat([
             'tanggal' => '2026-11-07',
-            'kategori_id' => $this->kategori('Listrik dan Air')->id,
+            'kategori_id' => $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran)->id,
             'dana_id' => $operasional->id,
             'rekening_id' => $kasTunai->id,
             'nominal' => 100000,
@@ -475,7 +475,7 @@ class LaporanBulananTest extends TestCase
         ], $bendahara);
         $lamaListrik = $keuangan->catat([
             'tanggal' => '2026-10-12',
-            'kategori_id' => $this->kategori('Listrik dan Air')->id,
+            'kategori_id' => $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran)->id,
             'dana_id' => $operasional->id,
             'rekening_id' => $kasTunai->id,
             'nominal' => 200000,
@@ -499,7 +499,7 @@ class LaporanBulananTest extends TestCase
         ], $bendahara);
         $keuangan->catat([
             'tanggal' => '2026-11-06',
-            'kategori_id' => $this->kategori('Honor Marbot')->id,
+            'kategori_id' => $this->kategori('Honor Marbot', JenisKategori::Pengeluaran)->id,
             'dana_id' => $operasional->id,
             'rekening_id' => $kasTunai->id,
             'nominal' => 250000,
@@ -510,7 +510,7 @@ class LaporanBulananTest extends TestCase
         $keuangan->pindahDana($operasional->id, $pembangunan->id, $bsi->id, 100000, '2026-11-15', 'Tambahan', $bendahara);
         $keuangan->penyesuaian($lamaListrik, [
             'tanggal' => '2026-11-18',
-            'kategori_id' => $this->kategori('Listrik dan Air')->id,
+            'kategori_id' => $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran)->id,
             'dana_id' => $operasional->id,
             'rekening_id' => $kasTunai->id,
             'arah' => Arah::Masuk,
@@ -830,10 +830,5 @@ class LaporanBulananTest extends TestCase
     private function kasTunai(): Rekening
     {
         return Rekening::query()->where('nama', 'Kas Tunai')->firstOrFail();
-    }
-
-    private function kategori(string $nama): Kategori
-    {
-        return Kategori::query()->where('nama', $nama)->firstOrFail();
     }
 }

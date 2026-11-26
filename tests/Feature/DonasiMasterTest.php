@@ -69,14 +69,8 @@ class DonasiMasterTest extends TestCase
             'nomor' => '7001234567',
             'atas_nama' => 'Masjid Bukit Palma',
         ]);
-        $this->infaqTransfer = Kategori::query()
-            ->where('jenis', JenisKategori::Pemasukan)
-            ->where('nama', 'Infaq Transfer')
-            ->firstOrFail();
-        $this->listrik = Kategori::query()
-            ->where('jenis', JenisKategori::Pengeluaran)
-            ->where('nama', 'Listrik dan Air')
-            ->firstOrFail();
+        $this->infaqTransfer = $this->kategori('Infaq Transfer');
+        $this->listrik = $this->kategori('Listrik dan Air', JenisKategori::Pengeluaran);
     }
 
     protected function tearDown(): void
