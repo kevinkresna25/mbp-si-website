@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\PesanKontak\Schemas;
 
+use App\Models\PesanKontak;
 use Carbon\CarbonInterface;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -18,7 +19,9 @@ class PesanKontakInfolist
                         TextEntry::make('nama')
                             ->label('Nama'),
                         TextEntry::make('kontak')
-                            ->label('WhatsApp atau email'),
+                            ->label('WhatsApp atau email')
+                            ->url(fn (PesanKontak $record): ?string => $record->tautanBalas())
+                            ->openUrlInNewTab(),
                         TextEntry::make('created_at')
                             ->label('Dikirim pada')
                             ->formatStateUsing(fn (mixed $state): ?string => $state instanceof CarbonInterface

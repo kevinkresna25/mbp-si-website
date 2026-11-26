@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Exceptions\DonasiException;
+use App\Support\DataJamaah;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,6 +44,35 @@ class PesanKontak extends Model
     public function sudahDibaca(): bool
     {
         return $this->dibaca_pada !== null;
+    }
+
+    /**
+     * Mengembalikan tautan mailto: atau https://wa.me/ untuk membalas pesan, atau null bila kontak tidak dikenali.
+     */
+    public function tautanBalas(): ?string
+    {
+        $kontak = trim((string) $this->kontak);
+        if ($kontak === '') {
+            return null;
+        }
+
+        if (filter_var($kontak, FILTER_VALIDATE_EMAIL) !== false) {
+            return 'mailto:'.$kontak;
+        }
+
+        try {
+            $wa = app(DataJamaah::class)->normalisasiWa($kontak);
+        } catch (DonasiException) {
+            return null;
+        }
+
+        if ($wa === null) {
+            return null;
+        }
+
+        $digit = preg_replace('/[^0-9]+/', '', $wa);
+
+        return is_string($digit) && $digit !== '' ? 'https://wa.me/'.$digit : null;
     }
 
     /**

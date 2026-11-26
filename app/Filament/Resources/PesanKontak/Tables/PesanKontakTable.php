@@ -33,11 +33,14 @@ class PesanKontakTable
                     ->sortable(),
                 TextColumn::make('kontak')
                     ->label('Kontak')
+                    ->url(fn (PesanKontak $record): ?string => $record->tautanBalas())
+                    ->openUrlInNewTab()
                     ->searchable(),
                 TextColumn::make('pesan')
                     ->label('Pesan')
                     ->limit(60)
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->visibleFrom('md'),
                 TextColumn::make('dibaca_pada')
                     ->label('Status')
                     ->badge()
