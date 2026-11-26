@@ -714,6 +714,19 @@ class KontakTest extends TestCase
         $this->assertSame('mailto:jamaah@contoh.test', $pesan->tautanBalas());
     }
 
+    public function test_tautan_balas_email_dengan_parameter_mailto_tidak_ditautkan(): void
+    {
+        foreach (['a?cc=lain@contoh.test', 'a&b@contoh.test', 'a%3Fcc@contoh.test', 'a=b@contoh.test', 'a#b@contoh.test'] as $kontak) {
+            $pesan = new PesanKontak([
+                'nama' => 'Ahmad Contoh',
+                'kontak' => $kontak,
+                'pesan' => 'Assalamualaikum.',
+            ]);
+
+            $this->assertNull($pesan->tautanBalas(), $kontak);
+        }
+    }
+
     public function test_tautan_balas_wa(): void
     {
         $lokal = new PesanKontak([
