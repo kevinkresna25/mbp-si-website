@@ -13,7 +13,6 @@ use App\Models\User;
 use App\Support\Keuangan;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -57,11 +56,7 @@ class KeuanganContohSeeder extends Seeder
                 [$zakatMal, $bsi, 3_000_000],
             ]);
 
-            $kategoris = Kategori::query()->get()->keyBy(
-                fn (Kategori $k): string => "{$k->jenis->value}:{$k->nama}",
-            );
-
-            $this->catatDaftar($keuangan, $kategoris, $oleh, [
+            $this->catatDaftar($keuangan, $oleh, [
                 [$duaBulanLalu->day(6), JenisKategori::Pemasukan, 'Infaq Kotak Jumat', $operasional, $kasTunai, 2_500_000, 'Infaq kotak Jumat pekan pertama'],
                 [$duaBulanLalu->day(10), JenisKategori::Pengeluaran, 'Listrik dan Air', $operasional, $bsi, 1_250_000, 'Tagihan listrik dan air masjid'],
                 [$duaBulanLalu->day(15), JenisKategori::Pengeluaran, 'Honor Marbot', $operasional, $kasTunai, 1_500_000, 'Honor marbot bulanan'],
@@ -77,7 +72,7 @@ class KeuanganContohSeeder extends Seeder
                 $oleh,
             );
 
-            $this->catatDaftar($keuangan, $kategoris, $oleh, [
+            $this->catatDaftar($keuangan, $oleh, [
                 [$duaBulanLalu->day(25), JenisKategori::Pengeluaran, 'Pembangunan dan Renovasi', $pembangunan, $bsi, 8_500_000, 'Pembelian material perbaikan tempat wudhu'],
                 [$bulanLalu->day(4), JenisKategori::Pemasukan, 'Infaq Kotak Jumat', $operasional, $kasTunai, 3_200_000, 'Infaq kotak Jumat awal bulan'],
                 [$bulanLalu->day(9), JenisKategori::Pemasukan, 'Infaq Transfer', $pembangunan, $bsi, 4_000_000, 'Donasi pembangunan via transfer bank'],
@@ -133,18 +128,21 @@ class KeuanganContohSeeder extends Seeder
     }
 
     /**
-     * @param  Collection<string, Kategori>  $kategoris
      * @param  list<array{0: CarbonImmutable, 1: JenisKategori, 2: string, 3: Dana, 4: Rekening, 5: int, 6: string}>  $daftar
      */
     private function catatDaftar(
         Keuangan $keuangan,
-        Collection $kategoris,
         User $oleh,
         array $daftar,
     ): void {
         foreach ($daftar as [$tanggal, $jenisKategori, $namaKategori, $dana, $rekening, $nominal, $keterangan]) {
-            $kategori = $kategoris->get("{$jenisKategori->value}:{$namaKategori}")
-                ?? throw new RuntimeException("Kategori {$namaKategori} tidak ditemukan.");
+            $kategori = Kategori::query()->firstOrCreate(
+                [
+                    'nama' => $namaKategori,
+                    'jenis' => $jenisKategori,
+                ],
+                ['aktif' => true],
+            );
 
             $keuangan->catat([
                 'tanggal' => $tanggal->format('Y-m-d'),

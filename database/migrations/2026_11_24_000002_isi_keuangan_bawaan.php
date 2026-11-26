@@ -19,28 +19,14 @@ return new class extends Migration
      * @var list<string>
      */
     private const array KATEGORI_PEMASUKAN = [
-        'Infaq Kotak Jumat',
-        'Infaq Kotak Harian',
-        'Infaq Transfer',
-        'Zakat Fitrah',
-        'Zakat Mal',
-        'Pemasukan Lain-lain',
+        'Pemasukan Umum',
     ];
 
     /**
      * @var list<string>
      */
     private const array KATEGORI_PENGELUARAN = [
-        'Listrik dan Air',
-        'Honor Imam dan Khatib',
-        'Honor Marbot',
-        'Kebersihan dan Perawatan',
-        'Kegiatan Dakwah',
-        'Konsumsi',
-        'ATK dan Administrasi',
-        'Penyaluran Zakat',
-        'Pembangunan dan Renovasi',
-        'Pengeluaran Lain-lain',
+        'Pengeluaran Umum',
     ];
 
     /**

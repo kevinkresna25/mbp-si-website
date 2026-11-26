@@ -129,7 +129,7 @@ class KonfirmasiDonasiTable
                             ? now()->format('Y-m-d')
                             : $record->tanggal_transfer->format('Y-m-d'),
                         'nominal' => $record->nominal,
-                        'kategori_id' => null,
+                        'kategori_id' => self::kategoriDefaultTerima(),
                     ])
                     ->schema([
                         DatePicker::make('tanggal')
@@ -266,6 +266,17 @@ class KonfirmasiDonasiTable
             ->success()
             ->title($pesanSukses)
             ->send();
+    }
+
+    private static function kategoriDefaultTerima(): ?int
+    {
+        $id = Kategori::query()
+            ->where('nama', 'Pemasukan Umum')
+            ->where('jenis', JenisKategori::Pemasukan)
+            ->where('aktif', true)
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 
     /**
