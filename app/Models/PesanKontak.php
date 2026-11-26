@@ -57,7 +57,8 @@ class PesanKontak extends Model
         }
 
         if (filter_var($kontak, FILTER_VALIDATE_EMAIL) !== false) {
-            return 'mailto:'.$kontak;
+            // Kontak dari form publik: tanda ini bisa menyisipkan cc/body ke tautan mailto.
+            return strpbrk($kontak, '?&%=#') === false ? 'mailto:'.$kontak : null;
         }
 
         try {
