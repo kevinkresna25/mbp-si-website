@@ -4,10 +4,13 @@ namespace App\Providers;
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Support\Qris\BsiTiruan;
+use App\Support\Qris\GerbangQris;
 use Filament\Forms\Components\Select;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -16,7 +19,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(GerbangQris::class, fn (): GerbangQris => match (config('qris.gerbang')) {
+            'tiruan' => $this->app->make(BsiTiruan::class),
+            default => throw new InvalidArgumentException('Gerbang QRIS tidak dikenal.'),
+        });
     }
 
     /**
