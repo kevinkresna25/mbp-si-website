@@ -385,6 +385,7 @@ Aturan:
 - Task 5: SELESAI | commit 2d21ee4 | `sh scripts/vm-test.sh --filter SedekahQrisPublikTest && sh scripts/vm-test.sh --filter DonasiPublikTest` → SedekahQrisPublikTest: Tests: 9 passed (122 assertions); DonasiPublikTest: Tests: 15 passed (234 assertions) | merah dulu: 9 failed (bagian Sedekah lewat QRIS belum ada dan Route [sedekah.qris] not defined)
 - Task 6: SELESAI | commit 3e46e55 | `sh scripts/vm-test.sh --filter PapanSedekahTest && sh scripts/vm-test.sh --filter DataDiriTest` → PapanSedekahTest: Tests: 7 passed (73 assertions); DataDiriTest: Tests: 21 passed (254 assertions) (plus SedekahQrisPublikTest: 9 passed, DonasiPublikTest: 15 passed) | merah dulu: 7 failed (Class "App\Support\Qris\PapanSedekah" not found dan Route [papan-sedekah] not defined); tes 8e6eee6
 - Task 7: SELESAI | commit a53cec1 | `sh scripts/vm-test.sh --filter RekapQrisTest` → Tests: 9 passed (204 assertions) (plus DasborTest: Tests: 3 passed (102 assertions)) | merah dulu: 9 failed (Target class [App\Support\Qris\RekapQrisLayanan] does not exist, Class "App\Filament\Resources\RekapQris\RekapQrisResource" not found, Class "App\Filament\Widgets\PengingatRekapQris" not found); tes awal 31de7d1, implementasi f8a67fd
+- Task 8: SELESAI | commit d6d7c21 | `sh scripts/vm-test.sh` → Tests: 687 passed (8663 assertions), 0 skipped, 0 failed (51.20s); Pint PASS (270 files) | suite penuh dan lint Pint bersih di VM
 
 ## Review
 
