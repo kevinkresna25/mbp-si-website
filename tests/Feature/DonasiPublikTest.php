@@ -203,6 +203,93 @@ class DonasiPublikTest extends TestCase
         );
     }
 
+    public function test_kanal_dengan_rekening_nonaktif_tidak_tampil_dan_ditolak(): void
+    {
+        Storage::fake('local');
+
+        $jamaah = User::factory()->create();
+
+        $rekeningAktif = Rekening::create([
+            'nama' => 'BSI Aktif',
+            'jenis' => JenisRekening::Bank,
+            'bank' => 'BSI',
+            'nomor' => '7001112221',
+            'atas_nama' => 'Masjid Aktif',
+            'aktif' => true,
+        ]);
+
+        $rekeningNonaktif = Rekening::create([
+            'nama' => 'BSI Tutup',
+            'jenis' => JenisRekening::Bank,
+            'bank' => 'Mandiri',
+            'nomor' => '7009998881',
+            'atas_nama' => 'Masjid Tutup',
+            'aktif' => true,
+        ]);
+
+        $this->buatKanal([
+            'nama' => 'Kanal Rekening Aktif',
+            'dana_id' => $this->pembangunan->id,
+            'rekening_id' => $rekeningAktif->id,
+            'urutan' => 1,
+            'aktif' => true,
+        ]);
+
+        $kanalRekeningNonaktif = $this->buatKanal([
+            'nama' => 'Kanal Rekening Tutup',
+            'dana_id' => $this->operasional->id,
+            'rekening_id' => $rekeningNonaktif->id,
+            'urutan' => 2,
+            'aktif' => true,
+        ]);
+
+        $rekeningNonaktif->update(['aktif' => false]);
+
+        $this->get(route('donasi'))
+            ->assertOk()
+            ->assertSee('Kanal Rekening Aktif')
+            ->assertSee('7001112221')
+            ->assertSee('a.n. Masjid Aktif')
+            ->assertDontSee('Kanal Rekening Tutup')
+            ->assertDontSee('7009998881')
+            ->assertDontSee('a.n. Masjid Tutup');
+
+        $this->actingAs($jamaah)
+            ->get(route('donasi.konfirmasi', ['kanal' => $kanalRekeningNonaktif->id]))
+            ->assertOk()
+            ->assertSee('Kanal Rekening Aktif (Dana Pembangunan)')
+            ->assertDontSee('Kanal Rekening Tutup');
+
+        Livewire::actingAs($jamaah)
+            ->withQueryParams(['kanal' => (string) $kanalRekeningNonaktif->id])
+            ->test('pages::konfirmasi-donasi')
+            ->assertSet('kanal_donasi_id', '')
+            ->set('kanal_donasi_id', (string) $kanalRekeningNonaktif->id)
+            ->set('nominal', '100000')
+            ->set('tanggal_transfer', '2026-11-24')
+            ->set('bukti', UploadedFile::fake()->image('bukti-tutup.jpg'))
+            ->call('simpan')
+            ->assertHasErrors(['kanal_donasi_id'])
+            ->assertSee('Kanal Donasi ini sudah tidak dipakai.')
+            ->assertNoRedirect();
+
+        $this->assertSame(0, KonfirmasiDonasi::query()->count());
+        $this->assertSame([], Storage::disk('local')->allFiles('bukti-donasi'));
+
+        $rekeningAktif->update(['aktif' => false]);
+
+        $this->get(route('donasi'))
+            ->assertOk()
+            ->assertSee('Kanal donasi belum tersedia.')
+            ->assertDontSee('Kanal Rekening Aktif');
+
+        $this->actingAs($jamaah)
+            ->get(route('donasi.konfirmasi'))
+            ->assertOk()
+            ->assertSee('Kanal donasi belum tersedia.')
+            ->assertDontSee('Kanal Rekening Aktif');
+    }
+
     public function test_menampilkan_kampanye_dan_target_tercapai(): void
     {
         Storage::fake('local');

@@ -254,6 +254,40 @@ class DonasiKonfirmasiTest extends TestCase
         $this->assertSame(0, KonfirmasiDonasi::query()->count());
     }
 
+    public function test_kanal_dengan_rekening_nonaktif_ditolak(): void
+    {
+        $rekeningNonaktif = Rekening::create([
+            'nama' => 'BSI Ditutup',
+            'jenis' => JenisRekening::Bank,
+            'nomor' => '7008889990',
+            'aktif' => true,
+        ]);
+
+        $kanal = KanalDonasi::create([
+            'nama' => 'Kanal Rekening Ditutup',
+            'dana_id' => $this->pembangunan->id,
+            'rekening_id' => $rekeningNonaktif->id,
+            'aktif' => true,
+        ]);
+
+        $rekeningNonaktif->update(['aktif' => false]);
+
+        try {
+            app(Donasi::class)->kirim([
+                'kanal_donasi_id' => $kanal->id,
+                'nominal' => 100_000,
+                'tanggal_transfer' => '2026-11-24',
+                'bukti' => 'bukti-donasi/bukti-rekening-nonaktif.png',
+                'catatan' => null,
+            ], $this->jamaahA);
+            $this->fail('Kanal dengan Rekening nonaktif seharusnya ditolak.');
+        } catch (DonasiException $e) {
+            $this->assertSame('Kanal Donasi ini sudah tidak dipakai.', $e->getMessage());
+        }
+
+        $this->assertSame(0, KonfirmasiDonasi::query()->count());
+    }
+
     public function test_nominal_dan_tanggal_divalidasi(): void
     {
         $donasi = app(Donasi::class);
