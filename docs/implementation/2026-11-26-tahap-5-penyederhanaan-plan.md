@@ -260,6 +260,8 @@ Aturan:
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
+- Task 1: SELESAI | commit 353f30f | `sh scripts/vm-test.sh --filter "MigrasiInfoBank|Donasi"` → Tests: 77 passed (1108 assertions) | merah dulu (61 failed, 16 passed); grep app resources database/seeders bersih; suite penuh 594 passed + Pint bersih
+
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
