@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\Role;
 use App\Models\Unit;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class UnitPolicy
 {
@@ -30,14 +31,27 @@ class UnitPolicy
         return $user->hasRole(Role::Sekretariat);
     }
 
-    public function delete(User $user, Unit $unit): bool
+    public function delete(User $user, Unit $unit): bool|Response
     {
-        return $user->hasRole(Role::Sekretariat);
+        if (! $user->hasRole(Role::Sekretariat)) {
+            return false;
+        }
+
+        if ($unit->anak()->exists()) {
+            return Response::deny('Masih ada Unit di bawahnya. Hapus atau pindahkan dulu.');
+        }
+
+        return true;
     }
 
     public function deleteAny(User $user): bool
     {
         return false;
+    }
+
+    public function reorder(User $user): bool
+    {
+        return $user->hasRole(Role::Sekretariat);
     }
 
     public function ubahPeriode(User $user): bool

@@ -27,6 +27,12 @@ class Unit extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (self $unit): void {
+            if ($unit->urutan === null || $unit->urutan === 0) {
+                $unit->urutan = ((int) static::query()->max('urutan')) + 1;
+            }
+        });
+
         static::saving(function (self $unit): void {
             Struktur::validasiInduk($unit, $unit->parent_id);
         });

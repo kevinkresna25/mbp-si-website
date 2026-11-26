@@ -49,15 +49,6 @@ class UnitForm
                                     }
                                 },
                             ]),
-                        TextInput::make('urutan')
-                            ->label('Urutan')
-                            ->integer()
-                            ->minValue(0)
-                            ->maxValue(32767)
-                            ->default(0)
-                            ->helperText('Angka lebih kecil tampil lebih dulu.')
-                            ->dehydrateStateUsing(fn (mixed $state): int => is_numeric($state) ? (int) $state : 0)
-                            ->required(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
 
