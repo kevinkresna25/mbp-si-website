@@ -223,7 +223,8 @@ class DasborTest extends TestCase
             ->withQueryParams(['action' => 'catat'])
             ->test(ListTransaksi::class)
             ->call('mountDefaultActions')
-            ->assertActionMounted('catat')
+            ->assertSet('mountedActions.0.name', 'catat')
+            ->assertSet('mountedActions.0.context.mountedFromUrl', true)
             ->assertSee('Uang masuk atau keluar sehari-hari, misalnya infaq Jumat atau bayar listrik.');
 
         $this->actingAs($stafKeuangan);
