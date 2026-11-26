@@ -52,8 +52,10 @@ class Donasi
             // Mengunci baris User agar batas 5 konfirmasi Menunggu tidak terlewati saat pengiriman bersamaan.
             User::query()->whereKey($oleh->id)->lockForUpdate()->firstOrFail();
 
-            $kanal = KanalDonasi::query()->findOrFail((int) $data['kanal_donasi_id']);
-            if (! $kanal->aktif) {
+            $kanal = KanalDonasi::query()
+                ->with('rekening')
+                ->findOrFail((int) $data['kanal_donasi_id']);
+            if (! $kanal->aktif || ! $kanal->rekening?->aktif) {
                 throw new DonasiException('Kanal Donasi ini sudah tidak dipakai.');
             }
 

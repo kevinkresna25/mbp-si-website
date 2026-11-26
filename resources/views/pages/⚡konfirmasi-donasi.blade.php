@@ -3,6 +3,7 @@
 use App\Models\KanalDonasi;
 use App\Support\Donasi;
 use App\Support\Rupiah;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -51,6 +52,7 @@ new #[Title('Konfirmasi Donasi')] class extends Component
     public function daftarKanal(): Collection
     {
         return KanalDonasi::aktif()
+            ->whereHas('rekening', fn (Builder $query): Builder => $query->where('aktif', true))
             ->with('dana')
             ->orderBy('urutan')
             ->orderBy('id')

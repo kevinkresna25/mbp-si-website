@@ -3,6 +3,7 @@
 use App\Models\Kampanye;
 use App\Models\KanalDonasi;
 use App\Support\Rupiah;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -37,6 +38,7 @@ new #[Title('Infaq dan Donasi')] class extends Component
     public function daftarKanal(): Collection
     {
         return KanalDonasi::aktif()
+            ->whereHas('rekening', fn (Builder $query): Builder => $query->where('aktif', true))
             ->with(['dana', 'rekening'])
             ->orderBy('urutan')
             ->orderBy('id')
