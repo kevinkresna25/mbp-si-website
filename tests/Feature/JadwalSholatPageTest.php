@@ -183,4 +183,52 @@ class JadwalSholatPageTest extends TestCase
             ->test(PengaturanJadwalSholat::class)
             ->assertForbidden();
     }
+
+    public function test_penjelasan_tanpa_istilah(): void
+    {
+        $admin = User::factory()->withRoles(Role::Admin)->create();
+
+        Livewire::actingAs($admin)
+            ->test(PengaturanJadwalSholat::class)
+            ->assertOk()
+            ->assertDontSee('ihtiyat')
+            ->assertSee('Tambah menit agar waktu yang tampil lebih lambat, atau tulis angka minus agar lebih awal. Batasnya -30 sampai 30 menit.')
+            ->assertSee('Dibuat lebih awal agar batas akhir waktu Subuh aman.');
+    }
+
+    public function test_jadwal_hari_ini_tampil(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-23 08:00', 'Asia/Jakarta'));
+
+        $admin = User::factory()->withRoles(Role::Admin)->create();
+        $awal = JadwalSholat::hari(CarbonImmutable::now('Asia/Jakarta'));
+
+        $komponen = Livewire::actingAs($admin)
+            ->test(PengaturanJadwalSholat::class)
+            ->assertOk()
+            ->assertSee('Jadwal hari ini')
+            ->assertSee("Subuh {$awal['subuh']}")
+            ->assertSee("Imsak {$awal['imsak']} · Subuh {$awal['subuh']} · Terbit {$awal['terbit']} · Dzuhur {$awal['dzuhur']} · Ashar {$awal['ashar']} · Maghrib {$awal['maghrib']} · Isya {$awal['isya']}");
+
+        $komponen
+            ->fillForm([
+                'subuh' => 10,
+                'terbit' => JadwalSholat::DEFAULT_KOREKSI['terbit'],
+                'dzuhur' => JadwalSholat::DEFAULT_KOREKSI['dzuhur'],
+                'ashar' => JadwalSholat::DEFAULT_KOREKSI['ashar'],
+                'maghrib' => JadwalSholat::DEFAULT_KOREKSI['maghrib'],
+                'isya' => JadwalSholat::DEFAULT_KOREKSI['isya'],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $sesudah = JadwalSholat::hari(CarbonImmutable::now('Asia/Jakarta'));
+        $this->assertNotSame($awal['subuh'], $sesudah['subuh']);
+
+        $komponen
+            ->assertSee("Subuh {$sesudah['subuh']}")
+            ->assertSee("Imsak {$sesudah['imsak']} · Subuh {$sesudah['subuh']} · Terbit {$sesudah['terbit']} · Dzuhur {$sesudah['dzuhur']} · Ashar {$sesudah['ashar']} · Maghrib {$sesudah['maghrib']} · Isya {$sesudah['isya']}")
+            ->assertDontSee("Subuh {$awal['subuh']}");
+    }
 }

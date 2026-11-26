@@ -73,34 +73,32 @@ class ProfilMasjidTest extends TestCase
 
         $komponen = Livewire::actingAs($sekretariat)->test(PengaturanProfil::class);
 
-        foreach (['sejarah', 'visi', 'misi'] as $kolom) {
-            $komponen->assertFormFieldExists($kolom, function (RichEditor $editor): bool {
-                $tombol = collect($editor->getToolbarButtons())->flatten()->all();
+        $komponen->assertFormFieldExists('sejarah', function (RichEditor $editor): bool {
+            $tombol = collect($editor->getToolbarButtons())->flatten()->all();
 
-                $wajibAda = [
-                    'bold',
-                    'italic',
-                    'h2',
-                    'h3',
-                    'bulletList',
-                    'orderedList',
-                    'blockquote',
-                    'link',
-                    'undo',
-                    'redo',
-                ];
+            $wajibAda = [
+                'bold',
+                'italic',
+                'h2',
+                'h3',
+                'bulletList',
+                'orderedList',
+                'blockquote',
+                'link',
+                'undo',
+                'redo',
+            ];
 
-                sort($wajibAda);
-                $aktual = $tombol;
-                sort($aktual);
+            sort($wajibAda);
+            $aktual = $tombol;
+            sort($aktual);
 
-                $this->assertSame($wajibAda, $aktual);
-                $this->assertNotContains('attachFiles', $tombol);
-                $this->assertFalse($editor->hasFileAttachments());
+            $this->assertSame($wajibAda, $aktual);
+            $this->assertNotContains('attachFiles', $tombol);
+            $this->assertFalse($editor->hasFileAttachments());
 
-                return true;
-            });
-        }
+            return true;
+        });
 
         $komponen
             ->fillForm([
@@ -417,5 +415,60 @@ class ProfilMasjidTest extends TestCase
             '/<a\b(?=[^>]*href="'.preg_quote(route('kontak'), '/').'")(?=[^>]*wire:navigate)[^>]*>.*?Kontak.*?<\/a>/s',
             $html,
         );
+    }
+
+    public function test_status_tanah_ada_contoh(): void
+    {
+        $sekretariat = User::factory()->withRoles(Role::Sekretariat)->create();
+
+        Livewire::actingAs($sekretariat)
+            ->test(PengaturanProfil::class)
+            ->assertOk()
+            ->assertFormFieldExists('status_tanah')
+            ->assertSee('Contoh: Wakaf bersertifikat.');
+    }
+
+    public function test_editor_visi_misi_ringkas(): void
+    {
+        $sekretariat = User::factory()->withRoles(Role::Sekretariat)->create();
+        $komponen = Livewire::actingAs($sekretariat)->test(PengaturanProfil::class);
+
+        $ringkas = ['bold', 'italic', 'bulletList', 'orderedList'];
+        sort($ringkas);
+
+        foreach (['visi', 'misi'] as $kolom) {
+            $komponen->assertFormFieldExists($kolom, function (RichEditor $editor) use ($ringkas): bool {
+                $tombol = collect($editor->getToolbarButtons())->flatten()->all();
+                sort($tombol);
+
+                $this->assertSame($ringkas, $tombol);
+                $this->assertFalse($editor->hasFileAttachments());
+
+                return true;
+            });
+        }
+
+        $komponen->assertFormFieldExists('sejarah', function (RichEditor $editor): bool {
+            $tombol = collect($editor->getToolbarButtons())->flatten()->all();
+            $lengkap = [
+                'bold',
+                'italic',
+                'h2',
+                'h3',
+                'bulletList',
+                'orderedList',
+                'blockquote',
+                'link',
+                'undo',
+                'redo',
+            ];
+            sort($lengkap);
+            sort($tombol);
+
+            $this->assertSame($lengkap, $tombol);
+            $this->assertFalse($editor->hasFileAttachments());
+
+            return true;
+        });
     }
 }

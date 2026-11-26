@@ -12,7 +12,9 @@ use App\Models\Kabar;
 use App\Models\User;
 use Carbon\Carbon;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\RichEditor;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -65,8 +67,10 @@ class KabarResourceTest extends TestCase
         $this->actingAs($this->sekretariat)
             ->get(KabarResource::getUrl('create'))
             ->assertOk()
-            ->assertSee('Sematkan di urutan teratas beranda sampai')
-            ->assertSee('Kosongkan bila tidak perlu. Kabar terbaru tetap tampil di beranda.')
+            ->assertSee('Tampilkan paling atas di beranda sampai tanggal')
+            ->assertSee('Kosongkan bila tidak perlu.')
+            ->assertDontSee('Sematkan di urutan teratas beranda sampai')
+            ->assertDontSee('Kabar terbaru tetap tampil di beranda.')
             ->assertSee('Bila dimatikan, Kabar tidak tampil di halaman publik.')
             ->assertDontSee('Tampilkan di beranda sampai')
             ->assertSee('Pakai akun Google masjid. Siapa pun yang punya tautan bisa melihat semua foto di album.');
@@ -522,6 +526,38 @@ class KabarResourceTest extends TestCase
             Livewire::actingAs($pengguna)->test(CreateKabar::class)->assertForbidden();
             Livewire::actingAs($pengguna)->test(EditKabar::class, ['record' => $kabar->getRouteKey()])->assertForbidden();
         }
+    }
+
+    public function test_label_tampil_paling_atas(): void
+    {
+        $kabar = Kabar::factory()->create([
+            'judul' => 'Kabar Paling Atas',
+            'sematkan_sampai' => '2026-12-05',
+        ]);
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(CreateKabar::class)
+            ->assertOk()
+            ->assertFormFieldExists(
+                'sematkan_sampai',
+                fn (DatePicker $field): bool => $field->getLabel() === 'Tampilkan paling atas di beranda sampai tanggal',
+            )
+            ->assertSee('Tampilkan paling atas di beranda sampai tanggal')
+            ->assertSee('Kosongkan bila tidak perlu.')
+            ->assertDontSee('Sematkan di urutan teratas beranda sampai')
+            ->assertDontSee('Kabar terbaru tetap tampil di beranda.');
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(ListKabar::class)
+            ->assertOk()
+            ->assertTableColumnExists(
+                'sematkan_sampai',
+                fn (TextColumn $column): bool => $column->getLabel() === 'Paling atas sampai'
+                    && $column->getVisibleFrom() === 'md',
+                $kabar,
+            )
+            ->assertSee('Paling atas sampai')
+            ->assertDontSee('Disematkan sampai');
     }
 
     private function buatHeaderPng(int $lebar, int $tinggi): string
