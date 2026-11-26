@@ -76,6 +76,7 @@ class KegiatanForm
                             ->options(collect(JenisKegiatan::cases())
                                 ->mapWithKeys(fn (JenisKegiatan $jenis): array => [$jenis->value => $jenis->label()])
                                 ->all())
+                            ->default(JenisKegiatan::Lainnya->value)
                             ->selectablePlaceholder(false)
                             ->formatStateUsing(fn (JenisKegiatan|string|null $state): ?string => $state instanceof JenisKegiatan ? $state->value : $state)
                             ->dehydrateStateUsing(fn (JenisKegiatan|string|null $state): ?string => $state instanceof JenisKegiatan ? $state->value : $state)
@@ -109,7 +110,8 @@ class KegiatanForm
                                 : null),
                         TextInput::make('tempat')
                             ->label('Tempat')
-                            ->placeholder('Masjid Bukit Palma')
+                            ->placeholder('Contoh: Aula lantai 2')
+                            ->helperText('Kosongkan bila di masjid.')
                             ->trim()
                             ->maxLength(120)
                             ->nullable(),

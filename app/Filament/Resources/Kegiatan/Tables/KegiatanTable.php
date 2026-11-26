@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use Closure;
 use DomainException;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -48,10 +49,12 @@ class KegiatanTable
                         JenisKegiatan::Sosial => 'success',
                         JenisKegiatan::HariBesar => 'warning',
                         default => 'gray',
-                    }),
+                    })
+                    ->visibleFrom('md'),
                 TextColumn::make('jadwal')
                     ->label('Jadwal')
-                    ->state(fn (Kegiatan $record): string => JadwalKegiatan::kalimat($record)),
+                    ->state(fn (Kegiatan $record): string => JadwalKegiatan::kalimat($record))
+                    ->visibleFrom('md'),
                 TextColumn::make('berikutnya')
                     ->label('Berikutnya')
                     ->state(function (Kegiatan $record): string {
@@ -83,76 +86,80 @@ class KegiatanTable
             ])
             ->recordActions([
                 EditAction::make(),
-                Action::make('liburkan')
-                    ->label('Liburkan tanggal')
-                    ->icon('heroicon-o-pause-circle')
-                    ->color('warning')
-                    ->modalHeading(fn (Kegiatan $record): string => "Liburkan {$record->judul}")
-                    ->modalSubmitActionLabel('Liburkan')
-                    ->visible(fn (Kegiatan $record): bool => $record->rutin
-                        && Gate::allows('update', $record)
-                        && self::opsiLiburkan($record) !== [])
-                    ->authorize('update')
-                    ->schema([
-                        Select::make('tanggal')
-                            ->label('Tanggal')
-                            ->options(fn (Kegiatan $record): array => self::opsiLiburkan($record))
-                            ->required(),
-                        Textarea::make('alasan')
-                            ->label('Alasan (opsional)')
-                            ->rows(2)
-                            ->maxLength(150)
-                            ->nullable(),
-                    ])
-                    ->action(function (array $data, Kegiatan $record, Action $action): void {
-                        self::jalankan(
-                            $action,
-                            function (User $user) use ($data, $record): void {
-                                $tanggal = CarbonImmutable::createFromFormat('!Y-m-d', (string) $data['tanggal'], 'Asia/Jakarta');
-                                if (! $tanggal instanceof CarbonImmutable) {
-                                    return;
-                                }
+                ActionGroup::make([
+                    Action::make('liburkan')
+                        ->label('Liburkan tanggal')
+                        ->icon('heroicon-o-pause-circle')
+                        ->color('warning')
+                        ->modalHeading(fn (Kegiatan $record): string => "Liburkan {$record->judul}")
+                        ->modalDescription('Tanggal yang dipilih tampil sebagai Libur di jadwal publik. Tanggal lain tetap berjalan seperti biasa.')
+                        ->modalSubmitActionLabel('Liburkan')
+                        ->visible(fn (Kegiatan $record): bool => $record->rutin
+                            && Gate::allows('update', $record)
+                            && self::opsiLiburkan($record) !== [])
+                        ->authorize('update')
+                        ->schema([
+                            Select::make('tanggal')
+                                ->label('Tanggal')
+                                ->options(fn (Kegiatan $record): array => self::opsiLiburkan($record))
+                                ->required(),
+                            Textarea::make('alasan')
+                                ->label('Alasan (opsional)')
+                                ->rows(2)
+                                ->maxLength(150)
+                                ->nullable(),
+                        ])
+                        ->action(function (array $data, Kegiatan $record, Action $action): void {
+                            self::jalankan(
+                                $action,
+                                function (User $user) use ($data, $record): void {
+                                    $tanggal = CarbonImmutable::createFromFormat('!Y-m-d', (string) $data['tanggal'], 'Asia/Jakarta');
+                                    if (! $tanggal instanceof CarbonImmutable) {
+                                        return;
+                                    }
 
-                                JadwalKegiatan::liburkan(
-                                    $record,
-                                    $tanggal,
-                                    filled($data['alasan'] ?? null) ? (string) $data['alasan'] : null,
-                                    $user,
-                                );
-                            },
-                            'Tanggal kegiatan ditandai Libur.',
-                        );
-                    }),
-                Action::make('batalkanLibur')
-                    ->label('Batalkan Libur')
-                    ->icon('heroicon-o-arrow-uturn-left')
-                    ->color('gray')
-                    ->modalHeading(fn (Kegiatan $record): string => "Batalkan Libur {$record->judul}")
-                    ->modalSubmitActionLabel('Batalkan Libur')
-                    ->visible(fn (Kegiatan $record): bool => Gate::allows('update', $record)
-                        && self::opsiBatalkanLibur($record) !== [])
-                    ->authorize('update')
-                    ->schema([
-                        Select::make('tanggal')
-                            ->label('Tanggal Libur')
-                            ->options(fn (Kegiatan $record): array => self::opsiBatalkanLibur($record))
-                            ->required(),
-                    ])
-                    ->action(function (array $data, Kegiatan $record, Action $action): void {
-                        self::jalankan(
-                            $action,
-                            function (User $user) use ($data, $record): void {
-                                $tanggal = CarbonImmutable::createFromFormat('!Y-m-d', (string) $data['tanggal'], 'Asia/Jakarta');
-                                if (! $tanggal instanceof CarbonImmutable) {
-                                    return;
-                                }
+                                    JadwalKegiatan::liburkan(
+                                        $record,
+                                        $tanggal,
+                                        filled($data['alasan'] ?? null) ? (string) $data['alasan'] : null,
+                                        $user,
+                                    );
+                                },
+                                'Tanggal kegiatan ditandai Libur.',
+                            );
+                        }),
+                    Action::make('batalkanLibur')
+                        ->label('Batalkan Libur')
+                        ->icon('heroicon-o-arrow-uturn-left')
+                        ->color('gray')
+                        ->modalHeading(fn (Kegiatan $record): string => "Batalkan Libur {$record->judul}")
+                        ->modalDescription('Tanggal yang dipilih kembali tampil sebagai jadwal biasa.')
+                        ->modalSubmitActionLabel('Batalkan Libur')
+                        ->visible(fn (Kegiatan $record): bool => Gate::allows('update', $record)
+                            && self::opsiBatalkanLibur($record) !== [])
+                        ->authorize('update')
+                        ->schema([
+                            Select::make('tanggal')
+                                ->label('Tanggal Libur')
+                                ->options(fn (Kegiatan $record): array => self::opsiBatalkanLibur($record))
+                                ->required(),
+                        ])
+                        ->action(function (array $data, Kegiatan $record, Action $action): void {
+                            self::jalankan(
+                                $action,
+                                function (User $user) use ($data, $record): void {
+                                    $tanggal = CarbonImmutable::createFromFormat('!Y-m-d', (string) $data['tanggal'], 'Asia/Jakarta');
+                                    if (! $tanggal instanceof CarbonImmutable) {
+                                        return;
+                                    }
 
-                                JadwalKegiatan::batalLibur($record, $tanggal, $user);
-                            },
-                            'Tanda Libur dibatalkan.',
-                        );
-                    }),
-                self::hapusAction(),
+                                    JadwalKegiatan::batalLibur($record, $tanggal, $user);
+                                },
+                                'Tanda Libur dibatalkan.',
+                            );
+                        }),
+                    self::hapusAction(),
+                ]),
             ])
             ->toolbarActions([]);
     }
@@ -160,7 +167,8 @@ class KegiatanTable
     public static function hapusAction(): DeleteAction
     {
         return DeleteAction::make()
-            ->modalDescription('Kegiatan dan gambarnya dihapus permanen.');
+            ->modalDescription('Kegiatan dan gambarnya dihapus permanen.')
+            ->authorizationTooltip();
     }
 
     /**
