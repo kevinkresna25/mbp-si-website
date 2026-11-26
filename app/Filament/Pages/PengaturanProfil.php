@@ -96,6 +96,7 @@ class PengaturanProfil extends Page
                                 ->label('Status tanah')
                                 ->trim()
                                 ->maxLength(150)
+                                ->helperText('Contoh: Wakaf bersertifikat.')
                                 ->nullable(),
                         ])
                         ->columns([
@@ -106,8 +107,8 @@ class PengaturanProfil extends Page
                     Section::make('Sejarah, Visi, dan Misi')
                         ->schema([
                             self::richEditor('sejarah', 'Sejarah'),
-                            self::richEditor('visi', 'Visi'),
-                            self::richEditor('misi', 'Misi'),
+                            self::richEditor('visi', 'Visi', ['bold', 'italic', 'bulletList', 'orderedList']),
+                            self::richEditor('misi', 'Misi', ['bold', 'italic', 'bulletList', 'orderedList']),
                         ]),
 
                     Section::make('Kontak dan Peta')
@@ -217,12 +218,15 @@ class PengaturanProfil extends Page
             ->send();
     }
 
-    private static function richEditor(string $nama, string $label): RichEditor
+    /**
+     * @param  array<int, string|array<int, string>>|null  $toolbar
+     */
+    private static function richEditor(string $nama, string $label, ?array $toolbar = null): RichEditor
     {
         return RichEditor::make($nama)
             ->label($label)
             ->fileAttachments(false)
-            ->toolbarButtons([
+            ->toolbarButtons($toolbar ?? [
                 ['bold', 'italic', 'link'],
                 ['h2', 'h3'],
                 ['blockquote', 'bulletList', 'orderedList'],

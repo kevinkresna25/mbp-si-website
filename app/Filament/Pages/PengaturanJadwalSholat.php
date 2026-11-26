@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Support\JadwalSholat;
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -14,6 +15,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 
 /**
@@ -55,20 +57,34 @@ class PengaturanJadwalSholat extends Page
     {
         $fields = [];
         foreach (array_keys(JadwalSholat::DEFAULT_KOREKSI) as $waktu) {
-            $fields[] = TextInput::make($waktu)
+            $field = TextInput::make($waktu)
                 ->label(ucfirst($waktu))
                 ->integer()
                 ->minValue(-30)
                 ->maxValue(30)
                 ->suffix('menit')
                 ->required();
+
+            if ($waktu === 'terbit') {
+                $field->helperText('Dibuat lebih awal agar batas akhir waktu Subuh aman.');
+            }
+
+            $fields[] = $field;
         }
 
         return $schema
             ->components([
+                Section::make('Jadwal hari ini')
+                    ->schema([
+                        Text::make(function (): string {
+                            $jadwal = JadwalSholat::hari(CarbonImmutable::now('Asia/Jakarta'));
+
+                            return "Imsak {$jadwal['imsak']} · Subuh {$jadwal['subuh']} · Terbit {$jadwal['terbit']} · Dzuhur {$jadwal['dzuhur']} · Ashar {$jadwal['ashar']} · Maghrib {$jadwal['maghrib']} · Isya {$jadwal['isya']}";
+                        }),
+                    ]),
                 Form::make([
                     Section::make('Koreksi Waktu Sholat')
-                        ->description('Atur penyesuaian menit (ihtiyat) dari -30 hingga 30 menit per waktu.')
+                        ->description('Tambah menit agar waktu yang tampil lebih lambat, atau tulis angka minus agar lebih awal. Batasnya -30 sampai 30 menit.')
                         ->schema($fields)
                         ->columns([
                             'default' => 1,

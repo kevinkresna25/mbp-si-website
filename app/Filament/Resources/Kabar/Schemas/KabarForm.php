@@ -67,8 +67,8 @@ class KabarForm
                             ->helperText('Pakai akun Google masjid. Siapa pun yang punya tautan bisa melihat semua foto di album.')
                             ->columnSpanFull(),
                         DatePicker::make('sematkan_sampai')
-                            ->label('Sematkan di urutan teratas beranda sampai')
-                            ->helperText('Kosongkan bila tidak perlu. Kabar terbaru tetap tampil di beranda.')
+                            ->label('Tampilkan paling atas di beranda sampai tanggal')
+                            ->helperText('Kosongkan bila tidak perlu.')
                             ->nullable()
                             ->minDate(function (?Kabar $record): ?string {
                                 $hariIni = now('Asia/Jakarta')->format('Y-m-d');

@@ -29,12 +29,13 @@ class KabarTable
                     ->placeholder('—')
                     ->sortable(),
                 TextColumn::make('sematkan_sampai')
-                    ->label('Disematkan sampai')
+                    ->label('Paling atas sampai')
                     ->formatStateUsing(fn (mixed $state): ?string => $state instanceof CarbonInterface
                         ? $state->locale('id')->translatedFormat('d M Y')
                         : null)
                     ->placeholder('—')
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('md'),
                 IconColumn::make('tampil')
                     ->label('Tampil')
                     ->boolean(),
