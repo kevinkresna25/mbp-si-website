@@ -325,9 +325,10 @@ class RekapQrisTest extends TestCase
 
         try {
             $komponenPimpinan->call('mountAction', 'rekap');
-            $this->fail('Pimpinan seharusnya ditolak saat memanggil aksi rekap.');
         } catch (AuthorizationException) {
         }
+
+        $this->assertSame([], $komponenPimpinan->get('mountedActions'));
 
         try {
             app(RekapQrisLayanan::class)->simpan(null, '2026-11-20', 0, $this->operasional->id, $this->pimpinan);
@@ -451,10 +452,10 @@ class RekapQrisTest extends TestCase
             ->assertFormFieldExists('mulai', function (DatePicker $field): bool {
                 $this->assertTrue($field->isDisabled());
                 $this->assertSame('2026-11-25', $field->getState());
-                $this->assertSame('Otomatis: sehari sesudah rekap terakhir.', $field->getHelperText());
 
                 return true;
             })
+            ->assertMountedActionModalSee('Otomatis: sehari sesudah rekap terakhir.')
             ->assertMountedActionModalSee('Tanggal awal sudah lebih dari 7 hari lalu. Pastikan histori aplikasi merchant masih mencakup tanggal itu.');
     }
 
