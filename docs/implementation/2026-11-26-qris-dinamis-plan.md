@@ -382,6 +382,7 @@ Aturan:
 - Task 2: SELESAI | commit a1c1c48 | `sh scripts/vm-test.sh --filter PayloadQrisTest && sh scripts/vm-test.sh --filter BsiTiruanTest` → PayloadQrisTest: Tests: 3 passed (9 assertions); BsiTiruanTest: Tests: 2 passed (26 assertions) | merah dulu: 3 failed + 2 failed (kelas PayloadQris, BsiTiruan, dan interface GerbangQris belum ada)
 - Task 3: SELESAI | commit e6f4a89 | `sh scripts/vm-test.sh --filter SedekahQrisLayananTest && sh scripts/vm-test.sh --filter KeuanganCatatTest` → SedekahQrisLayananTest: Tests: 8 passed (55 assertions); KeuanganCatatTest: Tests: 22 passed (133 assertions) | merah dulu: 7 failed, 1 passed (Target class [App\Support\Qris\SedekahQrisLayanan] does not exist)
 - Task 4: SELESAI | commit a9dcd7b | `sh scripts/vm-test.sh --filter PanelQrisTest` → Tests: 4 passed (247 assertions) | merah dulu: 4 failed (Class "App\Filament\Pages\PengaturanQris" not found, Class "App\Filament\Resources\SedekahQris\SedekahQrisResource" not found); implementasi d15bdf7
+- Task 5: SELESAI | commit 2d21ee4 | `sh scripts/vm-test.sh --filter SedekahQrisPublikTest && sh scripts/vm-test.sh --filter DonasiPublikTest` → SedekahQrisPublikTest: Tests: 9 passed (122 assertions); DonasiPublikTest: Tests: 15 passed (234 assertions) | merah dulu: 9 failed (bagian Sedekah lewat QRIS belum ada dan Route [sedekah.qris] not defined)
 
 ## Review
 
