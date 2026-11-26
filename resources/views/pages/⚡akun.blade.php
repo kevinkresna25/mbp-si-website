@@ -2,9 +2,11 @@
 
 use App\Enums\JenisKelamin;
 use App\Enums\StatusKonfirmasi;
+use App\Enums\StatusSedekahQris;
 use App\Exceptions\DonasiException;
 use App\Models\Jamaah;
 use App\Models\KonfirmasiDonasi;
+use App\Models\SedekahQris;
 use App\Support\DataJamaah;
 use App\Support\Donasi;
 use App\Support\Rupiah;
@@ -24,6 +26,8 @@ new class extends Component
 
     public string $alamat = '';
 
+    public bool $sembunyikan_nama = false;
+
     public string $pesanStatus = '';
 
     public string $pesanGalat = '';
@@ -31,6 +35,7 @@ new class extends Component
     public function mount(): void
     {
         $user = Auth::user();
+        $this->sembunyikan_nama = (bool) $user->sembunyikan_nama;
         $jamaah = $this->jamaah;
 
         if ($jamaah !== null) {
@@ -75,6 +80,36 @@ new class extends Component
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();
+    }
+
+    /**
+     * @return Collection<int, SedekahQris>
+     */
+    #[Computed]
+    public function riwayatSedekahQris(): Collection
+    {
+        if (! $this->dataDiriLengkap) {
+            return collect();
+        }
+
+        return SedekahQris::query()
+            ->with('dana')
+            ->where('user_id', Auth::id())
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    public function updatedSembunyikanNama(bool $nilai): void
+    {
+        $this->pesanStatus = '';
+        $this->pesanGalat = '';
+
+        Auth::user()->update([
+            'sembunyikan_nama' => $nilai,
+        ]);
+
+        $this->pesanStatus = 'Setelan Papan Sedekah disimpan.';
     }
 
     public function simpan(): void
@@ -336,6 +371,107 @@ new class extends Component
     </section>
 
     @if ($this->dataDiriLengkap)
+        <section aria-labelledby="setelan-papan-sedekah-heading" class="space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="setelan-papan-sedekah-heading" class="text-xl font-bold text-neutral-900">
+                    {!! $lengkung !!}Papan Sedekah
+                </h2>
+
+                @if (Route::has('papan-sedekah'))
+                    <a
+                        href="{{ route('papan-sedekah') }}"
+                        wire:navigate
+                        class="inline-flex min-h-11 items-center font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                    >
+                        Lihat Papan Sedekah
+                    </a>
+                @endif
+            </div>
+
+            <div class="border-y border-neutral-200 py-5">
+                <label for="sembunyikan_nama" class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-neutral-900 has-[:checked]:border-neutral-900 has-[:checked]:font-semibold">
+                    <input
+                        id="sembunyikan_nama"
+                        name="sembunyikan_nama"
+                        type="checkbox"
+                        wire:model.live="sembunyikan_nama"
+                        class="size-4 shrink-0"
+                    >
+                    <span>Selalu sembunyikan nama saya di Papan Sedekah</span>
+                </label>
+                <p class="mt-2 text-sm text-neutral-600">
+                    Menjadi pilihan awal saat Anda bersedekah lewat QRIS. Sedekah tercatat sebagai Hamba Allah.
+                </p>
+            </div>
+        </section>
+
+        <section aria-labelledby="riwayat-sedekah-qris-heading" class="space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="riwayat-sedekah-qris-heading" class="text-xl font-bold text-neutral-900">
+                    {!! $lengkung !!}Riwayat Sedekah QRIS
+                </h2>
+
+                @if (Route::has('donasi'))
+                    <a
+                        href="{{ route('donasi') }}"
+                        wire:navigate
+                        class="inline-flex min-h-11 items-center font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                    >
+                        Sedekah lewat QRIS
+                    </a>
+                @endif
+            </div>
+
+            @if ($this->riwayatSedekahQris->isEmpty())
+                <p class="border-y border-neutral-200 py-5 text-neutral-600">
+                    Belum ada sedekah QRIS.
+                </p>
+            @else
+                <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
+                    @foreach ($this->riwayatSedekahQris as $sedekah)
+                        @php
+                            $statusTampil = $sedekah->statusTampil();
+                            $menungguAktif = $sedekah->status === StatusSedekahQris::Menunggu && ! $sedekah->kedaluwarsa();
+                        @endphp
+                        <li wire:key="sedekah-qris-{{ $sedekah->id }}" class="py-5">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div class="min-w-0 space-y-1">
+                                    <p class="text-lg font-bold tabular-nums text-neutral-900">
+                                        {{ Rupiah::format($sedekah->nominal) }}
+                                    </p>
+                                    <p class="text-sm text-neutral-700">
+                                        {{ $sedekah->dana->nama }} · {{ $sedekah->created_at->setTimezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H:i') }} WIB
+                                    </p>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <span @class([
+                                        'inline-flex items-center rounded-md border px-2.5 py-1 text-sm font-semibold',
+                                        'border-neutral-900 bg-neutral-900 text-white' => $statusTampil === 'Lunas',
+                                        'border-neutral-400 bg-white text-neutral-900' => $statusTampil === 'Menunggu pembayaran',
+                                        'border-neutral-300 text-neutral-600' => $statusTampil === 'Kedaluwarsa' || $statusTampil === 'Dibatalkan',
+                                    ])>
+                                        {{ $statusTampil }}
+                                    </span>
+
+                                    @if ($menungguAktif)
+                                        <a
+                                            href="{{ route('sedekah.qris', $sedekah) }}"
+                                            wire:navigate
+                                            aria-label="Bayar sedekah {{ Rupiah::format($sedekah->nominal) }} untuk {{ $sedekah->dana->nama }}"
+                                            class="inline-flex min-h-11 items-center font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                                        >
+                                            Bayar sekarang
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+
         <section aria-labelledby="riwayat-donasi-heading" class="space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 id="riwayat-donasi-heading" class="text-xl font-bold text-neutral-900">

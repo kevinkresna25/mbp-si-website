@@ -17,6 +17,7 @@ Route::livewire('/donasi/konfirmasi', 'pages::konfirmasi-donasi')
 Route::livewire('/sedekah/{sedekah:referensi}', 'pages::sedekah-qris')
     ->middleware('auth')
     ->name('sedekah.qris');
+Route::livewire('/papan-sedekah', 'pages::papan-sedekah')->name('papan-sedekah');
 
 Route::get('/donasi/qris/{kanal}', [DonasiController::class, 'qris'])
     ->name('donasi.qris');

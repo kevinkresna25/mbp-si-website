@@ -224,7 +224,7 @@ new #[Title('Bayar Sedekah')] class extends Component
             @endif
             <div class="flex flex-wrap items-center gap-6 pt-1">
                 <a
-                    href="{{ url('/papan-sedekah') }}"
+                    href="{{ route('papan-sedekah') }}"
                     wire:navigate
                     class="flex min-h-12 w-full items-center justify-center rounded-[1.75rem_1.75rem_0.75rem_0.75rem] bg-grafit px-6 text-center text-lg font-bold text-[#f6f3ee] ring-1 ring-grafit-garis hover:bg-[#33363c] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 sm:w-fit"
                 >

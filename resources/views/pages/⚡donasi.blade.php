@@ -159,9 +159,19 @@ new #[Title('Infaq dan Donasi')] class extends Component
     </header>
 
     <section aria-labelledby="sedekah-qris-heading" class="space-y-5">
-        <h2 id="sedekah-qris-heading" class="text-xl font-bold text-neutral-900">
-            {!! $lengkung !!}Sedekah lewat QRIS
-        </h2>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="sedekah-qris-heading" class="text-xl font-bold text-neutral-900">
+                {!! $lengkung !!}Sedekah lewat QRIS
+            </h2>
+
+            <a
+                href="{{ route('papan-sedekah') }}"
+                wire:navigate
+                class="inline-flex min-h-11 items-center font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+            >
+                Lihat Papan Sedekah
+            </a>
+        </div>
 
         @guest
             <div class="space-y-4 border-y border-neutral-200 py-6">
