@@ -96,3 +96,7 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   image `mbp-website:pre-qris-dinamis` (= `2042f6c`), cadangan `~/backups/mbp-db-pre-qris-dinamis-20261126-121525.sql.gz` dan
   `~/backups/mbp-storage-pre-qris-dinamis-20261126-121525.tar.gz`. Rollback: image + `migrate:rollback --step=1` (atau
   pulihkan DB). `.env` deploy uji berisi `QRIS_SIMULASI=true` (hanya di sini, jangan di produksi).
+- 2026-11-26 QRIS statis (`3727084`, tanpa migrasi): image `mbp-website:pre-qris-statis` (= `a029fcd`), cadangan
+  `~/backups/mbp-db-pre-qris-statis-20261126-132514.sql.gz` dan `~/backups/mbp-storage-pre-qris-statis-20261126-132514.tar.gz`. Rollback cukup image
+  (hapus `QRIS_GERBANG=statis` dari `.env` deploy uji bila kembali ke `a029fcd`). Setting `qris.statis` berisi QRIS poster
+  Pembangunan; `SedekahQrisContohSeeder` sudah dijalankan.

@@ -151,3 +151,16 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   8663 asersi, Pint 270 berkas.
 - Merge lokal `a029fcd`; deploy uji dengan migrasi `000010`, `QRIS_SIMULASI=true` di `.env` deploy uji, setelan demo
   (Rekening BSI (contoh), Kategori Infaq Transfer, Dana rekap Operasional). Semua rute publik 200, log tanpa galat.
+
+## 2026-11-26 — QR Sedekah dari QRIS statis masjid
+
+- Pemilik mencoba demo: QR dari BSI tiruan ditolak aplikasi bank (memang palsu), dan Papan Sedekah membingungkan karena hanya
+  berisi satu nama. Keputusan ("ikut saranmu"): QR dibuat dari QRIS statis masjid supaya bisa dibayar sungguhan; tanpa tulisan
+  uji/demo tambahan; penjelasan tab Papan Sedekah; data contoh jamaah. Bila go-live sebelum API BSI, Sedekah QRIS web
+  disembunyikan di produksi.
+- AG Task 1–3: `PayloadQris::urai`/`dariStatis`, gerbang `QrisStatisMasjid` (`QRIS_GERBANG=statis`), isian "Teks QRIS statis
+  masjid" di Pengaturan QRIS, simulasi boleh di gerbang tiruan dan statis, `SedekahQrisContohSeeder`. Task 2 BLOCKED sekali
+  (email contoh bentrok dengan `DonasiContohSeeder`), dijawab Claude. Suite VM `d2a8f56`: 703 lulus, 10193 asersi, Pint 274.
+- Merge lokal `3727084`; deploy uji tanpa migrasi, `QRIS_GERBANG=statis` di `.env` deploy uji, teks QRIS statis poster
+  Pembangunan disimpan di Setting situs uji (tidak di repo), seeder contoh dijalankan. QR Rp25.000 hasil website terurai sah
+  (01=12, 54=25000, CRC benar). Rute publik 200, log tanpa galat.
