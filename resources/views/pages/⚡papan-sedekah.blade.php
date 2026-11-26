@@ -109,7 +109,12 @@ new #[Title('Papan Sedekah')] class extends Component
             role="tabpanel"
             aria-labelledby="tab-terajin"
             x-bind:hidden="tab !== 'terajin'"
+            class="space-y-3"
         >
+            <p class="text-sm text-neutral-600">
+                Diurutkan dari jumlah hari bersedekah bulan ini.
+            </p>
+
             @if ($this->terajin->isEmpty())
                 <p class="border-y border-neutral-200 py-6 text-neutral-600">
                     {{ $this->hambaAllah === 0 ? 'Belum ada sedekah QRIS bulan ini.' : 'Belum ada nama di peringkat bulan ini.' }}
@@ -137,7 +142,12 @@ new #[Title('Papan Sedekah')] class extends Component
             aria-labelledby="tab-terbanyak"
             hidden
             x-bind:hidden="tab !== 'terbanyak'"
+            class="space-y-3"
         >
+            <p class="text-sm text-neutral-600">
+                Diurutkan dari total sedekah bulan ini. Nominal tidak ditampilkan.
+            </p>
+
             @if ($this->terbanyak->isEmpty())
                 <p class="border-y border-neutral-200 py-6 text-neutral-600">
                     {{ $this->hambaAllah === 0 ? 'Belum ada sedekah QRIS bulan ini.' : 'Belum ada nama di peringkat bulan ini.' }}
