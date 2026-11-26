@@ -173,6 +173,7 @@ Aturan:
      Pada tanggal 20 tes cukup memeriksa: Terajin peringkat 1 = jamaah 1, Terbanyak peringkat 1 = jamaah 7 (total
      Rp980.000), dan kedua daftar berisi 8 nama.
 - Task 2: SELESAI | commit d08c2bb | `sh scripts/vm-test.sh --filter PapanSedekahTest && sh scripts/vm-test.sh --filter SedekahQrisContohSeederTest` → PapanSedekahTest: Tests: 8 passed (89 assertions); SedekahQrisContohSeederTest: Tests: 5 passed (1415 assertions) | merah dulu (5ad8a03): 1 failed + 5 failed (penjelasan tab & SedekahQrisContohSeeder belum ada); impl 9ba6e0b; tanggal melewati hari ini diturunkan ke hari ini lalu digabung agar pada tanggal 1 hambaAllah > 0
+- Task 3: SELESAI | commit 51362e6 | `sh scripts/vm-test.sh` → Tests: 703 passed (10193 assertions), Pint: PASS 274 files | putaran awal (4825879) gagal Pint single_quote di tests/Feature/PanelQrisTest.php:415 dari Task 1; diperbaiki lalu suite penuh + Pint lulus
 
 ## Review
 
