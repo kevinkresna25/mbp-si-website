@@ -378,6 +378,7 @@ Aturan:
 - Task N: SELESAI | commit <sha7> | `<perintah tes>` → <ringkasan tes> | <catatan singkat>
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
+- Task 1: SELESAI | commit e3becaa | `sh scripts/vm-test.sh --filter QrisSkemaTest` → Tests: 5 passed (44 assertions) | merah dulu: 5 failed (tabel/kolom belum ada dan Class "App\Models\SedekahQris" not found)
 
 ## Review
 
