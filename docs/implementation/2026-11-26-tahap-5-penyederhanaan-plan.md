@@ -272,6 +272,8 @@ Aturan:
 - Task 8: SELESAI | commit 528a248 | `sh scripts/vm-test.sh` → Tests: 612 passed (7516 assertions), 0 skipped, 0 failed (86.30s); Pint PASS (240 files) | suite penuh dan lint Pint bersih di VM
 - R2: SELESAI | commit a862b80 | `sh scripts/vm-test.sh --filter TransaksiResourceTest` → Tests: 26 passed (464 assertions) | merah dulu (1 failed, 25 passed di TransaksiResourceTest, commit 197801d); suite penuh 612 passed (7515 assertions), Pint PASS (240 files)
 - R3: SELESAI | commit 4ac8d70 | `sh scripts/vm-test.sh --filter KeuanganMasterTest` → Tests: 9 passed (489 assertions) | merah dulu (1 failed, 8 passed di KeuanganMasterTest, commit 546aa58); suite penuh 612 passed (7559 assertions), Pint PASS (240 files)
+- R4: SELESAI | commit 3f42f96 | `sh scripts/vm-test.sh --filter Donasi` → Tests: 80 passed (1239 assertions) | merah dulu (2 failed, 78 passed di DonasiKonfirmasiTest dan DonasiPublikTest, commit 9b95e37); suite penuh 614 passed (7585 assertions), Pint PASS (240 files)
+- Di luar cakupan terlihat: app/Http/Controllers/DonasiController.php:16 qris() hanya memeriksa $kanal->aktif tanpa memeriksa Rekening aktif (tidak disentuh)
 
 ## Review
 
