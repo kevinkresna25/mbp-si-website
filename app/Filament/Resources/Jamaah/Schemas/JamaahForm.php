@@ -72,7 +72,9 @@ class JamaahForm
                     ->extraInputAttributes(['autocapitalize' => 'none'])
                     ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? Str::lower(trim($state)) : null)
                     ->unique(ignoreRecord: true)
-                    ->helperText('Bila diisi dengan Gmail jamaah, akunnya tertaut otomatis saat ia login.')
+                    ->helperText(fn (?Jamaah $record): string => $record?->user_id !== null
+                        ? 'Terkunci karena sudah tertaut ke akun jamaah.'
+                        : 'Bila diisi dengan Gmail jamaah, akunnya tertaut otomatis saat ia login.')
                     ->disabled(fn (?Jamaah $record): bool => $record?->user_id !== null),
                 Textarea::make('catatan')
                     ->label('Catatan')

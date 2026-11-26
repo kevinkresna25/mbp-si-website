@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\Jamaah\Pages;
 
 use App\Filament\Resources\Jamaah\JamaahResource;
+use App\Filament\Resources\Jamaah\Tables\JamaahTable;
 use App\Models\Jamaah;
-use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
 class EditJamaah extends EditRecord
@@ -14,7 +14,7 @@ class EditJamaah extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
+            JamaahTable::hapusAction(),
         ];
     }
 

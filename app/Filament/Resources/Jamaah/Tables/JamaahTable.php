@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\DataJamaah;
 use DomainException;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -55,10 +56,12 @@ class JamaahTable
                     }),
                 TextColumn::make('jenis_kelamin')
                     ->label('Jenis kelamin')
-                    ->formatStateUsing(fn (JenisKelamin|string|null $state): string => self::parseJenisKelamin($state)?->label() ?? '—'),
+                    ->formatStateUsing(fn (JenisKelamin|string|null $state): string => self::parseJenisKelamin($state)?->label() ?? '—')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('alamat')
                     ->label('Alamat')
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->visibleFrom('md'),
                 TextColumn::make('wilayah')
                     ->label('Wilayah')
                     ->badge()
@@ -74,9 +77,10 @@ class JamaahTable
                     ->label('Punya akun')
                     ->badge()
                     ->state(fn (Jamaah $record): string => $record->user_id !== null ? 'Ya' : 'Tidak')
-                    ->color(fn (string $state): string => $state === 'Ya' ? 'success' : 'gray'),
+                    ->color(fn (string $state): string => $state === 'Ya' ? 'success' : 'gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('mungkin_sama')
-                    ->label('Tanda')
+                    ->label('Kemungkinan dobel')
                     ->badge()
                     ->state(fn (Jamaah $record): ?string => Jamaah::query()->whereKey($record->id)->mungkinSama()->exists()
                         ? 'Mungkin sama'
@@ -106,148 +110,156 @@ class JamaahTable
             ])
             ->recordActions([
                 EditAction::make(),
-                Action::make('ubahWilayah')
-                    ->label('Ubah Wilayah')
-                    ->icon('heroicon-o-map-pin')
-                    ->color('gray')
-                    ->visible(fn (Jamaah $record): bool => Gate::allows('update', $record))
-                    ->authorize('update')
-                    ->modalHeading(fn (Jamaah $record): string => "Ubah Wilayah {$record->nama}")
-                    ->modalSubmitActionLabel('Simpan')
-                    ->fillForm(fn (Jamaah $record): array => [
-                        'wilayah' => $record->wilayah_manual && $record->wilayah !== Wilayah::PerluDicek
-                            ? $record->wilayah?->value
-                            : 'otomatis',
-                    ])
-                    ->schema([
-                        Select::make('wilayah')
-                            ->label('Wilayah')
-                            ->options([
-                                Wilayah::DalamPerum->value => Wilayah::DalamPerum->label(),
-                                Wilayah::LuarPerum->value => Wilayah::LuarPerum->label(),
-                                'otomatis' => 'Ikuti deteksi alamat',
-                            ])
-                            ->selectablePlaceholder(false)
-                            ->required(),
-                    ])
-                    ->action(function (array $data, Jamaah $record, Action $action): void {
-                        $user = auth()->user();
+                ActionGroup::make([
+                    Action::make('ubahWilayah')
+                        ->label('Ubah Wilayah')
+                        ->icon('heroicon-o-map-pin')
+                        ->color('gray')
+                        ->visible(fn (Jamaah $record): bool => Gate::allows('update', $record))
+                        ->authorize('update')
+                        ->modalHeading(fn (Jamaah $record): string => "Ubah Wilayah {$record->nama}")
+                        ->modalSubmitActionLabel('Simpan')
+                        ->fillForm(fn (Jamaah $record): array => [
+                            'wilayah' => $record->wilayah_manual && $record->wilayah !== Wilayah::PerluDicek
+                                ? $record->wilayah?->value
+                                : 'otomatis',
+                        ])
+                        ->schema([
+                            Select::make('wilayah')
+                                ->label('Wilayah')
+                                ->options([
+                                    Wilayah::DalamPerum->value => Wilayah::DalamPerum->label(),
+                                    Wilayah::LuarPerum->value => Wilayah::LuarPerum->label(),
+                                    'otomatis' => 'Ikuti deteksi alamat',
+                                ])
+                                ->selectablePlaceholder(false)
+                                ->required(),
+                        ])
+                        ->action(function (array $data, Jamaah $record, Action $action): void {
+                            $user = auth()->user();
 
-                        if (! $user instanceof User) {
-                            $action->halt();
+                            if (! $user instanceof User) {
+                                $action->halt();
 
-                            return;
-                        }
+                                return;
+                            }
 
-                        $pilihan = is_string($data['wilayah'] ?? null) ? $data['wilayah'] : null;
+                            $pilihan = is_string($data['wilayah'] ?? null) ? $data['wilayah'] : null;
 
-                        if ($pilihan === 'otomatis') {
-                            $wilayah = null;
-                        } else {
-                            $wilayah = $pilihan !== null ? Wilayah::tryFrom($pilihan) : null;
+                            if ($pilihan === 'otomatis') {
+                                $wilayah = null;
+                            } else {
+                                $wilayah = $pilihan !== null ? Wilayah::tryFrom($pilihan) : null;
 
-                            if ($wilayah === null) {
+                                if ($wilayah === null) {
+                                    Notification::make()
+                                        ->danger()
+                                        ->title('Pilihan Wilayah tidak valid.')
+                                        ->send();
+
+                                    $action->halt();
+
+                                    return;
+                                }
+                            }
+
+                            try {
+                                app(DataJamaah::class)->tetapkanWilayah($record, $wilayah, $user);
+                            } catch (DomainException $e) {
                                 Notification::make()
                                     ->danger()
-                                    ->title('Pilihan Wilayah tidak valid.')
+                                    ->title($e->getMessage())
                                     ->send();
 
                                 $action->halt();
 
                                 return;
                             }
-                        }
 
-                        try {
-                            app(DataJamaah::class)->tetapkanWilayah($record, $wilayah, $user);
-                        } catch (DomainException $e) {
                             Notification::make()
-                                ->danger()
-                                ->title($e->getMessage())
+                                ->success()
+                                ->title('Wilayah jamaah diperbarui.')
                                 ->send();
+                        }),
+                    Action::make('gabungkan')
+                        ->label('Gabungkan')
+                        ->icon('heroicon-o-arrows-pointing-in')
+                        ->color('warning')
+                        ->visible(fn (Jamaah $record): bool => Gate::allows('gabungkan', $record))
+                        ->authorize('gabungkan')
+                        ->requiresConfirmation()
+                        ->modalHeading(fn (Jamaah $record): string => "Gabungkan data dobel ke {$record->nama}")
+                        ->modalDescription(fn (Jamaah $record): string => "{$record->nama} tetap ada. Data yang dipilih di bawah dihapus; isian yang kosong di {$record->nama} diisi dari data itu, dan akunnya (bila ada) pindah ke {$record->nama}.")
+                        ->modalSubmitActionLabel('Gabungkan')
+                        ->schema([
+                            Select::make('lain_id')
+                                ->label('Data dobel yang akan dihapus')
+                                ->options(fn (Jamaah $record): array => self::kandidatGabungOptions($record))
+                                ->searchable()
+                                ->getSearchResultsUsing(fn (string $search, Jamaah $record): array => self::kandidatGabungOptions($record, $search))
+                                ->getOptionLabelUsing(function (mixed $value, Jamaah $record): ?string {
+                                    if (! is_numeric($value)) {
+                                        return null;
+                                    }
 
-                            $action->halt();
+                                    $calon = Jamaah::query()
+                                        ->whereKeyNot($record->id)
+                                        ->find((int) $value);
 
-                            return;
-                        }
+                                    return $calon !== null ? self::labelKandidatGabung($calon) : null;
+                                })
+                                ->required(),
+                        ])
+                        ->action(function (array $data, Jamaah $record, Action $action): void {
+                            $user = auth()->user();
 
-                        Notification::make()
-                            ->success()
-                            ->title('Wilayah jamaah diperbarui.')
-                            ->send();
-                    }),
-                Action::make('gabungkan')
-                    ->label('Gabungkan')
-                    ->icon('heroicon-o-arrows-pointing-in')
-                    ->color('warning')
-                    ->visible(fn (Jamaah $record): bool => Gate::allows('gabungkan', $record))
-                    ->authorize('gabungkan')
-                    ->requiresConfirmation()
-                    ->modalHeading(fn (Jamaah $record): string => "Gabungkan ke {$record->nama}")
-                    ->modalDescription(fn (Jamaah $record): string => "Data yang dipilih akan dihapus. Isian yang kosong di {$record->nama} diisi dari data itu, dan akunnya (bila ada) pindah ke {$record->nama}.")
-                    ->modalSubmitActionLabel('Gabungkan')
-                    ->schema([
-                        Select::make('lain_id')
-                            ->label('Catatan yang digabungkan')
-                            ->options(fn (Jamaah $record): array => self::kandidatGabungOptions($record))
-                            ->searchable()
-                            ->getSearchResultsUsing(fn (string $search, Jamaah $record): array => self::kandidatGabungOptions($record, $search))
-                            ->getOptionLabelUsing(function (mixed $value, Jamaah $record): ?string {
-                                if (! is_numeric($value)) {
-                                    return null;
-                                }
+                            if (! $user instanceof User) {
+                                $action->halt();
 
-                                $calon = Jamaah::query()
-                                    ->whereKeyNot($record->id)
-                                    ->find((int) $value);
+                                return;
+                            }
 
-                                return $calon !== null ? self::labelKandidatGabung($calon) : null;
-                            })
-                            ->required(),
-                    ])
-                    ->action(function (array $data, Jamaah $record, Action $action): void {
-                        $user = auth()->user();
+                            $lain = Jamaah::query()->find((int) ($data['lain_id'] ?? 0));
 
-                        if (! $user instanceof User) {
-                            $action->halt();
+                            if ($lain === null) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Catatan yang dipilih tidak ditemukan.')
+                                    ->send();
 
-                            return;
-                        }
+                                $action->halt();
 
-                        $lain = Jamaah::query()->find((int) ($data['lain_id'] ?? 0));
+                                return;
+                            }
 
-                        if ($lain === null) {
+                            try {
+                                app(DataJamaah::class)->gabungkan($record, $lain, $user);
+                            } catch (DomainException $e) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title($e->getMessage())
+                                    ->send();
+
+                                $action->halt();
+
+                                return;
+                            }
+
                             Notification::make()
-                                ->danger()
-                                ->title('Catatan yang dipilih tidak ditemukan.')
+                                ->success()
+                                ->title('Data jamaah berhasil digabung.')
                                 ->send();
-
-                            $action->halt();
-
-                            return;
-                        }
-
-                        try {
-                            app(DataJamaah::class)->gabungkan($record, $lain, $user);
-                        } catch (DomainException $e) {
-                            Notification::make()
-                                ->danger()
-                                ->title($e->getMessage())
-                                ->send();
-
-                            $action->halt();
-
-                            return;
-                        }
-
-                        Notification::make()
-                            ->success()
-                            ->title('Data jamaah berhasil digabung.')
-                            ->send();
-                    }),
-                DeleteAction::make(),
+                        }),
+                    self::hapusAction(),
+                ]),
             ])
             ->toolbarActions([]);
+    }
+
+    public static function hapusAction(): DeleteAction
+    {
+        return DeleteAction::make()
+            ->modalDescription('Data jamaah ini dihapus permanen. Akun login-nya (bila ada) tidak ikut terhapus.');
     }
 
     /**
