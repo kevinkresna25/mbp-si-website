@@ -688,6 +688,7 @@ class DonasiMasterTest extends TestCase
             $this->assertFalse(Gate::forUser($pengguna)->allows('update', $kanal));
             $this->assertFalse(Gate::forUser($pengguna)->allows('delete', $kanal));
             $this->assertFalse(Gate::forUser($pengguna)->allows('deleteAny', KanalDonasi::class));
+            $this->assertFalse(Gate::forUser($pengguna)->allows('reorder', KanalDonasi::class));
 
             $this->assertTrue(Gate::forUser($pengguna)->allows('viewAny', Kampanye::class));
             $this->assertTrue(Gate::forUser($pengguna)->allows('view', $kampanye));
@@ -695,6 +696,7 @@ class DonasiMasterTest extends TestCase
             $this->assertFalse(Gate::forUser($pengguna)->allows('update', $kampanye));
             $this->assertFalse(Gate::forUser($pengguna)->allows('delete', $kampanye));
             $this->assertFalse(Gate::forUser($pengguna)->allows('deleteAny', Kampanye::class));
+            $this->assertFalse(Gate::forUser($pengguna)->allows('reorder', Kampanye::class));
 
             $this->actingAs($pengguna)->get(KanalDonasiResource::getUrl('index'))->assertOk();
             $this->actingAs($pengguna)->get(KampanyeResource::getUrl('index'))->assertOk();
@@ -725,6 +727,76 @@ class DonasiMasterTest extends TestCase
             Livewire::actingAs($pengguna)->test(CreateKampanye::class)->assertForbidden();
             Livewire::actingAs($pengguna)->test(EditKanalDonasi::class, ['record' => $kanal->getRouteKey()])->assertForbidden();
             Livewire::actingAs($pengguna)->test(EditKampanye::class, ['record' => $kampanye->getRouteKey()])->assertForbidden();
+        }
+    }
+
+    public function test_hanya_bendahara_yang_bisa_mengurutkan_kanal_dan_kampanye(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $pimpinan = User::factory()->withRoles(Role::Pimpinan)->create();
+
+        $kanalPertama = KanalDonasi::create([
+            'nama' => 'Kanal Pertama',
+            'dana_id' => $this->pembangunan->id,
+            'rekening_id' => $this->bsi->id,
+            'urutan' => 1,
+        ]);
+        $kanalKedua = KanalDonasi::create([
+            'nama' => 'Kanal Kedua',
+            'dana_id' => $this->operasional->id,
+            'rekening_id' => $this->bsi->id,
+            'urutan' => 2,
+        ]);
+
+        $kampanyePertama = Kampanye::create([
+            'judul' => 'Kampanye Pertama',
+            'dana_id' => $this->pembangunan->id,
+            'target' => 100_000_000,
+            'mulai' => '2026-11-01',
+            'urutan' => 1,
+        ]);
+        $kampanyeKedua = Kampanye::create([
+            'judul' => 'Kampanye Kedua',
+            'dana_id' => $this->operasional->id,
+            'target' => 50_000_000,
+            'mulai' => '2026-11-01',
+            'urutan' => 2,
+        ]);
+
+        $this->assertTrue(Gate::forUser($this->bendahara)->allows('reorder', KanalDonasi::class));
+        $this->assertTrue(Gate::forUser($this->bendahara)->allows('reorder', Kampanye::class));
+
+        $komponenKanalBendahara = Livewire::actingAs($this->bendahara)
+            ->test(ListKanalDonasi::class)
+            ->assertOk();
+        $this->assertTrue($komponenKanalBendahara->instance()->getTable()->isReorderable());
+
+        $komponenKampanyeBendahara = Livewire::actingAs($this->bendahara)
+            ->test(ListKampanye::class)
+            ->assertOk();
+        $this->assertTrue($komponenKampanyeBendahara->instance()->getTable()->isReorderable());
+
+        foreach ([$staf, $pimpinan] as $pengguna) {
+            $this->assertFalse(Gate::forUser($pengguna)->allows('reorder', KanalDonasi::class));
+            $this->assertFalse(Gate::forUser($pengguna)->allows('reorder', Kampanye::class));
+
+            $komponenKanal = Livewire::actingAs($pengguna)
+                ->test(ListKanalDonasi::class)
+                ->assertOk();
+            $this->assertFalse($komponenKanal->instance()->getTable()->isReorderable());
+
+            $komponenKanal->call('reorderTable', [(string) $kanalKedua->getKey(), (string) $kanalPertama->getKey()]);
+            $this->assertSame(1, $kanalPertama->fresh()->urutan);
+            $this->assertSame(2, $kanalKedua->fresh()->urutan);
+
+            $komponenKampanye = Livewire::actingAs($pengguna)
+                ->test(ListKampanye::class)
+                ->assertOk();
+            $this->assertFalse($komponenKampanye->instance()->getTable()->isReorderable());
+
+            $komponenKampanye->call('reorderTable', [(string) $kampanyeKedua->getKey(), (string) $kampanyePertama->getKey()]);
+            $this->assertSame(1, $kampanyePertama->fresh()->urutan);
+            $this->assertSame(2, $kampanyeKedua->fresh()->urutan);
         }
     }
 
