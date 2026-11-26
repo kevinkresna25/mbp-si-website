@@ -175,16 +175,16 @@ Aturan:
   1. Tes di `UserResourceTest`:
      - `test_setiap_peran_punya_penjelasan`: `Role::descriptions()` punya kunci untuk semua case, dengan nilai persis seperti
        daftar di langkah 2.
-     - `test_form_pengguna_menampilkan_penjelasan_peran`: halaman Edit User memuat teks `Mencatat dan mengoreksi Transaksi, menerima Konfirmasi Donasi, Tutup Buku.`.
+     - `test_form_pengguna_menampilkan_penjelasan_peran`: halaman Edit User memuat teks `Mengurus Keuangan dan Donasi: Transaksi, Dana, Rekening, Kategori, Kanal Donasi, Kampanye, Konfirmasi Donasi, Tutup Buku.`.
      Jalankan di VM; harus GAGAL.
   2. `Role::description(): string` dan `Role::descriptions(): array<string,string>` (value → teks), dengan teks persis:
-     - Admin: `Mengatur Pengguna dan Jadwal Sholat.`
-     - Pimpinan: `Melihat Keuangan, Donasi, dan Struktur tanpa mengubah.`
-     - Bendahara: `Mencatat dan mengoreksi Transaksi, menerima Konfirmasi Donasi, Tutup Buku.`
-     - Staf Keuangan: `Melihat Keuangan dan Donasi tanpa mengubah.`
+     - Admin: `Mengatur Peran pengguna dan koreksi Jadwal Sholat.`
+     - Pimpinan: `Melihat Keuangan, Donasi, Kegiatan, Kabar, Struktur, Pesan Kontak, dan Jamaah tanpa mengubah.`
+     - Bendahara: `Mengurus Keuangan dan Donasi: Transaksi, Dana, Rekening, Kategori, Kanal Donasi, Kampanye, Konfirmasi Donasi, Tutup Buku.`
+     - Staf Keuangan: `Mencatat Transaksi dan Transfer, serta mengoreksi atau membatalkan catatannya sendiri.`
      - Panitia Zakat: `Belum dipakai: modul Zakat belum ada.`
-     - Sekretariat: `Mengurus Kegiatan, Profil Masjid, Struktur, dan Pesan Kontak.`
-     - Publikasi: `Menulis Kabar.`
+     - Sekretariat: `Mengurus Kegiatan, Kabar, Profil Masjid, Struktur, dan Pesan Kontak.`
+     - Publikasi: `Menulis Kabar dan Kegiatan.`
      - Data Jamaah: `Mengurus data Jamaah dan impor.`
      - Inventaris: `Belum dipakai: modul Inventaris belum ada.`
      **Sebelum menulis**, cocokkan tiap kalimat dengan policy di `app/Policies/` dan `canAccess()` halaman di `app/Filament/Pages/`.
@@ -251,6 +251,7 @@ Aturan:
 - Di luar cakupan terlihat: app/Filament/Resources/Jamaah/Tables/JamaahTable.php:85 menjalankan query Jamaah::query()->whereKey($record->id)->mungkinSama()->exists() per baris (N+1) di kolom mungkin_sama (tidak disentuh)
 - Task 4: SELESAI | commit d585317 | `sh scripts/vm-test.sh --filter KontakTest` → Tests: 13 passed (324 assertions) | merah dulu (4 failed, 9 passed di KontakTest, commit 2ef29aa); suite penuh 631 passed (7791 assertions), Pint PASS (240 files)
 - Task 5: BLOCKED | Pemeriksaan kecocokan teks Peran vs `app/Policies/` & `canAccess()` (`app/Filament/Pages/`) menemukan perbedaan sebelum menulis kode/tes: (1) Staf Keuangan (rencana: "Melihat Keuangan dan Donasi tanpa mengubah.") di `TransaksiPolicy` (`catat`, `transfer`, `batalkan`, `koreksi` transaksi sendiri via `User::bisaInputKeuangan`) bisa mencatat dan mengubah/membatalkan Transaksi buatannya sendiri, serta di `KonfirmasiDonasiPolicy::viewAny` tidak bisa melihat Konfirmasi Donasi (hanya Kanal Donasi dan Kampanye); (2) Pimpinan (rencana: "Melihat Keuangan, Donasi, dan Struktur tanpa mengubah.") di `KegiatanPolicy`, `KabarPolicy`, `PesanKontakPolicy`, dan `JamaahPolicy` juga bisa melihat Kegiatan, Kabar, Pesan Kontak, dan Jamaah; (3) Publikasi (rencana: "Menulis Kabar.") di `KegiatanPolicy` (`bisaLihat`, `bisaTulis`) juga bisa melihat, membuat, mengubah, dan menghapus Kegiatan; (4) Sekretariat (rencana: "Mengurus Kegiatan, Profil Masjid, Struktur, dan Pesan Kontak.") di `KabarPolicy` (`bisaLihat`, `bisaTulis`) juga bisa melihat, membuat, mengubah, dan menghapus Kabar; (5) Bendahara (rencana: "Mencatat dan mengoreksi Transaksi, menerima Konfirmasi Donasi, Tutup Buku.") juga mengurus Dana, Rekening, Kategori, Kanal Donasi, Kampanye, Transfer/Pindah Dana/Saldo Awal/Penyesuaian/Pembatalan Transaksi, menolak/mencocokkan Konfirmasi Donasi, dan melihat Laporan Keuangan. Pilihan: pakai teks baru dari Claude/pemilik (mohon tulis kalimat persis untuk tiap Peran yang berbeda dan assertion `UserResourceTest`), atau tetap pakai teks rencana apa adanya sementara policy disamakan di task lain?
+  - **Jawaban Claude:** kalimat di Task 5 langkah 2 sudah ditulis ulang sesuai policy (izin tidak diubah). Pakai teks baru itu persis; assertion `test_form_pengguna_menampilkan_penjelasan_peran` memakai teks Bendahara yang baru.
 
 ## Review
 
