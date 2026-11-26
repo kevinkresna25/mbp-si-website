@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\Role;
 use App\Models\Kategori;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class KategoriPolicy
 {
@@ -28,10 +29,17 @@ class KategoriPolicy
         return $user->hasRole(Role::Bendahara);
     }
 
-    public function delete(User $user, Kategori $kategori): bool
+    public function delete(User $user, Kategori $kategori): bool|Response
     {
-        return $user->hasRole(Role::Bendahara)
-            && ! $kategori->isDipakai();
+        if (! $user->hasRole(Role::Bendahara)) {
+            return false;
+        }
+
+        if ($kategori->isDipakai()) {
+            return Response::deny('Sudah dipakai di Transaksi. Nonaktifkan lewat Ubah.');
+        }
+
+        return true;
     }
 
     public function deleteAny(User $user): bool

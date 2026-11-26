@@ -49,7 +49,7 @@ class RekeningTable
             ])
             ->recordActions([
                 EditAction::make(),
-                DeleteAction::make(),
+                DeleteAction::make()->authorizationTooltip(),
             ]);
     }
 }

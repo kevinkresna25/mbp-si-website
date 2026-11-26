@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\Role;
 use App\Models\Rekening;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class RekeningPolicy
 {
@@ -28,10 +29,17 @@ class RekeningPolicy
         return $user->hasRole(Role::Bendahara);
     }
 
-    public function delete(User $user, Rekening $rekening): bool
+    public function delete(User $user, Rekening $rekening): bool|Response
     {
-        return $user->hasRole(Role::Bendahara)
-            && ! $rekening->isDipakai();
+        if (! $user->hasRole(Role::Bendahara)) {
+            return false;
+        }
+
+        if ($rekening->isDipakai()) {
+            return Response::deny('Sudah dipakai di Transaksi. Nonaktifkan lewat Ubah.');
+        }
+
+        return true;
     }
 
     public function deleteAny(User $user): bool

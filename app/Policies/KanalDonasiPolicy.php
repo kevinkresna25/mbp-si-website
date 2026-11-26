@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\Role;
 use App\Models\KanalDonasi;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class KanalDonasiPolicy
 {
@@ -28,10 +29,17 @@ class KanalDonasiPolicy
         return $user->hasRole(Role::Bendahara);
     }
 
-    public function delete(User $user, KanalDonasi $kanalDonasi): bool
+    public function delete(User $user, KanalDonasi $kanalDonasi): bool|Response
     {
-        return $user->hasRole(Role::Bendahara)
-            && ! $kanalDonasi->isDipakai();
+        if (! $user->hasRole(Role::Bendahara)) {
+            return false;
+        }
+
+        if ($kanalDonasi->isDipakai()) {
+            return Response::deny('Sudah dipakai di Konfirmasi Donasi. Nonaktifkan lewat Ubah.');
+        }
+
+        return true;
     }
 
     public function deleteAny(User $user): bool

@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\Role;
 use App\Models\Dana;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class DanaPolicy
 {
@@ -28,11 +29,17 @@ class DanaPolicy
         return $user->hasRole(Role::Bendahara);
     }
 
-    public function delete(User $user, Dana $dana): bool
+    public function delete(User $user, Dana $dana): bool|Response
     {
-        return $user->hasRole(Role::Bendahara)
-            && ! $dana->isBawaan()
-            && ! $dana->isDipakai();
+        if (! $user->hasRole(Role::Bendahara) || $dana->isBawaan()) {
+            return false;
+        }
+
+        if ($dana->isDipakai()) {
+            return Response::deny('Sudah dipakai di Transaksi. Nonaktifkan lewat Ubah.');
+        }
+
+        return true;
     }
 
     public function deleteAny(User $user): bool
