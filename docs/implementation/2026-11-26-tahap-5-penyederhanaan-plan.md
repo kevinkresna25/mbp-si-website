@@ -263,6 +263,7 @@ Aturan:
 - Task 1: SELESAI | commit 353f30f | `sh scripts/vm-test.sh --filter "MigrasiInfoBank|Donasi"` → Tests: 77 passed (1108 assertions) | merah dulu (61 failed, 16 passed); grep app resources database/seeders bersih; suite penuh 594 passed + Pint bersih
 - Task 2: SELESAI | commit 06d57df | `sh scripts/vm-test.sh` → Tests: 598 passed (7058 assertions), Pint PASS (237 files) | merah dulu (7 failed, 14 passed di MigrasiKategoriBawaan|KonfirmasiDonasiResource|KeuanganSkema); hijau terfilter 21 passed (286 assertions)
 - Task 3: SELESAI | commit a52e2cc | `sh scripts/vm-test.sh --filter "KeuanganMaster|DonasiMaster"` → Tests: 21 passed (852 assertions) | merah dulu (5 failed, 16 passed); suite penuh 599 passed (7207 assertions), Pint PASS (237 files)
+- Task 4: SELESAI | commit db9e71b | `sh scripts/vm-test.sh --filter "TransaksiResource|KonfirmasiDonasiResource"` → Tests: 39 passed (690 assertions) | merah dulu (6 failed, 33 passed di 833a941); impl 7c8059f; suite penuh 605 passed (7312 assertions), Pint PASS (237 files)
 
 ## Review
 
