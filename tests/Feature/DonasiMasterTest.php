@@ -14,6 +14,8 @@ use App\Filament\Resources\KanalDonasi\KanalDonasiResource;
 use App\Filament\Resources\KanalDonasi\Pages\CreateKanalDonasi;
 use App\Filament\Resources\KanalDonasi\Pages\EditKanalDonasi;
 use App\Filament\Resources\KanalDonasi\Pages\ListKanalDonasi;
+use App\Filament\Resources\Rekening\Pages\CreateRekening;
+use App\Filament\Resources\Rekening\Pages\ListRekening;
 use App\Models\Dana;
 use App\Models\Kampanye;
 use App\Models\KanalDonasi;
@@ -24,6 +26,7 @@ use App\Models\User;
 use App\Support\Keuangan;
 use Carbon\Carbon;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
@@ -62,7 +65,9 @@ class DonasiMasterTest extends TestCase
         $this->bsi = Rekening::create([
             'nama' => 'BSI Masjid',
             'jenis' => JenisRekening::Bank,
+            'bank' => 'BSI',
             'nomor' => '7001234567',
+            'atas_nama' => 'Masjid Bukit Palma',
         ]);
         $this->infaqTransfer = Kategori::query()
             ->where('jenis', JenisKategori::Pemasukan)
@@ -79,6 +84,68 @@ class DonasiMasterTest extends TestCase
         Carbon::setTestNow();
 
         parent::tearDown();
+    }
+
+    public function test_kanal_cukup_nama_dana_rekening(): void
+    {
+        $rekeningTanpaBank = Rekening::create([
+            'nama' => 'BCA Tanpa Bank',
+            'jenis' => JenisRekening::Bank,
+            'bank' => null,
+            'nomor' => '8001234567',
+        ]);
+        $rekeningTanpaNomor = Rekening::create([
+            'nama' => 'Mandiri Tanpa Nomor',
+            'jenis' => JenisRekening::Bank,
+            'bank' => 'Mandiri',
+            'nomor' => null,
+        ]);
+        $rekeningKosong = Rekening::create([
+            'nama' => 'Rekening Kosong',
+            'jenis' => JenisRekening::Bank,
+            'bank' => null,
+            'nomor' => null,
+        ]);
+
+        Livewire::actingAs($this->bendahara)
+            ->test(CreateKanalDonasi::class)
+            ->assertOk()
+            ->assertFormFieldDoesNotExist('bank')
+            ->assertFormFieldDoesNotExist('nomor_rekening')
+            ->assertFormFieldDoesNotExist('atas_nama')
+            ->assertFormFieldDoesNotExist('kategori_id')
+            ->assertFormFieldDoesNotExist('urutan')
+            ->assertFormFieldExists('rekening_id', function (Select $select) use ($rekeningTanpaBank, $rekeningTanpaNomor, $rekeningKosong): bool {
+                $this->assertSame(
+                    'Nomor rekening yang tampil di halaman Donasi diambil dari sini.',
+                    $select->getHelperText(),
+                );
+
+                $opsi = $select->getOptions();
+                $this->assertSame('BSI Masjid — BSI 7001234567', $opsi[$this->bsi->id] ?? null);
+                $this->assertSame('BCA Tanpa Bank — 8001234567', $opsi[$rekeningTanpaBank->id] ?? null);
+                $this->assertSame('Mandiri Tanpa Nomor — Mandiri', $opsi[$rekeningTanpaNomor->id] ?? null);
+                $this->assertSame('Rekening Kosong', $opsi[$rekeningKosong->id] ?? null);
+
+                return true;
+            })
+            ->fillForm([
+                'nama' => 'Infaq Pembangunan',
+                'dana_id' => $this->pembangunan->id,
+                'rekening_id' => $this->bsi->id,
+                'qris' => null,
+                'aktif' => true,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified()
+            ->assertRedirect();
+
+        $kanal = KanalDonasi::query()->where('nama', 'Infaq Pembangunan')->firstOrFail();
+        $this->assertSame($this->pembangunan->id, $kanal->dana_id);
+        $this->assertSame($this->bsi->id, $kanal->rekening_id);
+        $this->assertNull($kanal->qris);
+        $this->assertTrue($kanal->aktif);
     }
 
     public function test_bendahara_membuat_kanal_dengan_qris(): void
@@ -98,6 +165,19 @@ class DonasiMasterTest extends TestCase
             ->get(KanalDonasiResource::getUrl('create'))
             ->assertOk();
 
+        $rekeningTanpaNomor = Rekening::create([
+            'nama' => 'QRIS Bank',
+            'jenis' => JenisRekening::Bank,
+            'nomor' => null,
+        ]);
+        $rekeningOps = Rekening::create([
+            'nama' => 'BSI Operasional',
+            'jenis' => JenisRekening::Bank,
+            'bank' => 'BSI',
+            'nomor' => '7009876543',
+            'atas_nama' => 'Masjid Bukit Palma',
+        ]);
+
         $qrisFile = UploadedFile::fake()->image('qris-pembangunan.png');
 
         Livewire::actingAs($this->bendahara)
@@ -106,12 +186,7 @@ class DonasiMasterTest extends TestCase
                 'nama' => 'Infaq Pembangunan BSI',
                 'dana_id' => $this->pembangunan->id,
                 'rekening_id' => $this->bsi->id,
-                'kategori_id' => $this->infaqTransfer->id,
-                'bank' => 'BSI',
-                'nomor_rekening' => '7001 2345 67',
-                'atas_nama' => 'Masjid Bukit Palma',
                 'qris' => $qrisFile,
-                'urutan' => 1,
                 'aktif' => true,
             ])
             ->call('create')
@@ -122,11 +197,6 @@ class DonasiMasterTest extends TestCase
         $kanalLengkap = KanalDonasi::query()->where('nama', 'Infaq Pembangunan BSI')->firstOrFail();
         $this->assertSame($this->pembangunan->id, $kanalLengkap->dana_id);
         $this->assertSame($this->bsi->id, $kanalLengkap->rekening_id);
-        $this->assertSame($this->infaqTransfer->id, $kanalLengkap->kategori_id);
-        $this->assertSame('BSI', $kanalLengkap->bank);
-        $this->assertSame('7001 2345 67', $kanalLengkap->nomor_rekening);
-        $this->assertSame('Masjid Bukit Palma', $kanalLengkap->atas_nama);
-        $this->assertSame(1, $kanalLengkap->urutan);
         $this->assertTrue($kanalLengkap->aktif);
         $this->assertNotNull($kanalLengkap->qris);
         $this->assertStringStartsWith('kanal-qris/', $kanalLengkap->qris);
@@ -140,11 +210,8 @@ class DonasiMasterTest extends TestCase
             ->fillForm([
                 'nama' => 'QRIS Operasional',
                 'dana_id' => $this->operasional->id,
-                'rekening_id' => $this->bsi->id,
-                'kategori_id' => $this->infaqTransfer->id,
-                'nomor_rekening' => null,
+                'rekening_id' => $rekeningTanpaNomor->id,
                 'qris' => UploadedFile::fake()->image('qris-ops.jpg'),
-                'urutan' => 2,
                 'aktif' => true,
             ])
             ->call('create')
@@ -152,7 +219,6 @@ class DonasiMasterTest extends TestCase
             ->assertNotified();
 
         $kanalQrisSaja = KanalDonasi::query()->where('nama', 'QRIS Operasional')->firstOrFail();
-        $this->assertNull($kanalQrisSaja->nomor_rekening);
         $this->assertNotNull($kanalQrisSaja->qris);
 
         // Kanal dengan nomor rekening saja (tanpa QRIS) diperbolehkan.
@@ -161,13 +227,8 @@ class DonasiMasterTest extends TestCase
             ->fillForm([
                 'nama' => 'Transfer Operasional',
                 'dana_id' => $this->operasional->id,
-                'rekening_id' => $this->bsi->id,
-                'kategori_id' => $this->infaqTransfer->id,
-                'bank' => 'BSI',
-                'nomor_rekening' => '7009876543',
-                'atas_nama' => 'Masjid Bukit Palma',
+                'rekening_id' => $rekeningOps->id,
                 'qris' => null,
-                'urutan' => 3,
                 'aktif' => true,
             ])
             ->call('create')
@@ -177,25 +238,24 @@ class DonasiMasterTest extends TestCase
         $kanalRekeningSaja = KanalDonasi::query()->where('nama', 'Transfer Operasional')->firstOrFail();
         $this->assertNull($kanalRekeningSaja->qris);
 
-        // Nama unik dan format nomor rekening divalidasi.
+        // Nama unik divalidasi.
         Livewire::actingAs($this->bendahara)
             ->test(CreateKanalDonasi::class)
             ->fillForm([
                 'nama' => 'Infaq Pembangunan BSI',
                 'dana_id' => $this->pembangunan->id,
                 'rekening_id' => $this->bsi->id,
-                'kategori_id' => $this->infaqTransfer->id,
-                'nomor_rekening' => 'ABC-123',
             ])
             ->call('create')
-            ->assertHasFormErrors(['nama' => 'unique', 'nomor_rekening']);
+            ->assertHasFormErrors(['nama' => 'unique']);
 
         Livewire::actingAs($this->bendahara)
             ->test(ListKanalDonasi::class)
             ->assertOk()
             ->assertCanSeeTableRecords([$kanalLengkap, $kanalQrisSaja, $kanalRekeningSaja], inOrder: true)
             ->assertSee('Infaq Pembangunan BSI')
-            ->assertSee('7001 2345 67')
+            ->assertSee('7001234567')
+            ->assertSee('7009876543')
             ->assertSee('Ya')
             ->assertSee('Tidak');
 
@@ -204,14 +264,12 @@ class DonasiMasterTest extends TestCase
             ->assertOk()
             ->fillForm([
                 'nama' => 'Transfer Operasional BSI',
-                'urutan' => 4,
             ])
             ->call('save')
             ->assertHasNoFormErrors()
             ->assertNotified();
 
         $this->assertSame('Transfer Operasional BSI', $kanalRekeningSaja->fresh()->nama);
-        $this->assertSame(4, $kanalRekeningSaja->fresh()->urutan);
 
         // Mengubah Kanal yang hanya memakai QRIS tetap mempertahankan berkas QRIS.
         $qrisLama = $kanalQrisSaja->qris;
@@ -235,7 +293,6 @@ class DonasiMasterTest extends TestCase
                 'nama' => 'Kanal QRIS PDF',
                 'dana_id' => $this->operasional->id,
                 'rekening_id' => $this->bsi->id,
-                'kategori_id' => $this->infaqTransfer->id,
                 'qris' => UploadedFile::fake()->create('qris.pdf', 100, 'application/pdf'),
             ])
             ->call('create')
@@ -247,7 +304,6 @@ class DonasiMasterTest extends TestCase
                 'nama' => 'Kanal QRIS Terlalu Besar',
                 'dana_id' => $this->operasional->id,
                 'rekening_id' => $this->bsi->id,
-                'kategori_id' => $this->infaqTransfer->id,
                 'qris' => UploadedFile::fake()->create('qris.png', 2500, 'image/png'),
             ])
             ->call('create')
@@ -261,8 +317,6 @@ class DonasiMasterTest extends TestCase
                 'nama' => 'Kanal Path Palsu',
                 'dana_id' => $this->operasional->id,
                 'rekening_id' => $this->bsi->id,
-                'kategori_id' => $this->infaqTransfer->id,
-                'nomor_rekening' => '7005556667',
                 'qris' => ['palsu' => 'bukti-donasi/rahasia.jpg'],
             ])
             ->call('create');
@@ -275,68 +329,99 @@ class DonasiMasterTest extends TestCase
     {
         Storage::fake('local');
 
+        $rekeningTanpaNomor = Rekening::create([
+            'nama' => 'Bank Tanpa Nomor',
+            'jenis' => JenisRekening::Bank,
+            'nomor' => null,
+        ]);
+
         Livewire::actingAs($this->bendahara)
             ->test(CreateKanalDonasi::class)
             ->fillForm([
                 'nama' => 'Kanal Kosong',
                 'dana_id' => $this->pembangunan->id,
-                'rekening_id' => $this->bsi->id,
-                'kategori_id' => $this->infaqTransfer->id,
-                'nomor_rekening' => null,
+                'rekening_id' => $rekeningTanpaNomor->id,
                 'qris' => null,
             ])
             ->call('create')
-            ->assertHasFormErrors(['nomor_rekening'])
-            ->assertSee('Isi nomor rekening atau QRIS.');
-
-        Livewire::actingAs($this->bendahara)
-            ->test(CreateKanalDonasi::class)
-            ->fillForm([
-                'nama' => 'Kanal Spasi',
-                'dana_id' => $this->pembangunan->id,
-                'rekening_id' => $this->bsi->id,
-                'kategori_id' => $this->infaqTransfer->id,
-                'nomor_rekening' => '   ',
-                'qris' => null,
-            ])
-            ->call('create')
-            ->assertHasFormErrors(['nomor_rekening'])
-            ->assertSee('Isi nomor rekening atau QRIS.');
+            ->assertHasFormErrors(['rekening_id'])
+            ->assertSee('Rekening ini belum punya nomor. Isi nomornya di menu Rekening, atau unggah QRIS.');
 
         $this->assertSame(0, KanalDonasi::query()->count());
 
         $kanal = KanalDonasi::create([
-            'nama' => 'Kanal Awal',
+            'nama' => 'Kanal Awal QRIS',
             'dana_id' => $this->pembangunan->id,
-            'rekening_id' => $this->bsi->id,
-            'kategori_id' => $this->infaqTransfer->id,
-            'nomor_rekening' => '7001234567',
+            'rekening_id' => $rekeningTanpaNomor->id,
+            'qris' => UploadedFile::fake()->image('qris.png')->store('kanal-qris', 'local'),
         ]);
 
         Livewire::actingAs($this->bendahara)
             ->test(EditKanalDonasi::class, ['record' => $kanal->getRouteKey()])
             ->fillForm([
-                'nomor_rekening' => '',
                 'qris' => [],
             ])
             ->call('save')
-            ->assertHasFormErrors(['nomor_rekening'])
-            ->assertSee('Isi nomor rekening atau QRIS.');
+            ->assertHasFormErrors(['rekening_id'])
+            ->assertSee('Rekening ini belum punya nomor. Isi nomornya di menu Rekening, atau unggah QRIS.');
 
-        $this->assertSame('7001234567', $kanal->fresh()->nomor_rekening);
+        $this->assertNotNull($kanal->fresh()->qris);
     }
 
-    public function test_kanal_hanya_rekening_bank_dan_kategori_pemasukan(): void
+    public function test_nomor_rekening_hanya_angka_dan_spasi(): void
+    {
+        Livewire::actingAs($this->bendahara)
+            ->test(CreateRekening::class)
+            ->assertFormFieldHidden('bank')
+            ->assertFormFieldHidden('nomor')
+            ->assertFormFieldHidden('atas_nama')
+            ->fillForm([
+                'jenis' => JenisRekening::Tunai->value,
+            ])
+            ->assertFormFieldHidden('bank')
+            ->assertFormFieldHidden('nomor')
+            ->assertFormFieldHidden('atas_nama')
+            ->fillForm([
+                'nama' => 'BSI Uji',
+                'jenis' => JenisRekening::Bank->value,
+                'bank' => 'BSI',
+                'nomor' => '12-34',
+                'atas_nama' => 'Masjid Contoh',
+            ])
+            ->assertFormFieldVisible('bank')
+            ->assertFormFieldVisible('nomor')
+            ->assertFormFieldVisible('atas_nama')
+            ->call('create')
+            ->assertHasFormErrors(['nomor'])
+            ->assertSee('Nomor rekening hanya boleh berisi angka dan spasi.')
+            ->fillForm([
+                'nomor' => '7123 456 789',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $rekening = Rekening::query()->where('nama', 'BSI Uji')->firstOrFail();
+        $this->assertSame('BSI', $rekening->bank);
+        $this->assertSame('7123 456 789', $rekening->nomor);
+        $this->assertSame('Masjid Contoh', $rekening->atas_nama);
+
+        Livewire::actingAs($this->bendahara)
+            ->test(ListRekening::class)
+            ->assertOk()
+            ->assertSee('Bank')
+            ->assertSee('Nomor rekening')
+            ->assertSee('BSI')
+            ->assertSee('7123 456 789');
+    }
+
+    public function test_kanal_hanya_rekening_bank_dan_dana_aktif(): void
     {
         $danaNonaktif = Dana::create(['nama' => 'Dana Lama', 'aktif' => false]);
         $bankNonaktif = Rekening::create([
             'nama' => 'Bank Lama',
             'jenis' => JenisRekening::Bank,
-            'aktif' => false,
-        ]);
-        $pemasukanNonaktif = Kategori::create([
-            'nama' => 'Infaq Lama',
-            'jenis' => JenisKategori::Pemasukan,
+            'nomor' => '7001112223',
             'aktif' => false,
         ]);
 
@@ -346,8 +431,6 @@ class DonasiMasterTest extends TestCase
                 'nama' => 'Kanal Tunai',
                 'dana_id' => $this->pembangunan->id,
                 'rekening_id' => $this->kasTunai->id,
-                'kategori_id' => $this->infaqTransfer->id,
-                'nomor_rekening' => '7001234567',
             ])
             ->call('create')
             ->assertHasFormErrors(['rekening_id']);
@@ -358,8 +441,6 @@ class DonasiMasterTest extends TestCase
                 'nama' => 'Kanal Bank Nonaktif',
                 'dana_id' => $this->pembangunan->id,
                 'rekening_id' => $bankNonaktif->id,
-                'kategori_id' => $this->infaqTransfer->id,
-                'nomor_rekening' => '7001234567',
             ])
             ->call('create')
             ->assertHasFormErrors(['rekening_id']);
@@ -367,35 +448,9 @@ class DonasiMasterTest extends TestCase
         Livewire::actingAs($this->bendahara)
             ->test(CreateKanalDonasi::class)
             ->fillForm([
-                'nama' => 'Kanal Kategori Pengeluaran',
-                'dana_id' => $this->pembangunan->id,
-                'rekening_id' => $this->bsi->id,
-                'kategori_id' => $this->listrik->id,
-                'nomor_rekening' => '7001234567',
-            ])
-            ->call('create')
-            ->assertHasFormErrors(['kategori_id']);
-
-        Livewire::actingAs($this->bendahara)
-            ->test(CreateKanalDonasi::class)
-            ->fillForm([
-                'nama' => 'Kanal Kategori Nonaktif',
-                'dana_id' => $this->pembangunan->id,
-                'rekening_id' => $this->bsi->id,
-                'kategori_id' => $pemasukanNonaktif->id,
-                'nomor_rekening' => '7001234567',
-            ])
-            ->call('create')
-            ->assertHasFormErrors(['kategori_id']);
-
-        Livewire::actingAs($this->bendahara)
-            ->test(CreateKanalDonasi::class)
-            ->fillForm([
                 'nama' => 'Kanal Dana Nonaktif',
                 'dana_id' => $danaNonaktif->id,
                 'rekening_id' => $this->bsi->id,
-                'kategori_id' => $this->infaqTransfer->id,
-                'nomor_rekening' => '7001234567',
             ])
             ->call('create')
             ->assertHasFormErrors(['dana_id']);
@@ -411,16 +466,12 @@ class DonasiMasterTest extends TestCase
             'nama' => 'Kanal Terpakai',
             'dana_id' => $this->pembangunan->id,
             'rekening_id' => $this->bsi->id,
-            'kategori_id' => $this->infaqTransfer->id,
-            'nomor_rekening' => '7001234567',
         ]);
 
         $kanalKosong = KanalDonasi::create([
             'nama' => 'Kanal Kosong',
             'dana_id' => $this->operasional->id,
             'rekening_id' => $this->bsi->id,
-            'kategori_id' => $this->infaqTransfer->id,
-            'nomor_rekening' => '7007654321',
         ]);
 
         KonfirmasiDonasi::create([
@@ -607,8 +658,6 @@ class DonasiMasterTest extends TestCase
             'nama' => 'Kanal Utama',
             'dana_id' => $this->pembangunan->id,
             'rekening_id' => $this->bsi->id,
-            'kategori_id' => $this->infaqTransfer->id,
-            'nomor_rekening' => '7001234567',
         ]);
         $kampanye = Kampanye::create([
             'judul' => 'Renovasi Masjid',
@@ -674,8 +723,6 @@ class DonasiMasterTest extends TestCase
             'nama' => 'Kanal Utama',
             'dana_id' => $this->pembangunan->id,
             'rekening_id' => $this->bsi->id,
-            'kategori_id' => $this->infaqTransfer->id,
-            'nomor_rekening' => '7001234567',
         ]);
         $kampanye = Kampanye::create([
             'judul' => 'Renovasi Masjid',
@@ -710,7 +757,6 @@ class DonasiMasterTest extends TestCase
             'nama' => 'QRIS Masjid',
             'dana_id' => $this->pembangunan->id,
             'rekening_id' => $this->bsi->id,
-            'kategori_id' => $this->infaqTransfer->id,
             'qris' => $path,
             'aktif' => true,
         ]);
@@ -733,8 +779,6 @@ class DonasiMasterTest extends TestCase
             'nama' => 'Tanpa QRIS',
             'dana_id' => $this->pembangunan->id,
             'rekening_id' => $this->bsi->id,
-            'kategori_id' => $this->infaqTransfer->id,
-            'nomor_rekening' => '7001234567',
             'qris' => null,
             'aktif' => true,
         ]);
@@ -744,7 +788,6 @@ class DonasiMasterTest extends TestCase
             'nama' => 'Berkas Hilang',
             'dana_id' => $this->pembangunan->id,
             'rekening_id' => $this->bsi->id,
-            'kategori_id' => $this->infaqTransfer->id,
             'qris' => 'kanal-qris/tidak-ada.png',
             'aktif' => true,
         ]);
@@ -761,7 +804,6 @@ class DonasiMasterTest extends TestCase
             'nama' => 'QRIS Nonaktif',
             'dana_id' => $this->pembangunan->id,
             'rekening_id' => $this->bsi->id,
-            'kategori_id' => $this->infaqTransfer->id,
             'qris' => $path,
             'aktif' => false,
         ]);

@@ -79,6 +79,32 @@ class DonasiPublikTest extends TestCase
             ->assertDontSee('Angka diperbarui setiap ada donasi tercatat, sebelum Tutup Buku.');
     }
 
+    public function test_halaman_donasi_memakai_nomor_rekening(): void
+    {
+        $rekening = Rekening::create([
+            'nama' => 'BSI Pembangunan',
+            'jenis' => JenisRekening::Bank,
+            'bank' => 'BSI',
+            'nomor' => '7123 456 789',
+            'atas_nama' => 'Masjid Contoh',
+        ]);
+
+        KanalDonasi::create([
+            'nama' => 'Infaq Pembangunan',
+            'dana_id' => $this->pembangunan->id,
+            'rekening_id' => $rekening->id,
+            'aktif' => true,
+        ]);
+
+        $this->get(route('donasi'))
+            ->assertOk()
+            ->assertSee('Infaq Pembangunan')
+            ->assertSee('BSI')
+            ->assertSee('7123 456 789')
+            ->assertSee('a.n. Masjid Contoh')
+            ->assertSee('aria-label="Salin nomor BSI 7123 456 789"', false);
+    }
+
     public function test_menampilkan_kanal_aktif_saja(): void
     {
         Storage::fake('local');
@@ -86,12 +112,39 @@ class DonasiPublikTest extends TestCase
         $qrisPembangunan = UploadedFile::fake()->image('qris-pembangunan.png')->store('kanal-qris', 'local');
         $qrisSaja = UploadedFile::fake()->image('qris-saja.png')->store('kanal-qris', 'local');
 
+        $rekeningOperasional = Rekening::create([
+            'nama' => 'BSI Operasional',
+            'jenis' => JenisRekening::Bank,
+            'bank' => 'BSI',
+            'nomor' => '7009998887',
+            'atas_nama' => 'Masjid Bukit Palma',
+        ]);
+        $rekeningPembangunan = Rekening::create([
+            'nama' => 'BSI Pembangunan',
+            'jenis' => JenisRekening::Bank,
+            'bank' => 'BSI',
+            'nomor' => '7001234567',
+            'atas_nama' => 'Takmir Bukit Palma',
+        ]);
+        $rekeningLama = Rekening::create([
+            'nama' => 'BSI Lama',
+            'jenis' => JenisRekening::Bank,
+            'bank' => 'BSI',
+            'nomor' => '7000000000',
+            'atas_nama' => 'Rekening Lama',
+        ]);
+        $rekeningQrisSaja = Rekening::create([
+            'nama' => 'Rekening QRIS',
+            'jenis' => JenisRekening::Bank,
+            'bank' => null,
+            'nomor' => null,
+            'atas_nama' => 'Masjid Bukit Palma',
+        ]);
+
         $kanalUrutanDua = $this->buatKanal([
             'nama' => 'Transfer Operasional',
             'dana_id' => $this->operasional->id,
-            'bank' => 'BSI',
-            'nomor_rekening' => '7009998887',
-            'atas_nama' => 'Masjid Bukit Palma',
+            'rekening_id' => $rekeningOperasional->id,
             'urutan' => 2,
             'aktif' => true,
         ]);
@@ -99,9 +152,7 @@ class DonasiPublikTest extends TestCase
         $kanalUrutanSatu = $this->buatKanal([
             'nama' => 'Infaq Pembangunan',
             'dana_id' => $this->pembangunan->id,
-            'bank' => 'BSI',
-            'nomor_rekening' => '7001234567',
-            'atas_nama' => 'Takmir Bukit Palma',
+            'rekening_id' => $rekeningPembangunan->id,
             'qris' => $qrisPembangunan,
             'urutan' => 1,
             'aktif' => true,
@@ -110,9 +161,7 @@ class DonasiPublikTest extends TestCase
         $this->buatKanal([
             'nama' => 'Kanal Lama Nonaktif',
             'dana_id' => $this->operasional->id,
-            'bank' => 'BSI',
-            'nomor_rekening' => '7000000000',
-            'atas_nama' => 'Rekening Lama',
+            'rekening_id' => $rekeningLama->id,
             'urutan' => 0,
             'aktif' => false,
         ]);
@@ -120,9 +169,7 @@ class DonasiPublikTest extends TestCase
         $kanalQrisSaja = $this->buatKanal([
             'nama' => 'QRIS Operasional',
             'dana_id' => $this->operasional->id,
-            'bank' => null,
-            'nomor_rekening' => null,
-            'atas_nama' => 'Masjid Bukit Palma',
+            'rekening_id' => $rekeningQrisSaja->id,
             'qris' => $qrisSaja,
             'urutan' => 3,
             'aktif' => true,
@@ -687,10 +734,6 @@ class DonasiPublikTest extends TestCase
             'nama' => 'Infaq Pembangunan',
             'dana_id' => $this->pembangunan->id,
             'rekening_id' => $this->bsi->id,
-            'kategori_id' => $this->infaqTransfer->id,
-            'bank' => 'BSI',
-            'nomor_rekening' => '7001234567',
-            'atas_nama' => 'Masjid Bukit Palma',
             'urutan' => 1,
             'aktif' => true,
         ], $atribut));

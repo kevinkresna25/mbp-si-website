@@ -892,21 +892,15 @@ class DataDiriTest extends TestCase
         $rekening = Rekening::create([
             'nama' => 'BSI Masjid',
             'jenis' => JenisRekening::Bank,
+            'bank' => 'BSI',
             'nomor' => '7001234567',
+            'atas_nama' => 'Masjid Bukit Palma',
         ]);
-        $kategori = Kategori::query()
-            ->where('jenis', JenisKategori::Pemasukan)
-            ->where('nama', 'Infaq Transfer')
-            ->firstOrFail();
 
         return KanalDonasi::create([
             'nama' => 'Infaq Pembangunan',
             'dana_id' => $dana->id,
             'rekening_id' => $rekening->id,
-            'kategori_id' => $kategori->id,
-            'bank' => 'BSI',
-            'nomor_rekening' => '7001234567',
-            'atas_nama' => 'Masjid Bukit Palma',
             'aktif' => true,
         ]);
     }

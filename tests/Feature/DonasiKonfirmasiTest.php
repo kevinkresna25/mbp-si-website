@@ -88,10 +88,6 @@ class DonasiKonfirmasiTest extends TestCase
             'nama' => 'Infaq Pembangunan',
             'dana_id' => $this->pembangunan->id,
             'rekening_id' => $this->bsi->id,
-            'kategori_id' => $this->infaqTransfer->id,
-            'bank' => 'BSI',
-            'nomor_rekening' => '7001234567',
-            'atas_nama' => 'Masjid Bukit Palma',
             'aktif' => true,
         ]);
     }
@@ -245,8 +241,6 @@ class DonasiKonfirmasiTest extends TestCase
             'nama' => 'Kanal Lama',
             'dana_id' => $this->pembangunan->id,
             'rekening_id' => $this->bsi->id,
-            'kategori_id' => $this->infaqTransfer->id,
-            'nomor_rekening' => '7000000000',
             'aktif' => false,
         ]);
 

@@ -47,10 +47,6 @@ class DonasiContohSeederTest extends TestCase
         $operasional = Dana::query()->where('kode', 'operasional')->firstOrFail();
         $pembangunan = Dana::query()->where('kode', 'pembangunan')->firstOrFail();
         $bsi = Rekening::query()->where('nama', 'BSI (contoh)')->firstOrFail();
-        $infaqTransfer = Kategori::query()
-            ->where('jenis', JenisKategori::Pemasukan)
-            ->where('nama', 'Infaq Transfer')
-            ->firstOrFail();
         $donasiPembangunan = Kategori::query()
             ->where('jenis', JenisKategori::Pemasukan)
             ->where('nama', 'Donasi Pembangunan')
@@ -58,6 +54,9 @@ class DonasiContohSeederTest extends TestCase
 
         $this->assertNotNull($donasiPembangunan);
         $this->assertTrue($donasiPembangunan->aktif);
+        $this->assertSame('BSI', $bsi->bank);
+        $this->assertSame('0000000000', $bsi->nomor);
+        $this->assertSame('Masjid Bukit Palma (contoh)', $bsi->atas_nama);
 
         $this->assertSame(2, KanalDonasi::query()->count());
 
@@ -65,10 +64,6 @@ class DonasiContohSeederTest extends TestCase
         $this->assertNotNull($kanalInfaq);
         $this->assertSame($operasional->id, $kanalInfaq->dana_id);
         $this->assertSame($bsi->id, $kanalInfaq->rekening_id);
-        $this->assertSame($infaqTransfer->id, $kanalInfaq->kategori_id);
-        $this->assertSame('BSI', $kanalInfaq->bank);
-        $this->assertSame('0000000000', $kanalInfaq->nomor_rekening);
-        $this->assertSame('Masjid Bukit Palma (contoh)', $kanalInfaq->atas_nama);
         $this->assertNull($kanalInfaq->qris);
         $this->assertTrue($kanalInfaq->aktif);
 
@@ -76,8 +71,6 @@ class DonasiContohSeederTest extends TestCase
         $this->assertNotNull($kanalPembangunan);
         $this->assertSame($pembangunan->id, $kanalPembangunan->dana_id);
         $this->assertSame($bsi->id, $kanalPembangunan->rekening_id);
-        $this->assertSame($donasiPembangunan->id, $kanalPembangunan->kategori_id);
-        $this->assertSame('1111111111', $kanalPembangunan->nomor_rekening);
         $this->assertTrue($kanalPembangunan->aktif);
 
         $this->assertSame(1, Kampanye::query()->count());
@@ -149,8 +142,9 @@ class DonasiContohSeederTest extends TestCase
             ->assertSee('Atap dan Menara (contoh)')
             ->assertSee('Infaq Masjid (contoh)')
             ->assertSee('Pembangunan (contoh)')
+            ->assertSee('BSI')
             ->assertSee('0000000000')
-            ->assertSee('1111111111');
+            ->assertSee('a.n. Masjid Bukit Palma (contoh)');
     }
 
     public function test_seeder_tanpa_keuangan_contoh_berhenti(): void
@@ -215,17 +209,11 @@ class DonasiContohSeederTest extends TestCase
             'jenis' => JenisRekening::Bank,
             'nomor' => '7001234567',
         ]);
-        $kategori = Kategori::query()
-            ->where('jenis', JenisKategori::Pemasukan)
-            ->where('nama', 'Infaq Transfer')
-            ->firstOrFail();
 
         KanalDonasi::create([
             'nama' => 'Kanal Asli',
             'dana_id' => $operasional->id,
             'rekening_id' => $bank->id,
-            'kategori_id' => $kategori->id,
-            'nomor_rekening' => '7001234567',
         ]);
 
         $this->artisan('db:seed', ['--class' => DonasiContohSeeder::class])
@@ -239,6 +227,30 @@ class DonasiContohSeederTest extends TestCase
         $this->assertSame(0, User::query()->count());
         $this->assertFalse(Kategori::query()->where('nama', 'Donasi Pembangunan')->exists());
         $this->assertSame([], Storage::disk('local')->allFiles('bukti-donasi'));
+    }
+
+    public function test_seeder_tidak_menimpa_info_bank_rekening_yang_sudah_terisi(): void
+    {
+        Storage::fake('local');
+        Carbon::setTestNow('2026-11-24 10:00:00');
+
+        $this->artisan('db:seed', ['--class' => KeuanganContohSeeder::class])
+            ->assertExitCode(0);
+
+        $bsi = Rekening::query()->where('nama', 'BSI (contoh)')->firstOrFail();
+        $bsi->update([
+            'bank' => 'Bank Syariah Indonesia',
+            'nomor' => '7778889990',
+            'atas_nama' => 'Takmir Sudah Diisi',
+        ]);
+
+        $this->artisan('db:seed', ['--class' => DonasiContohSeeder::class])
+            ->assertExitCode(0);
+
+        $bsi->refresh();
+        $this->assertSame('Bank Syariah Indonesia', $bsi->bank);
+        $this->assertSame('7778889990', $bsi->nomor);
+        $this->assertSame('Takmir Sudah Diisi', $bsi->atas_nama);
     }
 
     public function test_seeder_aman_pada_awal_tahun(): void

@@ -304,10 +304,6 @@ class DonasiSkemaTest extends TestCase
             'nama' => 'Infaq Pembangunan',
             'dana_id' => $pembangunan->id,
             'rekening_id' => $bank->id,
-            'kategori_id' => $infaqTransfer->id,
-            'bank' => 'BSI',
-            'nomor_rekening' => '7001112223',
-            'atas_nama' => 'Masjid Bukit Palma',
         ]);
 
         $transaksi = app(Keuangan::class)->catat([
@@ -403,16 +399,12 @@ class DonasiSkemaTest extends TestCase
             'nama' => 'Infaq Operasional',
             'dana_id' => $operasional->id,
             'rekening_id' => $bank->id,
-            'kategori_id' => $infaqTransfer->id,
-            'nomor_rekening' => '7009998887',
             'aktif' => true,
         ]);
         $kanalNonaktif = KanalDonasi::create([
             'nama' => 'Kanal Lama',
             'dana_id' => $operasional->id,
             'rekening_id' => $bank->id,
-            'kategori_id' => $infaqTransfer->id,
-            'nomor_rekening' => '7000000000',
             'aktif' => false,
         ]);
 
@@ -420,7 +412,7 @@ class DonasiSkemaTest extends TestCase
         $this->assertFalse($kanalAktif->isDipakai());
         $this->assertTrue($kanalAktif->dana->is($operasional));
         $this->assertTrue($kanalAktif->rekening->is($bank));
-        $this->assertTrue($kanalAktif->kategori->is($infaqTransfer));
+        $this->assertFalse(method_exists($kanalAktif, 'kategori'));
 
         $transaksi = app(Keuangan::class)->catat([
             'tanggal' => '2026-11-24',

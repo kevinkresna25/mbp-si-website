@@ -97,10 +97,6 @@ class KonfirmasiDonasiResourceTest extends TestCase
             'nama' => 'Infaq Pembangunan BSI',
             'dana_id' => $this->pembangunan->id,
             'rekening_id' => $this->bsi->id,
-            'kategori_id' => $this->infaqTransfer->id,
-            'bank' => 'BSI',
-            'nomor_rekening' => '7001234567',
-            'atas_nama' => 'Masjid Bukit Palma',
             'urutan' => 1,
             'aktif' => true,
         ]);
@@ -109,10 +105,6 @@ class KonfirmasiDonasiResourceTest extends TestCase
             'nama' => 'Infaq Operasional BSI',
             'dana_id' => $this->operasional->id,
             'rekening_id' => $this->bsi->id,
-            'kategori_id' => $this->infaqTransfer->id,
-            'bank' => 'BSI',
-            'nomor_rekening' => '7009876543',
-            'atas_nama' => 'Masjid Bukit Palma',
             'urutan' => 2,
             'aktif' => true,
         ]);
@@ -247,7 +239,7 @@ class KonfirmasiDonasiResourceTest extends TestCase
             ->assertSchemaStateSet([
                 'tanggal' => '2026-11-22',
                 'nominal' => 300_000,
-                'kategori_id' => $this->infaqTransfer->id,
+                'kategori_id' => null,
             ])
             ->fillForm([
                 'tanggal' => '2026-11-23',
@@ -304,10 +296,11 @@ class KonfirmasiDonasiResourceTest extends TestCase
             ->assertSchemaStateSet([
                 'tanggal' => '2026-11-24',
                 'nominal' => 200_000,
-                'kategori_id' => $this->infaqTransfer->id,
+                'kategori_id' => null,
             ])
             ->fillForm([
                 'tanggal' => '2026-10-20',
+                'kategori_id' => $this->infaqTransfer->id,
             ])
             ->callMountedAction()
             ->assertHasNoFormErrors()
