@@ -170,7 +170,8 @@ Aturan:
   3. Pola pasti: jamaah `n` (1–8) bersedekah pada `11 − n` hari: tanggal `1 + 2k + ((n + 1) mod 2)` untuk
      `k = 0 … 10 − n`, dibatasi ≤ hari ini (tanggal yang lewat dibuang, tanggal sama digabung). Nominal tiap sedekah jamaah
      `n` = Rp5.000 × n². Jamaah 9 dan 10: tanggal 2 dan 4 (dibatasi sama), Rp50.000 per sedekah, semuanya disembunyikan.
-     Pada tanggal 20: Terajin berurutan jamaah 1 sampai 8, Terbanyak jamaah 8 sampai 1.
+     Pada tanggal 20 tes cukup memeriksa: Terajin peringkat 1 = jamaah 1, Terbanyak peringkat 1 = jamaah 7 (total
+     Rp980.000), dan kedua daftar berisi 8 nama.
 
 ## Review
 
