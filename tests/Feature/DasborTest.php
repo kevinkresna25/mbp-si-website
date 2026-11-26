@@ -9,6 +9,7 @@ use App\Filament\Resources\Kabar\KabarResource;
 use App\Filament\Resources\Kegiatan\KegiatanResource;
 use App\Filament\Resources\KonfirmasiDonasi\KonfirmasiDonasiResource;
 use App\Filament\Resources\PesanKontak\PesanKontakResource;
+use App\Filament\Resources\Transaksi\Pages\ListTransaksi;
 use App\Filament\Resources\Transaksi\TransaksiResource;
 use App\Filament\Widgets\Pintasan;
 use App\Filament\Widgets\TugasBendahara;
@@ -216,6 +217,13 @@ class DasborTest extends TestCase
         $this->actingAs($bendahara)
             ->get($urlCatat)
             ->assertOk()
+            ->assertSee('wire:init="mountDefaultActions"', false);
+
+        Livewire::actingAs($bendahara)
+            ->withQueryParams(['action' => 'catat'])
+            ->test(ListTransaksi::class)
+            ->call('mountDefaultActions')
+            ->assertActionMounted('catat')
             ->assertSee('Uang masuk atau keluar sehari-hari, misalnya infaq Jumat atau bayar listrik.');
 
         $this->actingAs($stafKeuangan);
