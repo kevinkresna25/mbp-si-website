@@ -31,8 +31,12 @@ class RekeningTable
 
                         return JenisRekening::tryFrom((string) $state)?->label() ?? (string) $state;
                     }),
+                TextColumn::make('bank')
+                    ->label('Bank')
+                    ->placeholder('—')
+                    ->searchable(),
                 TextColumn::make('nomor')
-                    ->label('Nomor')
+                    ->label('Nomor rekening')
                     ->placeholder('—')
                     ->searchable(),
                 IconColumn::make('aktif')

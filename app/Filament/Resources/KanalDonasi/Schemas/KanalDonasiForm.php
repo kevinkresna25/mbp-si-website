@@ -2,10 +2,8 @@
 
 namespace App\Filament\Resources\KanalDonasi\Schemas;
 
-use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
 use App\Models\Dana;
-use App\Models\Kategori;
 use App\Models\Rekening;
 use Closure;
 use Filament\Forms\Components\FileUpload;
@@ -14,7 +12,6 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
-use Illuminate\Contracts\Validation\ValidationRule;
 
 class KanalDonasiForm
 {
@@ -38,63 +35,26 @@ class KanalDonasiForm
                     ->required(),
                 Select::make('rekening_id')
                     ->label('Rekening')
-                    ->options(fn (): array => Rekening::query()
-                        ->where('aktif', true)
-                        ->where('jenis', JenisRekening::Bank)
-                        ->orderBy('nama')
-                        ->pluck('nama', 'id')
-                        ->all())
+                    ->options(fn (): array => self::rekeningBankOptions())
+                    ->helperText('Nomor rekening yang tampil di halaman Donasi diambil dari sini.')
                     ->searchable()
-                    ->required(),
-                Select::make('kategori_id')
-                    ->label('Kategori bawaan')
-                    ->options(fn (): array => Kategori::query()
-                        ->where('aktif', true)
-                        ->where('jenis', JenisKategori::Pemasukan)
-                        ->orderBy('nama')
-                        ->pluck('nama', 'id')
-                        ->all())
-                    ->searchable()
-                    ->required(),
-                TextInput::make('bank')
-                    ->label('Bank')
-                    ->maxLength(255)
-                    ->nullable(),
-                TextInput::make('nomor_rekening')
-                    ->label('Nomor rekening')
-                    ->trim()
-                    ->maxLength(30)
-                    ->nullable()
-                    ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? trim($state) : null)
+                    ->required()
                     ->rules([
-                        fn (Get $get): ValidationRule => new class($get('qris')) implements ValidationRule
-                        {
-                            public bool $implicit = true;
+                        fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                            if (blank($value)) {
+                                return;
+                            }
 
-                            public function __construct(private readonly mixed $qris) {}
+                            $rekening = Rekening::query()->find((int) $value);
+                            if ($rekening === null || $rekening->jenis !== JenisRekening::Bank || ! $rekening->aktif) {
+                                return;
+                            }
 
-                            public function validate(string $attribute, mixed $value, Closure $fail): void
-                            {
-                                $trimmed = is_string($value) ? trim($value) : '';
-
-                                if ($trimmed === '') {
-                                    if (blank($this->qris)) {
-                                        $fail('Isi nomor rekening atau QRIS.');
-                                    }
-
-                                    return;
-                                }
-
-                                if (! preg_match('/^[0-9 ]+$/', $trimmed)) {
-                                    $fail('Nomor rekening hanya boleh berisi angka dan spasi.');
-                                }
+                            if (blank($rekening->nomor) && blank($get('qris'))) {
+                                $fail('Rekening ini belum punya nomor. Isi nomornya di menu Rekening, atau unggah QRIS.');
                             }
                         },
                     ]),
-                TextInput::make('atas_nama')
-                    ->label('Atas nama')
-                    ->maxLength(255)
-                    ->nullable(),
                 FileUpload::make('qris')
                     ->label('QRIS')
                     ->image()
@@ -105,16 +65,32 @@ class KanalDonasiForm
                     ->visibility('private')
                     ->preventFilePathTampering()
                     ->nullable(),
-                TextInput::make('urutan')
-                    ->label('Urutan')
-                    ->integer()
-                    ->minValue(0)
-                    ->maxValue(65535)
-                    ->default(0)
-                    ->required(),
                 Toggle::make('aktif')
                     ->label('Aktif')
                     ->default(true),
             ]);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function rekeningBankOptions(): array
+    {
+        return Rekening::query()
+            ->where('aktif', true)
+            ->where('jenis', JenisRekening::Bank)
+            ->orderBy('nama')
+            ->get()
+            ->mapWithKeys(function (Rekening $rekening): array {
+                $detail = collect([$rekening->bank, $rekening->nomor])
+                    ->map(fn (?string $bagian): ?string => filled($bagian) ? trim($bagian) : null)
+                    ->filter()
+                    ->implode(' ');
+
+                $label = $detail !== '' ? "{$rekening->nama} — {$detail}" : $rekening->nama;
+
+                return [$rekening->id => $label];
+            })
+            ->all();
     }
 }

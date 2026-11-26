@@ -37,7 +37,7 @@ new #[Title('Infaq dan Donasi')] class extends Component
     public function daftarKanal(): Collection
     {
         return KanalDonasi::aktif()
-            ->with('dana')
+            ->with(['dana', 'rekening'])
             ->orderBy('urutan')
             ->orderBy('id')
             ->get();
@@ -134,17 +134,20 @@ new #[Title('Infaq dan Donasi')] class extends Component
         @else
             <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
                 @foreach ($this->daftarKanal as $kanal)
+                    @php
+                        $rekening = $kanal->rekening;
+                    @endphp
                     <li wire:key="kanal-{{ $kanal->id }}" class="space-y-3 py-6">
                         <div class="space-y-1">
                             <h3 class="text-lg font-bold text-neutral-900">{{ $kanal->nama }}</h3>
                             <p class="text-base text-neutral-600">Untuk Dana {{ $kanal->dana->nama }}</p>
                         </div>
 
-                        @if (filled($kanal->nomor_rekening))
+                        @if (filled($rekening?->nomor))
                             <div
                                 class="flex flex-wrap items-center justify-between gap-3"
                                 x-data="{
-                                    nomor: @js($kanal->nomor_rekening),
+                                    nomor: @js($rekening->nomor),
                                     bisaSalin: false,
                                     tersalin: false,
                                     timer: null,
@@ -169,13 +172,13 @@ new #[Title('Infaq dan Donasi')] class extends Component
                             >
                                 <div class="space-y-0.5">
                                     <p class="text-lg font-bold text-neutral-900">
-                                        @if (filled($kanal->bank))
-                                            <span>{{ $kanal->bank }}</span>
+                                        @if (filled($rekening->bank))
+                                            <span>{{ $rekening->bank }}</span>
                                         @endif
-                                        <span class="tabular-nums">{{ $kanal->nomor_rekening }}</span>
+                                        <span class="tabular-nums">{{ $rekening->nomor }}</span>
                                     </p>
-                                    @if (filled($kanal->atas_nama))
-                                        <p class="text-base text-neutral-600">a.n. {{ $kanal->atas_nama }}</p>
+                                    @if (filled($rekening->atas_nama))
+                                        <p class="text-base text-neutral-600">a.n. {{ $rekening->atas_nama }}</p>
                                     @endif
                                 </div>
 
@@ -185,7 +188,7 @@ new #[Title('Infaq dan Donasi')] class extends Component
                                         hidden
                                         x-bind:hidden="!bisaSalin"
                                         x-on:click="salin()"
-                                        aria-label="Salin nomor {{ filled($kanal->bank) ? $kanal->bank.' '.$kanal->nomor_rekening : $kanal->nomor_rekening }}"
+                                        aria-label="Salin nomor {{ filled($rekening->bank) ? $rekening->bank.' '.$rekening->nomor : $rekening->nomor }}"
                                         class="inline-flex min-h-11 min-w-40 cursor-pointer items-center justify-center rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
                                     >
                                         <span x-text="tersalin ? 'Nomor tersalin' : 'Salin nomor'">Salin nomor</span>
@@ -193,13 +196,13 @@ new #[Title('Infaq dan Donasi')] class extends Component
                                     <span role="status" aria-live="polite" class="sr-only" x-text="tersalin ? 'Nomor tersalin' : ''"></span>
                                 </div>
                             </div>
-                        @elseif (filled($kanal->bank) || filled($kanal->atas_nama))
+                        @elseif (filled($rekening?->bank) || filled($rekening?->atas_nama))
                             <div class="space-y-0.5">
-                                @if (filled($kanal->bank))
-                                    <p class="font-semibold text-neutral-900">{{ $kanal->bank }}</p>
+                                @if (filled($rekening->bank))
+                                    <p class="font-semibold text-neutral-900">{{ $rekening->bank }}</p>
                                 @endif
-                                @if (filled($kanal->atas_nama))
-                                    <p class="text-base text-neutral-600">a.n. {{ $kanal->atas_nama }}</p>
+                                @if (filled($rekening->atas_nama))
+                                    <p class="text-base text-neutral-600">a.n. {{ $rekening->atas_nama }}</p>
                                 @endif
                             </div>
                         @endif

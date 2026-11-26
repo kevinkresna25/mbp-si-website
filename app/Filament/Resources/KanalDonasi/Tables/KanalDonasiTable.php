@@ -26,8 +26,8 @@ class KanalDonasiTable
                     ->label('Dana'),
                 TextColumn::make('rekening.nama')
                     ->label('Rekening'),
-                TextColumn::make('nomor_rekening')
-                    ->label('Nomor')
+                TextColumn::make('rekening.nomor')
+                    ->label('Nomor rekening')
                     ->placeholder('—'),
                 TextColumn::make('ada_qris')
                     ->label('QRIS')

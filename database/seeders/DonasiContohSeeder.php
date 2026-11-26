@@ -53,12 +53,6 @@ class DonasiContohSeeder extends Seeder
                 $pembangunan = Dana::query()->where('kode', 'pembangunan')->first()
                     ?? throw new RuntimeException('Dana Pembangunan tidak ditemukan.');
 
-                $infaqTransfer = Kategori::query()
-                    ->where('jenis', JenisKategori::Pemasukan)
-                    ->where('nama', 'Infaq Transfer')
-                    ->first()
-                    ?? throw new RuntimeException('Kategori Infaq Transfer tidak ditemukan.');
-
                 $donasiPembangunan = Kategori::query()->firstOrCreate(
                     [
                         'nama' => 'Donasi Pembangunan',
@@ -67,14 +61,24 @@ class DonasiContohSeeder extends Seeder
                     ['aktif' => true],
                 );
 
+                $infoBank = [];
+                if (blank($bsi->bank)) {
+                    $infoBank['bank'] = 'BSI';
+                }
+                if (blank($bsi->nomor)) {
+                    $infoBank['nomor'] = '0000000000';
+                }
+                if (blank($bsi->atas_nama)) {
+                    $infoBank['atas_nama'] = 'Masjid Bukit Palma (contoh)';
+                }
+                if ($infoBank !== []) {
+                    $bsi->update($infoBank);
+                }
+
                 $kanalInfaq = KanalDonasi::create([
                     'nama' => 'Infaq Masjid (contoh)',
                     'dana_id' => $operasional->id,
                     'rekening_id' => $bsi->id,
-                    'kategori_id' => $infaqTransfer->id,
-                    'bank' => 'BSI',
-                    'nomor_rekening' => '0000000000',
-                    'atas_nama' => 'Masjid Bukit Palma (contoh)',
                     'qris' => null,
                     'urutan' => 1,
                     'aktif' => true,
@@ -84,10 +88,6 @@ class DonasiContohSeeder extends Seeder
                     'nama' => 'Pembangunan (contoh)',
                     'dana_id' => $pembangunan->id,
                     'rekening_id' => $bsi->id,
-                    'kategori_id' => $donasiPembangunan->id,
-                    'bank' => 'BSI',
-                    'nomor_rekening' => '1111111111',
-                    'atas_nama' => 'Masjid Bukit Palma (contoh)',
                     'qris' => null,
                     'urutan' => 2,
                     'aktif' => true,

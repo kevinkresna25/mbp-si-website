@@ -13,10 +13,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'nama',
     'dana_id',
     'rekening_id',
-    'kategori_id',
-    'bank',
-    'nomor_rekening',
-    'atas_nama',
     'qris',
     'urutan',
     'aktif',
@@ -58,14 +54,6 @@ class KanalDonasi extends Model
     public function rekening(): BelongsTo
     {
         return $this->belongsTo(Rekening::class, 'rekening_id');
-    }
-
-    /**
-     * @return BelongsTo<Kategori, $this>
-     */
-    public function kategori(): BelongsTo
-    {
-        return $this->belongsTo(Kategori::class, 'kategori_id');
     }
 
     /**

@@ -37,7 +37,7 @@ class KonfirmasiDonasiTable
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
                 'user.jamaah',
-                'kanal.kategori',
+                'kanal',
                 'pemeriksa',
             ]))
             ->defaultSort(fn (Builder $query): Builder => $query
@@ -129,7 +129,7 @@ class KonfirmasiDonasiTable
                             ? now()->format('Y-m-d')
                             : $record->tanggal_transfer->format('Y-m-d'),
                         'nominal' => $record->nominal,
-                        'kategori_id' => self::kategoriDefaultKanal($record),
+                        'kategori_id' => null,
                     ])
                     ->schema([
                         DatePicker::make('tanggal')
@@ -266,17 +266,6 @@ class KonfirmasiDonasiTable
             ->success()
             ->title($pesanSukses)
             ->send();
-    }
-
-    private static function kategoriDefaultKanal(KonfirmasiDonasi $record): ?int
-    {
-        $kategori = $record->kanal?->kategori;
-
-        if ($kategori === null || ! $kategori->aktif || $kategori->jenis !== JenisKategori::Pemasukan) {
-            return null;
-        }
-
-        return $kategori->id;
     }
 
     /**
