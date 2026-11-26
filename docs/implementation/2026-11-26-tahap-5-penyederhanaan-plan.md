@@ -1,7 +1,7 @@
 # Tahap 5: Penyederhanaan panel — rencana
 
 - **Branch:** `tahap-5-penyederhanaan` (dibuat Claude dari `main` `1d523e4`)
-- **Status:** siap dikerjakan AG
+- **Status:** Task 1–8 dan R1 selesai (head `87a5394`, VM: 612 lulus, 7516 asersi, Pint 240 berkas); R2–R5 terbuka
 - **Keputusan sumber:** grilling 2026-11-26 dengan pemilik (ringkasan di bawah), `CONTEXT.md` (bagian Keuangan dan
   Donasi, sudah diperbarui di commit rencana ini). Inventaris, Mustahik, dan modul Zakat **ditunda** (keputusan pemilik).
 
@@ -274,6 +274,10 @@ Aturan:
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
-- R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
+- R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: selesai (50f4a99)|selesai (<sha7>) -->
 
 - R1 (Penting): `KanalDonasiTable` (`app/Filament/Resources/KanalDonasi/Tables/KanalDonasiTable.php:19`) dan `KampanyeTable` (`app/Filament/Resources/Kampanye/Tables/KampanyeTable.php:20`) mengaktifkan `->reorderable('urutan')`, tetapi `KanalDonasiPolicy` (`app/Policies/KanalDonasiPolicy.php:10-49`) dan `KampanyePolicy` (`app/Policies/KampanyePolicy.php:9-40`) belum memiliki method `reorder(User $user): bool`. Karena panel tidak memakai `strictAuthorization()`, helper Filament `get_authorization_response('reorder', ...)` meloloskan aksi `reorder` secara bawaan untuk siapa pun yang boleh melihat tabel (`StafKeuangan` dan `Pimpinan`), sehingga mereka melihat kontrol urut ulang dan dapat memanggil `reorderTable` untuk mengubah kolom `urutan` di basis data (melanggar batasan lihat-saja serta aturan "Otorisasi lewat policy dan Gate, bukan hanya visible()"). → Tambahkan `public function reorder(User $user): bool` yang mengembalikan `$user->hasRole(Role::Bendahara)` di `app/Policies/KanalDonasiPolicy.php` dan `app/Policies/KampanyePolicy.php`; perbarui `tests/Feature/DonasiMasterTest.php` (`test_staf_dan_pimpinan_hanya_melihat` atau tes khusus) untuk membuktikan `Gate` `reorder` ditolak, `$table->isReorderable()` bernilai `false` untuk `StafKeuangan` dan `Pimpinan` (serta `true` untuk `Bendahara`), dan pemanggilan `reorderTable` oleh `StafKeuangan`/`Pimpinan` tidak mengubah `urutan` di basis data. | status: terbuka
+- R2 (Kecil, Claude): di laptop nama Kategori tampil dua kali di tabel Transaksi (deskripsi di bawah Tanggal + kolom Kategori). → Hapus kolom `kategori.nama` dari `TransaksiTable`; deskripsi di bawah Tanggal sudah cukup di semua lebar. Sesuaikan tes yang memeriksa kolom itu. | status: terbuka
+- R3 (Kecil, Claude): tombol Hapus Dana bawaan (Operasional, Pembangunan, Zakat Fitrah, Zakat Mal) masih hilang tanpa alasan, padahal keputusan grilling "tombol Hapus tampil nonaktif dengan alasan". → `DanaPolicy::delete`: Bendahara + `isBawaan()` → `Response::deny('Dana bawaan tidak bisa dihapus.')` (dicek sebelum "dipakai"); bukan Bendahara tetap `false`. Tes: Bendahara melihat Hapus nonaktif pada Dana bawaan; Dana buatan sendiri yang belum dipakai tetap aktif. | status: terbuka
+- R4 (Kecil, review keamanan): Kanal yang Rekeningnya dinonaktifkan tetap tampil di `/donasi` dan di pilihan `/donasi/konfirmasi`, jadi donatur bisa mentransfer ke rekening yang sudah ditutup. → Kedua daftar Kanal publik hanya memuat Kanal aktif yang Rekeningnya aktif (`whereHas('rekening', aktif)`); `Donasi::kirim` menolak Kanal yang Rekeningnya nonaktif dengan pesan yang sama seperti Kanal nonaktif. Tes: Rekening dinonaktifkan → Kanal tidak tampil di kedua halaman dan kiriman ditolak. | status: terbuka
+- R5 (Kecil, review keamanan): belum ada tes bahwa Hapus yang nonaktif tidak bisa dipanggil langsung lewat Livewire. → Untuk Dana, Rekening, Kategori, Kanal Donasi yang dipakai: `callTableAction(DeleteAction::class, $record)` sebagai Bendahara tidak menghapus baris (`assertModelExists`). Bila ternyata terhapus, perbaiki di policy/action, bukan di tes. | status: terbuka
