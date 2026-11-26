@@ -1,7 +1,7 @@
 # Penyederhanaan panel ronde 2 — rencana
 
 - **Branch:** `penyederhanaan-ronde-2` (dibuat Claude dari `main` `1dd6902`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai (head `1613c45`, VM: 640 lulus, 7883 asersi, Pint 240 berkas); R1 selesai
 - **Keputusan sumber:** grilling 2026-11-26. Pemilik menyetujui di muka semua rekomendasi Claude untuk ronde ini ("ikut
   saranmu, nanti kalau uda beres aku akan periksa"), dengan batas yang sudah disampaikan ke pemilik: **hanya cara penyajian**
   (label, keterangan, tombol, tata letak tabel). Tidak ada fitur yang dibuang dan cara kerja menu tidak berubah. Penelusuran
@@ -260,4 +260,8 @@ Aturan:
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
-- Task 6: berhenti sesudah commit tes `f82b63b` (perintah `git bundle list-heads` ditolak izin). Lanjutkan dari implementasi; tes sudah ada.
+- R1 (Penting, review standar Claude): `PesanKontak::tautanBalas()` menautkan email dari form publik yang lolos
+  `FILTER_VALIDATE_EMAIL` tetapi berisi `?`, `&`, `%`, `=`, atau `#`, sehingga tautan `mailto:` bisa mengisi cc/body → kontak seperti
+  itu tidak ditautkan | status: selesai (`1613c45`, dikerjakan Claude)
+- Catatan (tidak diperbaiki): pop-up Ubah Wilayah Jamaah belum punya kalimat penjelasan (tidak ada di Task 3); `UnitPolicy::delete`
+  dan kolom `mungkin_sama` Jamaah menjalankan satu query per baris; hook urutan `Unit` sama dengan `KanalDonasi` (duplikat).
