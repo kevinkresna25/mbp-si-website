@@ -15,6 +15,7 @@
 - [2026-11-25 Revisi Data Diri, Wilayah, dan nominal](implementation/2026-11-25-revisi-data-diri-plan.md)
 - [2026-11-25 Normalisasi nomor WhatsApp](implementation/2026-11-25-normalisasi-wa-plan.md)
 - [2026-11-25 Tahap 4: Konten + Struktur Organisasi](implementation/2026-11-25-tahap-4-konten-plan.md)
+- [2026-11-26 Tahap 5: Penyederhanaan panel](implementation/2026-11-26-tahap-5-penyederhanaan-plan.md)
 
 ## Riwayat
 

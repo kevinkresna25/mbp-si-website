@@ -74,7 +74,8 @@ Bendahara. Setiap rupiah milik tepat satu Dana; Dana bertujuan hanya boleh dipak
 _Avoid_: kas (untuk Dana), pos, akun
 
 **Rekening**:
-Tempat uang berada secara fisik: kas tunai atau rekening bank tertentu.
+Tempat uang berada secara fisik: kas tunai atau rekening bank tertentu. Rekening bank menyimpan bank, nomor
+rekening, dan atas nama; hanya di sinilah nomor rekening ditulis.
 _Avoid_: akun, dompet, kas (untuk Rekening bank)
 
 **Transaksi**:
@@ -94,7 +95,8 @@ _Avoid_: transfer (untuk antar-Dana)
 Dana yang selalu ada dan tidak bisa dihapus atau dinonaktifkan: Operasional, Pembangunan, Zakat Fitrah, Zakat Mal.
 
 **Kategori**:
-Jenis Transaksi untuk laporan (Infaq Jumat, Listrik, Honor Imam). Setiap Kategori adalah Pemasukan atau
+Jenis Transaksi untuk laporan, dibuat Bendahara sesuai kebutuhan masjid (mis. Infaq Jumat, Listrik). Bawaannya
+hanya Pemasukan Umum dan Pengeluaran Umum. Setiap Kategori adalah Pemasukan atau
 Pengeluaran; arah Transaksi mengikuti Kategorinya.
 
 **Nonaktif**:
@@ -123,8 +125,8 @@ Saldo per Dana dan per Rekening pada hari peralihan dari masjidku.net. Bukan pem
 ## Donasi
 
 **Kanal Donasi**:
-Cara memberi donasi yang ditampilkan ke publik (QRIS dan/atau nomor rekening), terikat ke satu Dana dan
-satu Rekening bank tempat uangnya masuk.
+Cara memberi donasi yang ditampilkan ke publik, terikat ke satu Dana dan satu Rekening bank tempat uangnya
+masuk. Menampilkan nomor dari Rekening itu, dan QRIS bila ada.
 _Avoid_: metode pembayaran
 
 **Konfirmasi Donasi**:
