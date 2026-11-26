@@ -88,19 +88,19 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** tahap 5 (penyederhanaan panel) selesai di `main` (`4646369`, 2026-11-26): info bank hanya di Rekening, Kanal
-  Donasi diringkas, Kategori bawaan tinggal Pemasukan Umum/Pengeluaran Umum, Hapus terkunci tampil dengan alasan, tabel
-  Transaksi/Konfirmasi muat di HP, seret-geser urutan, Dasbor tugas + pintasan, laporan meringkas Dana kosong. Tahap 1–4,
-  revisi Data Diri, normalisasi WA, dan arah visual (`DESIGN.md`) sudah lebih dulu.
-- **Deploy uji:** `4646369` di `https://masjid.thelol.me` (2026-11-26) + data contoh `KeuanganContohSeeder`,
+- **Posisi:** penyederhanaan panel ronde 2 selesai di `main` (`2042f6c`, 2026-11-26): Struktur seret-geser + Hapus nonaktif
+  dengan alasan, tabel Kegiatan/Jamaah muat di HP (menu ⋮), pop-up dijelaskan, kontak Pesan Kontak bisa diketuk, penjelasan
+  Peran, istilah Kabar/Profil/Jadwal Sholat diganti. Tahap 1–5, revisi Data Diri, normalisasi WA, dan arah visual (`DESIGN.md`)
+  sudah lebih dulu.
+- **Deploy uji:** `2042f6c` di `https://masjid.thelol.me` (2026-11-26) + data contoh `KeuanganContohSeeder`,
   `DonasiContohSeeder`, `KontenContohSeeder`. Login Google jalan (OAuth client milik pemilik, mode *Testing*: akun lain
   harus didaftarkan sebagai test user); akun pemilik Admin dan hanya melihat menu Keuangan, Donasi, Pengguna, Jadwal Sholat.
-- **Rollback terbaru:** image `mbp-website:pre-tahap-5-penyederhanaan` (= `78371ee`) + cadangan
-  `~/backups/mbp-*-pre-tahap-5-penyederhanaan-20261126-033333.*`; migrasi 000008–000009 mengubah data, jadi pulihkan DB juga
-  (resep di skill `vm-deploy`).
-- **▶ Berikutnya:** grilling **penyederhanaan ronde 2**: menu yang belum ditelusuri (Kegiatan, Kabar, Profil, Struktur,
-  Pesan Kontak, Jamaah, Impor, Pengguna, Jadwal Sholat) dari sudut pandang pengurus awam, ditambah hasil coba pemilik di HP.
-  Butuh akun dengan Peran Sekretariat/Publikasi/Data Jamaah (pemilik memberi Peran itu ke akunnya, atau berbagi cookie lagi).
+- **Rollback terbaru:** image `mbp-website:pre-penyederhanaan-ronde-2` (= `4646369`) + cadangan
+  `~/backups/mbp-*-pre-penyederhanaan-ronde-2-20261126-065302.*`; tanpa migrasi, cukup image (resep di skill `vm-deploy`).
+- **▶ Berikutnya:** grilling **QRIS dinamis** untuk infaq BSI. Spek hasil diskusi pemilik ada di luar repo:
+  `C:\XxX Kresnayana\.Projects\github\qris-dynamic\docs\superpowers\specs\2026-11-26-qris-infaq-bsi-design.md`. Baca dulu, lalu
+  bahas cara memasukkannya ke fitur Donasi (Kanal Donasi, Konfirmasi Donasi). Masukan pemilik dari mencoba panel di HP
+  diselipkan bila ada.
 - **Antrean:** Inventaris, Mustahik, modul Zakat (ditunda pemilik 2026-11-26; Zakat butuh foto buku zakat); go-live (Saldo
   Awal, domain utama); penyesuaian atau redesain UI/UX sesudah semua fitur rilis 1 ada (`DESIGN.md` dianggap hidup). **Butuh
   pemilik:** periksa teks Kebijakan Privasi; label "data contoh" di deploy uji; Kanal Donasi, Kampanye, Rekening asli diisi

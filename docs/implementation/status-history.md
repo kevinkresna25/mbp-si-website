@@ -122,3 +122,17 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
 - Hambatan: reviewer Task 1 DENIED (`Select-String` dengan subekspresi); diulang dengan petunjuk satu perintah per panggilan.
 - Deploy uji `4646369`; cadangan `~/backups/mbp-{db,storage}-pre-tahap-5-penyederhanaan-20261126-033333.*`, image
   `mbp-website:pre-tahap-5-penyederhanaan` (= `78371ee`).
+
+## 2026-11-26 — Penyederhanaan panel ronde 2
+
+- Pemilik menyetujui rekomendasi Claude di muka ("ikut saranmu"), dengan batas hanya penyajian. Penelusuran sembilan menu
+  dilakukan dari kode, karena Claude tidak bisa membuka menu itu di peramban.
+- AG Task 1–7: Struktur memakai seret-geser dan Hapus nonaktif dengan alasan; Kegiatan dan Jamaah memakai menu ⋮ dan kolom
+  sekunder disembunyikan di HP; pop-up Libur, Hapus, dan Gabungkan dijelaskan; Jenis Kegiatan otomatis Lainnya; kontak Pesan
+  Kontak bisa diketuk (WA/email); penjelasan tiap Peran; istilah Kabar, Profil, dan Jadwal Sholat diganti, dan Jadwal Sholat
+  menampilkan jadwal hari ini.
+- Hambatan: kuota AG habis di Task 2 (diulang sesudah ±20 menit); Task 5 BLOCKED karena kalimat Peran di rencana tidak
+  cocok dengan policy (ditulis ulang mengikuti kode, izin tidak diubah); Task 6 berhenti karena `git bundle list-heads` ditolak.
+- Review: spesifikasi tanpa temuan penting. R1 (Penting, dikerjakan Claude): email dari form publik yang berisi `?&%=#` tidak
+  lagi dijadikan tautan `mailto:`. Suite VM `1613c45`: 640 lulus, 7883 asersi, Pint 240 berkas.
+- Merge lokal `2042f6c`; deploy uji tanpa migrasi, semua rute publik 200, log tanpa galat.

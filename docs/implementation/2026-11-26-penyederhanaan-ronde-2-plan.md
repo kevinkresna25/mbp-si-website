@@ -234,6 +234,12 @@ Aturan:
 - **Verifikasi (VM):** `sh scripts/vm-test.sh` (suite penuh) dan lint Pint lewat skrip yang sama (skill vm-test).
 - **Kriteria selesai:** 0 failed dan Pint bersih; angka passed/skipped dicatat di log.
 
+## Hasil
+
+Merge lokal ke `main` (`2042f6c`, fast-forward; suite VM `1613c45`: 640 lulus, 7883 asersi, Pint 240 berkas). Deploy uji
+2026-11-26 tanpa migrasi: semua rute publik 200, `/panel` dialihkan ke `/masuk`, log tanpa galat. Belum dicoba: tampilan panel
+di peramban sungguhan.
+
 ## Butuh pemilik
 
 - Sesudah deploy uji: coba di HP menu Struktur, Kegiatan, Jamaah, Pesan Kontak, dan Pengguna.

@@ -89,3 +89,6 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   `~/backups/mbp-storage-pre-tahap-5-penyederhanaan-20261126-033333.tar.gz`. Migrasi mengubah data: info bank Kanal pindah ke
   Rekening, kolom Kanal lama dihapus, kategori bawaan lama yang tidak dipakai dihapus (000009 tanpa `down`), jadi rollback
   butuh pemulihan cadangan DB, bukan hanya image.
+- 2026-11-26 penyederhanaan ronde 2 (`2042f6c`, tanpa migrasi): image `mbp-website:pre-penyederhanaan-ronde-2` (= `4646369`),
+  cadangan `~/backups/mbp-db-pre-penyederhanaan-ronde-2-20261126-065302.sql.gz` dan
+  `~/backups/mbp-storage-pre-penyederhanaan-ronde-2-20261126-065302.tar.gz`. Rollback cukup image.
