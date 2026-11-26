@@ -97,10 +97,9 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   harus didaftarkan sebagai test user); akun pemilik Admin dan hanya melihat menu Keuangan, Donasi, Pengguna, Jadwal Sholat.
 - **Rollback terbaru:** image `mbp-website:pre-penyederhanaan-ronde-2` (= `4646369`) + cadangan
   `~/backups/mbp-*-pre-penyederhanaan-ronde-2-20261126-065302.*`; tanpa migrasi, cukup image (resep di skill `vm-deploy`).
-- **▶ Berikutnya:** grilling **QRIS dinamis** untuk infaq BSI. Spek hasil diskusi pemilik ada di luar repo:
-  `C:\XxX Kresnayana\.Projects\github\qris-dynamic\docs\superpowers\specs\2026-11-26-qris-infaq-bsi-design.md`. Baca dulu, lalu
-  bahas cara memasukkannya ke fitur Donasi (Kanal Donasi, Konfirmasi Donasi). Masukan pemilik dari mencoba panel di HP
-  diselipkan bila ada.
+- **▶ Berikutnya:** rencana + implementasi **QRIS dinamis** (BSI tiruan, Donasi wajib login, papan skor, rekap QRIS statis per
+  periode) sesuai `docs/superpowers/specs/2026-11-26-qris-dinamis-relawan-design.md`; grilling sudah disetujui pemilik 2026-11-26.
+  Relawan pembangunan menunggu keputusan rapat (hukum/akad hak relawan). Pengajuan API BSI ke cabang = **Butuh pemilik**.
 - **Antrean:** Inventaris, Mustahik, modul Zakat (ditunda pemilik 2026-11-26; Zakat butuh foto buku zakat); go-live (Saldo
   Awal, domain utama); penyesuaian atau redesain UI/UX sesudah semua fitur rilis 1 ada (`DESIGN.md` dianggap hidup). **Butuh
   pemilik:** periksa teks Kebijakan Privasi; label "data contoh" di deploy uji; Kanal Donasi, Kampanye, Rekening asli diisi

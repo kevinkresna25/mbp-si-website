@@ -4,6 +4,7 @@
 
 - [2026-11-23 Alur kerja Claude–AG](superpowers/specs/2026-11-23-claude-ag-workflow-design.md)
 - [2026-11-23 Rilis 1](superpowers/specs/2026-11-23-rilis-1-design.md) (modul, Peran, tahap)
+- [2026-11-26 QRIS dinamis, papan skor, relawan pembangunan](superpowers/specs/2026-11-26-qris-dinamis-relawan-design.md) (keputusan grilling)
 
 ## Rencana
 
