@@ -269,6 +269,7 @@ Aturan:
 - R1: SELESAI | commit 50f4a99 | `sh scripts/vm-test.sh --filter "DonasiMaster|DonasiPublik"` → Tests: 29 passed (697 assertions) | merah dulu (1 failed, 14 passed di DonasiMasterTest, commit 4e92915); suite penuh 608 passed (7392 assertions), Pint PASS (237 files)
 - Task 6: SELESAI | commit b123949 | `sh scripts/vm-test.sh --filter "Dasbor|WilayahJamaah|PanelAccess"` → Tests: 17 passed (289 assertions) | merah dulu (3 failed di DasborTest, commit a80e032); impl 2207ff1; suite penuh 611 passed (7494 assertions), Pint PASS (240 files)
 - Task 7: SELESAI | commit 04a3875 | `sh scripts/vm-test.sh --filter "LaporanBulanan|KeuanganPublik"` → Tests: 19 passed (254 assertions) | merah dulu (1 failed, 18 passed di d813ae6); suite penuh 612 passed (7516 assertions), Pint PASS (240 files)
+- Task 8: SELESAI | commit 528a248 | `sh scripts/vm-test.sh` → Tests: 612 passed (7516 assertions), 0 skipped, 0 failed (86.30s); Pint PASS (240 files) | suite penuh dan lint Pint bersih di VM
 
 ## Review
 
