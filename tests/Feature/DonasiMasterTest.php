@@ -25,6 +25,7 @@ use App\Models\Rekening;
 use App\Models\User;
 use App\Support\Keuangan;
 use Carbon\Carbon;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -485,7 +486,10 @@ class DonasiMasterTest extends TestCase
             ->test(EditKanalDonasi::class, ['record' => $kanalTerpakai->getRouteKey()])
             ->assertOk()
             ->assertActionVisible('delete')
-            ->assertActionDisabled('delete');
+            ->assertActionDisabled('delete')
+            ->callAction(DeleteAction::class);
+
+        $this->assertModelExists($kanalTerpakai);
 
         Livewire::actingAs($this->bendahara)
             ->test(EditKanalDonasi::class, ['record' => $kanalKosong->getRouteKey()])
@@ -498,13 +502,14 @@ class DonasiMasterTest extends TestCase
             ->assertOk()
             ->assertActionVisible(TestAction::make('delete')->table($kanalTerpakai))
             ->assertActionDisabled(TestAction::make('delete')->table($kanalTerpakai))
+            ->callTableAction(DeleteAction::class, $kanalTerpakai)
             ->assertActionVisible(TestAction::make('delete')->table($kanalKosong))
             ->assertActionEnabled(TestAction::make('delete')->table($kanalKosong))
             ->callAction(TestAction::make('delete')->table($kanalKosong))
             ->assertNotified();
 
         $this->assertDatabaseMissing('kanal_donasi', ['id' => $kanalKosong->id]);
-        $this->assertDatabaseHas('kanal_donasi', ['id' => $kanalTerpakai->id]);
+        $this->assertModelExists($kanalTerpakai);
 
         foreach ([Role::StafKeuangan, Role::Pimpinan] as $role) {
             $pengguna = User::factory()->withRoles($role)->create();

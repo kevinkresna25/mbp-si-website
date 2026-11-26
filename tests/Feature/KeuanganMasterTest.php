@@ -23,6 +23,7 @@ use App\Models\Rekening;
 use App\Models\User;
 use App\Support\Keuangan;
 use Carbon\Carbon;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -256,7 +257,10 @@ class KeuanganMasterTest extends TestCase
         foreach ($daftarBawaan as $danaBawaan) {
             $daftarTest
                 ->assertActionVisible(TestAction::make('delete')->table($danaBawaan))
-                ->assertActionDisabled(TestAction::make('delete')->table($danaBawaan));
+                ->assertActionDisabled(TestAction::make('delete')->table($danaBawaan))
+                ->callTableAction(DeleteAction::class, $danaBawaan);
+
+            $this->assertModelExists($danaBawaan);
         }
 
         Livewire::actingAs($bendahara)
@@ -264,12 +268,15 @@ class KeuanganMasterTest extends TestCase
             ->assertOk()
             ->assertActionVisible('delete')
             ->assertActionDisabled('delete')
+            ->callAction(DeleteAction::class)
             ->fillForm([
                 'aktif' => false,
             ])
             ->call('save')
             ->assertHasFormErrors(['aktif'])
             ->assertSee('Dana Bawaan tidak bisa dinonaktifkan.');
+
+        $this->assertModelExists($operasional);
 
         $operasional->refresh();
         $this->assertTrue($operasional->aktif);
@@ -662,14 +669,20 @@ class KeuanganMasterTest extends TestCase
                 ->assertOk()
                 ->assertActionVisible(TestAction::make('delete')->table($dipakai))
                 ->assertActionDisabled(TestAction::make('delete')->table($dipakai))
+                ->callTableAction(DeleteAction::class, $dipakai)
                 ->assertActionVisible(TestAction::make('delete')->table($kosong))
                 ->assertActionEnabled(TestAction::make('delete')->table($kosong));
+
+            $this->assertModelExists($dipakai);
 
             Livewire::actingAs($bendahara)
                 ->test($halamanEdit, ['record' => $dipakai->getRouteKey()])
                 ->assertOk()
                 ->assertActionVisible('delete')
-                ->assertActionDisabled('delete');
+                ->assertActionDisabled('delete')
+                ->callAction(DeleteAction::class);
+
+            $this->assertModelExists($dipakai);
 
             Livewire::actingAs($bendahara)
                 ->test($halamanEdit, ['record' => $kosong->getRouteKey()])
