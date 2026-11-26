@@ -15,8 +15,10 @@ use App\Models\Rekening;
 use App\Models\SedekahQris;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Qris\PayloadQris;
 use Carbon\Carbon;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Tables\Columns\TextColumn;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -382,5 +384,119 @@ class PanelQrisTest extends TestCase
             ->assertSee('Simulasi')
             ->assertTableColumnHasDescription('user.name', 'Disembunyikan', $sedekahTersembunyi)
             ->assertTableColumnDoesNotHaveDescription('user.name', 'Disembunyikan', $sedekahTerbuka);
+    }
+
+    public function test_simpan_teks_qris_statis(): void
+    {
+        $statis = $this->qrisStatisContoh();
+        $dinamis = PayloadQris::susun([
+            '00' => '01',
+            '01' => '12',
+            '52' => '8661',
+            '53' => '360',
+            '54' => '25000',
+            '58' => 'ID',
+            '59' => 'MASJID CONTOH',
+            '60' => 'SURABAYA',
+        ]);
+
+        $komponen = Livewire::actingAs($this->bendahara)
+            ->test(PengaturanQris::class)
+            ->assertOk()
+            ->assertFormFieldExists('statis', function (Textarea $textarea): bool {
+                $this->assertSame('Teks QRIS statis masjid', $textarea->getLabel());
+
+                return true;
+            })
+            ->assertSee('Pindai QR poster QRIS masjid dengan aplikasi pemindai QR biasa (bukan aplikasi bank), lalu tempel teksnya di sini. Diawali 000201.')
+            ->assertSee('rows="3"', false)
+            ->assertDontSee('Terbaca:');
+
+        $statisDenganBarisBaru = "  \n".substr($statis, 0, 24)."\r\n".substr($statis, 24)."  ";
+
+        $komponen
+            ->fillForm([
+                'rekening_id' => $this->bsi->id,
+                'kategori_id' => $this->pemasukanUmum->id,
+                'dana_rekap_id' => $this->operasional->id,
+                'statis' => $statisDenganBarisBaru,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified('Pengaturan QRIS disimpan.')
+            ->assertSee('Terbaca: MASJID CONTOH, SURABAYA');
+
+        $this->assertSame($statis, Setting::get('qris.statis'));
+
+        Livewire::actingAs($this->bendahara)
+            ->test(PengaturanQris::class)
+            ->assertSchemaStateSet(['statis' => $statis])
+            ->assertSee('Terbaca: MASJID CONTOH, SURABAYA');
+
+        Livewire::actingAs($this->bendahara)
+            ->test(PengaturanQris::class)
+            ->fillForm([
+                'rekening_id' => $this->bsi->id,
+                'kategori_id' => $this->pemasukanUmum->id,
+                'dana_rekap_id' => $this->operasional->id,
+                'statis' => 'teks-rusak',
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['statis'])
+            ->assertSee('Teks QRIS tidak terbaca. Salin ulang dari aplikasi pemindai QR.')
+            ->assertNotNotified();
+
+        $this->assertSame($statis, Setting::get('qris.statis'));
+
+        Livewire::actingAs($this->bendahara)
+            ->test(PengaturanQris::class)
+            ->fillForm([
+                'rekening_id' => $this->bsi->id,
+                'kategori_id' => $this->pemasukanUmum->id,
+                'dana_rekap_id' => $this->operasional->id,
+                'statis' => $dinamis,
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['statis'])
+            ->assertSee('Teks ini bukan QRIS statis.')
+            ->assertNotNotified();
+
+        $this->assertSame($statis, Setting::get('qris.statis'));
+
+        Livewire::actingAs($this->bendahara)
+            ->test(PengaturanQris::class)
+            ->fillForm([
+                'rekening_id' => $this->bsi->id,
+                'kategori_id' => $this->pemasukanUmum->id,
+                'dana_rekap_id' => $this->operasional->id,
+                'statis' => '',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified('Pengaturan QRIS disimpan.')
+            ->assertDontSee('Terbaca:');
+
+        $this->assertNull(Setting::get('qris.statis'));
+    }
+
+    private function qrisStatisContoh(): string
+    {
+        return PayloadQris::susun([
+            '00' => '01',
+            '01' => '11',
+            '26' => PayloadQris::tlv('00', 'ID.CO.BANKBSI.WWW')
+                .PayloadQris::tlv('01', '936004510000000001')
+                .PayloadQris::tlv('02', '000000000000001')
+                .PayloadQris::tlv('03', 'URE'),
+            '51' => PayloadQris::tlv('00', 'ID.CO.QRIS.WWW')
+                .PayloadQris::tlv('02', 'ID0000000000001')
+                .PayloadQris::tlv('03', 'URE'),
+            '52' => '8661',
+            '53' => '360',
+            '58' => 'ID',
+            '59' => 'MASJID CONTOH',
+            '60' => 'SURABAYA',
+            '61' => '60000',
+        ]);
     }
 }

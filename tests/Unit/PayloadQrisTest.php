@@ -50,4 +50,124 @@ class PayloadQrisTest extends TestCase
 
         PayloadQris::tlv('59', str_repeat('A', 100));
     }
+
+    public function test_urai_membaca_tag_dan_memeriksa_crc(): void
+    {
+        $masukan = $this->tagQrisStatisContoh();
+        $statis = PayloadQris::susun($masukan);
+
+        $hasil = PayloadQris::urai($statis);
+
+        $this->assertSame($masukan, $hasil);
+        $this->assertArrayNotHasKey('63', $hasil);
+    }
+
+    public function test_urai_menolak_crc_salah(): void
+    {
+        $statis = PayloadQris::susun($this->tagQrisStatisContoh());
+        $pengganti = substr($statis, -1) === '0' ? '1' : '0';
+        $rusak = substr($statis, 0, -1).$pengganti;
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Teks QRIS tidak valid.');
+
+        PayloadQris::urai($rusak);
+    }
+
+    public function test_urai_menolak_teks_rusak(): void
+    {
+        $panjangMelebihiSisa = '0005016304'.PayloadQris::crc16('0005016304');
+        $nonAngka = 'ab02126304'.PayloadQris::crc16('ab02126304');
+
+        foreach (['abc', '', $panjangMelebihiSisa, $nonAngka] as $teksRusak) {
+            try {
+                PayloadQris::urai($teksRusak);
+                $this->fail("Seharusnya menolak teks QRIS rusak: {$teksRusak}");
+            } catch (InvalidArgumentException $e) {
+                $this->assertSame('Teks QRIS tidak valid.', $e->getMessage());
+            }
+        }
+    }
+
+    public function test_dari_statis(): void
+    {
+        $tagStatis = $this->tagQrisStatisContoh();
+        $statis = PayloadQris::susun($tagStatis);
+
+        $dinamis = PayloadQris::dariStatis($statis, 25_000);
+
+        $this->assertMatchesRegularExpression('/6304[0-9A-F]{4}$/', $dinamis);
+        $this->assertSame(PayloadQris::crc16(substr($dinamis, 0, -4)), substr($dinamis, -4));
+
+        $hasil = PayloadQris::urai($dinamis);
+
+        $this->assertSame('01', $hasil['00'] ?? null);
+        $this->assertSame('12', $hasil['01'] ?? null);
+        $this->assertSame('25000', $hasil['54'] ?? null);
+
+        foreach (['26', '51', '52', '53', '58', '59', '60', '61'] as $tagTetap) {
+            $this->assertSame($tagStatis[$tagTetap], $hasil[$tagTetap] ?? null);
+        }
+
+        foreach (['55', '56', '57', '62', '63'] as $tagDibuang) {
+            $this->assertArrayNotHasKey($tagDibuang, $hasil);
+        }
+    }
+
+    public function test_dari_statis_menolak_yang_bukan_statis(): void
+    {
+        $tagDinamis = $this->tagQrisStatisContoh();
+        $tagDinamis['01'] = '12';
+        $dinamis = PayloadQris::susun($tagDinamis);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Teks ini bukan QRIS statis.');
+
+        PayloadQris::dariStatis($dinamis, 25_000);
+    }
+
+    public function test_dari_statis_membuang_tip_dan_nominal_lama(): void
+    {
+        $tagStatis = $this->tagQrisStatisContoh();
+        $tagStatis['54'] = '1000';
+        $tagStatis['55'] = '01';
+        $tagStatis['56'] = '500';
+        $tagStatis['57'] = '10';
+        $tagStatis['62'] = PayloadQris::tlv('05', 'REF-LAMA');
+
+        $statis = PayloadQris::susun($tagStatis);
+        $dinamis = PayloadQris::dariStatis($statis, 75_000);
+        $hasil = PayloadQris::urai($dinamis);
+
+        $this->assertSame('12', $hasil['01'] ?? null);
+        $this->assertSame('75000', $hasil['54'] ?? null);
+        $this->assertArrayNotHasKey('55', $hasil);
+        $this->assertArrayNotHasKey('56', $hasil);
+        $this->assertArrayNotHasKey('57', $hasil);
+        $this->assertArrayNotHasKey('62', $hasil);
+    }
+
+    /**
+     * @return array<int|string, string>
+     */
+    private function tagQrisStatisContoh(): array
+    {
+        return [
+            '00' => '01',
+            '01' => '11',
+            '26' => PayloadQris::tlv('00', 'ID.CO.BANKBSI.WWW')
+                .PayloadQris::tlv('01', '936004510000000001')
+                .PayloadQris::tlv('02', '000000000000001')
+                .PayloadQris::tlv('03', 'URE'),
+            '51' => PayloadQris::tlv('00', 'ID.CO.QRIS.WWW')
+                .PayloadQris::tlv('02', 'ID0000000000001')
+                .PayloadQris::tlv('03', 'URE'),
+            '52' => '8661',
+            '53' => '360',
+            '58' => 'ID',
+            '59' => 'MASJID CONTOH',
+            '60' => 'SURABAYA',
+            '61' => '60000',
+        ];
+    }
 }
