@@ -11,8 +11,13 @@ use App\Filament\Resources\Jamaah\Pages\EditJamaah;
 use App\Filament\Resources\Jamaah\Pages\ListJamaah;
 use App\Models\Jamaah;
 use App\Models\User;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -136,8 +141,8 @@ class JamaahResourceTest extends TestCase
             ->assertSee('Jl. CitraLand Utama 8')
             ->assertSee('Jl. Raya Menganti No. 12')
             ->assertSee('6281355556666')
-            ->assertSee('Laki-laki')
-            ->assertSee('Perempuan')
+            ->assertCanNotRenderTableColumn('jenis_kelamin')
+            ->assertCanNotRenderTableColumn('punya_akun')
             ->assertTableColumnStateSet('punya_akun', 'Ya', record: $this->petugas->jamaah)
             ->assertTableColumnStateSet('punya_akun', 'Tidak', record: $ahmad)
             ->searchTable('Siti Aminah')
@@ -546,8 +551,8 @@ class JamaahResourceTest extends TestCase
         $komponen = Livewire::actingAs($this->petugas)
             ->test(ListJamaah::class)
             ->mountAction(TestAction::make('gabungkan')->table($tetap))
-            ->assertMountedActionModalSee("Gabungkan ke {$tetap->nama}")
-            ->assertMountedActionModalSee("Data yang dipilih akan dihapus. Isian yang kosong di {$tetap->nama} diisi dari data itu, dan akunnya (bila ada) pindah ke {$tetap->nama}.")
+            ->assertMountedActionModalSee("Gabungkan data dobel ke {$tetap->nama}")
+            ->assertMountedActionModalSee("{$tetap->nama} tetap ada. Data yang dipilih di bawah dihapus; isian yang kosong di {$tetap->nama} diisi dari data itu, dan akunnya (bila ada) pindah ke {$tetap->nama}.")
             ->assertFormFieldExists('lain_id', function (Select $select) use ($tetap, $cocok, $tidakCocok): bool {
                 $opsiAwal = $select->getOptions();
                 $kunciOpsi = array_keys($opsiAwal);
@@ -676,5 +681,112 @@ class JamaahResourceTest extends TestCase
         $this->assertSame([], $komponen->instance()->getTable()->getToolbarActions());
         $this->assertSame([], $komponen->instance()->getTable()->getHeaderActions());
         $this->assertFalse(Gate::forUser($this->petugas)->allows('deleteAny', Jamaah::class));
+    }
+
+    public function test_aksi_jamaah_di_menu_titik_tiga(): void
+    {
+        $jamaah = Jamaah::factory()->create(['user_id' => null, 'nama' => 'Ahmad Contoh']);
+
+        $komponen = Livewire::actingAs($this->petugas)
+            ->test(ListJamaah::class)
+            ->assertOk()
+            ->assertTableColumnExists('nama', fn (TextColumn $column): bool => $column->getVisibleFrom() === null && ! $column->isToggledHiddenByDefault(), $jamaah)
+            ->assertTableColumnExists('no_wa', fn (TextColumn $column): bool => $column->getVisibleFrom() === null && ! $column->isToggledHiddenByDefault(), $jamaah)
+            ->assertTableColumnExists('wilayah', fn (TextColumn $column): bool => $column->getVisibleFrom() === null && ! $column->isToggledHiddenByDefault(), $jamaah)
+            ->assertTableColumnExists('mungkin_sama', fn (TextColumn $column): bool => $column->getVisibleFrom() === null && ! $column->isToggledHiddenByDefault(), $jamaah)
+            ->assertTableColumnExists('alamat', fn (TextColumn $column): bool => $column->getVisibleFrom() === 'md', $jamaah)
+            ->assertTableColumnExists('jenis_kelamin', fn (TextColumn $column): bool => $column->isToggledHiddenByDefault(), $jamaah)
+            ->assertTableColumnExists('punya_akun', fn (TextColumn $column): bool => $column->isToggledHiddenByDefault(), $jamaah);
+
+        $recordActions = array_values($komponen->instance()->getTable()->getRecordActions());
+        $this->assertCount(2, $recordActions);
+        $this->assertInstanceOf(EditAction::class, $recordActions[0]);
+        $this->assertSame('edit', $recordActions[0]->getName());
+        $this->assertInstanceOf(ActionGroup::class, $recordActions[1]);
+        $this->assertSame(
+            ['ubahWilayah', 'gabungkan', 'delete'],
+            array_keys($recordActions[1]->getFlatActions()),
+        );
+    }
+
+    public function test_hapus_jamaah_dijelaskan(): void
+    {
+        $jamaah = Jamaah::factory()->create(['user_id' => null, 'nama' => 'Ahmad Contoh']);
+        $penjelasan = 'Data jamaah ini dihapus permanen. Akun login-nya (bila ada) tidak ikut terhapus.';
+
+        Livewire::actingAs($this->petugas)
+            ->test(ListJamaah::class)
+            ->assertActionExists(
+                TestAction::make('delete')->table($jamaah),
+                fn (DeleteAction $action): bool => $action->getModalDescription() === $penjelasan,
+            )
+            ->mountAction(TestAction::make('delete')->table($jamaah))
+            ->assertMountedActionModalSee($penjelasan);
+
+        Livewire::actingAs($this->petugas)
+            ->test(EditJamaah::class, ['record' => $jamaah->getRouteKey()])
+            ->assertActionExists(
+                'delete',
+                fn (DeleteAction $action): bool => $action->getModalDescription() === $penjelasan,
+            )
+            ->mountAction('delete')
+            ->assertMountedActionModalSee($penjelasan);
+    }
+
+    public function test_gabungkan_menjelaskan_arah(): void
+    {
+        $ahmad = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Ahmad Contoh',
+        ]);
+        Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Ahmad Dobel',
+        ]);
+
+        Livewire::actingAs($this->petugas)
+            ->test(ListJamaah::class)
+            ->mountAction(TestAction::make('gabungkan')->table($ahmad))
+            ->assertMountedActionModalSee('Gabungkan data dobel ke Ahmad Contoh')
+            ->assertMountedActionModalSee('Ahmad Contoh tetap ada. Data yang dipilih di bawah dihapus; isian yang kosong di Ahmad Contoh diisi dari data itu, dan akunnya (bila ada) pindah ke Ahmad Contoh.')
+            ->assertFormFieldExists('lain_id', fn (Select $field): bool => $field->getLabel() === 'Data dobel yang akan dihapus')
+            ->assertMountedActionModalSee('Data dobel yang akan dihapus');
+    }
+
+    public function test_kolom_tanda_bernama_kemungkinan_dobel(): void
+    {
+        $jamaah = Jamaah::factory()->create(['user_id' => null, 'nama' => 'Ahmad Contoh']);
+
+        Livewire::actingAs($this->petugas)
+            ->test(ListJamaah::class)
+            ->assertOk()
+            ->assertTableColumnExists('mungkin_sama', fn (TextColumn $column): bool => $column->getLabel() === 'Kemungkinan dobel', $jamaah)
+            ->assertSee('Kemungkinan dobel');
+    }
+
+    public function test_email_terkunci_dijelaskan(): void
+    {
+        $userAkun = User::factory()->create(['email' => 'akun@contoh.test']);
+        $jamaahDenganAkun = $userAkun->jamaah;
+        $jamaahTanpaAkun = Jamaah::factory()->create([
+            'user_id' => null,
+            'email' => 'tanpa.akun@contoh.test',
+        ]);
+
+        Livewire::actingAs($this->petugas)
+            ->test(EditJamaah::class, ['record' => $jamaahDenganAkun->getRouteKey()])
+            ->assertOk()
+            ->assertFormFieldDisabled('email')
+            ->assertFormFieldExists('email', fn (TextInput $field): bool => $field->getHelperText() === 'Terkunci karena sudah tertaut ke akun jamaah.')
+            ->assertSee('Terkunci karena sudah tertaut ke akun jamaah.')
+            ->assertDontSee('Bila diisi dengan Gmail jamaah, akunnya tertaut otomatis saat ia login.');
+
+        Livewire::actingAs($this->petugas)
+            ->test(EditJamaah::class, ['record' => $jamaahTanpaAkun->getRouteKey()])
+            ->assertOk()
+            ->assertFormFieldEnabled('email')
+            ->assertFormFieldExists('email', fn (TextInput $field): bool => $field->getHelperText() === 'Bila diisi dengan Gmail jamaah, akunnya tertaut otomatis saat ia login.')
+            ->assertSee('Bila diisi dengan Gmail jamaah, akunnya tertaut otomatis saat ia login.')
+            ->assertDontSee('Terkunci karena sudah tertaut ke akun jamaah.');
     }
 }
