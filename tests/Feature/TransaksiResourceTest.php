@@ -1198,13 +1198,13 @@ class TransaksiResourceTest extends TestCase
             ->assertSee("\u{2212}Rp1.000")
             ->assertTableColumnHasDescription('tanggal', 'Pemasukan Umum', $masuk)
             ->assertTableColumnHasDescription('tanggal', '—', $saldoAwal)
-            ->assertTableColumnExists('kategori.nama', fn (TextColumn $column): bool => $column->getVisibleFrom() === 'md', $masuk)
             ->assertTableColumnExists('dana.nama', fn (TextColumn $column): bool => $column->getVisibleFrom() === 'md', $masuk)
             ->assertTableColumnExists('keterangan', fn (TextColumn $column): bool => $column->getVisibleFrom() === 'md', $masuk)
             ->assertTableColumnExists('rekening.nama', fn (TextColumn $column): bool => $column->isToggledHiddenByDefault(), $masuk)
             ->assertTableColumnExists('pembuat.name', fn (TextColumn $column): bool => $column->isToggledHiddenByDefault(), $masuk);
 
         $table = $komponen->instance()->getTable();
+        $this->assertNull($table->getColumn('kategori.nama'));
         $this->assertNull($table->getColumn('masuk'));
         $this->assertNull($table->getColumn('keluar'));
         $this->assertNotNull($table->getColumn('nominal'));
