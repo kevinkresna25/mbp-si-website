@@ -412,7 +412,7 @@ class PanelQrisTest extends TestCase
             ->assertSee('rows="3"', false)
             ->assertDontSee('Terbaca:');
 
-        $statisDenganBarisBaru = "  \n".substr($statis, 0, 24)."\r\n".substr($statis, 24)."  ";
+        $statisDenganBarisBaru = "  \n".substr($statis, 0, 24)."\r\n".substr($statis, 24).'  ';
 
         $komponen
             ->fillForm([
