@@ -69,10 +69,6 @@ class TransaksiTable
                         JenisTransaksi::Penyesuaian => 'danger',
                         default => 'gray',
                     }),
-                TextColumn::make('kategori.nama')
-                    ->label('Kategori')
-                    ->placeholder('—')
-                    ->visibleFrom('md'),
                 TextColumn::make('dana.nama')
                     ->label('Dana')
                     ->visibleFrom('md'),
