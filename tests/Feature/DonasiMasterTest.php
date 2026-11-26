@@ -552,7 +552,6 @@ class DonasiMasterTest extends TestCase
                 'mulai' => '2026-11-01',
                 'selesai' => '2026-12-31',
                 'gambar' => $gambar,
-                'urutan' => 1,
                 'aktif' => true,
             ])
             ->call('create')
@@ -880,5 +879,228 @@ class DonasiMasterTest extends TestCase
             'aktif' => true,
         ]);
         $this->get(route('donasi.kampanye.gambar', $kampanyePathLuar))->assertNotFound();
+    }
+
+    public function test_form_kampanye_tanpa_urutan_dan_tabel_bisa_diurutkan_seret_geser(): void
+    {
+        $kanalPertama = KanalDonasi::create([
+            'nama' => 'Kanal Pertama',
+            'dana_id' => $this->pembangunan->id,
+            'rekening_id' => $this->bsi->id,
+            'urutan' => 1,
+            'aktif' => true,
+        ]);
+        $kanalKedua = KanalDonasi::create([
+            'nama' => 'Kanal Kedua',
+            'dana_id' => $this->operasional->id,
+            'rekening_id' => $this->bsi->id,
+            'urutan' => 2,
+            'aktif' => true,
+        ]);
+
+        $kampanyePertama = Kampanye::create([
+            'judul' => 'Kampanye Pertama',
+            'dana_id' => $this->pembangunan->id,
+            'target' => 100_000_000,
+            'mulai' => '2026-11-01',
+            'urutan' => 1,
+            'aktif' => true,
+        ]);
+        $kampanyeKedua = Kampanye::create([
+            'judul' => 'Kampanye Kedua',
+            'dana_id' => $this->operasional->id,
+            'target' => 50_000_000,
+            'mulai' => '2026-11-01',
+            'urutan' => 2,
+            'aktif' => true,
+        ]);
+
+        Livewire::actingAs($this->bendahara)
+            ->test(CreateKampanye::class)
+            ->assertOk()
+            ->assertFormFieldDoesNotExist('urutan');
+
+        Livewire::actingAs($this->bendahara)
+            ->test(EditKampanye::class, ['record' => $kampanyePertama->getRouteKey()])
+            ->assertOk()
+            ->assertFormFieldDoesNotExist('urutan');
+
+        $komponenKanal = Livewire::actingAs($this->bendahara)
+            ->test(ListKanalDonasi::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$kanalPertama, $kanalKedua], inOrder: true);
+
+        $tabelKanal = $komponenKanal->instance()->getTable();
+        $this->assertTrue($tabelKanal->isReorderable());
+        $this->assertSame('urutan', $tabelKanal->getReorderColumn());
+        $this->assertNull($tabelKanal->getColumn('urutan'));
+
+        $komponenKanal->call('reorderTable', [(string) $kanalKedua->getKey(), (string) $kanalPertama->getKey()]);
+
+        $this->assertLessThan($kanalPertama->fresh()->urutan, $kanalKedua->fresh()->urutan);
+
+        Livewire::actingAs($this->bendahara)
+            ->test(ListKanalDonasi::class)
+            ->assertCanSeeTableRecords([$kanalKedua->fresh(), $kanalPertama->fresh()], inOrder: true);
+
+        $komponenKampanye = Livewire::actingAs($this->bendahara)
+            ->test(ListKampanye::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$kampanyePertama, $kampanyeKedua], inOrder: true);
+
+        $tabelKampanye = $komponenKampanye->instance()->getTable();
+        $this->assertTrue($tabelKampanye->isReorderable());
+        $this->assertSame('urutan', $tabelKampanye->getReorderColumn());
+        $this->assertNull($tabelKampanye->getColumn('urutan'));
+
+        $komponenKampanye->call('reorderTable', [(string) $kampanyeKedua->getKey(), (string) $kampanyePertama->getKey()]);
+
+        $this->assertLessThan($kampanyePertama->fresh()->urutan, $kampanyeKedua->fresh()->urutan);
+
+        Livewire::actingAs($this->bendahara)
+            ->test(ListKampanye::class)
+            ->assertCanSeeTableRecords([$kampanyeKedua->fresh(), $kampanyePertama->fresh()], inOrder: true);
+
+        $this->get(route('donasi'))
+            ->assertOk()
+            ->assertSeeInOrder(['Kampanye Kedua', 'Kampanye Pertama'])
+            ->assertSeeInOrder(['Kanal Kedua', 'Kanal Pertama']);
+    }
+
+    public function test_urutan_otomatis_bertambah_saat_membuat_kanal_dan_kampanye(): void
+    {
+        Livewire::actingAs($this->bendahara)
+            ->test(CreateKanalDonasi::class)
+            ->fillForm([
+                'nama' => 'Kanal Pertama',
+                'dana_id' => $this->pembangunan->id,
+                'rekening_id' => $this->bsi->id,
+                'aktif' => true,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        Livewire::actingAs($this->bendahara)
+            ->test(CreateKanalDonasi::class)
+            ->fillForm([
+                'nama' => 'Kanal Kedua',
+                'dana_id' => $this->operasional->id,
+                'rekening_id' => $this->bsi->id,
+                'aktif' => true,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $kanal1 = KanalDonasi::query()->where('nama', 'Kanal Pertama')->firstOrFail();
+        $kanal2 = KanalDonasi::query()->where('nama', 'Kanal Kedua')->firstOrFail();
+        $kanal3 = KanalDonasi::create([
+            'nama' => 'Kanal Seeder',
+            'dana_id' => $this->pembangunan->id,
+            'rekening_id' => $this->bsi->id,
+            'urutan' => 5,
+            'aktif' => true,
+        ]);
+        $kanal4 = KanalDonasi::create([
+            'nama' => 'Kanal Nol',
+            'dana_id' => $this->pembangunan->id,
+            'rekening_id' => $this->bsi->id,
+            'urutan' => 0,
+            'aktif' => true,
+        ]);
+        $kanal5 = KanalDonasi::create([
+            'nama' => 'Kanal Null',
+            'dana_id' => $this->pembangunan->id,
+            'rekening_id' => $this->bsi->id,
+            'urutan' => null,
+            'aktif' => true,
+        ]);
+
+        $this->assertSame(1, $kanal1->urutan);
+        $this->assertSame(2, $kanal2->urutan);
+        $this->assertSame(5, $kanal3->urutan);
+        $this->assertSame(6, $kanal4->urutan);
+        $this->assertSame(7, $kanal5->urutan);
+
+        Livewire::actingAs($this->bendahara)
+            ->test(CreateKampanye::class)
+            ->fillForm([
+                'judul' => 'Kampanye Pertama',
+                'dana_id' => $this->pembangunan->id,
+                'target' => 100_000_000,
+                'mulai' => '2026-11-01',
+                'aktif' => true,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        Livewire::actingAs($this->bendahara)
+            ->test(CreateKampanye::class)
+            ->fillForm([
+                'judul' => 'Kampanye Kedua',
+                'dana_id' => $this->operasional->id,
+                'target' => 50_000_000,
+                'mulai' => '2026-11-01',
+                'aktif' => true,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $kampanye1 = Kampanye::query()->where('judul', 'Kampanye Pertama')->firstOrFail();
+        $kampanye2 = Kampanye::query()->where('judul', 'Kampanye Kedua')->firstOrFail();
+        $kampanye3 = Kampanye::create([
+            'judul' => 'Kampanye Seeder',
+            'dana_id' => $this->pembangunan->id,
+            'target' => 50_000_000,
+            'mulai' => '2026-11-01',
+            'urutan' => 5,
+            'aktif' => true,
+        ]);
+        $kampanye4 = Kampanye::create([
+            'judul' => 'Kampanye Nol',
+            'dana_id' => $this->pembangunan->id,
+            'target' => 50_000_000,
+            'mulai' => '2026-11-01',
+            'urutan' => 0,
+            'aktif' => true,
+        ]);
+        $kampanye5 = Kampanye::create([
+            'judul' => 'Kampanye Null',
+            'dana_id' => $this->pembangunan->id,
+            'target' => 50_000_000,
+            'mulai' => '2026-11-01',
+            'urutan' => null,
+            'aktif' => true,
+        ]);
+
+        $this->assertSame(1, $kampanye1->urutan);
+        $this->assertSame(2, $kampanye2->urutan);
+        $this->assertSame(5, $kampanye3->urutan);
+        $this->assertSame(6, $kampanye4->urutan);
+        $this->assertSame(7, $kampanye5->urutan);
+
+        // Urutan sama di halaman /donasi tetap diurutkan berdasarkan id menaik.
+        $kanalSama = KanalDonasi::create([
+            'nama' => 'Kanal Urutan Sama',
+            'dana_id' => $this->pembangunan->id,
+            'rekening_id' => $this->bsi->id,
+            'urutan' => 1,
+            'aktif' => true,
+        ]);
+        $kampanyeSama = Kampanye::create([
+            'judul' => 'Kampanye Urutan Sama',
+            'dana_id' => $this->pembangunan->id,
+            'target' => 50_000_000,
+            'mulai' => '2026-11-01',
+            'urutan' => 1,
+            'aktif' => true,
+        ]);
+
+        $this->assertGreaterThan($kanal1->id, $kanalSama->id);
+        $this->assertGreaterThan($kampanye1->id, $kampanyeSama->id);
+
+        $this->get(route('donasi'))
+            ->assertOk()
+            ->assertSeeInOrder(['Kampanye Pertama', 'Kampanye Urutan Sama', 'Kampanye Kedua'])
+            ->assertSeeInOrder(['Kanal Pertama', 'Kanal Urutan Sama', 'Kanal Kedua']);
     }
 }
