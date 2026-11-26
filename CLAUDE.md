@@ -88,20 +88,20 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** penyederhanaan panel ronde 2 selesai di `main` (`2042f6c`, 2026-11-26): Struktur seret-geser + Hapus nonaktif
-  dengan alasan, tabel Kegiatan/Jamaah muat di HP (menu ⋮), pop-up dijelaskan, kontak Pesan Kontak bisa diketuk, penjelasan
-  Peran, istilah Kabar/Profil/Jadwal Sholat diganti. Tahap 1–5, revisi Data Diri, normalisasi WA, dan arah visual (`DESIGN.md`)
-  sudah lebih dulu.
-- **Deploy uji:** `2042f6c` di `https://masjid.thelol.me` (2026-11-26) + data contoh `KeuanganContohSeeder`,
-  `DonasiContohSeeder`, `KontenContohSeeder`. Login Google jalan (OAuth client milik pemilik, mode *Testing*: akun lain
-  harus didaftarkan sebagai test user); akun pemilik Admin dan hanya melihat menu Keuangan, Donasi, Pengguna, Jadwal Sholat.
-- **Rollback terbaru:** image `mbp-website:pre-penyederhanaan-ronde-2` (= `4646369`) + cadangan
-  `~/backups/mbp-*-pre-penyederhanaan-ronde-2-20261126-065302.*`; tanpa migrasi, cukup image (resep di skill `vm-deploy`).
-- **▶ Berikutnya:** rencana + implementasi **QRIS dinamis** (BSI tiruan, Donasi wajib login, papan skor, rekap QRIS statis per
-  periode) sesuai `docs/superpowers/specs/2026-11-26-qris-dinamis-relawan-design.md`; grilling sudah disetujui pemilik 2026-11-26.
-  Relawan pembangunan menunggu keputusan rapat (hukum/akad hak relawan). Pengajuan API BSI ke cabang = **Butuh pemilik**.
+- **Posisi:** QRIS dinamis selesai di `main` (`a029fcd`, 2026-11-26): Donasi wajib login, QR dinamis 15 menit lewat gerbang
+  `BsiTiruan` + tombol Simulasikan pembayaran (hanya `QRIS_SIMULASI=true`), pelunasan otomatis jadi Transaksi atas nama jamaah,
+  Papan Sedekah (Terajin, Terbanyak tanpa rupiah, Hamba Allah), Rekap QRIS poster/kotak per periode + pengingat dasbor.
+  Sebelumnya: tahap 1–5, penyederhanaan ronde 1–2, revisi Data Diri, normalisasi WA, arah visual (`DESIGN.md`).
+- **Deploy uji:** `a029fcd` di `https://masjid.thelol.me` (2026-11-26) + data contoh `KeuanganContohSeeder`,
+  `DonasiContohSeeder`, `KontenContohSeeder`; setelan QRIS demo terisi, `QRIS_SIMULASI=true` di `.env` deploy uji. Login
+  Google jalan (OAuth client milik pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user).
+- **Rollback terbaru:** image `mbp-website:pre-qris-dinamis` (= `2042f6c`) + `migrate:rollback --step=1`, cadangan
+  `~/backups/mbp-*-pre-qris-dinamis-20261126-121525.*` (resep di skill `vm-deploy`).
+- **▶ Berikutnya:** pemilik mencoba demo QRIS di HP (login → Donasi → Buat QRIS → Simulasikan → Papan Sedekah → panel). Lalu
+  pilih dari antrean: Relawan pembangunan (sesudah rapat), tambal 6 advisori Symfony (R5 rencana QRIS), Inventaris/Mustahik/
+  Zakat. BSI asli sesudah akses API keluar (perhatikan R2). Pengajuan API BSI ke cabang = **Butuh pemilik**.
 - **Antrean:** Inventaris, Mustahik, modul Zakat (ditunda pemilik 2026-11-26; Zakat butuh foto buku zakat); go-live (Saldo
   Awal, domain utama); penyesuaian atau redesain UI/UX sesudah semua fitur rilis 1 ada (`DESIGN.md` dianggap hidup). **Butuh
   pemilik:** periksa teks Kebijakan Privasi; label "data contoh" di deploy uji; Kanal Donasi, Kampanye, Rekening asli diisi
   Bendahara lewat panel; uji sekali di subdomain Hostinger; cron `schedule:run`, batas unggah, dan IP pengunjung (CDN) di
-  Hostinger saat go-live; `git push` (lokal jauh di depan `origin`).
+  Hostinger saat go-live; Sedekah QRIS di produksi menunggu BSI asli (`QRIS_SIMULASI` jangan diisi); `git push` (lokal jauh di depan `origin`).

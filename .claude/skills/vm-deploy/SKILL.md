@@ -92,3 +92,7 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
 - 2026-11-26 penyederhanaan ronde 2 (`2042f6c`, tanpa migrasi): image `mbp-website:pre-penyederhanaan-ronde-2` (= `4646369`),
   cadangan `~/backups/mbp-db-pre-penyederhanaan-ronde-2-20261126-065302.sql.gz` dan
   `~/backups/mbp-storage-pre-penyederhanaan-ronde-2-20261126-065302.tar.gz`. Rollback cukup image.
+- 2026-11-26 QRIS dinamis (`a029fcd`, migrasi `000010` membuat `sedekah_qris`, `rekap_qris`, `users.sembunyikan_nama`):
+  image `mbp-website:pre-qris-dinamis` (= `2042f6c`), cadangan `~/backups/mbp-db-pre-qris-dinamis-20261126-121525.sql.gz` dan
+  `~/backups/mbp-storage-pre-qris-dinamis-20261126-121525.tar.gz`. Rollback: image + `migrate:rollback --step=1` (atau
+  pulihkan DB). `.env` deploy uji berisi `QRIS_SIMULASI=true` (hanya di sini, jangan di produksi).

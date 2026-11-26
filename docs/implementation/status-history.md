@@ -136,3 +136,18 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
 - Review: spesifikasi tanpa temuan penting. R1 (Penting, dikerjakan Claude): email dari form publik yang berisi `?&%=#` tidak
   lagi dijadikan tautan `mailto:`. Suite VM `1613c45`: 640 lulus, 7883 asersi, Pint 240 berkas.
 - Merge lokal `2042f6c`; deploy uji tanpa migrasi, semua rute publik 200, log tanpa galat.
+
+## 2026-11-26 — QRIS dinamis (BSI tiruan), Papan Sedekah, Rekap QRIS
+
+- Grilling lima ronde disetujui pemilik ("okee sippp"); spek `docs/superpowers/specs/2026-11-26-qris-dinamis-relawan-design.md`.
+  Relawan pembangunan ditunda sampai rapat memutuskan hukum dan akad hak relawan.
+- AG Task 1–8 tanpa hambatan: tabel `sedekah_qris` dan `rekap_qris`, payload QRIS EMVCo dengan CRC, gerbang `BsiTiruan`,
+  pelunasan menjadi Transaksi pemasukan atas nama jamaah (idempoten, terkunci), Donasi wajib login dengan QR 15 menit dan
+  tombol Simulasikan pembayaran (hanya bila `QRIS_SIMULASI=true`), Papan Sedekah bulanan (Terajin, Terbanyak tanpa rupiah,
+  Hamba Allah), setelan sembunyikan nama di Akun, Pengaturan QRIS dan daftar Sedekah QRIS di panel, Rekap QRIS poster/kotak
+  per periode dan pengingat di dasbor.
+- Review: tanpa temuan Penting. Butir Kecil R1–R5 di rencana (catatan go-live soal simulasi dan gerbang tiruan, kabar BSI
+  yang telat, duplikasi kueri Dana, Dana rekap bisa diganti, 6 advisori Symfony bawaan). Suite VM `9143840`: 687 lulus,
+  8663 asersi, Pint 270 berkas.
+- Merge lokal `a029fcd`; deploy uji dengan migrasi `000010`, `QRIS_SIMULASI=true` di `.env` deploy uji, setelan demo
+  (Rekening BSI (contoh), Kategori Infaq Transfer, Dana rekap Operasional). Semua rute publik 200, log tanpa galat.
