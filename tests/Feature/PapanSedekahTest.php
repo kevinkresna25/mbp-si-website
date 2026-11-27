@@ -637,7 +637,7 @@ class PapanSedekahTest extends TestCase
         $bulanLalu = User::factory()->create(['name' => 'Jamaah Oktober Saja']);
         $rahasia = User::factory()->create(['name' => 'Jamaah Tersembunyi']);
 
-        // Peringkat Satu: 4 kali di November (Perak), 1 kali di pekan ini (23–29 Nov), 2 pekan beruntun.
+        // Peringkat Satu: 4 kali di November (Perak), 1 kali di pekan ini (23–29 Nov), 4 pekan beruntun.
         $this->buatLunas($pertama, 10_000, CarbonImmutable::create(2026, 11, 2, 9, 0, 0, 'Asia/Jakarta'));
         $this->buatLunas($pertama, 10_000, CarbonImmutable::create(2026, 11, 10, 9, 0, 0, 'Asia/Jakarta'));
         $this->buatLunas($pertama, 10_000, CarbonImmutable::create(2026, 11, 17, 9, 0, 0, 'Asia/Jakarta'));
@@ -699,7 +699,7 @@ class PapanSedekahTest extends TestCase
         $this->assertStringContainsString('Rp40.000', $panelTerbanyak);
         $this->assertStringContainsString('Rp25.000', $panelTerbanyak);
 
-        $this->assertStringContainsString('2 pekan', $panelIstiqomah);
+        $this->assertStringContainsString('4 pekan', $panelIstiqomah);
         $this->assertStringContainsString('1 pekan', $panelIstiqomah);
 
         // ?periode=pekan mengubah penjelasan dan data ke pekan ini.
@@ -796,13 +796,19 @@ class PapanSedekahTest extends TestCase
         $pertama = User::factory()->create(['name' => 'Grafik Satu']);
         $kedua = User::factory()->create(['name' => 'Grafik Dua']);
         $ketiga = User::factory()->create(['name' => 'Grafik Tiga']);
+        $keempat = User::factory()->create(['name' => 'Grafik Empat']);
+        $kelima = User::factory()->create(['name' => 'Grafik Lima']);
 
         $this->buatLunas($pertama, 100_000, CarbonImmutable::create(2026, 11, 24, 9, 0, 0, 'Asia/Jakarta'));
         $this->buatLunas($pertama, 50_000, CarbonImmutable::create(2026, 11, 25, 9, 0, 0, 'Asia/Jakarta'));
         $this->buatLunas($kedua, 80_000, CarbonImmutable::create(2026, 11, 25, 10, 0, 0, 'Asia/Jakarta'));
         $this->buatLunas($ketiga, 40_000, CarbonImmutable::create(2026, 11, 26, 9, 0, 0, 'Asia/Jakarta'));
+        $this->buatLunas($keempat, 20_000, CarbonImmutable::create(2026, 11, 26, 9, 30, 0, 'Asia/Jakarta'));
+        $this->buatLunas($kelima, 10_000, CarbonImmutable::create(2026, 11, 26, 9, 45, 0, 'Asia/Jakarta'));
 
-        $bulan = $this->get(route('papan-sedekah'))->assertOk();
+        $bulan = $this->get(route('papan-sedekah'))
+            ->assertOk()
+            ->assertSee('viewBox="0 0 600 240"', false);
         $htmlBulan = $bulan->getContent();
 
         $panelTerajin = $this->isiPanel($htmlBulan, 'panel-terajin');
@@ -813,7 +819,7 @@ class PapanSedekahTest extends TestCase
             $this->assertStringContainsString('<figure', $panel);
             $this->assertStringContainsString('<figcaption', $panel);
             $this->assertStringContainsString('Perlombaan 5 besar bulan ini', $panel);
-            $this->assertStringContainsString('viewBox="0 0 600 240"', $panel);
+            $this->assertStringContainsStringIgnoringCase('viewBox="0 0 600 240"', $panel);
             $this->assertStringContainsString('role="img"', $panel);
             $this->assertStringContainsString('aria-label="Grafik akumulasi 5 besar dari tanggal 1 sampai 26."', $panel);
             $this->assertStringContainsString('<polyline', $panel);
@@ -822,6 +828,8 @@ class PapanSedekahTest extends TestCase
             $this->assertStringContainsString('text-neutral-900', $panel);
             $this->assertStringContainsString('text-neutral-700', $panel);
             $this->assertStringContainsString('text-neutral-600', $panel);
+            $this->assertStringContainsString('text-neutral-500', $panel);
+            $this->assertStringContainsString('text-neutral-400', $panel);
         }
 
         // Grafik tidak muncul di tab Istiqomah.
