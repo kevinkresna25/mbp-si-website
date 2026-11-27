@@ -230,6 +230,7 @@ Aturan:
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 - Task 1: SELESAI | commit ad32b4a | `sh scripts/vm-test.sh --filter "PapanSedekahTest|TingkatSedekahTest"` → Tests: 14 passed (135 assertions) | merah dulu (1f4f025): 10 failed, 4 passed (TingkatSedekah & PeriodePapan belum ada); juga SedekahQrisContohSeederTest → Tests: 5 passed (1415 assertions)
+- Task 2: SELESAI | commit 9371f86 | `sh scripts/vm-test.sh --filter PapanSedekahTest` → Tests: 17 passed (129 assertions) | merah dulu (77cdb3b): 5 failed, 12 passed (PapanSedekah::istiqomah, posisi, grafik belum ada)
 
 ## Review
 
