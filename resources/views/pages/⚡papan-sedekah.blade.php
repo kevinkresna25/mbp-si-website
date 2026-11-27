@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\PeriodePapan;
+use App\Enums\TingkatSedekah;
 use App\Support\Qris\PapanSedekah;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -22,27 +24,30 @@ new #[Title('Papan Sedekah')] class extends Component
     }
 
     /**
-     * @return Collection<int, array{nama: string, hari: int}>
+     * @return Collection<int, array{user_id: int, nama: string, kali: int, tingkat: ?TingkatSedekah}>
      */
     #[Computed]
     public function terajin(): Collection
     {
-        return PapanSedekah::terajin($this->bulanIni->year, $this->bulanIni->month);
+        return PapanSedekah::terajin(PeriodePapan::Bulan, $this->bulanIni);
     }
 
     /**
-     * @return Collection<int, array{nama: string}>
+     * @return Collection<int, array{user_id: int, nama: string, total: int, tingkat: ?TingkatSedekah}>
      */
     #[Computed]
     public function terbanyak(): Collection
     {
-        return PapanSedekah::terbanyak($this->bulanIni->year, $this->bulanIni->month);
+        return PapanSedekah::terbanyak(PeriodePapan::Bulan, $this->bulanIni);
     }
 
+    /**
+     * @return array{jumlah: int, total: int}
+     */
     #[Computed]
-    public function hambaAllah(): int
+    public function hambaAllah(): array
     {
-        return PapanSedekah::hambaAllah($this->bulanIni->year, $this->bulanIni->month);
+        return PapanSedekah::hambaAllah(PeriodePapan::Bulan, $this->bulanIni);
     }
 };
 ?>
@@ -117,7 +122,7 @@ new #[Title('Papan Sedekah')] class extends Component
 
             @if ($this->terajin->isEmpty())
                 <p class="border-y border-neutral-200 py-6 text-neutral-600">
-                    {{ $this->hambaAllah === 0 ? 'Belum ada sedekah QRIS bulan ini.' : 'Belum ada nama di peringkat bulan ini.' }}
+                    {{ $this->hambaAllah['jumlah'] === 0 ? 'Belum ada sedekah QRIS bulan ini.' : 'Belum ada nama di peringkat bulan ini.' }}
                 </p>
             @else
                 <ol class="divide-y divide-neutral-200 border-y border-neutral-200">
@@ -128,7 +133,7 @@ new #[Title('Papan Sedekah')] class extends Component
                                 <span class="font-semibold text-neutral-900">{{ $baris['nama'] }}</span>
                             </span>
                             <span class="font-semibold tabular-nums text-neutral-700">
-                                {{ $baris['hari'] }} hari
+                                {{ $baris['kali'] }} kali
                             </span>
                         </li>
                     @endforeach
@@ -150,7 +155,7 @@ new #[Title('Papan Sedekah')] class extends Component
 
             @if ($this->terbanyak->isEmpty())
                 <p class="border-y border-neutral-200 py-6 text-neutral-600">
-                    {{ $this->hambaAllah === 0 ? 'Belum ada sedekah QRIS bulan ini.' : 'Belum ada nama di peringkat bulan ini.' }}
+                    {{ $this->hambaAllah['jumlah'] === 0 ? 'Belum ada sedekah QRIS bulan ini.' : 'Belum ada nama di peringkat bulan ini.' }}
                 </p>
             @else
                 <ol class="divide-y divide-neutral-200 border-y border-neutral-200">
@@ -165,9 +170,9 @@ new #[Title('Papan Sedekah')] class extends Component
         </div>
     </div>
 
-    @if ($this->hambaAllah > 0)
+    @if ($this->hambaAllah['jumlah'] > 0)
         <p class="border-y border-neutral-200 py-4 font-semibold tabular-nums text-neutral-900">
-            Hamba Allah: {{ $this->hambaAllah }} sedekah bulan ini
+            Hamba Allah: {{ $this->hambaAllah['jumlah'] }} sedekah bulan ini
         </p>
     @endif
 

@@ -2,98 +2,164 @@
 
 namespace App\Support\Qris;
 
+use App\Enums\PeriodePapan;
+use App\Enums\StatusSedekahQris;
+use App\Enums\TingkatSedekah;
+use App\Models\Jamaah;
 use App\Models\SedekahQris;
+use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use InvalidArgumentException;
 
 class PapanSedekah
 {
     /**
-     * Peringkat Terajin pada bulan tertentu menurut jumlah hari berbeda bersedekah (WIB).
+     * Peringkat Terajin pada periode tertentu menurut jumlah sedekah QRIS lunas.
      *
-     * @return Collection<int, array{nama: string, hari: int}>
+     * @return Collection<int, array{user_id: int, nama: string, kali: int, tingkat: ?TingkatSedekah}>
      */
-    public static function terajin(int $tahun, int $bulan, int $batas = 10): Collection
+    public static function terajin(PeriodePapan $periode, CarbonImmutable $kini, ?int $batas = 10): Collection
     {
-        $query = self::peringkatBulan($tahun, $bulan, $batas);
-        if ($query === null) {
-            return collect();
-        }
+        $baris = self::ambilBarisPeringkat($periode, $kini, $batas, 'COUNT(*) as kali', 'kali');
+        $tingkat = self::tingkatUntukBaris($baris, $kini);
 
-        return $query
-            ->selectRaw('users.name as nama, COUNT(DISTINCT DATE(sedekah_qris.lunas_at)) as hari, MIN(sedekah_qris.lunas_at) as pertama_at')
-            ->orderByDesc('hari')
-            ->orderBy('pertama_at')
-            ->orderBy('sedekah_qris.user_id')
-            ->toBase()
-            ->get()
-            ->map(static fn (object $baris): array => [
-                'nama' => (string) $baris->nama,
-                'hari' => (int) $baris->hari,
-            ]);
+        return $baris->map(static fn (object $item): array => [
+            'user_id' => (int) $item->user_id,
+            'nama' => (string) $item->nama,
+            'kali' => (int) $item->kali,
+            'tingkat' => $tingkat[(int) $item->user_id] ?? null,
+        ]);
     }
 
     /**
-     * Peringkat Terbanyak pada bulan tertentu menurut total nominal tanpa menampilkan nominalnya.
+     * Peringkat Terbanyak pada periode tertentu menurut total nominal sedekah QRIS lunas.
      *
-     * @return Collection<int, array{nama: string}>
+     * @return Collection<int, array{user_id: int, nama: string, total: int, tingkat: ?TingkatSedekah}>
      */
-    public static function terbanyak(int $tahun, int $bulan, int $batas = 10): Collection
+    public static function terbanyak(PeriodePapan $periode, CarbonImmutable $kini, ?int $batas = 10): Collection
     {
-        $query = self::peringkatBulan($tahun, $bulan, $batas);
-        if ($query === null) {
-            return collect();
-        }
+        $baris = self::ambilBarisPeringkat($periode, $kini, $batas, 'SUM(sedekah_qris.nominal) as total', 'total');
+        $tingkat = self::tingkatUntukBaris($baris, $kini);
 
-        return $query
-            ->selectRaw('users.name as nama, SUM(sedekah_qris.nominal) as total, MIN(sedekah_qris.lunas_at) as pertama_at')
-            ->orderByDesc('total')
-            ->orderBy('pertama_at')
-            ->orderBy('sedekah_qris.user_id')
+        return $baris->map(static fn (object $item): array => [
+            'user_id' => (int) $item->user_id,
+            'nama' => (string) $item->nama,
+            'total' => (int) $item->total,
+            'tingkat' => $tingkat[(int) $item->user_id] ?? null,
+        ]);
+    }
+
+    /**
+     * Jumlah dan total nominal sedekah QRIS lunas yang namanya disembunyikan pada periode tertentu.
+     *
+     * @return array{jumlah: int, total: int}
+     */
+    public static function hambaAllah(PeriodePapan $periode, CarbonImmutable $kini): array
+    {
+        $ringkasan = self::kueriLunasPeriode($periode, $kini)
+            ->where('sedekah_qris.sembunyikan_nama', true)
+            ->selectRaw('COUNT(*) as jumlah, COALESCE(SUM(sedekah_qris.nominal), 0) as total')
             ->toBase()
-            ->get()
-            ->map(static fn (object $baris): array => [
-                'nama' => (string) $baris->nama,
-            ]);
+            ->first();
+
+        return [
+            'jumlah' => (int) ($ringkasan->jumlah ?? 0),
+            'total' => (int) ($ringkasan->total ?? 0),
+        ];
     }
 
     /**
-     * Jumlah sedekah QRIS lunas pada bulan tertentu yang namanya disembunyikan.
+     * Tingkat bulanan jamaah dari sedekah QRIS lunas tidak disembunyikan pada bulan `$kini`.
      */
-    public static function hambaAllah(int $tahun, int $bulan): int
+    public static function tingkat(User $user, CarbonImmutable $kini): ?TingkatSedekah
     {
-        self::validasiPeriode($tahun, $bulan);
-
-        return SedekahQris::query()
-            ->lunasPadaBulan($tahun, $bulan)
-            ->where('sembunyikan_nama', true)
-            ->count();
-    }
-
-    /**
-     * @return Builder<SedekahQris>|null
-     */
-    private static function peringkatBulan(int $tahun, int $bulan, int $batas): ?Builder
-    {
-        self::validasiPeriode($tahun, $bulan);
-
-        if ($batas <= 0) {
+        if ($user->getKey() === null) {
             return null;
         }
 
-        return SedekahQris::query()
-            ->lunasPadaBulan($tahun, $bulan)
+        $kali = self::kueriLunasPeriode(PeriodePapan::Bulan, $kini)
+            ->where('sedekah_qris.user_id', $user->id)
             ->where('sedekah_qris.sembunyikan_nama', false)
-            ->join('users', 'users.id', '=', 'sedekah_qris.user_id')
-            ->groupBy('sedekah_qris.user_id', 'users.name')
-            ->limit($batas);
+            ->count();
+
+        return TingkatSedekah::dariKali($kali);
     }
 
-    private static function validasiPeriode(int $tahun, int $bulan): void
-    {
-        if ($tahun < 1 || $tahun > 9999 || $bulan < 1 || $bulan > 12) {
-            throw new InvalidArgumentException('Tahun atau bulan Papan Sedekah tidak valid.');
+    /**
+     * @return Collection<int, object>
+     */
+    private static function ambilBarisPeringkat(
+        PeriodePapan $periode,
+        CarbonImmutable $kini,
+        ?int $batas,
+        string $ekspresiNilai,
+        string $kolomUrut,
+    ): Collection {
+        if ($batas !== null && $batas <= 0) {
+            return collect();
         }
+
+        $tabelJamaah = (new Jamaah)->getTable();
+        $namaEkspresi = "COALESCE(NULLIF(TRIM({$tabelJamaah}.nama), ''), users.name)";
+
+        $query = self::kueriLunasPeriode($periode, $kini)
+            ->where('sedekah_qris.sembunyikan_nama', false)
+            ->join('users', 'users.id', '=', 'sedekah_qris.user_id')
+            ->leftJoin($tabelJamaah, "{$tabelJamaah}.user_id", '=', 'users.id')
+            ->groupBy('sedekah_qris.user_id', 'users.name', "{$tabelJamaah}.nama")
+            ->selectRaw("sedekah_qris.user_id, {$namaEkspresi} as nama, {$ekspresiNilai}, MIN(sedekah_qris.lunas_at) as pertama_at")
+            ->orderByDesc($kolomUrut)
+            ->orderBy('pertama_at')
+            ->orderBy('sedekah_qris.user_id');
+
+        if ($batas !== null) {
+            $query->limit($batas);
+        }
+
+        return $query->toBase()->get();
+    }
+
+    /**
+     * @param  Collection<int, object>  $baris
+     * @return array<int, ?TingkatSedekah>
+     */
+    private static function tingkatUntukBaris(Collection $baris, CarbonImmutable $kini): array
+    {
+        if ($baris->isEmpty()) {
+            return [];
+        }
+
+        $userIds = $baris->pluck('user_id')->map(static fn (mixed $id): int => (int) $id)->all();
+
+        $kaliPerUser = self::kueriLunasPeriode(PeriodePapan::Bulan, $kini)
+            ->where('sedekah_qris.sembunyikan_nama', false)
+            ->whereIn('sedekah_qris.user_id', $userIds)
+            ->groupBy('sedekah_qris.user_id')
+            ->selectRaw('sedekah_qris.user_id, COUNT(*) as kali')
+            ->toBase()
+            ->pluck('kali', 'user_id');
+
+        $hasil = [];
+        foreach ($userIds as $userId) {
+            $hasil[$userId] = TingkatSedekah::dariKali((int) ($kaliPerUser[$userId] ?? 0));
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * @return Builder<SedekahQris>
+     */
+    private static function kueriLunasPeriode(PeriodePapan $periode, CarbonImmutable $kini): Builder
+    {
+        $query = SedekahQris::query();
+        $rentang = $periode->rentang($kini);
+
+        if ($rentang === null) {
+            return $query->where('sedekah_qris.status', StatusSedekahQris::Lunas);
+        }
+
+        return $query->lunasAntara($rentang[0], $rentang[1]);
     }
 }
