@@ -28,6 +28,9 @@ Aturan:
   `git branch --show-current`, lalu `git status` di panggilan terpisah. `git branch -a` dan `git bundle list-heads` tidak
   diizinkan. Untuk mencari teks, pakai satu `Select-String` biasa per panggilan, tanpa subekspresi. Satu perintah yang ditolak
   menghentikan seluruh run.
+- **`git bundle create`, `scp`, dan `ssh vmtest` dijalankan sebagai perintah biasa di latar depan, tidak pernah sebagai tugas
+  latar belakang (background task).** Pada 2026-11-27 dua sesi macet hampir satu jam menunggu tugas latar belakang `git bundle`
+  yang sebenarnya sudah selesai.
 - Commit memakai conventional commits, tanpa atribusi AI dan tanpa push. Tes ditulis dulu, gagal, lalu lulus, di VM.
 - Tanpa paket baru (termasuk pustaka grafik). Uang integer rupiah. Zona waktu `Asia/Jakarta` (juga `config('app.timezone')`).
 - Teks pengguna berbahasa Indonesia, sopan dan formal, sapaan **Anda**. **Teks yang ditulis di rencana ini dipakai persis.**
