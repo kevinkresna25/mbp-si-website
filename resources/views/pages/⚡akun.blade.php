@@ -3,12 +3,14 @@
 use App\Enums\JenisKelamin;
 use App\Enums\StatusKonfirmasi;
 use App\Enums\StatusSedekahQris;
+use App\Enums\TingkatSedekah;
 use App\Exceptions\DonasiException;
 use App\Models\Jamaah;
 use App\Models\KonfirmasiDonasi;
 use App\Models\SedekahQris;
 use App\Support\DataJamaah;
 use App\Support\Donasi;
+use App\Support\Qris\PapanSedekah;
 use App\Support\Rupiah;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -62,6 +64,12 @@ new class extends Component
     public function dataDiriLengkap(): bool
     {
         return $this->jamaah?->dataDiriLengkap() ?? false;
+    }
+
+    #[Computed]
+    public function tingkatBulanIni(): ?TingkatSedekah
+    {
+        return PapanSedekah::tingkat(Auth::user(), now('Asia/Jakarta')->toImmutable());
     }
 
     /**
@@ -401,6 +409,18 @@ new class extends Component
                 </label>
                 <p class="mt-2 text-sm text-neutral-600">
                     Menjadi pilihan awal saat Anda bersedekah lewat QRIS. Sedekah tercatat sebagai Hamba Allah.
+                </p>
+
+                <p @class([
+                    'mt-4 border-t border-neutral-200 pt-4',
+                    'font-semibold text-neutral-900' => $this->tingkatBulanIni !== null,
+                    'text-neutral-600' => $this->tingkatBulanIni === null,
+                ])>
+                    @if ($this->tingkatBulanIni !== null)
+                        Tingkat Anda bulan ini: {{ $this->tingkatBulanIni->label() }}
+                    @else
+                        Anda belum punya tingkat bulan ini.
+                    @endif
                 </p>
             </div>
         </section>
