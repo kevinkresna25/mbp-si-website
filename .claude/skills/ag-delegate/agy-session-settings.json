@@ -1,7 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "command(regex:git (status|diff|log|show|add|commit|switch|rev-parse|merge-base|ls-files|grep|branch --show-current)( .*)?)",
+      "command(regex:git (status|diff|log|show|show-ref|add|commit|switch|rev-parse|merge-base|ls-files|grep|branch --show-current)( .*)?)",
       "command(regex:git bundle create .*)",
       "command(regex:git rm( +[A-Za-z0-9_][A-Za-z0-9_./-]*)+)",
       "command(regex:ssh -p 22222 vmtest .*)",
