@@ -14,6 +14,11 @@ function Read-AgResponse([string]$Path) {
   $line = Get-Content $Path | Where-Object { $_.Trim().StartsWith('{') -and $_.Trim().EndsWith('}') } | Select-Object -Last 1
   try { return $line | ConvertFrom-Json } catch { return $null }
 }
+# Ancestry check done here, not by AG: AG sometimes backgrounds even instant git commands and then hangs until --print-timeout.
+$base = (ssh -p 22222 vmtest "git -C ~/test/mbp rev-parse mainchk").Trim()
+git merge-base --is-ancestor $base HEAD
+if ($LASTEXITCODE -ne 0) { "STOP: mainchk $base on the VM is not an ancestor of HEAD"; return }
+"base mainchk = $base (ancestor of HEAD)"
 foreach ($item in $Items) {
   $label = if ($item -match '^R\d+$') { $item } else { "Task $item" }
   $verb = if ($item -match '^R\d+$') { "Selesaikan butir Review $item" } else { "Kerjakan $label" }

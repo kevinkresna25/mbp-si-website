@@ -67,7 +67,7 @@ atau `~/docker`.
 **Setiap perintah shell dijalankan sinkron: tunggu sampai selesai di panggilan yang sama.** Jangan pernah memindahkannya ke
 latar belakang (async/background task), termasuk perintah yang lama seperti tes di VM. Di mode non-interaktif kabar selesainya
 tugas latar belakang tidak pernah sampai, sehingga sesi menunggu sampai batas waktu 1 jam lalu dihentikan tanpa laporan.
-Ini terjadi tiga kali pada 2026-11-27 (`git bundle create`, `git merge-base`).
+Ini terjadi empat kali pada 2026-11-27 (`git bundle create`, `git merge-base`, `git log`).
 
 ## Peran reviewer ("Review Task N" atau "Review R<n>")
 
@@ -94,7 +94,8 @@ Semua tes, lint (Pint), dan build berjalan di VM, di dalam container sekali paka
 `scripts/vm-test.sh` di repo. Windows tidak dipakai sebagai bukti. Langkahnya, masing-masing satu panggilan:
 
 1. `ssh -p 22222 vmtest "git -C ~/test/mbp rev-parse mainchk"`. Catat SHA-nya sebagai BASE.
-2. `git merge-base --is-ancestor <BASE> <branch>` harus keluar 0. Tidak → BLOCKED.
+2. Lewati pengecekan `git merge-base`: skrip Claude sudah memastikan BASE adalah leluhur branch sebelum
+   memanggilmu. Jangan jalankan `git merge-base` sama sekali.
 3. `git bundle create .git/ag.bundle <BASE>..<branch>`, lalu
    `scp -P 22222 .git/ag.bundle vmtest:/tmp/ag.bundle`.
 4. ```
