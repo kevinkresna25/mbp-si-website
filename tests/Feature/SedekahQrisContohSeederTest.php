@@ -48,16 +48,16 @@ class SedekahQrisContohSeederTest extends TestCase
             ->assertExitCode(0);
 
         $dataJamaahDiharapkan = [
-            1 => ['nama' => 'Ahmad Fauzi', 'jenis_kelamin' => JenisKelamin::LakiLaki, 'no_wa' => '628000000101', 'alamat' => 'Bukit Palma Blok S1'],
-            2 => ['nama' => 'Siti Rahmawati', 'jenis_kelamin' => JenisKelamin::Perempuan, 'no_wa' => '628000000102', 'alamat' => 'Bukit Palma Blok S2'],
-            3 => ['nama' => 'Budi Santoso', 'jenis_kelamin' => JenisKelamin::LakiLaki, 'no_wa' => '628000000103', 'alamat' => 'Bukit Palma Blok S3'],
-            4 => ['nama' => 'Ratna Sari', 'jenis_kelamin' => JenisKelamin::Perempuan, 'no_wa' => '628000000104', 'alamat' => 'Bukit Palma Blok S4'],
-            5 => ['nama' => 'Rizky Pratama', 'jenis_kelamin' => JenisKelamin::LakiLaki, 'no_wa' => '628000000105', 'alamat' => 'Bukit Palma Blok S5'],
-            6 => ['nama' => 'Nur Aini', 'jenis_kelamin' => JenisKelamin::Perempuan, 'no_wa' => '628000000106', 'alamat' => 'Bukit Palma Blok S6'],
-            7 => ['nama' => 'Hendra Wijaya', 'jenis_kelamin' => JenisKelamin::LakiLaki, 'no_wa' => '628000000107', 'alamat' => 'Bukit Palma Blok S7'],
-            8 => ['nama' => 'Fitri Handayani', 'jenis_kelamin' => JenisKelamin::Perempuan, 'no_wa' => '628000000108', 'alamat' => 'Bukit Palma Blok S8'],
-            9 => ['nama' => 'Agus Setiawan', 'jenis_kelamin' => JenisKelamin::LakiLaki, 'no_wa' => '628000000109', 'alamat' => 'Bukit Palma Blok S9'],
-            10 => ['nama' => 'Lina Marlina', 'jenis_kelamin' => JenisKelamin::Perempuan, 'no_wa' => '628000000110', 'alamat' => 'Bukit Palma Blok S10'],
+            1 => ['nama' => 'Ahmad Fauzi', 'jenis_kelamin' => JenisKelamin::LakiLaki, 'no_wa' => '6280000000101', 'alamat' => 'Bukit Palma Blok S1'],
+            2 => ['nama' => 'Siti Rahmawati', 'jenis_kelamin' => JenisKelamin::Perempuan, 'no_wa' => '6280000000102', 'alamat' => 'Bukit Palma Blok S2'],
+            3 => ['nama' => 'Budi Santoso', 'jenis_kelamin' => JenisKelamin::LakiLaki, 'no_wa' => '6280000000103', 'alamat' => 'Bukit Palma Blok S3'],
+            4 => ['nama' => 'Ratna Sari', 'jenis_kelamin' => JenisKelamin::Perempuan, 'no_wa' => '6280000000104', 'alamat' => 'Bukit Palma Blok S4'],
+            5 => ['nama' => 'Rizky Pratama', 'jenis_kelamin' => JenisKelamin::LakiLaki, 'no_wa' => '6280000000105', 'alamat' => 'Bukit Palma Blok S5'],
+            6 => ['nama' => 'Nur Aini', 'jenis_kelamin' => JenisKelamin::Perempuan, 'no_wa' => '6280000000106', 'alamat' => 'Bukit Palma Blok S6'],
+            7 => ['nama' => 'Hendra Wijaya', 'jenis_kelamin' => JenisKelamin::LakiLaki, 'no_wa' => '6280000000107', 'alamat' => 'Bukit Palma Blok S7'],
+            8 => ['nama' => 'Fitri Handayani', 'jenis_kelamin' => JenisKelamin::Perempuan, 'no_wa' => '6280000000108', 'alamat' => 'Bukit Palma Blok S8'],
+            9 => ['nama' => 'Agus Setiawan', 'jenis_kelamin' => JenisKelamin::LakiLaki, 'no_wa' => '6280000000109', 'alamat' => 'Bukit Palma Blok S9'],
+            10 => ['nama' => 'Lina Marlina', 'jenis_kelamin' => JenisKelamin::Perempuan, 'no_wa' => '6280000000110', 'alamat' => 'Bukit Palma Blok S10'],
         ];
 
         $users = collect(range(1, 10))->mapWithKeys(function (int $nomor) use ($dataJamaahDiharapkan): array {
