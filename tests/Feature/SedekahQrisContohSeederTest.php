@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
+use App\Enums\PeriodePapan;
 use App\Enums\StatusSedekahQris;
 use App\Models\Dana;
 use App\Models\Kategori;
@@ -109,8 +110,9 @@ class SedekahQrisContohSeederTest extends TestCase
             $this->assertTrue($sedekahRahasia->every(fn (SedekahQris $s): bool => $s->sembunyikan_nama));
         }
 
-        $terajin = PapanSedekah::terajin(2026, 11);
-        $terbanyak = PapanSedekah::terbanyak(2026, 11);
+        $kini = now('Asia/Jakarta')->toImmutable();
+        $terajin = PapanSedekah::terajin(PeriodePapan::Bulan, $kini);
+        $terbanyak = PapanSedekah::terbanyak(PeriodePapan::Bulan, $kini);
 
         $this->assertCount(8, $terajin);
         $this->assertCount(8, $terbanyak);
@@ -140,7 +142,7 @@ class SedekahQrisContohSeederTest extends TestCase
                 ->sum('nominal'),
         );
         $this->assertNotSame($namaTerajin, $namaTerbanyak);
-        $this->assertGreaterThan(0, PapanSedekah::hambaAllah(2026, 11));
+        $this->assertGreaterThan(0, PapanSedekah::hambaAllah(PeriodePapan::Bulan, $kini)['jumlah']);
 
         $this->get(route('papan-sedekah'))
             ->assertOk()
@@ -167,10 +169,11 @@ class SedekahQrisContohSeederTest extends TestCase
             $this->assertSame('2026-11-01', $sedekah->transaksi?->tanggal->format('Y-m-d'));
         }
 
-        $this->assertGreaterThan(0, PapanSedekah::hambaAllah(2026, 11));
+        $kini = now('Asia/Jakarta')->toImmutable();
+        $this->assertGreaterThan(0, PapanSedekah::hambaAllah(PeriodePapan::Bulan, $kini)['jumlah']);
 
-        $namaTerajin = PapanSedekah::terajin(2026, 11)->pluck('nama')->all();
-        $namaTerbanyak = PapanSedekah::terbanyak(2026, 11)->pluck('nama')->all();
+        $namaTerajin = PapanSedekah::terajin(PeriodePapan::Bulan, $kini)->pluck('nama')->all();
+        $namaTerbanyak = PapanSedekah::terbanyak(PeriodePapan::Bulan, $kini)->pluck('nama')->all();
 
         $this->assertNotEmpty($namaTerajin);
         $this->assertNotEmpty($namaTerbanyak);

@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
+use App\Enums\PeriodePapan;
 use App\Enums\StatusSedekahQris;
+use App\Enums\TingkatSedekah;
 use App\Models\Dana;
+use App\Models\Jamaah;
 use App\Models\Kategori;
 use App\Models\Rekening;
 use App\Models\SedekahQris;
@@ -60,45 +63,50 @@ class PapanSedekahTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_terajin_menghitung_hari_berbeda(): void
+    public function test_terajin_menghitung_jumlah_sedekah(): void
     {
+        $kini = CarbonImmutable::create(2026, 11, 26, 10, 0, 0, 'Asia/Jakarta');
         $jamaahA = User::factory()->create(['name' => 'Jamaah Pertama']);
         $jamaahB = User::factory()->create(['name' => 'Jamaah Kedua']);
         $jamaahC = User::factory()->create(['name' => 'Jamaah Ketiga']);
 
-        // Jamaah Pertama lunas 3 kali di 2 tanggal berbeda.
+        // Jamaah Pertama lunas 3 kali di satu hari.
         $this->buatLunas($jamaahA, 10_000, CarbonImmutable::create(2026, 11, 10, 9, 0, 0, 'Asia/Jakarta'));
-        $this->buatLunas($jamaahA, 15_000, CarbonImmutable::create(2026, 11, 10, 20, 0, 0, 'Asia/Jakarta'));
-        $this->buatLunas($jamaahA, 20_000, CarbonImmutable::create(2026, 11, 12, 8, 0, 0, 'Asia/Jakarta'));
+        $this->buatLunas($jamaahA, 15_000, CarbonImmutable::create(2026, 11, 10, 14, 0, 0, 'Asia/Jakarta'));
+        $this->buatLunas($jamaahA, 20_000, CarbonImmutable::create(2026, 11, 10, 20, 0, 0, 'Asia/Jakarta'));
 
-        // Jamaah Kedua & Ketiga sama-sama 1 hari; Ketiga lebih awal sehingga menang seri.
+        // Jamaah Kedua & Ketiga sama-sama 2 kali di dua hari; Ketiga lebih awal sehingga menang seri.
         $this->buatLunas($jamaahB, 50_000, CarbonImmutable::create(2026, 11, 11, 10, 0, 0, 'Asia/Jakarta'));
+        $this->buatLunas($jamaahB, 50_000, CarbonImmutable::create(2026, 11, 12, 10, 0, 0, 'Asia/Jakarta'));
         $this->buatLunas($jamaahC, 25_000, CarbonImmutable::create(2026, 11, 9, 7, 0, 0, 'Asia/Jakarta'));
+        $this->buatLunas($jamaahC, 25_000, CarbonImmutable::create(2026, 11, 13, 7, 0, 0, 'Asia/Jakarta'));
 
-        $peringkat = PapanSedekah::terajin(2026, 11);
+        $peringkat = PapanSedekah::terajin(PeriodePapan::Bulan, $kini);
 
         $this->assertSame([
-            ['nama' => 'Jamaah Pertama', 'hari' => 2],
-            ['nama' => 'Jamaah Ketiga', 'hari' => 1],
-            ['nama' => 'Jamaah Kedua', 'hari' => 1],
+            ['user_id' => $jamaahA->id, 'nama' => 'Jamaah Pertama', 'kali' => 3, 'tingkat' => TingkatSedekah::Perunggu],
+            ['user_id' => $jamaahC->id, 'nama' => 'Jamaah Ketiga', 'kali' => 2, 'tingkat' => TingkatSedekah::Perunggu],
+            ['user_id' => $jamaahB->id, 'nama' => 'Jamaah Kedua', 'kali' => 2, 'tingkat' => TingkatSedekah::Perunggu],
         ], $peringkat->values()->all());
 
-        $this->assertCount(2, PapanSedekah::terajin(2026, 11, 2));
+        $this->assertCount(2, PapanSedekah::terajin(PeriodePapan::Bulan, $kini, 2));
+        $this->assertCount(3, PapanSedekah::terajin(PeriodePapan::Bulan, $kini, null));
 
         $this->get(route('papan-sedekah'))
             ->assertOk()
             ->assertSeeInOrder([
                 'Jamaah Pertama',
-                '2 hari',
+                '3 kali',
                 'Jamaah Ketiga',
-                '1 hari',
+                '2 kali',
                 'Jamaah Kedua',
-                '1 hari',
+                '2 kali',
             ]);
     }
 
-    public function test_terbanyak_urut_total_tanpa_nominal(): void
+    public function test_terbanyak_menampilkan_total(): void
     {
+        $kini = CarbonImmutable::create(2026, 11, 26, 10, 0, 0, 'Asia/Jakarta');
         $jamaahA = User::factory()->create(['name' => 'Jamaah Pertama']);
         $jamaahB = User::factory()->create(['name' => 'Jamaah Kedua']);
         $jamaahC = User::factory()->create(['name' => 'Jamaah Ketiga']);
@@ -110,38 +118,169 @@ class PapanSedekahTest extends TestCase
         // Jamaah Ketiga juga 50.000, tetapi lebih dulu lunas daripada Jamaah Kedua.
         $this->buatLunas($jamaahC, 50_000, CarbonImmutable::create(2026, 11, 7, 9, 0, 0, 'Asia/Jakarta'));
 
-        $peringkat = PapanSedekah::terbanyak(2026, 11);
+        $peringkat = PapanSedekah::terbanyak(PeriodePapan::Bulan, $kini);
 
         $this->assertSame([
-            ['nama' => 'Jamaah Ketiga'],
-            ['nama' => 'Jamaah Kedua'],
-            ['nama' => 'Jamaah Pertama'],
+            ['user_id' => $jamaahC->id, 'nama' => 'Jamaah Ketiga', 'total' => 50_000, 'tingkat' => TingkatSedekah::Perunggu],
+            ['user_id' => $jamaahB->id, 'nama' => 'Jamaah Kedua', 'total' => 50_000, 'tingkat' => TingkatSedekah::Perunggu],
+            ['user_id' => $jamaahA->id, 'nama' => 'Jamaah Pertama', 'total' => 30_000, 'tingkat' => TingkatSedekah::Perunggu],
         ], $peringkat->values()->all());
 
-        $response = $this->get(route('papan-sedekah'));
+        $this->assertCount(2, PapanSedekah::terbanyak(PeriodePapan::Bulan, $kini, 2));
+        $this->assertCount(3, PapanSedekah::terbanyak(PeriodePapan::Bulan, $kini, null));
+    }
 
-        $response->assertOk()
-            ->assertDontSee('30.000')
-            ->assertDontSee('50.000')
-            ->assertDontSee('30000')
-            ->assertDontSee('50000');
+    public function test_periode_pekan_bulan_semua(): void
+    {
+        $kini = CarbonImmutable::create(2026, 11, 18, 12, 0, 0, 'Asia/Jakarta');
 
-        preg_match('/id="panel-terbanyak"[^>]*>(.*?)<\/div>/s', $response->getContent(), $cocokPanel);
-        $this->assertNotEmpty($cocokPanel);
-        $isiPanel = $cocokPanel[1];
-        $posisiKetiga = strpos($isiPanel, 'Jamaah Ketiga');
-        $posisiKedua = strpos($isiPanel, 'Jamaah Kedua');
-        $posisiPertama = strpos($isiPanel, 'Jamaah Pertama');
+        $this->assertSame('pekan ini', PeriodePapan::Pekan->label());
+        $this->assertSame('bulan ini', PeriodePapan::Bulan->label());
+        $this->assertSame('sepanjang masa', PeriodePapan::Semua->label());
 
-        $this->assertNotFalse($posisiKetiga);
-        $this->assertNotFalse($posisiKedua);
-        $this->assertNotFalse($posisiPertama);
-        $this->assertLessThan($posisiKedua, $posisiKetiga);
-        $this->assertLessThan($posisiPertama, $posisiKedua);
+        $rentangPekan = PeriodePapan::Pekan->rentang($kini);
+        $this->assertNotNull($rentangPekan);
+        $this->assertSame('2026-11-16', $rentangPekan[0]->setTimezone('Asia/Jakarta')->toDateString());
+        $this->assertSame('2026-11-22', $rentangPekan[1]->setTimezone('Asia/Jakarta')->toDateString());
+
+        $rentangBulan = PeriodePapan::Bulan->rentang($kini);
+        $this->assertNotNull($rentangBulan);
+        $this->assertSame('2026-11-01', $rentangBulan[0]->setTimezone('Asia/Jakarta')->toDateString());
+        $this->assertSame('2026-11-30', $rentangBulan[1]->setTimezone('Asia/Jakarta')->toDateString());
+
+        $this->assertNull(PeriodePapan::Semua->rentang($kini));
+
+        $jamaahA = User::factory()->create(['name' => 'Jamaah Periode']);
+        $this->buatLunas($jamaahA, 10_000, CarbonImmutable::create(2026, 11, 16, 0, 30, 0, 'Asia/Jakarta'));
+        $this->buatLunas($jamaahA, 20_000, CarbonImmutable::create(2026, 11, 15, 23, 30, 0, 'Asia/Jakarta'));
+        $this->buatLunas($jamaahA, 40_000, CarbonImmutable::create(2026, 10, 5, 10, 0, 0, 'Asia/Jakarta'));
+
+        $this->assertSame([
+            ['user_id' => $jamaahA->id, 'nama' => 'Jamaah Periode', 'kali' => 1, 'tingkat' => TingkatSedekah::Perunggu],
+        ], PapanSedekah::terajin(PeriodePapan::Pekan, $kini)->values()->all());
+
+        $this->assertSame([
+            ['user_id' => $jamaahA->id, 'nama' => 'Jamaah Periode', 'kali' => 2, 'tingkat' => TingkatSedekah::Perunggu],
+        ], PapanSedekah::terajin(PeriodePapan::Bulan, $kini)->values()->all());
+
+        $this->assertSame([
+            ['user_id' => $jamaahA->id, 'nama' => 'Jamaah Periode', 'kali' => 3, 'tingkat' => TingkatSedekah::Perunggu],
+        ], PapanSedekah::terajin(PeriodePapan::Semua, $kini)->values()->all());
+
+        $this->assertSame([
+            ['user_id' => $jamaahA->id, 'nama' => 'Jamaah Periode', 'total' => 10_000, 'tingkat' => TingkatSedekah::Perunggu],
+        ], PapanSedekah::terbanyak(PeriodePapan::Pekan, $kini)->values()->all());
+
+        $this->assertSame([
+            ['user_id' => $jamaahA->id, 'nama' => 'Jamaah Periode', 'total' => 30_000, 'tingkat' => TingkatSedekah::Perunggu],
+        ], PapanSedekah::terbanyak(PeriodePapan::Bulan, $kini)->values()->all());
+
+        $this->assertSame([
+            ['user_id' => $jamaahA->id, 'nama' => 'Jamaah Periode', 'total' => 70_000, 'tingkat' => TingkatSedekah::Perunggu],
+        ], PapanSedekah::terbanyak(PeriodePapan::Semua, $kini)->values()->all());
+
+        // Batas akhir pekan (Ahad 22/11 23:30 WIB) masuk pekan ini; Senin berikutnya tidak masuk pekan ini.
+        $akhirPekan = User::factory()->create(['name' => 'Jamaah Ahad']);
+        $pekanDepan = User::factory()->create(['name' => 'Jamaah Senin Depan']);
+        $this->buatLunas($akhirPekan, 5_000, CarbonImmutable::create(2026, 11, 22, 23, 30, 0, 'Asia/Jakarta'));
+        $this->buatLunas($pekanDepan, 5_000, CarbonImmutable::create(2026, 11, 23, 0, 30, 0, 'Asia/Jakarta'));
+
+        $namaPekan = PapanSedekah::terajin(PeriodePapan::Pekan, $kini)->pluck('nama')->all();
+        $this->assertSame(['Jamaah Periode', 'Jamaah Ahad'], $namaPekan);
+    }
+
+    public function test_nama_dari_data_diri(): void
+    {
+        $kini = CarbonImmutable::create(2026, 11, 26, 10, 0, 0, 'Asia/Jakarta');
+
+        $denganJamaah = User::factory()->tanpaDataDiri()->create(['name' => 'Panggilan Contoh']);
+        Jamaah::factory()->create([
+            'user_id' => $denganJamaah->id,
+            'nama' => 'Nama Lengkap Contoh',
+        ]);
+
+        $tanpaJamaah = User::factory()->tanpaDataDiri()->create(['name' => 'Tanpa Data Diri']);
+
+        $namaKosong = User::factory()->tanpaDataDiri()->create(['name' => 'Cadangan Google']);
+        Jamaah::factory()->create([
+            'user_id' => $namaKosong->id,
+            'nama' => '   ',
+        ]);
+
+        $this->buatLunas($denganJamaah, 30_000, CarbonImmutable::create(2026, 11, 10, 9, 0, 0, 'Asia/Jakarta'));
+        $this->buatLunas($tanpaJamaah, 20_000, CarbonImmutable::create(2026, 11, 10, 10, 0, 0, 'Asia/Jakarta'));
+        $this->buatLunas($namaKosong, 10_000, CarbonImmutable::create(2026, 11, 10, 11, 0, 0, 'Asia/Jakarta'));
+
+        $this->assertSame([
+            'Nama Lengkap Contoh',
+            'Tanpa Data Diri',
+            'Cadangan Google',
+        ], PapanSedekah::terajin(PeriodePapan::Bulan, $kini)->pluck('nama')->all());
+
+        $this->assertSame([
+            'Nama Lengkap Contoh',
+            'Tanpa Data Diri',
+            'Cadangan Google',
+        ], PapanSedekah::terbanyak(PeriodePapan::Bulan, $kini)->pluck('nama')->all());
+    }
+
+    public function test_tingkat_bulanan(): void
+    {
+        $kini = CarbonImmutable::create(2026, 11, 26, 10, 0, 0, 'Asia/Jakarta');
+        $jamaah = User::factory()->create(['name' => 'Jamaah Konsisten']);
+        $jamaahLalu = User::factory()->create(['name' => 'Jamaah Bulan Lalu']);
+
+        for ($i = 1; $i <= 4; $i++) {
+            $this->buatLunas($jamaah, 10_000, CarbonImmutable::create(2026, 11, $i, 9, 0, 0, 'Asia/Jakarta'));
+        }
+
+        for ($i = 1; $i <= 10; $i++) {
+            $this->buatLunas($jamaah, 10_000, CarbonImmutable::create(2026, 10, $i, 9, 0, 0, 'Asia/Jakarta'));
+            $this->buatLunas($jamaahLalu, 5_000, CarbonImmutable::create(2026, 10, $i, 10, 0, 0, 'Asia/Jakarta'));
+        }
+
+        $this->assertSame(TingkatSedekah::Perak, PapanSedekah::tingkat($jamaah, $kini));
+        $this->assertNull(PapanSedekah::tingkat($jamaahLalu, $kini));
+
+        $this->assertSame([
+            ['user_id' => $jamaah->id, 'nama' => 'Jamaah Konsisten', 'kali' => 4, 'tingkat' => TingkatSedekah::Perak],
+        ], PapanSedekah::terajin(PeriodePapan::Bulan, $kini)->values()->all());
+
+        $this->assertSame([
+            ['user_id' => $jamaah->id, 'nama' => 'Jamaah Konsisten', 'kali' => 14, 'tingkat' => TingkatSedekah::Perak],
+            ['user_id' => $jamaahLalu->id, 'nama' => 'Jamaah Bulan Lalu', 'kali' => 10, 'tingkat' => null],
+        ], PapanSedekah::terajin(PeriodePapan::Semua, $kini)->values()->all());
+
+        $this->assertSame([
+            ['user_id' => $jamaah->id, 'nama' => 'Jamaah Konsisten', 'total' => 40_000, 'tingkat' => TingkatSedekah::Perak],
+        ], PapanSedekah::terbanyak(PeriodePapan::Bulan, $kini)->values()->all());
+
+        $this->assertSame([
+            ['user_id' => $jamaah->id, 'nama' => 'Jamaah Konsisten', 'total' => 140_000, 'tingkat' => TingkatSedekah::Perak],
+            ['user_id' => $jamaahLalu->id, 'nama' => 'Jamaah Bulan Lalu', 'total' => 50_000, 'tingkat' => null],
+        ], PapanSedekah::terbanyak(PeriodePapan::Semua, $kini)->values()->all());
+    }
+
+    public function test_hamba_allah_jumlah_dan_total(): void
+    {
+        $kini = CarbonImmutable::create(2026, 11, 26, 10, 0, 0, 'Asia/Jakarta');
+        $jamaah = User::factory()->create(['name' => 'Jamaah Tersembunyi']);
+
+        $this->buatLunas($jamaah, 5_000, CarbonImmutable::create(2026, 11, 10, 9, 0, 0, 'Asia/Jakarta'), true);
+        $this->buatLunas($jamaah, 7_000, CarbonImmutable::create(2026, 11, 12, 9, 0, 0, 'Asia/Jakarta'), true);
+        $this->buatLunas($jamaah, 15_000, CarbonImmutable::create(2026, 10, 12, 9, 0, 0, 'Asia/Jakarta'), true);
+
+        $this->assertSame(['jumlah' => 2, 'total' => 12_000], PapanSedekah::hambaAllah(PeriodePapan::Bulan, $kini));
+        $this->assertSame(['jumlah' => 3, 'total' => 27_000], PapanSedekah::hambaAllah(PeriodePapan::Semua, $kini));
+        $this->assertSame(['jumlah' => 0, 'total' => 0], PapanSedekah::hambaAllah(PeriodePapan::Pekan, $kini));
+        $this->assertSame([], PapanSedekah::terajin(PeriodePapan::Bulan, $kini)->values()->all());
+        $this->assertSame([], PapanSedekah::terbanyak(PeriodePapan::Bulan, $kini)->values()->all());
+        $this->assertNull(PapanSedekah::tingkat($jamaah, $kini));
     }
 
     public function test_disembunyikan_tidak_ikut_peringkat(): void
     {
+        $kini = CarbonImmutable::create(2026, 11, 26, 10, 0, 0, 'Asia/Jakarta');
         $jamaahA = User::factory()->create(['name' => 'Jamaah Pertama']);
         $jamaahB = User::factory()->create(['name' => 'Jamaah Kedua']);
         $jamaahRahasia = User::factory()->create(['name' => 'Jamaah Rahasia']);
@@ -155,16 +294,16 @@ class PapanSedekahTest extends TestCase
         $this->buatLunas($jamaahRahasia, 300_000, CarbonImmutable::create(2026, 11, 13, 9, 0, 0, 'Asia/Jakarta'), true);
 
         $this->assertSame([
-            ['nama' => 'Jamaah Pertama', 'hari' => 1],
-            ['nama' => 'Jamaah Kedua', 'hari' => 1],
-        ], PapanSedekah::terajin(2026, 11)->values()->all());
+            ['user_id' => $jamaahA->id, 'nama' => 'Jamaah Pertama', 'kali' => 1, 'tingkat' => TingkatSedekah::Perunggu],
+            ['user_id' => $jamaahB->id, 'nama' => 'Jamaah Kedua', 'kali' => 1, 'tingkat' => TingkatSedekah::Perunggu],
+        ], PapanSedekah::terajin(PeriodePapan::Bulan, $kini)->values()->all());
 
         $this->assertSame([
-            ['nama' => 'Jamaah Kedua'],
-            ['nama' => 'Jamaah Pertama'],
-        ], PapanSedekah::terbanyak(2026, 11)->values()->all());
+            ['user_id' => $jamaahB->id, 'nama' => 'Jamaah Kedua', 'total' => 20_000, 'tingkat' => TingkatSedekah::Perunggu],
+            ['user_id' => $jamaahA->id, 'nama' => 'Jamaah Pertama', 'total' => 10_000, 'tingkat' => TingkatSedekah::Perunggu],
+        ], PapanSedekah::terbanyak(PeriodePapan::Bulan, $kini)->values()->all());
 
-        $this->assertSame(2, PapanSedekah::hambaAllah(2026, 11));
+        $this->assertSame(['jumlah' => 2, 'total' => 800_000], PapanSedekah::hambaAllah(PeriodePapan::Bulan, $kini));
 
         $this->get(route('papan-sedekah'))
             ->assertOk()
@@ -174,6 +313,7 @@ class PapanSedekahTest extends TestCase
 
     public function test_hanya_lunas_bulan_ini(): void
     {
+        $kini = CarbonImmutable::create(2026, 11, 26, 10, 0, 0, 'Asia/Jakarta');
         $jamaahBulanIni = User::factory()->create(['name' => 'Jamaah November']);
         $jamaahBulanLalu = User::factory()->create(['name' => 'Jamaah Oktober']);
         $jamaahMenunggu = User::factory()->create(['name' => 'Jamaah Menunggu']);
@@ -210,14 +350,14 @@ class PapanSedekahTest extends TestCase
         ]);
 
         $this->assertSame([
-            ['nama' => 'Jamaah November', 'hari' => 1],
-        ], PapanSedekah::terajin(2026, 11)->values()->all());
+            ['user_id' => $jamaahBulanIni->id, 'nama' => 'Jamaah November', 'kali' => 1, 'tingkat' => TingkatSedekah::Perunggu],
+        ], PapanSedekah::terajin(PeriodePapan::Bulan, $kini)->values()->all());
 
         $this->assertSame([
-            ['nama' => 'Jamaah November'],
-        ], PapanSedekah::terbanyak(2026, 11)->values()->all());
+            ['user_id' => $jamaahBulanIni->id, 'nama' => 'Jamaah November', 'total' => 40_000, 'tingkat' => TingkatSedekah::Perunggu],
+        ], PapanSedekah::terbanyak(PeriodePapan::Bulan, $kini)->values()->all());
 
-        $this->assertSame(0, PapanSedekah::hambaAllah(2026, 11));
+        $this->assertSame(['jumlah' => 0, 'total' => 0], PapanSedekah::hambaAllah(PeriodePapan::Bulan, $kini));
     }
 
     public function test_halaman_papan_publik(): void
