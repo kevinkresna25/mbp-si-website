@@ -786,4 +786,70 @@ class JamaahResourceTest extends TestCase
             ->assertSee('Bila diisi dengan Gmail jamaah, akunnya tertaut otomatis saat ia login.')
             ->assertDontSee('Terkunci karena sudah tertaut ke akun jamaah.');
     }
+
+    public function test_nama_akun_google_di_tabel_dan_form(): void
+    {
+        $userAkun = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Google Contoh',
+        ]);
+        $jamaahBerAkun = Jamaah::factory()->create([
+            'user_id' => $userAkun->id,
+            'nama' => 'Nama Lengkap Contoh',
+        ]);
+        $jamaahTanpaAkun = Jamaah::factory()->create([
+            'user_id' => null,
+            'nama' => 'Tanpa Akun Contoh',
+        ]);
+
+        Livewire::actingAs($this->petugas)
+            ->test(ListJamaah::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$jamaahBerAkun, $jamaahTanpaAkun])
+            ->assertCanNotRenderTableColumn('user.name')
+            ->assertDontSee('Google Contoh')
+            ->assertTableColumnExists(
+                'user.name',
+                fn (TextColumn $column): bool => $column->getLabel() === 'Nama akun Google'
+                    && $column->getPlaceholder() === '—'
+                    && $column->isToggleable()
+                    && $column->isToggledHiddenByDefault(),
+                $jamaahBerAkun,
+            )
+            ->assertTableColumnStateSet('user.name', 'Google Contoh', record: $jamaahBerAkun)
+            ->assertTableColumnStateSet('user.name', null, record: $jamaahTanpaAkun);
+
+        $this->actingAs($this->petugas)
+            ->get(JamaahResource::getUrl('edit', ['record' => $jamaahBerAkun]))
+            ->assertOk()
+            ->assertSee('Nama akun Google')
+            ->assertSee('Google Contoh');
+
+        Livewire::actingAs($this->petugas)
+            ->test(EditJamaah::class, ['record' => $jamaahBerAkun->getRouteKey()])
+            ->assertOk()
+            ->assertSee('Nama akun Google')
+            ->assertSee('Google Contoh')
+            ->assertFormFieldDoesNotExist('user.name')
+            ->assertFormFieldDoesNotExist('nama_akun_google')
+            ->fillForm(['nama' => 'Nama Lengkap Diubah'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('Google Contoh', $userAkun->fresh()->name);
+
+        $this->actingAs($this->petugas)
+            ->get(JamaahResource::getUrl('edit', ['record' => $jamaahTanpaAkun]))
+            ->assertOk()
+            ->assertDontSee('Nama akun Google');
+
+        Livewire::actingAs($this->petugas)
+            ->test(EditJamaah::class, ['record' => $jamaahTanpaAkun->getRouteKey()])
+            ->assertOk()
+            ->assertDontSee('Nama akun Google');
+
+        Livewire::actingAs($this->petugas)
+            ->test(CreateJamaah::class)
+            ->assertOk()
+            ->assertDontSee('Nama akun Google');
+    }
 }

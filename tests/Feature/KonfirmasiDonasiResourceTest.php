@@ -11,6 +11,7 @@ use App\Enums\StatusKonfirmasi;
 use App\Filament\Resources\KonfirmasiDonasi\KonfirmasiDonasiResource;
 use App\Filament\Resources\KonfirmasiDonasi\Pages\ListKonfirmasiDonasi;
 use App\Models\Dana;
+use App\Models\Jamaah;
 use App\Models\KanalDonasi;
 use App\Models\Kategori;
 use App\Models\KonfirmasiDonasi;
@@ -618,7 +619,7 @@ class KonfirmasiDonasiResourceTest extends TestCase
 
         $komponen = Livewire::actingAs($this->bendahara)
             ->test(ListKonfirmasiDonasi::class)
-            ->assertTableColumnHasDescription('user.name', '6281234567890', $konfirmasi)
+            ->assertTableColumnHasDescription('user.nama_lengkap', '6281234567890', $konfirmasi)
             ->assertTableColumnExists('tanggal_transfer', fn (TextColumn $column): bool => $column->getVisibleFrom() === 'md', $konfirmasi)
             ->assertTableColumnExists('catatan', fn (TextColumn $column): bool => $column->getVisibleFrom() === 'md' && $column->getCharacterLimit() === 40, $konfirmasi)
             ->assertActionVisible(TestAction::make('terima')->table($konfirmasi))
@@ -637,6 +638,52 @@ class KonfirmasiDonasiResourceTest extends TestCase
             ['lihatBukti', 'cocokkan', 'tolak'],
             array_keys($recordActions[1]->getFlatActions()),
         );
+    }
+
+    public function test_kolom_pengirim_menampilkan_nama_lengkap_dan_cari_keduanya(): void
+    {
+        Storage::fake('local');
+
+        $userDenganJamaah = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Google Pengirim Contoh',
+        ]);
+        Jamaah::factory()->create([
+            'user_id' => $userDenganJamaah->id,
+            'nama' => 'Nama Lengkap Pengirim',
+        ]);
+
+        $userTanpaJamaah = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Google Pengirim Tanpa Data',
+        ]);
+
+        $konfirmasiDenganJamaah = $this->buatKonfirmasi($userDenganJamaah, nominal: 200_000);
+        $konfirmasiTanpaJamaah = KonfirmasiDonasi::create([
+            'user_id' => $userTanpaJamaah->id,
+            'kanal_donasi_id' => $this->kanal->id,
+            'nominal' => 150_000,
+            'tanggal_transfer' => '2026-11-24',
+            'bukti' => UploadedFile::fake()->image('bukti2.jpg')->store('bukti-donasi', 'local'),
+            'status' => StatusKonfirmasi::Menunggu,
+        ]);
+
+        Livewire::actingAs($this->bendahara)
+            ->test(ListKonfirmasiDonasi::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$konfirmasiDenganJamaah, $konfirmasiTanpaJamaah])
+            ->assertSee('Nama Lengkap Pengirim')
+            ->assertDontSee('Google Pengirim Contoh')
+            ->assertSee('Google Pengirim Tanpa Data')
+            ->assertTableColumnStateSet('user.nama_lengkap', 'Nama Lengkap Pengirim', record: $konfirmasiDenganJamaah)
+            ->assertTableColumnStateSet('user.nama_lengkap', 'Google Pengirim Tanpa Data', record: $konfirmasiTanpaJamaah)
+            ->searchTable('Lengkap Pengirim')
+            ->assertCanSeeTableRecords([$konfirmasiDenganJamaah])
+            ->assertCanNotSeeTableRecords([$konfirmasiTanpaJamaah])
+            ->searchTable('Google Pengirim Contoh')
+            ->assertCanSeeTableRecords([$konfirmasiDenganJamaah])
+            ->assertCanNotSeeTableRecords([$konfirmasiTanpaJamaah])
+            ->searchTable('Tanpa Data')
+            ->assertCanSeeTableRecords([$konfirmasiTanpaJamaah])
+            ->assertCanNotSeeTableRecords([$konfirmasiDenganJamaah]);
     }
 
     private function buatKonfirmasi(

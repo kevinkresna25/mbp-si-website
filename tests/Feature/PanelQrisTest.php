@@ -10,6 +10,7 @@ use App\Filament\Pages\PengaturanQris;
 use App\Filament\Resources\SedekahQris\Pages\ListSedekahQris;
 use App\Filament\Resources\SedekahQris\SedekahQrisResource;
 use App\Models\Dana;
+use App\Models\Jamaah;
 use App\Models\Kategori;
 use App\Models\Rekening;
 use App\Models\SedekahQris;
@@ -382,8 +383,66 @@ class PanelQrisTest extends TestCase
             ->assertSee('Budi Santoso')
             ->assertSee('Disembunyikan')
             ->assertSee('Simulasi')
-            ->assertTableColumnHasDescription('user.name', 'Disembunyikan', $sedekahTersembunyi)
-            ->assertTableColumnDoesNotHaveDescription('user.name', 'Disembunyikan', $sedekahTerbuka);
+            ->assertTableColumnHasDescription('user.nama_lengkap', 'Disembunyikan', $sedekahTersembunyi)
+            ->assertTableColumnDoesNotHaveDescription('user.nama_lengkap', 'Disembunyikan', $sedekahTerbuka);
+    }
+
+    public function test_kolom_nama_menampilkan_nama_lengkap_dan_cari_keduanya(): void
+    {
+        $userDenganJamaah = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Google Satu Contoh',
+        ]);
+        Jamaah::factory()->create([
+            'user_id' => $userDenganJamaah->id,
+            'nama' => 'Nama Lengkap Satu',
+        ]);
+
+        $userTanpaJamaah = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Google Tanpa Data',
+        ]);
+
+        $sedekahDenganJamaah = SedekahQris::create([
+            'referensi' => 'SQ-01LENGKAP',
+            'user_id' => $userDenganJamaah->id,
+            'dana_id' => $this->operasional->id,
+            'nominal' => 50_000,
+            'qr_content' => '000201',
+            'status' => StatusSedekahQris::Lunas,
+            'sembunyikan_nama' => false,
+            'kedaluwarsa_at' => '2026-11-26 10:15:00',
+            'lunas_at' => '2026-11-26 10:02:00',
+            'sumber_lunas' => 'simulasi',
+        ]);
+
+        $sedekahTanpaJamaah = SedekahQris::create([
+            'referensi' => 'SQ-02CADANGAN',
+            'user_id' => $userTanpaJamaah->id,
+            'dana_id' => $this->operasional->id,
+            'nominal' => 25_000,
+            'qr_content' => '000201',
+            'status' => StatusSedekahQris::Menunggu,
+            'sembunyikan_nama' => false,
+            'kedaluwarsa_at' => '2026-11-26 10:15:00',
+        ]);
+
+        Livewire::actingAs($this->bendahara)
+            ->test(ListSedekahQris::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$sedekahDenganJamaah, $sedekahTanpaJamaah])
+            ->assertSee('Nama Lengkap Satu')
+            ->assertDontSee('Google Satu Contoh')
+            ->assertSee('Google Tanpa Data')
+            ->assertTableColumnStateSet('user.nama_lengkap', 'Nama Lengkap Satu', record: $sedekahDenganJamaah)
+            ->assertTableColumnStateSet('user.nama_lengkap', 'Google Tanpa Data', record: $sedekahTanpaJamaah)
+            ->searchTable('Lengkap Satu')
+            ->assertCanSeeTableRecords([$sedekahDenganJamaah])
+            ->assertCanNotSeeTableRecords([$sedekahTanpaJamaah])
+            ->searchTable('Google Satu')
+            ->assertCanSeeTableRecords([$sedekahDenganJamaah])
+            ->assertCanNotSeeTableRecords([$sedekahTanpaJamaah])
+            ->searchTable('Tanpa Data')
+            ->assertCanSeeTableRecords([$sedekahTanpaJamaah])
+            ->assertCanNotSeeTableRecords([$sedekahDenganJamaah]);
     }
 
     public function test_simpan_teks_qris_statis(): void

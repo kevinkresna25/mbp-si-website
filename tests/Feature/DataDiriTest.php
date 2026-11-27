@@ -93,6 +93,7 @@ class DataDiriTest extends TestCase
 
         Livewire::actingAs($pengurus)
             ->test('pages::akun')
+            ->set('nama', 'Bendahara Baru')
             ->set('no_wa', '081234567890')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
             ->set('alamat', 'Bukit Palma Blok A3/1')
@@ -365,6 +366,7 @@ class DataDiriTest extends TestCase
 
         Livewire::actingAs($user)
             ->test('pages::akun')
+            ->set('nama', 'Ahmad Fauzi')
             ->set('no_wa', '0812-3456-7890')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
             ->set('alamat', 'Bukit Palma Blok C5/55')
@@ -408,21 +410,77 @@ class DataDiriTest extends TestCase
         $this->assertFalse($jamaah->wilayah_manual);
     }
 
-    public function test_nama_terisi_dari_google(): void
+    public function test_nama_lengkap_kosong_saat_pertama(): void
     {
-        $user = User::factory()->tanpaDataDiri()->create([
-            'name' => 'Budi Google',
+        $userBaru = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Nama Google Contoh',
         ]);
 
-        Livewire::actingAs($user)
+        Livewire::actingAs($userBaru)
             ->test('pages::akun')
-            ->assertSet('nama', 'Budi Google');
+            ->assertSet('nama', '');
 
-        $this->actingAs($user)
+        $halaman = $this->actingAs($userBaru)
             ->get(route('akun'))
             ->assertOk()
-            ->assertSee('wire:model="nama"', false)
-            ->assertSee('Budi Google');
+            ->assertSee('Nama Lengkap')
+            ->assertSee('Sesuai kartu identitas.')
+            ->assertSee('id="nama-petunjuk"', false)
+            ->assertDontSee('Nama Google Contoh');
+
+        $konten = $halaman->getContent();
+        $this->assertMatchesRegularExpression(
+            '/<label\b[^>]*for="nama"[^>]*>\s*Nama Lengkap\s*<\/label>/',
+            $konten,
+        );
+        $this->assertMatchesRegularExpression(
+            '/<input\b(?=[^>]*id="nama")(?=[^>]*aria-describedby="nama-petunjuk")[^>]*>/',
+            $konten,
+        );
+        $this->assertMatchesRegularExpression(
+            '/<p\b[^>]*id="nama-petunjuk"[^>]*>\s*Sesuai kartu identitas\.\s*<\/p>/',
+            $konten,
+        );
+
+        $galatNama = Livewire::actingAs($userBaru)
+            ->test('pages::akun')
+            ->set('nama', '')
+            ->call('simpan')
+            ->assertHasErrors(['nama']);
+        $this->assertMatchesRegularExpression(
+            '/<input\b(?=[^>]*id="nama")(?=[^>]*aria-invalid="true")(?=[^>]*aria-describedby="nama-petunjuk nama-error")[^>]*>/',
+            $galatNama->html(),
+        );
+
+        $userDenganJamaah = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Nama Google Contoh',
+        ]);
+        Jamaah::factory()->create([
+            'user_id' => $userDenganJamaah->id,
+            'nama' => 'Nama Lengkap Jamaah',
+        ]);
+
+        Livewire::actingAs($userDenganJamaah)
+            ->test('pages::akun')
+            ->assertSet('nama', 'Nama Lengkap Jamaah');
+
+        $this->actingAs($userDenganJamaah)
+            ->get(route('akun'))
+            ->assertOk()
+            ->assertSee('Nama Lengkap Jamaah')
+            ->assertDontSee('Nama Google Contoh');
+
+        $userJamaahNamaKosong = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Nama Google Contoh',
+        ]);
+        Jamaah::factory()->create([
+            'user_id' => $userJamaahNamaKosong->id,
+            'nama' => '   ',
+        ]);
+
+        Livewire::actingAs($userJamaahNamaKosong)
+            ->test('pages::akun')
+            ->assertSet('nama', '');
     }
 
     public function test_wa_tidak_valid_ditolak(): void
@@ -433,6 +491,7 @@ class DataDiriTest extends TestCase
 
         Livewire::actingAs($user)
             ->test('pages::akun')
+            ->set('nama', 'Siti Aisyah')
             ->set('no_wa', '12345')
             ->set('jenis_kelamin', JenisKelamin::Perempuan->value)
             ->set('alamat', 'Jl. Menganti 12')
@@ -455,6 +514,7 @@ class DataDiriTest extends TestCase
 
         Livewire::actingAs($user)
             ->test('pages::akun')
+            ->set('nama', 'Jamaah Singapura')
             ->set('no_wa', '+65 8123 4567')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
             ->set('alamat', 'Bukit Palma Blok C5/55')
@@ -702,6 +762,7 @@ class DataDiriTest extends TestCase
 
         $komponen = Livewire::actingAs($user)
             ->test('pages::akun')
+            ->set('nama', 'Ahmad Fauzi')
             ->set('no_wa', '12345')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
             ->set('alamat', 'Bukit Palma Blok C5/55')
@@ -777,6 +838,7 @@ class DataDiriTest extends TestCase
 
         $galatWa = Livewire::actingAs($user)
             ->test('pages::akun')
+            ->set('nama', 'Ahmad Fauzi')
             ->set('no_wa', '12345')
             ->call('simpan')
             ->assertHasErrors(['no_wa']);
@@ -787,6 +849,7 @@ class DataDiriTest extends TestCase
 
         $galatJenisKelamin = Livewire::actingAs($user)
             ->test('pages::akun')
+            ->set('nama', 'Ahmad Fauzi')
             ->set('no_wa', '081234567890')
             ->set('jenis_kelamin', '')
             ->call('simpan')
@@ -798,6 +861,7 @@ class DataDiriTest extends TestCase
 
         $galatAlamat = Livewire::actingAs($user)
             ->test('pages::akun')
+            ->set('nama', 'Ahmad Fauzi')
             ->set('no_wa', '081234567890')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
             ->set('alamat', '')

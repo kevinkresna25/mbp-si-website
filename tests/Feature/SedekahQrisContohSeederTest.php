@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Enums\JenisKategori;
+use App\Enums\JenisKelamin;
 use App\Enums\JenisRekening;
 use App\Enums\PeriodePapan;
 use App\Enums\StatusSedekahQris;
 use App\Models\Dana;
+use App\Models\Jamaah;
 use App\Models\Kategori;
 use App\Models\Rekening;
 use App\Models\SedekahQris;
@@ -45,11 +47,33 @@ class SedekahQrisContohSeederTest extends TestCase
         $this->artisan('db:seed', ['--class' => SedekahQrisContohSeeder::class])
             ->assertExitCode(0);
 
-        $users = collect(range(1, 10))->mapWithKeys(function (int $nomor): array {
+        $dataJamaahDiharapkan = [
+            1 => ['nama' => 'Ahmad Fauzi', 'jenis_kelamin' => JenisKelamin::LakiLaki, 'no_wa' => '628000000101', 'alamat' => 'Bukit Palma Blok S1'],
+            2 => ['nama' => 'Siti Rahmawati', 'jenis_kelamin' => JenisKelamin::Perempuan, 'no_wa' => '628000000102', 'alamat' => 'Bukit Palma Blok S2'],
+            3 => ['nama' => 'Budi Santoso', 'jenis_kelamin' => JenisKelamin::LakiLaki, 'no_wa' => '628000000103', 'alamat' => 'Bukit Palma Blok S3'],
+            4 => ['nama' => 'Ratna Sari', 'jenis_kelamin' => JenisKelamin::Perempuan, 'no_wa' => '628000000104', 'alamat' => 'Bukit Palma Blok S4'],
+            5 => ['nama' => 'Rizky Pratama', 'jenis_kelamin' => JenisKelamin::LakiLaki, 'no_wa' => '628000000105', 'alamat' => 'Bukit Palma Blok S5'],
+            6 => ['nama' => 'Nur Aini', 'jenis_kelamin' => JenisKelamin::Perempuan, 'no_wa' => '628000000106', 'alamat' => 'Bukit Palma Blok S6'],
+            7 => ['nama' => 'Hendra Wijaya', 'jenis_kelamin' => JenisKelamin::LakiLaki, 'no_wa' => '628000000107', 'alamat' => 'Bukit Palma Blok S7'],
+            8 => ['nama' => 'Fitri Handayani', 'jenis_kelamin' => JenisKelamin::Perempuan, 'no_wa' => '628000000108', 'alamat' => 'Bukit Palma Blok S8'],
+            9 => ['nama' => 'Agus Setiawan', 'jenis_kelamin' => JenisKelamin::LakiLaki, 'no_wa' => '628000000109', 'alamat' => 'Bukit Palma Blok S9'],
+            10 => ['nama' => 'Lina Marlina', 'jenis_kelamin' => JenisKelamin::Perempuan, 'no_wa' => '628000000110', 'alamat' => 'Bukit Palma Blok S10'],
+        ];
+
+        $users = collect(range(1, 10))->mapWithKeys(function (int $nomor) use ($dataJamaahDiharapkan): array {
             $user = User::query()->where('email', "sedekah{$nomor}.contoh@example.com")->first();
             $this->assertNotNull($user, "User sedekah{$nomor}.contoh@example.com harus dibuat.");
             $this->assertTrue($user->roles === null || $user->roles->isEmpty());
             $this->assertFalse($user->isPengurus());
+
+            $jamaah = $user->jamaah;
+            $this->assertNotNull($jamaah, "Jamaah untuk sedekah{$nomor}.contoh@example.com harus dibuat.");
+            $this->assertTrue($user->dataDiriLengkap());
+            $this->assertTrue($jamaah->dataDiriLengkap());
+            $this->assertSame($dataJamaahDiharapkan[$nomor]['nama'], $jamaah->nama);
+            $this->assertSame($dataJamaahDiharapkan[$nomor]['jenis_kelamin'], $jamaah->jenis_kelamin);
+            $this->assertSame($dataJamaahDiharapkan[$nomor]['no_wa'], $jamaah->no_wa);
+            $this->assertSame($dataJamaahDiharapkan[$nomor]['alamat'], $jamaah->alamat);
 
             return [$nomor => $user];
         });
@@ -252,6 +276,62 @@ class SedekahQrisContohSeederTest extends TestCase
         $this->assertSame(0, User::query()->count());
         $this->assertSame(0, SedekahQris::query()->count());
         $this->assertSame(0, Transaksi::query()->count());
+    }
+
+    public function test_melengkapi_jamaah_untuk_akun_contoh_lama_tanpa_menambah_sedekah(): void
+    {
+        Carbon::setTestNow('2026-11-20 10:00:00');
+        $this->siapkanQris();
+
+        $daftarNama = [
+            1 => 'Ahmad Fauzi',
+            2 => 'Siti Rahmawati',
+            3 => 'Budi Santoso',
+            4 => 'Ratna Sari',
+            5 => 'Rizky Pratama',
+            6 => 'Nur Aini',
+            7 => 'Hendra Wijaya',
+            8 => 'Fitri Handayani',
+            9 => 'Agus Setiawan',
+            10 => 'Lina Marlina',
+        ];
+
+        $users = [];
+        foreach ($daftarNama as $nomor => $nama) {
+            $users[$nomor] = User::factory()->tanpaDataDiri()->create([
+                'name' => $nama,
+                'email' => "sedekah{$nomor}.contoh@example.com",
+            ]);
+        }
+
+        $operasional = Dana::query()->where('kode', 'operasional')->firstOrFail();
+        $layanan = app(SedekahQrisLayanan::class);
+        $sedekahLama = $layanan->buat($users[1], $operasional->id, 25_000, false);
+        $layanan->lunasi($sedekahLama, 'simulasi');
+
+        $this->assertSame(0, Jamaah::query()->count());
+        $this->assertSame(1, SedekahQris::query()->count());
+        $this->assertSame(1, Transaksi::query()->count());
+
+        $this->artisan('db:seed', ['--class' => SedekahQrisContohSeeder::class])
+            ->assertExitCode(0);
+
+        $this->assertSame(10, Jamaah::query()->count());
+        $this->assertSame(1, SedekahQris::query()->count());
+        $this->assertSame(1, Transaksi::query()->count());
+
+        foreach ($daftarNama as $nomor => $nama) {
+            $user = $users[$nomor]->fresh();
+            $this->assertNotNull($user->jamaah);
+            $this->assertTrue($user->dataDiriLengkap());
+            $this->assertSame($nama, $user->jamaah->nama);
+        }
+
+        $this->artisan('db:seed', ['--class' => SedekahQrisContohSeeder::class])
+            ->assertExitCode(0);
+
+        $this->assertSame(10, Jamaah::query()->count());
+        $this->assertSame(1, SedekahQris::query()->count());
     }
 
     /**
