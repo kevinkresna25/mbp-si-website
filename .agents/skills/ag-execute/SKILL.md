@@ -80,7 +80,8 @@ percakapanmu sendiri. Sebagai reviewer, keluaranmu adalah putusan, bukan perbaik
    alasannya sebagai temuan, lalu langkah 5.
 2. **Dua sumbu** terhadap "Konteks untuk AG" + bagian task-nya: *spesifikasi* (semua yang diminta ada, tidak ada
    yang tidak diminta) dan *kualitas* (aturan di Konteks, tes menguji perilaku yang disebut task, kode terbaca).
-3. **Bukti**: jalankan ulang perintah Verifikasi (VM) task itu (bagian "Tes di VM").
+3. **Bukti**: jalankan ulang perintah Verifikasi (VM) task itu dengan langkah 4 bagian "Tes di VM" saja. Langkah
+   1–3 (BASE, bundle, scp) dilewati: skrip Claude sudah mengirim branch ke `/tmp/ag.bundle` di VM sebelum memanggilmu.
 4. **Catat**: temuan `Penting` (spesifikasi meleset, aturan Konteks dilanggar, tes tidak membuktikan kriteria)
    ditambahkan ke bagian Review rencana dengan format templat, nomor R berikutnya, `status: terbuka`; lalu
    `git add <berkas rencana>` dan `git commit -m "docs: review <task>"`. Berkas lain tidak disunting. Temuan

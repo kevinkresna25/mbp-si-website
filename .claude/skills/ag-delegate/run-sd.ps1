@@ -28,6 +28,11 @@ foreach ($item in $Items) {
   $impl = Read-AgResponse (Join-Path $OutDir "ag-$slug-impl.response.json")
   if (-not $impl -or $impl.status -ne 'done') { "STOP: $label implementer status=$($impl.status)"; break }
   "=== $label reviewer"
+  # The reviewer only reads; send the branch to the VM here so AG runs one ssh command instead of bundle + scp.
+  $branch = git branch --show-current
+  git bundle create -q .git/ag.bundle "$base..$branch"
+  if ($LASTEXITCODE -eq 0) { scp -q -P 22222 .git/ag.bundle vmtest:/tmp/ag.bundle }
+  if ($LASTEXITCODE -ne 0) { "STOP: could not send the bundle to the VM before review"; break }
   & $runAg -Name "$slug-review" -OutDir $OutDir -Schema '.agents/skills/ag-execute/review-schema.json' `
     -Prompt "Pakai skill ag-execute. Rencana: $Plan. Review $label."
   $rev = Read-AgResponse (Join-Path $OutDir "ag-$slug-review.response.json")
