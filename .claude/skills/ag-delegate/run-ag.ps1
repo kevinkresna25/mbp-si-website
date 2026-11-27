@@ -13,10 +13,12 @@ param(
 $OutDir = (Resolve-Path $OutDir).Path
 Push-Location (git -C $PSScriptRoot rev-parse --show-toplevel)
 $head = git rev-parse HEAD
+# AG's shell is a terminal: a git pager waits for a key and the command never ends (agy waits until --print-timeout).
+$env:GIT_PAGER = 'cat'; $env:PAGER = 'cat'; $env:GIT_TERMINAL_PROMPT = '0'
 for ($i = 1; $i -le $Attempts; $i++) {
   $o = Join-Path $OutDir "ag-$Name-$i.jsonl"
   $e = Join-Path $OutDir "ag-$Name-$i.err"
-  $agyArgs = @('--model', 'gemini-4-hydrogen-xhigh', '--mode', 'accept-edits', '--print-timeout', '3600s',
+  $agyArgs = @('--model', 'gemini-4-hydrogen-xhigh', '--mode', 'accept-edits', '--print-timeout', '1800s',
                '--output-format', 'stream-json', '--settings', '.claude/skills/ag-delegate/agy-session-settings.json')
   if ($Schema) { $agyArgs += @('--json-schema', $Schema) }
   $agyArgs += @('-p', $Prompt)
