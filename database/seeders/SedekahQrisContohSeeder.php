@@ -2,11 +2,14 @@
 
 namespace Database\Seeders;
 
+use App\Enums\JenisKelamin;
 use App\Enums\StatusSedekahQris;
 use App\Models\Dana;
+use App\Models\Jamaah;
 use App\Models\SedekahQris;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\DataJamaah;
 use App\Support\Keuangan;
 use App\Support\Qris\GerbangQris;
 use App\Support\Qris\SedekahQrisLayanan;
@@ -20,23 +23,26 @@ class SedekahQrisContohSeeder extends Seeder
     private const string TIMEZONE = 'Asia/Jakarta';
 
     /**
-     * @var list<string>
+     * @var list<array{nama: string, jenis_kelamin: JenisKelamin}>
      */
-    private const array NAMA_JAMAAH = [
-        'Ahmad Fauzi',
-        'Siti Rahmawati',
-        'Budi Santoso',
-        'Ratna Sari',
-        'Rizky Pratama',
-        'Nur Aini',
-        'Hendra Wijaya',
-        'Fitri Handayani',
-        'Agus Setiawan',
-        'Lina Marlina',
+    private const array JAMAAH_CONTOH = [
+        ['nama' => 'Ahmad Fauzi', 'jenis_kelamin' => JenisKelamin::LakiLaki],
+        ['nama' => 'Siti Rahmawati', 'jenis_kelamin' => JenisKelamin::Perempuan],
+        ['nama' => 'Budi Santoso', 'jenis_kelamin' => JenisKelamin::LakiLaki],
+        ['nama' => 'Ratna Sari', 'jenis_kelamin' => JenisKelamin::Perempuan],
+        ['nama' => 'Rizky Pratama', 'jenis_kelamin' => JenisKelamin::LakiLaki],
+        ['nama' => 'Nur Aini', 'jenis_kelamin' => JenisKelamin::Perempuan],
+        ['nama' => 'Hendra Wijaya', 'jenis_kelamin' => JenisKelamin::LakiLaki],
+        ['nama' => 'Fitri Handayani', 'jenis_kelamin' => JenisKelamin::Perempuan],
+        ['nama' => 'Agus Setiawan', 'jenis_kelamin' => JenisKelamin::LakiLaki],
+        ['nama' => 'Lina Marlina', 'jenis_kelamin' => JenisKelamin::Perempuan],
     ];
 
     public function run(): void
     {
+        $dataJamaah = app(DataJamaah::class);
+        $this->lengkapiJamaahYangBelumAda($dataJamaah);
+
         if (User::query()->where('email', 'sedekah1.contoh@example.com')->exists()) {
             $this->command?->warn('Data contoh sedekah QRIS sudah ada. Seeder contoh sedekah QRIS dilewati tanpa perubahan.');
 
@@ -81,17 +87,21 @@ class SedekahQrisContohSeeder extends Seeder
             $awalBulan,
             $keuangan,
             $gerbang,
+            $dataJamaah,
         ): void {
             $indeksDana = 0;
 
-            for ($nomor = 1; $nomor <= 10; $nomor++) {
+            foreach (self::JAMAAH_CONTOH as $indeks => $data) {
+                $nomor = $indeks + 1;
                 $user = User::query()->firstOrCreate(
                     ['email' => "sedekah{$nomor}.contoh@example.com"],
                     [
-                        'name' => self::NAMA_JAMAAH[$nomor - 1],
+                        'name' => $data['nama'],
                         'roles' => [],
                     ],
                 );
+
+                $this->pastikanJamaah($user, $nomor, $data, $dataJamaah);
 
                 $indeksDana = $this->isiSedekahJamaah(
                     $user,
@@ -109,6 +119,52 @@ class SedekahQrisContohSeeder extends Seeder
         });
 
         $this->command?->info('Data contoh sedekah QRIS berhasil diisi.');
+    }
+
+    private function lengkapiJamaahYangBelumAda(DataJamaah $dataJamaah): void
+    {
+        $adaUserContoh = User::query()
+            ->where('email', 'like', 'sedekah%.contoh@example.com')
+            ->exists();
+
+        if (! $adaUserContoh) {
+            return;
+        }
+
+        DB::transaction(function () use ($dataJamaah): void {
+            foreach (self::JAMAAH_CONTOH as $indeks => $data) {
+                $nomor = $indeks + 1;
+                $user = User::query()
+                    ->where('email', "sedekah{$nomor}.contoh@example.com")
+                    ->first();
+
+                if ($user !== null) {
+                    $this->pastikanJamaah($user, $nomor, $data, $dataJamaah);
+                }
+            }
+        });
+    }
+
+    /**
+     * @param  array{nama: string, jenis_kelamin: JenisKelamin}  $data
+     */
+    private function pastikanJamaah(User $user, int $nomor, array $data, DataJamaah $dataJamaah): void
+    {
+        if ($user->jamaah()->exists()) {
+            return;
+        }
+
+        $email = "sedekah{$nomor}.contoh@example.com";
+        $emailSudahDipakai = Jamaah::query()->where('email', $email)->exists();
+
+        Jamaah::create([
+            'user_id' => $user->id,
+            'nama' => $data['nama'],
+            'no_wa' => $dataJamaah->normalisasiWa(sprintf('0800000001%02d', $nomor)),
+            'jenis_kelamin' => $data['jenis_kelamin'],
+            'alamat' => "Bukit Palma Blok S{$nomor}",
+            'email' => $emailSudahDipakai ? null : $email,
+        ]);
     }
 
     /**

@@ -41,15 +41,11 @@ new class extends Component
         $jamaah = $this->jamaah;
 
         if ($jamaah !== null) {
-            $this->nama = filled($jamaah->nama) ? $jamaah->nama : $user->name;
+            $this->nama = filled($jamaah->nama) ? $jamaah->nama : '';
             $this->no_wa = $jamaah->no_wa ?? '';
             $this->jenis_kelamin = $jamaah->jenis_kelamin?->value ?? '';
             $this->alamat = $jamaah->alamat ?? '';
-
-            return;
         }
-
-        $this->nama = $user->name;
     }
 
     #[Computed]
@@ -270,7 +266,7 @@ new class extends Component
 
             <div>
                 <label for="nama" class="block font-semibold text-neutral-900">
-                    Nama
+                    Nama Lengkap
                 </label>
                 <input
                     id="nama"
@@ -279,9 +275,13 @@ new class extends Component
                     autocomplete="name"
                     required
                     wire:model="nama"
-                    @error('nama') aria-invalid="true" aria-describedby="nama-error" @enderror
+                    aria-describedby="{{ $errors->has('nama') ? 'nama-petunjuk nama-error' : 'nama-petunjuk' }}"
+                    @error('nama') aria-invalid="true" @enderror
                     class="kolom-isian"
                 >
+                <p id="nama-petunjuk" class="mt-1.5 text-sm text-neutral-600">
+                    Sesuai kartu identitas.
+                </p>
                 @error('nama')
                     <p id="nama-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
                         {{ $message }}

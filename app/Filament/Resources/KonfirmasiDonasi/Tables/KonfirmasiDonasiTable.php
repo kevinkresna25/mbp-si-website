@@ -50,10 +50,13 @@ class KonfirmasiDonasiTable
                     ->label('Tanggal kirim')
                     ->dateTime('d M Y H:i')
                     ->sortable(),
-                TextColumn::make('user.name')
+                TextColumn::make('user.nama_lengkap')
                     ->label('Pengirim')
                     ->description(fn (KonfirmasiDonasi $record): ?string => $record->user?->jamaah?->no_wa)
-                    ->searchable(),
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereHas(
+                        'user',
+                        fn (Builder $userQuery): Builder => $userQuery->cariNamaLengkap($search),
+                    )),
                 TextColumn::make('kanal.nama')
                     ->label('Kanal'),
                 TextColumn::make('nominal')

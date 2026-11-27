@@ -16,7 +16,7 @@ class SedekahQrisTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['user', 'dana']))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['user.jamaah', 'dana']))
             ->defaultSort(fn (Builder $query): Builder => $query->orderByDesc('created_at')->orderByDesc('id'))
             ->columns([
                 TextColumn::make('created_at')
@@ -26,10 +26,13 @@ class SedekahQrisTable
                         : null)
                     ->placeholder('—')
                     ->sortable(),
-                TextColumn::make('user.name')
+                TextColumn::make('user.nama_lengkap')
                     ->label('Nama')
                     ->description(fn (SedekahQris $record): ?string => $record->sembunyikan_nama ? 'Disembunyikan' : null)
-                    ->searchable(),
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereHas(
+                        'user',
+                        fn (Builder $userQuery): Builder => $userQuery->cariNamaLengkap($search),
+                    )),
                 TextColumn::make('dana.nama')
                     ->label('Tujuan'),
                 TextColumn::make('nominal')

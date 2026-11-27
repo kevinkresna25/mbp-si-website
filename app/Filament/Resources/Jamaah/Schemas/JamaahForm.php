@@ -10,6 +10,7 @@ use Closure;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -24,6 +25,10 @@ class JamaahForm
                     ->required()
                     ->trim()
                     ->maxLength(100),
+                TextEntry::make('user.name')
+                    ->label('Nama akun Google')
+                    ->state(fn (?Jamaah $record): ?string => $record?->user?->name)
+                    ->visible(fn (?Jamaah $record): bool => $record?->user_id !== null),
                 TextInput::make('no_wa')
                     ->label('Nomor WhatsApp')
                     ->type('tel')

@@ -28,6 +28,7 @@ class JamaahTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('user'))
             ->defaultSort(fn (Builder $query): Builder => $query->orderBy('nama')->orderBy('id'))
             ->columns([
                 TextColumn::make('nama')
@@ -78,6 +79,10 @@ class JamaahTable
                     ->badge()
                     ->state(fn (Jamaah $record): string => $record->user_id !== null ? 'Ya' : 'Tidak')
                     ->color(fn (string $state): string => $state === 'Ya' ? 'success' : 'gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('user.name')
+                    ->label('Nama akun Google')
+                    ->placeholder('—')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('mungkin_sama')
                     ->label('Kemungkinan dobel')

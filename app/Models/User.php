@@ -8,6 +8,8 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -52,6 +54,43 @@ class User extends Authenticatable implements FilamentUser
         return Attribute::make(
             set: fn (?string $value): ?string => $value !== null ? Str::lower($value) : null,
         );
+    }
+
+    /**
+     * Nama tampilan pengguna: Nama Lengkap dari Data Diri bila terisi, selain itu nama akun Google.
+     *
+     * @return Attribute<string, never>
+     */
+    protected function namaLengkap(): Attribute
+    {
+        return Attribute::make(
+            get: function (): string {
+                $namaJamaah = $this->jamaah?->nama;
+
+                return filled($namaJamaah) ? trim((string) $namaJamaah) : (string) $this->name;
+            },
+        );
+    }
+
+    /**
+     * Mencari pengguna berdasarkan nama akun Google atau nama lengkap Jamaah.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function cariNamaLengkap(Builder $query, string $search): void
+    {
+        $cari = trim($search);
+        if ($cari === '') {
+            return;
+        }
+
+        $pola = '%'.Str::lower($cari).'%';
+
+        $query->where(function (Builder $sub) use ($pola): void {
+            $sub->whereRaw('LOWER(name) LIKE ?', [$pola])
+                ->orWhereHas('jamaah', fn (Builder $jamaahQuery): Builder => $jamaahQuery->whereRaw('LOWER(nama) LIKE ?', [$pola]));
+        });
     }
 
     public function hasRole(Role $role): bool
