@@ -100,3 +100,6 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   `~/backups/mbp-db-pre-qris-statis-20261126-132514.sql.gz` dan `~/backups/mbp-storage-pre-qris-statis-20261126-132514.tar.gz`. Rollback cukup image
   (hapus `QRIS_GERBANG=statis` dari `.env` deploy uji bila kembali ke `a029fcd`). Setting `qris.statis` berisi QRIS poster
   Pembangunan; `SedekahQrisContohSeeder` sudah dijalankan.
+- 2026-11-27 Papan Sedekah v2 (`219e5bb`, tanpa migrasi): image `mbp-website:pre-papan-sedekah-v2` (= `3727084`), cadangan
+  `~/backups/mbp-db-pre-papan-sedekah-v2-20261127-094840.sql.gz` dan `~/backups/mbp-storage-pre-papan-sedekah-v2-20261127-094840.tar.gz`.
+  Rollback cukup image. `SedekahQrisContohSeeder` dijalankan ulang (menambah Jamaah akun contoh).

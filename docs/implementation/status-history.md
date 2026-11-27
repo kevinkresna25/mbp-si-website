@@ -164,3 +164,18 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
 - Merge lokal `3727084`; deploy uji tanpa migrasi, `QRIS_GERBANG=statis` di `.env` deploy uji, teks QRIS statis poster
   Pembangunan disimpan di Setting situs uji (tidak di repo), seeder contoh dijalankan. QR Rp25.000 hasil website terurai sah
   (01=12, 54=25000, CRC benar). Rute publik 200, log tanpa galat.
+
+## 2026-11-27 — Papan Sedekah v2 dan Nama Lengkap
+
+- Grilling sesudah demo ("okee sippp mantapp"): Terajin = berapa kali, Terbanyak menampilkan rupiah, tab Istiqomah (pekan
+  berturut-turut Senin–Ahad WIB), periode Pekan/Bulan/Sepanjang masa, podium 1–3 + daftar 4–10, Posisi Anda, grafik
+  perlombaan 5 besar (SVG server), tingkat bulanan Perunggu/Perak/Emas/Berlian (1/4/10/20 kali). Data Diri berlabel "Nama
+  Lengkap" (kosong saat pertama), papan dan panel memakai nama Jamaah, panel Data Jamaah menampilkan "Nama akun Google".
+- AG Task 1–4 (rencana `2026-11-27-papan-sedekah-v2-plan.md`). agy 1.5.18 (diperbarui otomatis 2026-11-26) beberapa kali tidak
+  mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu (`git bundle`, `git merge-base`, `git log`,
+  `ssh`): pager git dimatikan, batas waktu 30 menit, pengecekan leluhur dan bundle reviewer dipindah ke `run-sd.ps1`. Reviewer
+  Task 3 dan 4 tetap macet; review keduanya dan Task 5 (suite penuh) dikerjakan Claude atas persetujuan pemilik.
+- Suite VM `219e5bb`: 722 lulus, 10597 asersi, Pint 277. Code review tanpa temuan Penting (R1–R4 Kecil, perapian nanti);
+  review keamanan tanpa temuan.
+- Merge lokal `219e5bb`; deploy uji tanpa migrasi, `SedekahQrisContohSeeder` dijalankan (akun contoh mendapat Data Diri). Rute
+  publik 200, log tanpa galat.

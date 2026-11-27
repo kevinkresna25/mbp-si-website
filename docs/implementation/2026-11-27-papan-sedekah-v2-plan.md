@@ -1,7 +1,7 @@
 # Papan Sedekah v2 dan Nama Lengkap — rencana
 
 - **Branch:** `papan-sedekah-v2` (dibuat Claude dari `main` `5a331f3`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai, merge lokal `219e5bb`, deploy uji 2026-11-27
 - **Keputusan sumber:** grilling pemilik 2026-11-27 ("okee sippp mantapp"), dicatat di
   `docs/superpowers/specs/2026-11-26-qris-dinamis-relawan-design.md` bagian **"Papan skor"** dan **"Data Diri: nama lengkap"**.
   Spek itu yang berlaku bila rencana ini kurang jelas.
@@ -234,7 +234,22 @@ Aturan:
 - Task 3: SELESAI | commit f51a892 | `sh scripts/vm-test.sh --filter "PapanSedekahTest|DataDiriTest"` → Tests: 42 passed (528 assertions) | merah dulu (cc02211): 6 failed, 15 passed; impl bfb5134, perbaiki tes f51a892
 - Task 4: SELESAI | commit b26740b | `sh scripts/vm-test.sh --filter "DataDiriTest|PanelQrisTest|KonfirmasiDonasiResourceTest|JamaahResourceTest|SedekahQrisContohSeederTest"` → Tests: 65 passed (2823 assertions) | merah dulu (e1856e3): 8 failed, 57 passed (nama kosong, user.name/nama_lengkap, seeder jamaah belum ada); impl 7bef9b7, perbaiki tes b26740b
 
+- Task 5: SELESAI (Claude) | commit 219e5bb | `sh scripts/vm-test.sh` → Tests: 722 passed (10597 assertions), Pint PASS 277 berkas | dijalankan Claude karena reviewer AG Task 3 dan 4 macet (agy 1.5.18 tidak mengenali perintah selesai); Task 3 dan 4 direview Claude
+
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
+- R1 (Kecil): judul halaman Papan selalu menampilkan nama bulan, juga saat periode Pekan ini atau Sepanjang masa → judul mengikuti periode | status: terbuka (perapian nanti)
+- R2 (Kecil): `posisi()` menghitung ulang seluruh peringkat dan `istiqomah()` memuat semua sedekah lunas ke PHP tiap render → hitung peringkat pengguna langsung bila data membesar | status: terbuka (perapian nanti)
+- R3 (Kecil): `SedekahQrisContohSeeder` menulis "dilewati tanpa perubahan" walau baru melengkapi Data Diri akun contoh → pesan disesuaikan | status: terbuka (perapian nanti)
+- R4 (Kecil): sisa `hover:decoration-emas` pada tautan "Sedekah lewat QRIS" (dari versi lama, DESIGN.md Aturan Satu Lampu) dan kode serupa terajin/terbanyak, `siapkanGrafik` di halaman, string `$jenis` → rapikan saat redesain UI | status: terbuka (perapian nanti)
+
+## Hasil
+
+- Merge lokal `219e5bb` (2026-11-27). Suite VM: 722 lulus, 10597 asersi, Pint 277 berkas.
+- Code review (standar + spek): tanpa temuan Penting; butir R1–R4 Kecil. Review keamanan: tanpa temuan (SQL hanya konstanta,
+  nama di-escape, Posisi Anda hanya data sendiri, nama akun Google hanya di panel, sedekah tersembunyi tidak bocor).
+- Deploy uji `219e5bb`, tanpa migrasi; `SedekahQrisContohSeeder` dijalankan (10 akun contoh mendapat Data Diri). Rute publik
+  200, log tanpa galat; `?periode=pekan|semua|xyz` benar. Rollback: image `mbp-website:pre-papan-sedekah-v2` (= `3727084`).
+- Belum dicoba di browser: perpindahan tab saat periode diganti (Alpine + morph Livewire).
