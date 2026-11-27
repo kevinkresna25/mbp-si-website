@@ -20,6 +20,7 @@
 - [2026-11-26 Penyederhanaan panel ronde 2](implementation/2026-11-26-penyederhanaan-ronde-2-plan.md)
 - [2026-11-26 QRIS dinamis (BSI tiruan), Papan Sedekah, Rekap QRIS](implementation/2026-11-26-qris-dinamis-plan.md)
 - [2026-11-26 QR Sedekah dari QRIS statis masjid, penjelasan Papan Sedekah, data contoh](implementation/2026-11-26-qris-statis-plan.md)
+- [2026-11-27 Papan Sedekah v2 (Terajin/Terbanyak/Istiqomah, periode, podium, tingkat) dan Nama Lengkap](implementation/2026-11-27-papan-sedekah-v2-plan.md)
 
 ## Riwayat
 
