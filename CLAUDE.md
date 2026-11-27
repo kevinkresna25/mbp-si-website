@@ -99,9 +99,10 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   *Testing*: akun lain harus didaftarkan sebagai test user).
 - **Rollback terbaru:** image `mbp-website:pre-qris-statis` (= `a029fcd`), tanpa migrasi; cadangan
   `~/backups/mbp-*-pre-qris-statis-20261126-132514.*` (resep di skill `vm-deploy`).
-- **▶ Berikutnya:** pemilik mencoba ulang demo QRIS di HP; pemilik/Bendahara menjawab apakah ada QRIS selain rekening
-  Pembangunan (bila tidak, tujuan QRIS web dibatasi ke Pembangunan). Lalu
-  pilih dari antrean: Relawan pembangunan (sesudah rapat), tambal 6 advisori Symfony (R5 rencana QRIS), Inventaris/Mustahik/
+- **▶ Berikutnya:** autopilot "Papan Sedekah v2 + Nama Lengkap" (grilling disetujui 2026-11-27; keputusan di spek
+  `docs/superpowers/specs/2026-11-26-qris-dinamis-relawan-design.md` bagian "Papan skor" dan "Data Diri: nama lengkap"):
+  mulai dari langkah 1 (rencana). Sesudahnya pemilik membawa: QRIS lain untuk infaq umum (bila tidak ada, tujuan QRIS web
+  dibatasi ke Pembangunan) dan referensi cara donasi selain QRIS. Lalu pilih dari antrean: Relawan pembangunan (sesudah rapat), tambal 6 advisori Symfony (R5 rencana QRIS), Inventaris/Mustahik/
   Zakat. BSI asli sesudah akses API keluar (perhatikan R2). Pengajuan API BSI ke cabang = **Butuh pemilik**.
 - **Antrean:** Inventaris, Mustahik, modul Zakat (ditunda pemilik 2026-11-26; Zakat butuh foto buku zakat); go-live (Saldo
   Awal, domain utama); penyesuaian atau redesain UI/UX sesudah semua fitur rilis 1 ada (`DESIGN.md` dianggap hidup). **Butuh

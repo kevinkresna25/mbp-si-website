@@ -26,10 +26,35 @@ Sumber awal: spek hasil diskusi pemilik di luar repo,
 
 ## Papan skor
 
-- Dua tab, dihitung ulang tiap bulan: **Terajin** (jumlah hari bersedekah) dan **Terbanyak** (urutan nama, **tanpa angka rupiah**).
+Revisi grilling 2026-11-27 (sesudah demo; disetujui pemilik "okee sippp mantapp"). Menggantikan keputusan awal (dua tab
+bulanan, Terajin = jumlah hari, Terbanyak tanpa rupiah). Referensi: CTFd (grafik 10 besar, *brackets*), Hack The Box Seasons
+(tingkat yang bisa dicapai semua orang), TryHackMe (streak, papan bulanan/sepanjang masa, posisi pengguna).
+
+- **Tiga tab:**
+  - **Terajin** = berapa kali bersedekah (jumlah sedekah lunas). Rp1.000 sepuluh kali = 10 kali; itu disengaja.
+  - **Terbanyak** = total nominal, **angka rupiah ditampilkan** (transparansi).
+  - **Istiqomah** = jumlah **pekan berturut-turut** (Senin–Ahad WIB) dengan minimal satu sedekah lunas; rangkaian putus bila
+    satu pekan terlewat. Tanpa pilihan periode.
+- **Periode** Terajin dan Terbanyak: Pekan ini / Bulan ini (bawaan) / Sepanjang masa. Musim khusus (Ramadhan) nanti.
+- **Tampilan:** podium peringkat 1–3, daftar 4–10, baris **"Posisimu"** untuk jamaah yang login walau di luar 10 besar, dan
+  **grafik perlombaan** 5 besar sepanjang bulan di tab Terajin dan Terbanyak (digambar server, tanpa pustaka tambahan).
+- **Tingkat bulanan** dari berapa kali bersedekah bulan itu, direset tiap bulan: Perunggu 1, Perak 4, Emas 10, Berlian 20
+  kali. Tampil di samping nama di papan dan di halaman Akun. Dihitung dari jumlah kali, bukan nominal.
 - Toggle **"Sembunyikan nama"** per sedekah, ditambah setelan akun. Sedekah yang disembunyikan tidak masuk peringkat dan tampil
-  sebagai **Hamba Allah**. Hamba Allah punya akumulasi sendiri (jumlah sedekah) di luar peringkat. Bendahara dan jamaah itu
-  sendiri tetap melihat namanya.
+  sebagai **Hamba Allah**, yang menampilkan jumlah sedekah dan totalnya di luar peringkat. Bendahara dan jamaah itu sendiri
+  tetap melihat namanya.
+- **Nama yang tampil** = Nama Lengkap dari Data Diri (Jamaah), bukan nama akun Google. Nama Google hanya cadangan bila catatan
+  Jamaah-nya terhapus pengurus. Berlaku juga di tabel Sedekah QRIS dan Konfirmasi Donasi di panel.
+- **Antrean (bukan tahap ini):** lencana permanen (Sedekah pertama, Sedekah Jumat, 50 kali, …) dan papan per Wilayah
+  (Dalam/Luar perum).
+
+## Data Diri: nama lengkap (2026-11-27)
+
+- Isian berlabel **"Nama Lengkap"** dengan petunjuk **"Sesuai kartu identitas."**; saat pertama kali mengisi Data Diri kolom
+  ini **kosong** (tidak diisi dari nama Google). Jamaah yang sudah punya Data Diri tidak dipaksa mengisi ulang.
+- Panel Data Jamaah menampilkan **"Nama akun Google"** (dari akun, diperbarui tiap login), hanya-baca, sebagai kolom tabel yang
+  bisa disembunyikan dan di halaman detail. Publik tidak melihatnya.
+- Akun contoh `SedekahQrisContohSeeder` diberi Data Diri.
 
 ## Rekap QRIS statis (poster/kotak infaq)
 
