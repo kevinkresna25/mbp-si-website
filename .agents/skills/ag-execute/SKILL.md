@@ -64,6 +64,11 @@ tunggal; di mode non-interaktif perintah yang ditolak menghentikan seluruh run t
 dikirim ke `ssh vmtest '...'` boleh memakai `&&` karena dijalankan di VM, tetapi tidak boleh memuat `docker`
 atau `~/docker`.
 
+**Setiap perintah shell dijalankan sinkron: tunggu sampai selesai di panggilan yang sama.** Jangan pernah memindahkannya ke
+latar belakang (async/background task), termasuk perintah yang lama seperti tes di VM. Di mode non-interaktif kabar selesainya
+tugas latar belakang tidak pernah sampai, sehingga sesi menunggu sampai batas waktu 1 jam lalu dihentikan tanpa laporan.
+Ini terjadi tiga kali pada 2026-11-27 (`git bundle create`, `git merge-base`).
+
 ## Peran reviewer ("Review Task N" atau "Review R<n>")
 
 Claude menjalankan SD (`subagent-driven-development`) dari luar: tiap task dikerjakan satu percakapan
