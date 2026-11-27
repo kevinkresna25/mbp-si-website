@@ -232,6 +232,7 @@ Aturan:
 - Task 1: SELESAI | commit ad32b4a | `sh scripts/vm-test.sh --filter "PapanSedekahTest|TingkatSedekahTest"` → Tests: 14 passed (135 assertions) | merah dulu (1f4f025): 10 failed, 4 passed (TingkatSedekah & PeriodePapan belum ada); juga SedekahQrisContohSeederTest → Tests: 5 passed (1415 assertions)
 - Task 2: SELESAI | commit 9371f86 | `sh scripts/vm-test.sh --filter PapanSedekahTest` → Tests: 17 passed (129 assertions) | merah dulu (77cdb3b): 5 failed, 12 passed (PapanSedekah::istiqomah, posisi, grafik belum ada)
 - Task 3: SELESAI | commit f51a892 | `sh scripts/vm-test.sh --filter "PapanSedekahTest|DataDiriTest"` → Tests: 42 passed (528 assertions) | merah dulu (cc02211): 6 failed, 15 passed; impl bfb5134, perbaiki tes f51a892
+- Task 4: SELESAI | commit b26740b | `sh scripts/vm-test.sh --filter "DataDiriTest|PanelQrisTest|KonfirmasiDonasiResourceTest|JamaahResourceTest|SedekahQrisContohSeederTest"` → Tests: 65 passed (2823 assertions) | merah dulu (e1856e3): 8 failed, 57 passed (nama kosong, user.name/nama_lengkap, seeder jamaah belum ada); impl 7bef9b7, perbaiki tes b26740b
 
 ## Review
 
