@@ -56,6 +56,31 @@ bulanan, Terajin = jumlah hari, Terbanyak tanpa rupiah). Referensi: CTFd (grafik
   bisa disembunyikan dan di halaman detail. Publik tidak melihatnya.
 - Akun contoh `SedekahQrisContohSeeder` diberi Data Diri.
 
+## Donasi lewat Virtual Account BSI (grilling 2026-11-27, menunggu jawaban BSI)
+
+Referensi pemilik: alur top up sebuah aplikasi dengan VA per transaksi (nominal pas, batas waktu, "proses otomatis").
+
+- **Jalur:** VA langsung dari BSI lewat API SNAP, diajukan bersama API QRIS. Tanpa payment gateway berbayar.
+- **Bank:** hanya VA BSI (tanpa VA banyak bank).
+- **Pemakaian:** halaman Donasi menawarkan QRIS dan Transfer VA BSI untuk semua tujuan dan nominal; di atas Rp10 juta hanya VA.
+  Konfirmasi Donasi manual tetap ada.
+- **Biaya VA** ditanggung masjid (jamaah membayar persis nominal), dicatat Bendahara sebagai Transaksi keluar biaya bank;
+  ditinjau ulang bila biayanya besar.
+- **Batas bayar** 24 jam.
+- **Sebelum API BSI:** BSI tiruan + Simulasikan di situs uji; nomor VA uji tidak bisa dibayar; di produksi pilihan VA
+  disembunyikan sampai API keluar.
+- **Ekor relawan** berlaku juga di VA, sesudah fitur Relawan diputuskan rapat.
+- **Wajib login** dan pilihan "Sembunyikan nama", sama dengan QRIS. Donasi VA lunas **ikut Papan Sedekah**; catatan di bawah papan
+  menjadi "Hanya sedekah lewat website (QRIS dan VA) yang dihitung."
+- **Petunjuk bayar** per cara (BSI Mobile; bank lain lewat Transfer Antar Bank dengan awalan + nomor VA, tombol Salin sudah
+  termasuk awalan; ATM bank lain), peringatan nominal harus pas dan biaya antarbank ditanggung pengirim, serta saran QRIS untuk
+  nominal sampai Rp10 juta.
+- **Bila VA BSI hanya bisa dibayar dari BSI:** tetap dibangun berlabel "Khusus nasabah BSI"; bank lain memakai QRIS atau transfer
+  manual + Konfirmasi Donasi. Bila BSI menolak VA lewat API atau biayanya besar, VA dilewati.
+- **Butuh pemilik (tanya BSI):** VA lewat API untuk rekening masjid; biaya; bisa dibayar dari bank lain dan dengan awalan apa
+  (percobaan pemilik dengan VA BSI milik aplikasi lain dari myBCA ditolak "Invalid beneficiary account no."); BI-FAST atau hanya
+  transfer online; sandbox. Ditanyakan bersama soal QRIS kedua untuk infaq umum.
+
 ## Rekap QRIS statis (poster/kotak infaq)
 
 - QR statis tidak bisa dikenali per orang. Sumber angkanya histori aplikasi BYOND Merchant, **bukan** mutasi rekening (settlement

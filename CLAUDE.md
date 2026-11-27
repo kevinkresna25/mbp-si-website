@@ -102,8 +102,9 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   `~/backups/mbp-*-pre-papan-sedekah-v2-20261127-094840.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik.
-- **▶ Berikutnya:** pemilik membawa QRIS lain untuk infaq umum (bila tidak ada, tujuan QRIS web dibatasi ke Pembangunan) dan
-  referensi cara donasi selain QRIS → grilling. Lalu pilih dari antrean: lencana permanen dan papan per Wilayah (dari grilling
+- **▶ Berikutnya:** pemilik bertanya ke BSI: QRIS lain untuk infaq umum (bila tidak ada, tujuan QRIS web dibatasi ke
+  Pembangunan) dan Virtual Account BSI (grilling VA selesai 2026-11-27, keputusan di spek bagian "Donasi lewat Virtual Account
+  BSI"; dibangun sesudah jawaban BSI). Lalu pilih dari antrean: lencana permanen dan papan per Wilayah (dari grilling
   Papan v2), Relawan pembangunan (sesudah rapat), tambal 6 advisori Symfony (R5 rencana QRIS), Inventaris/Mustahik/Zakat. BSI
   asli sesudah akses API keluar (perhatikan R2 rencana QRIS). Pengajuan API BSI ke cabang = **Butuh pemilik**.
 - **Antrean:** Inventaris, Mustahik, modul Zakat (ditunda pemilik 2026-11-26; Zakat butuh foto buku zakat); go-live (Saldo
