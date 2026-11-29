@@ -408,7 +408,7 @@ class RelawanKlaimTest extends TestCase
             $relawan,
             '2026-11-26',
             200_000,
-            'bukti-relawan/klaim-nonaktif.jpg',
+            'bukti-relawan/klaimNonaktif01.jpg',
             null,
             $this->jamaahSatu,
         );
