@@ -3,16 +3,20 @@
 namespace Tests\Feature;
 
 use App\Enums\Arah;
+use App\Enums\JalurSumbangan;
 use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
 use App\Enums\JenisTransaksi;
 use App\Enums\StatusSedekahQris;
+use App\Enums\StatusSumbanganRelawan;
 use App\Exceptions\QrisException;
 use App\Models\Dana;
 use App\Models\Kategori;
 use App\Models\Rekening;
+use App\Models\Relawan;
 use App\Models\SedekahQris;
 use App\Models\Setting;
+use App\Models\SumbanganRelawan;
 use App\Models\Transaksi;
 use App\Models\User;
 use App\Support\Keuangan;
@@ -34,6 +38,8 @@ class SedekahQrisLayananTest extends TestCase
 
     private Dana $operasional;
 
+    private Dana $pembangunan;
+
     private Dana $zakatFitrah;
 
     private Dana $zakatMal;
@@ -54,6 +60,7 @@ class SedekahQrisLayananTest extends TestCase
         $this->jamaahLain = User::factory()->create();
 
         $this->operasional = Dana::query()->where('kode', 'operasional')->firstOrFail();
+        $this->pembangunan = Dana::query()->where('kode', 'pembangunan')->firstOrFail();
         $this->zakatFitrah = Dana::query()->where('kode', 'zakat_fitrah')->firstOrFail();
         $this->zakatMal = Dana::query()->where('kode', 'zakat_mal')->firstOrFail();
         $this->kasTunai = Rekening::query()->where('nama', 'Kas Tunai')->firstOrFail();
@@ -361,5 +368,76 @@ class SedekahQrisLayananTest extends TestCase
             'rekening_id' => $this->rekening->id,
             'nominal' => 50_000,
         ], $this->jamaah);
+    }
+
+    public function test_lunas_berekor_relawan_tercatat_untuk_relawan(): void
+    {
+        Setting::put('relawan.aktif', true);
+
+        $userRelawan = User::factory()->create(['name' => 'Relawan Tiga Uji']);
+        $relawan = Relawan::create([
+            'nomor' => 3,
+            'user_id' => $userRelawan->id,
+            'aktif' => true,
+        ]);
+
+        $layanan = app(SedekahQrisLayanan::class);
+        $sedekah = $layanan->buat($this->jamaah, $this->pembangunan->id, 50_003, false);
+        $transaksi = $layanan->lunasi($sedekah, 'bsi');
+
+        $this->assertSame(1, SumbanganRelawan::query()->count());
+
+        $sumbangan = SumbanganRelawan::query()->firstOrFail();
+        $this->assertSame($relawan->id, $sumbangan->relawan_id);
+        $this->assertSame($transaksi->id, $sumbangan->transaksi_id);
+        $this->assertSame(50_003, $sumbangan->nominal);
+        $this->assertSame(2_500, $sumbangan->hak);
+        $this->assertSame(JalurSumbangan::QrisWeb, $sumbangan->jalur);
+        $this->assertSame(StatusSumbanganRelawan::Menunggu, $sumbangan->status);
+        $this->assertNull($sumbangan->dicatat_oleh);
+
+        // Pelunasan ulang bersifat idempoten dan tidak menggandakan sumbangan relawan.
+        $layanan->lunasi($sedekah->fresh(), 'bsi');
+        $this->assertSame(1, SumbanganRelawan::query()->count());
+    }
+
+    public function test_lunas_ke_dana_lain_atau_tanpa_relawan_tidak_tercatat(): void
+    {
+        Setting::put('relawan.aktif', true);
+
+        $userRelawan = User::factory()->create(['name' => 'Relawan Tiga Uji']);
+        $relawan = Relawan::create([
+            'nomor' => 3,
+            'user_id' => $userRelawan->id,
+            'aktif' => true,
+        ]);
+
+        $layanan = app(SedekahQrisLayanan::class);
+
+        // Dana Operasional berekor 003 -> tidak tercatat untuk relawan.
+        $operasional = $layanan->buat($this->jamaah, $this->operasional->id, 50_003, false);
+        $layanan->lunasi($operasional, 'bsi');
+
+        // Dana Pembangunan berekor 009 tanpa relawan 9 -> tidak tercatat.
+        $tanpaRelawan = $layanan->buat($this->jamaah, $this->pembangunan->id, 50_009, false);
+        $layanan->lunasi($tanpaRelawan, 'bsi');
+
+        // Dana Pembangunan berekor 000 -> tidak tercatat.
+        $ekorNol = $layanan->buat($this->jamaah, $this->pembangunan->id, 50_000, false);
+        $layanan->lunasi($ekorNol, 'bsi');
+
+        // Relawan nonaktif -> tidak tercatat.
+        $relawan->update(['aktif' => false]);
+        $relawanNonaktif = $layanan->buat($this->jamaah, $this->pembangunan->id, 50_003, false);
+        $layanan->lunasi($relawanNonaktif, 'bsi');
+
+        // Program nonaktif -> tidak tercatat.
+        $relawan->update(['aktif' => true]);
+        Setting::put('relawan.aktif', false);
+        $programMati = $layanan->buat($this->jamaah, $this->pembangunan->id, 50_003, false);
+        $layanan->lunasi($programMati, 'bsi');
+
+        $this->assertSame(0, SumbanganRelawan::query()->count());
+        $this->assertSame(5, Transaksi::query()->count());
     }
 }

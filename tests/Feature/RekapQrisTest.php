@@ -3,21 +3,27 @@
 namespace Tests\Feature;
 
 use App\Enums\Arah;
+use App\Enums\JalurSumbangan;
 use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
 use App\Enums\JenisTransaksi;
 use App\Enums\Role;
 use App\Enums\StatusSedekahQris;
+use App\Enums\StatusSumbanganRelawan;
 use App\Exceptions\QrisException;
+use App\Exceptions\RelawanException;
 use App\Filament\Resources\RekapQris\Pages\ListRekapQris;
 use App\Filament\Resources\RekapQris\RekapQrisResource;
 use App\Filament\Widgets\PengingatRekapQris;
 use App\Models\Dana;
+use App\Models\Jamaah;
 use App\Models\Kategori;
 use App\Models\RekapQris;
 use App\Models\Rekening;
+use App\Models\Relawan;
 use App\Models\SedekahQris;
 use App\Models\Setting;
+use App\Models\SumbanganRelawan;
 use App\Models\Transaksi;
 use App\Models\User;
 use App\Support\Keuangan;
@@ -26,6 +32,7 @@ use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -535,6 +542,228 @@ class RekapQrisTest extends TestCase
                 ->assertDontSeeLivewire(PengingatRekapQris::class)
                 ->assertDontSee('QRIS poster/kotak belum');
         }
+    }
+
+    public function test_rekap_dengan_baris_relawan(): void
+    {
+        Setting::put('relawan.aktif', true);
+
+        $userRelawan = User::factory()->create(['name' => 'Relawan Tiga Uji']);
+        $relawan3 = Relawan::create([
+            'nomor' => 3,
+            'user_id' => $userRelawan->id,
+            'aktif' => true,
+        ]);
+
+        $rekap = app(RekapQrisLayanan::class)->simpan(
+            '2026-11-20',
+            '2026-11-26',
+            300_000,
+            $this->operasional->id,
+            $this->bendahara,
+            [
+                ['nominal' => 100_003, 'relawan_id' => $relawan3->id],
+            ],
+        );
+
+        $this->assertSame(300_000, $rekap->total_aplikasi);
+        $this->assertSame(0, $rekap->total_web);
+        $this->assertSame(199_997, $rekap->sisa);
+        $this->assertSame($this->operasional->id, $rekap->dana_id);
+
+        $transaksiSisa = $rekap->transaksi;
+        $this->assertNotNull($transaksiSisa);
+        $this->assertSame($this->operasional->id, $transaksiSisa->dana_id);
+        $this->assertSame(199_997, $transaksiSisa->nominal);
+        $this->assertSame('Infaq QRIS poster/kotak, 20 Nov 2026 – 26 Nov 2026', $transaksiSisa->keterangan);
+
+        $this->assertSame(1, SumbanganRelawan::query()->count());
+
+        $sumbangan = SumbanganRelawan::query()->with('transaksi')->firstOrFail();
+        $this->assertSame($relawan3->id, $sumbangan->relawan_id);
+        $this->assertSame(100_003, $sumbangan->nominal);
+        $this->assertSame(5_000, $sumbangan->hak);
+        $this->assertSame(JalurSumbangan::QrisPoster, $sumbangan->jalur);
+        $this->assertSame(StatusSumbanganRelawan::Menunggu, $sumbangan->status);
+        $this->assertSame($this->bendahara->id, $sumbangan->dicatat_oleh);
+
+        $transaksiRelawan = $sumbangan->transaksi;
+        $this->assertSame($this->pembangunan->id, $transaksiRelawan->dana_id);
+        $this->assertSame($this->bsi->id, $transaksiRelawan->rekening_id);
+        $this->assertSame($this->kategori->id, $transaksiRelawan->kategori_id);
+        $this->assertSame('2026-11-26', $transaksiRelawan->tanggal->format('Y-m-d'));
+        $this->assertSame(100_003, $transaksiRelawan->nominal);
+        $this->assertSame(
+            'QRIS poster/kotak lewat relawan 003, 20 Nov 2026 – 26 Nov 2026',
+            $transaksiRelawan->keterangan,
+        );
+        $this->assertSame($this->bendahara->id, $transaksiRelawan->dibuat_oleh);
+
+        $keuangan = app(Keuangan::class);
+        $this->assertSame(100_003, $keuangan->saldo($this->pembangunan->id, $this->bsi->id));
+        $this->assertSame(199_997, $keuangan->saldo($this->operasional->id, $this->bsi->id));
+    }
+
+    public function test_rekap_baris_relawan_melebihi_total_ditolak(): void
+    {
+        Setting::put('relawan.aktif', true);
+
+        $userRelawan = User::factory()->create(['name' => 'Relawan Tiga Uji']);
+        $relawan3 = Relawan::create([
+            'nomor' => 3,
+            'user_id' => $userRelawan->id,
+            'aktif' => true,
+        ]);
+
+        $this->buatSedekah('SQ-01WEB', 50_000, '2026-11-21 10:00:00');
+
+        try {
+            app(RekapQrisLayanan::class)->simpan(
+                '2026-11-20',
+                '2026-11-26',
+                150_002,
+                $this->operasional->id,
+                $this->bendahara,
+                [
+                    ['nominal' => 100_003, 'relawan_id' => $relawan3->id],
+                ],
+            );
+            $this->fail('Total aplikasi lebih kecil dari total web ditambah baris relawan seharusnya ditolak.');
+        } catch (QrisException $e) {
+            $this->assertSame(
+                'Total tidak boleh lebih kecil dari Sedekah QRIS yang sudah tercatat ditambah baris relawan (Rp150.003).',
+                $e->getMessage(),
+            );
+        }
+
+        $this->assertSame(0, RekapQris::query()->count());
+        $this->assertSame(0, Transaksi::query()->count());
+        $this->assertSame(0, SumbanganRelawan::query()->count());
+
+        // Saat program relawan nonaktif, pengiriman baris relawan juga ditolak.
+        Setting::put('relawan.aktif', false);
+
+        try {
+            app(RekapQrisLayanan::class)->simpan(
+                '2026-11-20',
+                '2026-11-26',
+                300_000,
+                $this->operasional->id,
+                $this->bendahara,
+                [
+                    ['nominal' => 100_003, 'relawan_id' => $relawan3->id],
+                ],
+            );
+            $this->fail('Baris relawan saat program mati seharusnya ditolak.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Program relawan sedang tidak aktif.', $e->getMessage());
+        }
+
+        $this->assertSame(0, RekapQris::query()->count());
+        $this->assertSame(0, Transaksi::query()->count());
+    }
+
+    public function test_form_rekap_baris_relawan_dan_isi_otomatis_ekor(): void
+    {
+        // Saat program mati, bagian baris relawan disembunyikan.
+        Livewire::actingAs($this->bendahara)
+            ->test(ListRekapQris::class)
+            ->mountAction('rekap')
+            ->assertMountedActionModalDontSee('Sumbangan pembangunan lewat relawan')
+            ->assertMountedActionModalDontSee('Salin baris berekor relawan dari histori aplikasi merchant.');
+
+        Setting::put('relawan.aktif', true);
+
+        $userSatu = User::factory()->create(['name' => 'Relawan Satu Uji']);
+        $relawan1 = Relawan::create([
+            'nomor' => 1,
+            'user_id' => $userSatu->id,
+            'aktif' => true,
+        ]);
+
+        $userDua = User::factory()->create(['name' => 'Relawan Nonaktif Uji']);
+        $relawan2 = Relawan::create([
+            'nomor' => 2,
+            'user_id' => $userDua->id,
+            'aktif' => false,
+        ]);
+
+        $userTiga = User::factory()->tanpaDataDiri()->create(['name' => 'Google Relawan Tiga']);
+        Jamaah::factory()->create([
+            'user_id' => $userTiga->id,
+            'nama' => 'Relawan Tiga Lengkap',
+        ]);
+        $relawan3 = Relawan::create([
+            'nomor' => 3,
+            'user_id' => $userTiga->id,
+            'aktif' => true,
+        ]);
+
+        $undoRepeaterFake = Repeater::fake();
+
+        try {
+            $komponen = Livewire::actingAs($this->bendahara)
+                ->test(ListRekapQris::class)
+                ->mountAction('rekap')
+                ->assertMountedActionModalSee('Sumbangan pembangunan lewat relawan')
+                ->assertMountedActionModalSee('Salin baris berekor relawan dari histori aplikasi merchant.')
+                ->fillForm([
+                    'mulai' => '2026-11-20',
+                    'sampai' => '2026-11-26',
+                    'total_aplikasi' => 300_000,
+                    'dana_id' => $this->operasional->id,
+                    'baris_relawan' => [
+                        ['nominal' => 100_003],
+                    ],
+                ])
+                ->assertSchemaStateSet([
+                    'baris_relawan' => [
+                        [
+                            'nominal' => 100_003,
+                            'relawan_id' => $relawan3->id,
+                        ],
+                    ],
+                ])
+                ->assertMountedActionModalSee('Rp199.997')
+                ->assertFormFieldExists('baris_relawan.0.relawan_id', function (Select $select) use ($relawan1, $relawan2, $relawan3): bool {
+                    $opsi = $select->getOptions();
+
+                    $this->assertSame('Relawan', $select->getLabel());
+                    $this->assertSame("001 \u{2013} Relawan Satu Uji", $opsi[$relawan1->id] ?? null);
+                    $this->assertSame("003 \u{2013} Relawan Tiga Lengkap", $opsi[$relawan3->id] ?? null);
+                    $this->assertArrayNotHasKey($relawan2->id, $opsi);
+
+                    return true;
+                });
+
+            // Relawan tetap bisa diganti secara manual sebelum dikirim.
+            $komponen
+                ->fillForm([
+                    'baris_relawan' => [
+                        [
+                            'nominal' => 100_003,
+                            'relawan_id' => $relawan1->id,
+                        ],
+                    ],
+                ])
+                ->callMountedAction()
+                ->assertHasNoFormErrors()
+                ->assertNotified();
+        } finally {
+            $undoRepeaterFake();
+        }
+
+        $rekap = RekapQris::query()->firstOrFail();
+        $this->assertSame(199_997, $rekap->sisa);
+
+        $sumbangan = SumbanganRelawan::query()->with('transaksi')->firstOrFail();
+        $this->assertSame($relawan1->id, $sumbangan->relawan_id);
+        $this->assertSame(100_003, $sumbangan->nominal);
+        $this->assertSame(JalurSumbangan::QrisPoster, $sumbangan->jalur);
+        $this->assertSame(
+            'QRIS poster/kotak lewat relawan 001, 20 Nov 2026 – 26 Nov 2026',
+            $sumbangan->transaksi->keterangan,
+        );
     }
 
     private function buatSedekah(
