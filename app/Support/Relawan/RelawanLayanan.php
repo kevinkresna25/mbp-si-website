@@ -12,6 +12,7 @@ use App\Enums\StatusSumbanganRelawan;
 use App\Exceptions\RelawanException;
 use App\Models\Dana;
 use App\Models\Kategori;
+use App\Models\KlaimRelawan;
 use App\Models\PengajuanPencairan;
 use App\Models\Relawan;
 use App\Models\Setting;
@@ -20,9 +21,13 @@ use App\Models\Transaksi;
 use App\Models\User;
 use App\Support\Keuangan;
 use App\Support\Rupiah;
+use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use ValueError;
 
 class RelawanLayanan
 {
@@ -37,6 +42,10 @@ class RelawanLayanan
     private const int MIN_ALASAN_TOLAK = 3;
 
     private const int MAX_ALASAN_TOLAK = 255;
+
+    private const int MAX_CATATAN = 500;
+
+    private const int RENTANG_KLAIM_HARI = 7;
 
     public function __construct(private readonly Keuangan $keuangan) {}
 
@@ -361,9 +370,7 @@ class RelawanLayanan
                 throw new RelawanException("Nominal pengajuan melebihi sisa hak relawan ({$sisaTeks}).");
             }
 
-            $pembangunan = Dana::query()
-                ->where('kode', self::KODE_DANA_PEMBANGUNAN)
-                ->firstOrFail();
+            $pembangunan = $this->danaPembangunan();
 
             $transaksi = $this->keuangan->catat([
                 'tanggal' => now(self::TIMEZONE)->toDateString(),
@@ -412,6 +419,171 @@ class RelawanLayanan
         $p->refresh();
     }
 
+    /**
+     * Mengajukan klaim sumbangan tanpa ekor relawan beserta berkas bukti transfer.
+     */
+    public function ajukanKlaim(
+        Relawan $r,
+        string $tanggal,
+        int $nominal,
+        string $bukti,
+        ?string $catatan,
+        User $oleh,
+    ): KlaimRelawan {
+        if ($r->user_id !== $oleh->id) {
+            throw new AuthorizationException('Anda tidak berhak mengajukan klaim untuk relawan ini.');
+        }
+
+        if (! $this->programAktif()) {
+            throw new RelawanException('Program relawan sedang tidak aktif.');
+        }
+
+        $tanggalParsed = $this->parseDanValidasiTanggal($tanggal);
+
+        if ($nominal < 1) {
+            throw new RelawanException('Nominal harus lebih dari 0.');
+        }
+
+        $buktiBersih = $this->validasiBuktiKlaim($bukti);
+        $catatanBersih = $this->validasiCatatan($catatan);
+
+        return DB::transaction(function () use ($r, $tanggalParsed, $nominal, $buktiBersih, $catatanBersih, $oleh): KlaimRelawan {
+            $relawan = Relawan::query()
+                ->lockForUpdate()
+                ->findOrFail($r->id);
+
+            if ($relawan->user_id !== $oleh->id) {
+                throw new AuthorizationException('Anda tidak berhak mengajukan klaim untuk relawan ini.');
+            }
+
+            if (! $relawan->aktif) {
+                throw new RelawanException('Relawan ini sudah nonaktif.');
+            }
+
+            return KlaimRelawan::create([
+                'relawan_id' => $relawan->id,
+                'tanggal' => $tanggalParsed->format('Y-m-d'),
+                'nominal' => $nominal,
+                'bukti' => $buktiBersih,
+                'catatan' => $catatanBersih,
+                'status' => StatusPengajuan::Menunggu,
+            ]);
+        });
+    }
+
+    /**
+     * Mengambil kandidat Transaksi pemasukan Dana Pembangunan dalam ±7 hari yang belum tercatat relawan.
+     *
+     * @return Collection<int, Transaksi>
+     */
+    public function kandidatKlaim(KlaimRelawan $k): Collection
+    {
+        $pembangunan = $this->danaPembangunan();
+
+        $dari = $k->tanggal->subDays(self::RENTANG_KLAIM_HARI)->format('Y-m-d');
+        $sampai = $k->tanggal->addDays(self::RENTANG_KLAIM_HARI)->format('Y-m-d');
+
+        return Transaksi::berlaku()
+            ->where('jenis', JenisTransaksi::Biasa)
+            ->where('arah', Arah::Masuk)
+            ->where('dana_id', $pembangunan->id)
+            ->where('nominal', $k->nominal)
+            ->whereBetween('tanggal', [$dari, $sampai])
+            ->whereNotExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('sumbangan_relawan')
+                    ->whereColumn('sumbangan_relawan.transaksi_id', 'transaksi.id');
+            })
+            ->get()
+            ->sort(function (Transaksi $a, Transaksi $b) use ($k): int {
+                return (int) round($a->tanggal->diffInDays($k->tanggal, true)) <=> (int) round($b->tanggal->diffInDays($k->tanggal, true))
+                    ?: $b->tanggal->timestamp <=> $a->tanggal->timestamp
+                    ?: $b->id <=> $a->id;
+            })
+            ->values();
+    }
+
+    /**
+     * Menyetujui klaim relawan dengan mencocokkannya ke Transaksi pemasukan Pembangunan yang memenuhi syarat.
+     */
+    public function setujuiKlaim(KlaimRelawan $k, Transaksi $t, User $oleh): SumbanganRelawan
+    {
+        $this->pastikanBendahara($oleh);
+
+        $sumbangan = DB::transaction(function () use ($k, $t, $oleh): SumbanganRelawan {
+            $klaim = $this->kunciKlaimMenunggu($k->id);
+
+            $transaksi = Transaksi::query()
+                ->lockForUpdate()
+                ->find($t->id);
+
+            if ($transaksi === null || ! $this->kandidatKlaim($klaim)->contains('id', $transaksi->id)) {
+                throw new RelawanException('Transaksi ini tidak cocok dengan klaim.');
+            }
+
+            // Kunci cek duplikat transaksi untuk mencegah kondisi balapan persetujuan klaim bersamaan.
+            if (SumbanganRelawan::query()->where('transaksi_id', $transaksi->id)->lockForUpdate()->exists()) {
+                throw new RelawanException('Transaksi ini tidak cocok dengan klaim.');
+            }
+
+            $sekarang = now(self::TIMEZONE);
+
+            $sumbangan = SumbanganRelawan::create([
+                'relawan_id' => $klaim->relawan_id,
+                'transaksi_id' => $transaksi->id,
+                'nominal' => $transaksi->nominal,
+                'hak' => $this->hitungHak($transaksi->nominal),
+                'jalur' => JalurSumbangan::Klaim,
+                'status' => StatusSumbanganRelawan::Diterima,
+                'dicatat_oleh' => $oleh->id,
+                'dijawab_at' => $sekarang,
+            ]);
+
+            $klaim->update([
+                'status' => StatusPengajuan::Disetujui,
+                'sumbangan_relawan_id' => $sumbangan->id,
+                'diputuskan_oleh' => $oleh->id,
+                'diputuskan_at' => $sekarang,
+            ]);
+
+            return $sumbangan;
+        });
+
+        $k->refresh();
+
+        return $sumbangan;
+    }
+
+    /**
+     * Menolak klaim relawan dengan alasan wajib sepanjang 3 sampai 255 karakter.
+     */
+    public function tolakKlaim(KlaimRelawan $k, string $alasan, User $oleh): void
+    {
+        $this->pastikanBendahara($oleh);
+
+        $alasanBersih = $this->validasiAlasanTolak($alasan);
+
+        DB::transaction(function () use ($k, $alasanBersih, $oleh): void {
+            $klaim = $this->kunciKlaimMenunggu($k->id);
+
+            $klaim->update([
+                'status' => StatusPengajuan::Ditolak,
+                'alasan_tolak' => $alasanBersih,
+                'diputuskan_oleh' => $oleh->id,
+                'diputuskan_at' => now(self::TIMEZONE),
+            ]);
+        });
+
+        $k->refresh();
+    }
+
+    private function danaPembangunan(): Dana
+    {
+        return Dana::query()
+            ->where('kode', self::KODE_DANA_PEMBANGUNAN)
+            ->firstOrFail();
+    }
+
     private function pastikanBendahara(User $oleh): void
     {
         if (! $oleh->hasRole(Role::Bendahara)) {
@@ -443,6 +615,19 @@ class RelawanLayanan
         }
 
         return $pengajuan;
+    }
+
+    private function kunciKlaimMenunggu(int $klaimId): KlaimRelawan
+    {
+        $klaim = KlaimRelawan::query()
+            ->lockForUpdate()
+            ->findOrFail($klaimId);
+
+        if ($klaim->status !== StatusPengajuan::Menunggu) {
+            throw new RelawanException('Klaim ini sudah diputuskan.');
+        }
+
+        return $klaim;
     }
 
     private function muatKategoriHakAktif(): Kategori
@@ -484,5 +669,54 @@ class RelawanLayanan
         }
 
         return $bersih;
+    }
+
+    private function parseDanValidasiTanggal(string $tanggal): CarbonImmutable
+    {
+        try {
+            $parsed = CarbonImmutable::createFromFormat('!Y-m-d', $tanggal, self::TIMEZONE);
+        } catch (InvalidFormatException|ValueError) {
+            $parsed = false;
+        }
+
+        if (! $parsed instanceof CarbonImmutable || $parsed->format('Y-m-d') !== $tanggal) {
+            throw new RelawanException('Tanggal tidak valid.');
+        }
+
+        $parsed = $parsed->startOfDay();
+        $hariIni = now(self::TIMEZONE)->toImmutable()->startOfDay();
+
+        if ($parsed->greaterThan($hariIni)) {
+            throw new RelawanException('Tanggal tidak boleh setelah hari ini.');
+        }
+
+        return $parsed;
+    }
+
+    private function validasiBuktiKlaim(string $bukti): string
+    {
+        if (! preg_match('/^bukti-relawan\/[A-Za-z0-9]{1,100}\.(jpg|jpeg|png|webp|pdf)$/D', $bukti)) {
+            throw new RelawanException('Berkas bukti tidak valid.');
+        }
+
+        return $bukti;
+    }
+
+    private function validasiCatatan(?string $catatan): ?string
+    {
+        if ($catatan === null) {
+            return null;
+        }
+
+        $trimmed = trim($catatan);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (mb_strlen($trimmed) > self::MAX_CATATAN) {
+            throw new RelawanException('Catatan paling banyak 500 karakter.');
+        }
+
+        return $trimmed;
     }
 }

@@ -4,6 +4,7 @@ use App\Http\Controllers\DonasiController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\KeuanganController;
 use App\Http\Controllers\KontenController;
+use App\Http\Controllers\RelawanController;
 use Illuminate\Support\Facades\Route;
 
 Route::livewire('/', 'pages::beranda')->name('beranda');
@@ -26,6 +27,10 @@ Route::get('/donasi/kampanye/{kampanye}/gambar', [DonasiController::class, 'gamb
 Route::get('/donasi/bukti/{konfirmasi}', [DonasiController::class, 'bukti'])
     ->middleware(['auth', 'data-diri'])
     ->name('donasi.bukti');
+
+Route::get('/relawan/bukti/{klaim}', [RelawanController::class, 'bukti'])
+    ->middleware('auth')
+    ->name('relawan.bukti');
 
 Route::livewire('/akun', 'pages::akun')
     ->middleware('auth')
