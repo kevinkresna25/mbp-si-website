@@ -1,7 +1,6 @@
 ---
 name: vm-deploy
 description: Resep deploy dan rollback website mbp-si-website ke lingkungan uji Docker di VM vmtest (https://masjid.thelol.me). Dijalankan skill autopilot sesudah merge, atau atas perintah pemilik.
-disable-model-invocation: true
 ---
 
 # Deploy uji di VM
