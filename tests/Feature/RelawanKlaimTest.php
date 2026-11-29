@@ -286,7 +286,7 @@ class RelawanKlaimTest extends TestCase
 
         $keuangan->saldoAwal($pembangunan->id, $rekening->id, 250_000, '2026-11-20', $this->bendahara);
         $keuangan->pindahDana($operasional->id, $pembangunan->id, $rekening->id, 250_000, '2026-11-20', 'Talangan', $this->bendahara);
-        $keuangan->transfer($pembangunan->id, $kasTunai->id, $rekening->id, 250_000, '2026-11-20', 'Setor', $this->bendahara);
+        $keuangan->transfer($pembangunan->id, $rekening->id, $kasTunai->id, 250_000, '2026-11-20', 'Setor', $this->bendahara);
 
         $dibatalkan = $this->buatTransaksi('pembangunan', 250_000, '2026-11-20');
         $keuangan->batalkan($dibatalkan, 'Salah catat uji', $this->bendahara);
@@ -495,6 +495,9 @@ class RelawanKlaimTest extends TestCase
         $this->assertFalse(Gate::forUser($this->jamaahBiasa)->allows('view', $klaim));
         $this->assertFalse(Gate::forUser($admin)->allows('view', $klaim));
 
+        $this->get(route('relawan.bukti', $klaim))
+            ->assertRedirect(route('login'));
+
         foreach ([$this->jamaahSatu, $this->bendahara, $this->stafKeuangan, $this->pimpinan] as $diizinkan) {
             $this->actingAs($diizinkan)
                 ->get(route('relawan.bukti', $klaim))
@@ -507,9 +510,6 @@ class RelawanKlaimTest extends TestCase
                 ->get(route('relawan.bukti', $klaim))
                 ->assertForbidden();
         }
-
-        $this->get(route('relawan.bukti', $klaim))
-            ->assertRedirect(route('login'));
 
         // Berkas hilang atau path di luar folder bukti-relawan mengembalikan 404.
         $klaimHilang = $layanan->ajukanKlaim(
