@@ -2,11 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Enums\JalurSumbangan;
+use App\Enums\JenisKategori;
+use App\Enums\JenisRekening;
 use App\Enums\Role;
+use App\Enums\StatusPengajuan;
+use App\Enums\StatusSumbanganRelawan;
 use App\Exceptions\RelawanException;
+use App\Models\Dana;
+use App\Models\PengajuanPencairan;
+use App\Models\Rekening;
 use App\Models\Relawan;
 use App\Models\Setting;
+use App\Models\SumbanganRelawan;
+use App\Models\Transaksi;
 use App\Models\User;
+use App\Support\Keuangan;
 use App\Support\Relawan\RelawanLayanan;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -186,5 +197,377 @@ class RelawanLayananTest extends TestCase
 
         $this->assertSame(250, $layanan->basisPoin());
         $this->assertSame(49, $layanan->hitungHak(1_999));
+    }
+
+    public function test_catat_untuk_relawan_menunggu_dengan_hak(): void
+    {
+        Setting::put('relawan.aktif', true);
+
+        $layanan = app(RelawanLayanan::class);
+        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+
+        $transaksiSatu = $this->buatTransaksi('pembangunan', 100_003);
+        $sumbanganSatu = $layanan->catatUntuk($transaksiSatu, $relawan, JalurSumbangan::Transfer, $this->bendahara);
+
+        $this->assertSame($relawan->id, $sumbanganSatu->relawan_id);
+        $this->assertSame($transaksiSatu->id, $sumbanganSatu->transaksi_id);
+        $this->assertSame(100_003, $sumbanganSatu->nominal);
+        $this->assertSame(5_000, $sumbanganSatu->hak);
+        $this->assertSame(JalurSumbangan::Transfer, $sumbanganSatu->jalur);
+        $this->assertSame(StatusSumbanganRelawan::Menunggu, $sumbanganSatu->status);
+        $this->assertSame($this->bendahara->id, $sumbanganSatu->dicatat_oleh);
+        $this->assertNull($sumbanganSatu->dijawab_at);
+
+        // Staf Keuangan bisa mencatat (misalnya untuk Rekap QRIS) dan pemanggil sistem QRIS web memakai null.
+        $transaksiDua = $this->buatTransaksi('pembangunan', 50_001);
+        $sumbanganDua = $layanan->catatUntuk($transaksiDua, $relawan, JalurSumbangan::QrisPoster, $this->stafKeuangan);
+        $this->assertSame($this->stafKeuangan->id, $sumbanganDua->dicatat_oleh);
+
+        $transaksiTiga = $this->buatTransaksi('pembangunan', 40_001);
+        $sumbanganTiga = $layanan->catatUntuk($transaksiTiga, $relawan, JalurSumbangan::QrisWeb, null);
+        $this->assertNull($sumbanganTiga->dicatat_oleh);
+
+        $transaksiEmpat = $this->buatTransaksi('pembangunan', 20_001);
+        foreach ([$this->pimpinan, $this->jamaahDua] as $pelaku) {
+            try {
+                $layanan->catatUntuk($transaksiEmpat, $relawan, JalurSumbangan::Transfer, $pelaku);
+                $this->fail('Pengguna tanpa izin input keuangan seharusnya ditolak.');
+            } catch (AuthorizationException) {
+            }
+        }
+
+        try {
+            $layanan->catatUntuk($transaksiEmpat, $relawan, JalurSumbangan::Transfer, null);
+            $this->fail('Pemanggil null di luar jalur QRIS web seharusnya ditolak.');
+        } catch (AuthorizationException) {
+        }
+
+        $this->assertSame([
+            'hak_diterima' => 0,
+            'dicairkan' => 0,
+            'sisa' => 0,
+            'menunggu_konfirmasi' => 3,
+            'pengajuan_menunggu' => 0,
+        ], $layanan->ringkasan($relawan));
+    }
+
+    public function test_catat_ditolak_untuk_dana_lain_dibatalkan_atau_ganda(): void
+    {
+        Setting::put('relawan.aktif', true);
+
+        $layanan = app(RelawanLayanan::class);
+        $relawanSatu = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawanDua = $layanan->daftar($this->jamaahDua, $this->bendahara);
+
+        // Dana selain Pembangunan.
+        $transaksiOperasional = $this->buatTransaksi('operasional', 100_001);
+
+        try {
+            $layanan->catatUntuk($transaksiOperasional, $relawanSatu, JalurSumbangan::Transfer, $this->bendahara);
+            $this->fail('Dana selain Pembangunan seharusnya ditolak.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Hanya pemasukan Dana Pembangunan yang bisa dicatat untuk relawan.', $e->getMessage());
+        }
+
+        // Saldo awal (bukan pemasukan biasa) ke Dana Pembangunan.
+        $pembangunan = Dana::query()->where('kode', 'pembangunan')->firstOrFail();
+        $rekening = $this->rekeningUji();
+        $saldoAwal = app(Keuangan::class)->saldoAwal($pembangunan->id, $rekening->id, 500_001, '2026-11-29', $this->bendahara);
+
+        try {
+            $layanan->catatUntuk($saldoAwal, $relawanSatu, JalurSumbangan::Transfer, $this->bendahara);
+            $this->fail('Transaksi non-biasa seharusnya ditolak.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Hanya pemasukan Dana Pembangunan yang bisa dicatat untuk relawan.', $e->getMessage());
+        }
+
+        // Pengeluaran biasa ke Dana Pembangunan.
+        $pengeluaran = $this->buatTransaksi('pembangunan', 100_001, JenisKategori::Pengeluaran);
+
+        try {
+            $layanan->catatUntuk($pengeluaran, $relawanSatu, JalurSumbangan::Transfer, $this->bendahara);
+            $this->fail('Pengeluaran seharusnya ditolak.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Hanya pemasukan Dana Pembangunan yang bisa dicatat untuk relawan.', $e->getMessage());
+        }
+
+        // Transaksi pemasukan Pembangunan yang dibatalkan.
+        $transaksiBatal = $this->buatTransaksi('pembangunan', 100_001);
+        app(Keuangan::class)->batalkan($transaksiBatal, 'Salah catat uji', $this->bendahara);
+
+        try {
+            $layanan->catatUntuk($transaksiBatal, $relawanSatu, JalurSumbangan::Transfer, $this->bendahara);
+            $this->fail('Transaksi yang dibatalkan seharusnya ditolak.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Hanya pemasukan Dana Pembangunan yang bisa dicatat untuk relawan.', $e->getMessage());
+        }
+
+        // Transaksi yang sudah tercatat tidak boleh dicatat lagi.
+        $transaksiSah = $this->buatTransaksi('pembangunan', 100_001);
+        $layanan->catatUntuk($transaksiSah, $relawanSatu, JalurSumbangan::Transfer, $this->bendahara);
+
+        try {
+            $layanan->catatUntuk($transaksiSah, $relawanDua, JalurSumbangan::Transfer, $this->bendahara);
+            $this->fail('Transaksi yang sudah tercatat seharusnya ditolak.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Transaksi ini sudah tercatat untuk relawan.', $e->getMessage());
+        }
+    }
+
+    public function test_catat_ditolak_saat_program_mati_atau_relawan_nonaktif(): void
+    {
+        $layanan = app(RelawanLayanan::class);
+        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $transaksi = $this->buatTransaksi('pembangunan', 100_001);
+
+        try {
+            $layanan->catatUntuk($transaksi, $relawan, JalurSumbangan::Transfer, $this->bendahara);
+            $this->fail('Pencatatan saat program mati seharusnya ditolak.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Program relawan sedang tidak aktif.', $e->getMessage());
+        }
+
+        Setting::put('relawan.aktif', true);
+        $layanan->aturAktif($relawan, false, $this->bendahara);
+
+        try {
+            $layanan->catatUntuk($transaksi, $relawan, JalurSumbangan::Transfer, $this->bendahara);
+            $this->fail('Pencatatan untuk relawan nonaktif seharusnya ditolak.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Relawan ini sudah nonaktif.', $e->getMessage());
+        }
+    }
+
+    public function test_relawan_menerima_dan_menolak(): void
+    {
+        Setting::put('relawan.aktif', true);
+
+        $layanan = app(RelawanLayanan::class);
+        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+
+        $sumbanganSatu = $layanan->catatUntuk($this->buatTransaksi('pembangunan', 100_001), $relawan, JalurSumbangan::QrisWeb, null);
+        $sumbanganDua = $layanan->catatUntuk($this->buatTransaksi('pembangunan', 50_001), $relawan, JalurSumbangan::Transfer, $this->bendahara);
+
+        $layanan->jawab($sumbanganSatu, true, $this->jamaahSatu);
+        $sumbanganSatu->refresh();
+
+        $this->assertSame(StatusSumbanganRelawan::Diterima, $sumbanganSatu->status);
+        $this->assertNotNull($sumbanganSatu->dijawab_at);
+        $this->assertTrue($sumbanganSatu->dijawab_at->equalTo(now('Asia/Jakarta')));
+
+        $layanan->jawab($sumbanganDua, false, $this->jamaahSatu);
+        $sumbanganDua->refresh();
+
+        $this->assertSame(StatusSumbanganRelawan::Ditolak, $sumbanganDua->status);
+        $this->assertNotNull($sumbanganDua->dijawab_at);
+
+        foreach ([$sumbanganSatu, $sumbanganDua] as $sudahDijawab) {
+            try {
+                $layanan->jawab($sudahDijawab, true, $this->jamaahSatu);
+                $this->fail('Sumbangan yang sudah dijawab seharusnya tidak bisa dijawab lagi.');
+            } catch (RelawanException $e) {
+                $this->assertSame('Sumbangan ini sudah dijawab.', $e->getMessage());
+            }
+        }
+    }
+
+    public function test_relawan_lain_tidak_bisa_menjawab(): void
+    {
+        Setting::put('relawan.aktif', true);
+
+        $layanan = app(RelawanLayanan::class);
+        $relawanSatu = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $layanan->daftar($this->jamaahDua, $this->bendahara);
+
+        $sumbangan = $layanan->catatUntuk($this->buatTransaksi('pembangunan', 100_001), $relawanSatu, JalurSumbangan::Transfer, $this->bendahara);
+
+        foreach ([$this->jamaahDua, $this->bendahara, $this->jamaahTiga] as $pelaku) {
+            try {
+                $layanan->jawab($sumbangan, true, $pelaku);
+                $this->fail('Selain relawan pemilik seharusnya ditolak saat menjawab.');
+            } catch (AuthorizationException) {
+            }
+        }
+
+        $sumbangan->refresh();
+        $this->assertSame(StatusSumbanganRelawan::Menunggu, $sumbangan->status);
+        $this->assertNull($sumbangan->dijawab_at);
+    }
+
+    public function test_bendahara_mengganti_dan_melepas(): void
+    {
+        Setting::put('relawan.aktif', true);
+
+        $layanan = app(RelawanLayanan::class);
+        $relawanSatu = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawanDua = $layanan->daftar($this->jamaahDua, $this->bendahara);
+        $relawanNonaktif = $layanan->daftar($this->jamaahTiga, $this->bendahara);
+        $layanan->aturAktif($relawanNonaktif, false, $this->bendahara);
+
+        $sumbanganSatu = $layanan->catatUntuk($this->buatTransaksi('pembangunan', 100_001), $relawanSatu, JalurSumbangan::Transfer, $this->bendahara);
+        $layanan->jawab($sumbanganSatu, false, $this->jamaahSatu);
+
+        foreach ([$this->stafKeuangan, $this->jamaahSatu] as $pelaku) {
+            try {
+                $layanan->ganti($sumbanganSatu, $relawanDua, $pelaku);
+                $this->fail('Selain Bendahara seharusnya ditolak saat mengganti relawan.');
+            } catch (AuthorizationException) {
+            }
+
+            try {
+                $layanan->lepas($sumbanganSatu, $pelaku);
+                $this->fail('Selain Bendahara seharusnya ditolak saat melepas sumbangan.');
+            } catch (AuthorizationException) {
+            }
+        }
+
+        // Ganti ke relawan nonaktif ditolak.
+        try {
+            $layanan->ganti($sumbanganSatu, $relawanNonaktif, $this->bendahara);
+            $this->fail('Mengganti ke relawan nonaktif seharusnya ditolak.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Relawan ini sudah nonaktif.', $e->getMessage());
+        }
+
+        // Besaran diubah -> hak dihitung ulang saat ganti.
+        Setting::put('relawan.basis_poin', 1000);
+        $layanan->ganti($sumbanganSatu, $relawanDua, $this->bendahara);
+        $sumbanganSatu->refresh();
+
+        $this->assertSame($relawanDua->id, $sumbanganSatu->relawan_id);
+        $this->assertSame(StatusSumbanganRelawan::Menunggu, $sumbanganSatu->status);
+        $this->assertNull($sumbanganSatu->dijawab_at);
+        $this->assertSame(10_000, $sumbanganSatu->hak);
+
+        // Lepas baris Menunggu -> baris hilang, Transaksi tetap.
+        $transaksiDua = $this->buatTransaksi('pembangunan', 80_001);
+        $sumbanganDua = $layanan->catatUntuk($transaksiDua, $relawanSatu, JalurSumbangan::Transfer, $this->bendahara);
+        $sumbanganDuaId = $sumbanganDua->id;
+
+        $layanan->lepas($sumbanganDua, $this->bendahara);
+
+        $this->assertNull(SumbanganRelawan::query()->find($sumbanganDuaId));
+        $this->assertNotNull(Transaksi::query()->find($transaksiDua->id));
+
+        // Ganti dan lepas baris Diterima ditolak.
+        $layanan->jawab($sumbanganSatu, true, $this->jamaahDua);
+
+        try {
+            $layanan->ganti($sumbanganSatu, $relawanSatu, $this->bendahara);
+            $this->fail('Sumbangan diterima seharusnya tidak bisa diganti.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Sumbangan yang sudah diterima relawan tidak bisa diubah.', $e->getMessage());
+        }
+
+        try {
+            $layanan->lepas($sumbanganSatu, $this->bendahara);
+            $this->fail('Sumbangan diterima seharusnya tidak bisa dilepas.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Sumbangan yang sudah diterima relawan tidak bisa diubah.', $e->getMessage());
+        }
+    }
+
+    public function test_besaran_berubah_hak_lama_tetap(): void
+    {
+        Setting::put('relawan.aktif', true);
+        Setting::put('relawan.basis_poin', 500);
+
+        $layanan = app(RelawanLayanan::class);
+        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+
+        $pertama = $layanan->catatUntuk($this->buatTransaksi('pembangunan', 100_001), $relawan, JalurSumbangan::Transfer, $this->bendahara);
+        Setting::put('relawan.basis_poin', 1000);
+        $kedua = $layanan->catatUntuk($this->buatTransaksi('pembangunan', 100_001), $relawan, JalurSumbangan::Transfer, $this->bendahara);
+
+        $this->assertSame(5_000, $pertama->fresh()->hak);
+        $this->assertSame(10_000, $kedua->fresh()->hak);
+    }
+
+    public function test_ringkasan_mengabaikan_transaksi_dibatalkan(): void
+    {
+        Setting::put('relawan.aktif', true);
+
+        $layanan = app(RelawanLayanan::class);
+        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+
+        $transaksiSatu = $this->buatTransaksi('pembangunan', 100_001);
+        $transaksiDua = $this->buatTransaksi('pembangunan', 50_001);
+        $transaksiMenunggu = $this->buatTransaksi('pembangunan', 20_001);
+        $transaksiDitolak = $this->buatTransaksi('pembangunan', 40_001);
+
+        $sumbanganSatu = $layanan->catatUntuk($transaksiSatu, $relawan, JalurSumbangan::Transfer, $this->bendahara);
+        $sumbanganDua = $layanan->catatUntuk($transaksiDua, $relawan, JalurSumbangan::Transfer, $this->bendahara);
+        $layanan->catatUntuk($transaksiMenunggu, $relawan, JalurSumbangan::Transfer, $this->bendahara);
+        $sumbanganDitolak = $layanan->catatUntuk($transaksiDitolak, $relawan, JalurSumbangan::Transfer, $this->bendahara);
+
+        $layanan->jawab($sumbanganSatu, true, $this->jamaahSatu);
+        $layanan->jawab($sumbanganDua, true, $this->jamaahSatu);
+        $layanan->jawab($sumbanganDitolak, false, $this->jamaahSatu);
+
+        PengajuanPencairan::create([
+            'relawan_id' => $relawan->id,
+            'nominal' => 3_000,
+            'status' => StatusPengajuan::Disetujui,
+            'diputuskan_oleh' => $this->bendahara->id,
+            'diputuskan_at' => now('Asia/Jakarta'),
+        ]);
+        PengajuanPencairan::create([
+            'relawan_id' => $relawan->id,
+            'nominal' => 1_000,
+            'status' => StatusPengajuan::Menunggu,
+        ]);
+        PengajuanPencairan::create([
+            'relawan_id' => $relawan->id,
+            'nominal' => 5_000,
+            'status' => StatusPengajuan::Ditolak,
+            'alasan_tolak' => 'Uji ditolak',
+            'diputuskan_oleh' => $this->bendahara->id,
+            'diputuskan_at' => now('Asia/Jakarta'),
+        ]);
+
+        $this->assertSame([
+            'hak_diterima' => 7_500,
+            'dicairkan' => 3_000,
+            'sisa' => 4_500,
+            'menunggu_konfirmasi' => 1,
+            'pengajuan_menunggu' => 1_000,
+        ], $layanan->ringkasan($relawan));
+
+        app(Keuangan::class)->batalkan($transaksiSatu, 'Pembatalan uji', $this->bendahara);
+
+        $this->assertSame([
+            'hak_diterima' => 2_500,
+            'dicairkan' => 3_000,
+            'sisa' => -500,
+            'menunggu_konfirmasi' => 1,
+            'pengajuan_menunggu' => 1_000,
+        ], $layanan->ringkasan($relawan));
+    }
+
+    private function buatTransaksi(
+        string $kodeDana,
+        int $nominal,
+        JenisKategori $jenisKategori = JenisKategori::Pemasukan,
+    ): Transaksi {
+        $dana = Dana::query()->where('kode', $kodeDana)->firstOrFail();
+        $rekening = $this->rekeningUji();
+        $namaKategori = $jenisKategori === JenisKategori::Pemasukan ? 'Pemasukan Umum' : 'Pengeluaran Uji';
+        $kategori = $this->kategori($namaKategori, $jenisKategori);
+
+        return app(Keuangan::class)->catat([
+            'tanggal' => '2026-11-29',
+            'kategori_id' => $kategori->id,
+            'dana_id' => $dana->id,
+            'rekening_id' => $rekening->id,
+            'nominal' => $nominal,
+        ], $this->bendahara);
+    }
+
+    private function rekeningUji(): Rekening
+    {
+        return Rekening::query()->firstOrCreate(
+            ['nama' => 'BSI Uji'],
+            ['jenis' => JenisRekening::Bank, 'nomor' => '7000000001'],
+        );
     }
 }
