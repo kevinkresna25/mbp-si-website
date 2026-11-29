@@ -4,19 +4,23 @@ namespace App\Filament\Resources\RekapQris\Pages;
 
 use App\Filament\Resources\RekapQris\RekapQrisResource;
 use App\Models\RekapQris;
+use App\Models\Relawan;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\Qris\RekapQrisLayanan;
+use App\Support\Relawan\RelawanLayanan;
 use App\Support\Rupiah;
 use DomainException;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\Facades\Gate;
 
 class ListRekapQris extends ListRecords
@@ -85,6 +89,53 @@ class ListRekapQris extends ListRecords
                     TextEntry::make('sudah_tercatat_web')
                         ->label('Sudah tercatat dari web')
                         ->state(fn (Get $get): string => self::formatTotalWeb($get)),
+                    Repeater::make('baris_relawan')
+                        ->label('Sumbangan pembangunan lewat relawan')
+                        ->helperText('Salin baris berekor relawan dari histori aplikasi merchant.')
+                        ->addActionLabel('Tambah baris relawan')
+                        ->visible(fn (): bool => app(RelawanLayanan::class)->programAktif())
+                        ->defaultItems(0)
+                        ->columns(2)
+                        ->live()
+                        ->schema([
+                            TextInput::make('nominal')
+                                ->label('Nominal')
+                                ->integer()
+                                ->minValue(1)
+                                ->maxValue(self::MAX_NOMINAL)
+                                ->prefix('Rp')
+                                ->required()
+                                ->live(debounce: 300)
+                                ->afterStateUpdated(function (mixed $state, mixed $old, Get $get, Set $set): void {
+                                    if (! is_numeric($state)) {
+                                        return;
+                                    }
+
+                                    // Bila relawan_id sudah diisi bersamaan (mis. saat override) dan nominal sebelumnya kosong, jangan timpa pilihan pengguna.
+                                    if ($old === null && filled($get('relawan_id'))) {
+                                        return;
+                                    }
+
+                                    $layanan = app(RelawanLayanan::class);
+                                    $relawan = $layanan->cocokkanEkor((int) $state);
+
+                                    if ($relawan !== null) {
+                                        $set('relawan_id', $relawan->id);
+
+                                        return;
+                                    }
+
+                                    $relawanLamaId = is_numeric($old) ? $layanan->cocokkanEkor((int) $old)?->id : null;
+                                    if ($relawanLamaId !== null && (int) $get('relawan_id') === $relawanLamaId) {
+                                        $set('relawan_id', null);
+                                    }
+                                }),
+                            Select::make('relawan_id')
+                                ->label('Relawan')
+                                ->options(fn (): array => self::relawanAktifOptions())
+                                ->searchable()
+                                ->required(),
+                        ]),
                     TextEntry::make('sisa_qris')
                         ->label('Sisa = QRIS poster/kotak')
                         ->state(fn (Get $get): string => self::formatSisa($get)),
@@ -103,6 +154,20 @@ class ListRekapQris extends ListRecords
                         return;
                     }
 
+                    $barisRelawan = [];
+                    if (is_array($data['baris_relawan'] ?? null)) {
+                        foreach ($data['baris_relawan'] as $item) {
+                            if (! is_array($item)) {
+                                continue;
+                            }
+
+                            $barisRelawan[] = [
+                                'nominal' => (int) ($item['nominal'] ?? 0),
+                                'relawan_id' => (int) ($item['relawan_id'] ?? 0),
+                            ];
+                        }
+                    }
+
                     try {
                         app(RekapQrisLayanan::class)->simpan(
                             filled($data['mulai'] ?? null) ? (string) $data['mulai'] : null,
@@ -110,6 +175,7 @@ class ListRekapQris extends ListRecords
                             (int) $data['total_aplikasi'],
                             (int) $data['dana_id'],
                             $user,
+                            $barisRelawan,
                         );
                     } catch (DomainException $e) {
                         Notification::make()
@@ -170,11 +236,58 @@ class ListRekapQris extends ListRecords
             return '—';
         }
 
-        $sisa = (int) $totalAplikasi - $totalWeb;
+        $totalBarisRelawan = self::hitungTotalBarisRelawanDariForm($get);
+        $sisa = (int) $totalAplikasi - $totalWeb - $totalBarisRelawan;
         if ($sisa < 0) {
-            return 'Kurang dari sedekah web ('.Rupiah::format(abs($sisa)).')';
+            $kekurangan = Rupiah::format(abs($sisa));
+
+            return $totalBarisRelawan > 0
+                ? "Kurang dari sedekah web dan baris relawan ({$kekurangan})"
+                : "Kurang dari sedekah web ({$kekurangan})";
         }
 
         return Rupiah::format($sisa);
+    }
+
+    private static function hitungTotalBarisRelawanDariForm(Get $get): int
+    {
+        if (! app(RelawanLayanan::class)->programAktif()) {
+            return 0;
+        }
+
+        $baris = $get('baris_relawan');
+        if (! is_array($baris)) {
+            return 0;
+        }
+
+        $total = 0;
+        foreach ($baris as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $nominal = $item['nominal'] ?? null;
+            if (is_numeric($nominal) && (int) $nominal > 0) {
+                $total += (int) $nominal;
+            }
+        }
+
+        return $total;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function relawanAktifOptions(): array
+    {
+        return Relawan::query()
+            ->with('user.jamaah')
+            ->where('aktif', true)
+            ->orderBy('nomor')
+            ->get()
+            ->mapWithKeys(fn (Relawan $relawan): array => [
+                $relawan->id => "{$relawan->kode()} \u{2013} {$relawan->user->nama_lengkap}",
+            ])
+            ->all();
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Support\Qris;
 
+use App\Enums\JalurSumbangan;
 use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
 use App\Enums\StatusSedekahQris;
@@ -14,6 +15,7 @@ use App\Models\Setting;
 use App\Models\Transaksi;
 use App\Models\User;
 use App\Support\Keuangan;
+use App\Support\Relawan\RelawanLayanan;
 use App\Support\Rupiah;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -24,12 +26,17 @@ class SedekahQrisLayanan
 {
     private const string TIMEZONE = 'Asia/Jakarta';
 
+    private const string KODE_DANA_PEMBANGUNAN = 'pembangunan';
+
     /**
      * @var list<string>
      */
     private const array SUMBER_LUNAS = ['simulasi', 'bsi'];
 
-    public function __construct(private readonly Keuangan $keuangan) {}
+    public function __construct(
+        private readonly Keuangan $keuangan,
+        private readonly RelawanLayanan $relawanLayanan,
+    ) {}
 
     public function siap(): bool
     {
@@ -122,7 +129,7 @@ class SedekahQrisLayanan
 
         $transaksi = DB::transaction(function () use ($s, $sumber): Transaksi {
             $sedekah = SedekahQris::query()
-                ->with('user')
+                ->with(['user', 'dana'])
                 ->lockForUpdate()
                 ->findOrFail($s->id);
 
@@ -165,6 +172,18 @@ class SedekahQrisLayanan
                 'sumber_lunas' => $sumber,
                 'transaksi_id' => $transaksi->id,
             ]);
+
+            if ($sedekah->dana?->kode === self::KODE_DANA_PEMBANGUNAN) {
+                $relawan = $this->relawanLayanan->cocokkanEkor($sedekah->nominal);
+                if ($relawan !== null) {
+                    $this->relawanLayanan->catatUntuk(
+                        $transaksi,
+                        $relawan,
+                        JalurSumbangan::QrisWeb,
+                        null,
+                    );
+                }
+            }
 
             return $transaksi;
         });

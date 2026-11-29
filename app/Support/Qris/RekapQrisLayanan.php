@@ -2,13 +2,17 @@
 
 namespace App\Support\Qris;
 
+use App\Enums\JalurSumbangan;
 use App\Exceptions\QrisException;
+use App\Exceptions\RelawanException;
 use App\Models\Dana;
 use App\Models\RekapQris;
+use App\Models\Relawan;
 use App\Models\SedekahQris;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\Keuangan;
+use App\Support\Relawan\RelawanLayanan;
 use App\Support\Rupiah;
 use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
@@ -21,9 +25,12 @@ class RekapQrisLayanan
 {
     private const string TIMEZONE = 'Asia/Jakarta';
 
+    private const string KODE_DANA_PEMBANGUNAN = 'pembangunan';
+
     public function __construct(
         private readonly Keuangan $keuangan,
         private readonly SedekahQrisLayanan $sedekahLayanan,
+        private readonly RelawanLayanan $relawanLayanan,
     ) {}
 
     public function mulaiBerikutnya(): ?CarbonImmutable
@@ -55,8 +62,17 @@ class RekapQrisLayanan
             ->sum('nominal');
     }
 
-    public function simpan(?string $mulai, string $sampai, int $totalAplikasi, int $danaId, User $oleh): RekapQris
-    {
+    /**
+     * @param  list<array{nominal: int, relawan_id: int}>  $barisRelawan
+     */
+    public function simpan(
+        ?string $mulai,
+        string $sampai,
+        int $totalAplikasi,
+        int $danaId,
+        User $oleh,
+        array $barisRelawan = [],
+    ): RekapQris {
         Gate::forUser($oleh)->authorize('rekap', RekapQris::class);
 
         if (! $this->sedekahLayanan->siap()) {
@@ -73,7 +89,7 @@ class RekapQrisLayanan
             throw new QrisException('Tanggal akhir paling lambat kemarin.');
         }
 
-        return DB::transaction(function () use ($mulai, $sampaiTanggal, $totalAplikasi, $danaId, $oleh): RekapQris {
+        return DB::transaction(function () use ($mulai, $sampaiTanggal, $totalAplikasi, $danaId, $oleh, $barisRelawan): RekapQris {
             $terakhir = RekapQris::query()
                 ->orderByDesc('sampai')
                 ->lockForUpdate()
@@ -104,24 +120,64 @@ class RekapQrisLayanan
                 throw new QrisException('Tujuan tidak tersedia.');
             }
 
+            $barisValid = $this->siapkanBarisRelawan($barisRelawan);
+            $totalBarisRelawan = array_sum(array_column($barisValid, 'nominal'));
+
             $totalWeb = $this->totalWeb($mulaiTanggal, $sampaiTanggal);
-            if ($totalAplikasi < $totalWeb) {
+            $totalMinimal = $totalWeb + $totalBarisRelawan;
+
+            if ($totalAplikasi < $totalMinimal) {
+                if ($totalBarisRelawan > 0) {
+                    $minimalTeks = Rupiah::format($totalMinimal);
+
+                    throw new QrisException("Total tidak boleh lebih kecil dari Sedekah QRIS yang sudah tercatat ditambah baris relawan ({$minimalTeks}).");
+                }
+
                 $totalWebTeks = Rupiah::format($totalWeb);
 
                 throw new QrisException("Total tidak boleh lebih kecil dari Sedekah QRIS yang sudah tercatat ({$totalWebTeks}).");
             }
 
-            $sisa = $totalAplikasi - $totalWeb;
+            $sisa = $totalAplikasi - $totalMinimal;
+            $periode = self::formatPeriode($mulaiTanggal, $sampaiTanggal);
+            $kategoriId = (int) Setting::get('qris.kategori_id');
+            $rekeningId = (int) Setting::get('qris.rekening_id');
+
+            if ($barisValid !== []) {
+                $pembangunan = Dana::query()
+                    ->where('kode', self::KODE_DANA_PEMBANGUNAN)
+                    ->firstOrFail();
+
+                foreach ($barisValid as $baris) {
+                    $relawan = $baris['relawan'];
+                    $nominalBaris = $baris['nominal'];
+
+                    $transaksiRelawan = $this->keuangan->catat([
+                        'tanggal' => $sampaiTanggal->format('Y-m-d'),
+                        'kategori_id' => $kategoriId,
+                        'dana_id' => $pembangunan->id,
+                        'rekening_id' => $rekeningId,
+                        'nominal' => $nominalBaris,
+                        'keterangan' => "QRIS poster/kotak lewat relawan {$relawan->kode()}, {$periode}",
+                    ], $oleh);
+
+                    $this->relawanLayanan->catatUntuk(
+                        $transaksiRelawan,
+                        $relawan,
+                        JalurSumbangan::QrisPoster,
+                        $oleh,
+                    );
+                }
+            }
+
             $transaksi = null;
 
             if ($sisa > 0) {
-                $periode = self::formatPeriode($mulaiTanggal, $sampaiTanggal);
-
                 $transaksi = $this->keuangan->catat([
                     'tanggal' => $sampaiTanggal->format('Y-m-d'),
-                    'kategori_id' => (int) Setting::get('qris.kategori_id'),
+                    'kategori_id' => $kategoriId,
                     'dana_id' => $dana->id,
-                    'rekening_id' => (int) Setting::get('qris.rekening_id'),
+                    'rekening_id' => $rekeningId,
                     'nominal' => $sisa,
                     'keterangan' => "Infaq QRIS poster/kotak, {$periode}",
                 ], $oleh);
@@ -147,6 +203,77 @@ class RekapQrisLayanan
                 throw $e;
             }
         });
+    }
+
+    /**
+     * Memvalidasi dan mengunci relawan aktif untuk setiap baris sumbangan relawan pada rekap QRIS.
+     *
+     * @param  array<array-key, mixed>  $barisRelawan
+     * @return list<array{nominal: int, relawan: Relawan}>
+     */
+    private function siapkanBarisRelawan(array $barisRelawan): array
+    {
+        if ($barisRelawan === []) {
+            return [];
+        }
+
+        if (! $this->relawanLayanan->programAktif()) {
+            throw new RelawanException('Program relawan sedang tidak aktif.');
+        }
+
+        $terurai = [];
+        $relawanIds = [];
+
+        foreach ($barisRelawan as $baris) {
+            if (! is_array($baris)) {
+                throw new QrisException('Format baris relawan tidak valid.');
+            }
+
+            $nominal = filter_var($baris['nominal'] ?? null, FILTER_VALIDATE_INT);
+            if ($nominal === false || $nominal < 1) {
+                throw new QrisException('Nominal baris relawan harus lebih dari 0.');
+            }
+
+            $relawanId = filter_var($baris['relawan_id'] ?? null, FILTER_VALIDATE_INT);
+            if ($relawanId === false || $relawanId < 1) {
+                throw new RelawanException('Relawan tidak ditemukan.');
+            }
+
+            $terurai[] = [
+                'nominal' => $nominal,
+                'relawan_id' => $relawanId,
+            ];
+            $relawanIds[] = $relawanId;
+        }
+
+        $uniqueIds = array_values(array_unique($relawanIds));
+        sort($uniqueIds);
+
+        $relawanMap = Relawan::query()
+            ->whereKey($uniqueIds)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        $hasil = [];
+        foreach ($terurai as $item) {
+            $relawan = $relawanMap->get($item['relawan_id']);
+            if (! $relawan instanceof Relawan) {
+                throw new RelawanException('Relawan tidak ditemukan.');
+            }
+
+            if (! $relawan->aktif) {
+                throw new RelawanException('Relawan ini sudah nonaktif.');
+            }
+
+            $hasil[] = [
+                'nominal' => $item['nominal'],
+                'relawan' => $relawan,
+            ];
+        }
+
+        return $hasil;
     }
 
     public function pesanPengingat(): ?string
