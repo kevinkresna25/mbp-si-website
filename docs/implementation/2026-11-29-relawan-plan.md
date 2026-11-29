@@ -394,6 +394,7 @@ Aturan:
 - Task 10: SELESAI | commit 2eb4e3d | `sh scripts/vm-test.sh` → Tests: 782 passed (11781 assertions), 0 failed, 0 skipped, Pint PASS (313 files) | suite penuh dan Pint di VM pada HEAD 2eb4e3d (tanpa perubahan kode)
 - R1: SELESAI | commit 743aa31 | `sh scripts/vm-test.sh --filter SedekahQrisLayananTest` → Tests: 11 passed (76 assertions); `sh scripts/vm-test.sh` → Tests: 783 passed (11791 assertions), Pint PASS (313 files) | merah dulu (51681c7): 1 failed, 10 passed (66 assertions) — RelawanException di catatUntuk ikut membatalkan transaksi pelunasan SedekahQrisLayanan::lunasi
 - R2: SELESAI | commit 8dabad7 | `sh scripts/vm-test.sh --filter RelawanKlaimTest` → Tests: 9 passed (91 assertions); `sh scripts/vm-test.sh --filter RelawanLayananTest` → Tests: 16 passed (70 assertions); `sh scripts/vm-test.sh` → Tests: 785 passed (11801 assertions), Pint PASS (313 files) | merah dulu (c1f3733): RelawanKlaimTest 1 failed, 8 passed (85 assertions) dan RelawanLayananTest 1 failed, 15 passed (68 assertions) — setujuiKlaim dan ganti lolos saat program mati
+- R3: SELESAI | commit e30c4d7 | `sh scripts/vm-test.sh --filter RelawanLayananTest` → Tests: 19 passed (87 assertions); `sh scripts/vm-test.sh` → Tests: 788 passed (11818 assertions), Pint PASS (313 files) | merah dulu (9d41da2): 3 failed, 16 passed (70 assertions) — KODE_DANA, bisaDicatat, dan opsiRelawanAktif belum ada di RelawanLayanan
 
 ## Review
 
