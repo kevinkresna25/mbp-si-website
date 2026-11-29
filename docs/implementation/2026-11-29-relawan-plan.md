@@ -386,6 +386,7 @@ Aturan:
 - Task 2: SELESAI | commit a65b432 | `sh scripts/vm-test.sh --filter RelawanLayananTest` → Tests: 15 passed (67 assertions) | merah dulu: Error Call to undefined method App\Support\Relawan\RelawanLayanan::catatUntuk() (8 failed, 7 passed)
 - Task 3: SELESAI | commit 2784327 | `sh scripts/vm-test.sh --filter RelawanPencairanTest` → Tests: 8 passed (59 assertions) | merah dulu: Error Call to undefined method App\Support\Relawan\RelawanLayanan::ajukanPencairan() (8 failed)
 - Task 4: SELESAI | commit d1de904 | `sh scripts/vm-test.sh --filter RelawanKlaimTest` → Tests: 8 passed (84 assertions) | merah dulu: Error Call to undefined method App\Support\Relawan\RelawanLayanan::ajukanKlaim() (8 failed)
+- Task 5: SELESAI | commit 20eb567 | `sh scripts/vm-test.sh --filter "SedekahQrisLayananTest|RekapQrisTest|PanelQrisTest"` → Tests: 28 passed (636 assertions); `sh scripts/vm-test.sh` → Tests: 761 passed (10908 assertions), Pint PASS (293 files) | merah dulu: 4 failed, 18 passed (269 assertions) — SedekahQrisLayanan::lunasi belum mencatat sumbangan relawan, RekapQrisLayanan::simpan mengabaikan baris relawan, form ListRekapQris belum punya repeater relawan
 
 ## Review
 
