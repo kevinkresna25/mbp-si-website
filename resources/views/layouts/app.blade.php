@@ -104,6 +104,29 @@
                                 </li>
                             @endif
 
+                            @php
+                                $relawanMenu = auth()->user()->relawan()->first();
+                                $relawanMenunggu = $relawanMenu !== null
+                                    ? $relawanMenu->sumbangan()->where('status', \App\Enums\StatusSumbanganRelawan::Menunggu)->count()
+                                    : 0;
+                            @endphp
+
+                            @if ($relawanMenu !== null && Route::has('relawan'))
+                                <li>
+                                    <a
+                                        href="{{ route('relawan') }}"
+                                        wire:navigate
+                                        @if (request()->routeIs('relawan')) aria-current="page" @endif
+                                        class="{{ $tautan }}"
+                                    >
+                                        <span @if ($relawanMenunggu > 0) class="mr-2" @endif>Relawan</span>
+                                        @if ($relawanMenunggu > 0)
+                                            <span class="inline-flex items-center justify-center rounded-full border border-neutral-900 bg-neutral-900 px-2 py-0.5 text-xs font-bold tabular-nums text-white"><span aria-hidden="true">{{ $relawanMenunggu }}</span><span class="sr-only">{{ $relawanMenunggu }} sumbangan menunggu konfirmasi</span></span>
+                                        @endif
+                                    </a>
+                                </li>
+                            @endif
+
                             @if (Route::has('logout'))
                                 <li>
                                     <form method="POST" action="{{ route('logout') }}">

@@ -28,6 +28,9 @@ Route::get('/donasi/bukti/{konfirmasi}', [DonasiController::class, 'bukti'])
     ->middleware(['auth', 'data-diri'])
     ->name('donasi.bukti');
 
+Route::livewire('/relawan', 'pages::relawan')
+    ->middleware(['auth', 'data-diri'])
+    ->name('relawan');
 Route::get('/relawan/bukti/{klaim}', [RelawanController::class, 'bukti'])
     ->middleware('auth')
     ->name('relawan.bukti');
