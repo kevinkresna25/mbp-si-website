@@ -7,6 +7,7 @@ use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
 use App\Enums\StatusSedekahQris;
 use App\Exceptions\QrisException;
+use App\Exceptions\RelawanException;
 use App\Models\Dana;
 use App\Models\Kategori;
 use App\Models\Rekening;
@@ -19,6 +20,7 @@ use App\Support\Relawan\RelawanLayanan;
 use App\Support\Rupiah;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
@@ -173,17 +175,7 @@ class SedekahQrisLayanan
                 'transaksi_id' => $transaksi->id,
             ]);
 
-            if ($sedekah->dana?->kode === self::KODE_DANA_PEMBANGUNAN) {
-                $relawan = $this->relawanLayanan->cocokkanEkor($sedekah->nominal);
-                if ($relawan !== null) {
-                    $this->relawanLayanan->catatUntuk(
-                        $transaksi,
-                        $relawan,
-                        JalurSumbangan::QrisWeb,
-                        null,
-                    );
-                }
-            }
+            $this->catatSumbanganRelawan($sedekah, $transaksi);
 
             return $transaksi;
         });
@@ -280,5 +272,34 @@ class SedekahQrisLayanan
         }
 
         return [$rekening, $kategori];
+    }
+
+    private function catatSumbanganRelawan(SedekahQris $sedekah, Transaksi $transaksi): void
+    {
+        if ($sedekah->dana?->kode !== self::KODE_DANA_PEMBANGUNAN) {
+            return;
+        }
+
+        $relawan = $this->relawanLayanan->cocokkanEkor($sedekah->nominal);
+        if ($relawan === null) {
+            return;
+        }
+
+        try {
+            // Savepoint agar kegagalan pencatatan relawan tidak merusak transaksi pelunasan.
+            DB::transaction(function () use ($transaksi, $relawan): void {
+                $this->relawanLayanan->catatUntuk(
+                    $transaksi,
+                    $relawan,
+                    JalurSumbangan::QrisWeb,
+                    null,
+                );
+            });
+        } catch (RelawanException $e) {
+            Log::warning('Sedekah QRIS tidak tercatat untuk relawan', [
+                'referensi' => $sedekah->referensi,
+                'pesan' => $e->getMessage(),
+            ]);
+        }
     }
 }
