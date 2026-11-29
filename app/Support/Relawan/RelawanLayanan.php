@@ -151,18 +151,14 @@ class RelawanLayanan
             throw new AuthorizationException('Hanya pengurus keuangan yang berhak mencatat sumbangan relawan.');
         }
 
-        if (! $this->programAktif()) {
-            throw new RelawanException('Program relawan sedang tidak aktif.');
-        }
+        $this->pastikanProgramAktif();
 
         return DB::transaction(function () use ($t, $r, $jalur, $oleh): SumbanganRelawan {
             $relawan = Relawan::query()
                 ->lockForUpdate()
                 ->findOrFail($r->id);
 
-            if (! $relawan->aktif) {
-                throw new RelawanException('Relawan ini sudah nonaktif.');
-            }
+            $this->pastikanRelawanAktif($relawan);
 
             $transaksi = Transaksi::query()
                 ->with('dana')
@@ -229,6 +225,7 @@ class RelawanLayanan
     public function ganti(SumbanganRelawan $s, Relawan $baru, User $oleh): void
     {
         $this->pastikanBendahara($oleh);
+        $this->pastikanProgramAktif();
 
         DB::transaction(function () use ($s, $baru): void {
             $sumbangan = $this->kunciSumbanganBelumDiterima($s->id);
@@ -237,9 +234,7 @@ class RelawanLayanan
                 ->lockForUpdate()
                 ->findOrFail($baru->id);
 
-            if (! $relawanBaru->aktif) {
-                throw new RelawanException('Relawan ini sudah nonaktif.');
-            }
+            $this->pastikanRelawanAktif($relawanBaru);
 
             $sumbangan->update([
                 'relawan_id' => $relawanBaru->id,
@@ -434,9 +429,7 @@ class RelawanLayanan
             throw new AuthorizationException('Anda tidak berhak mengajukan klaim untuk relawan ini.');
         }
 
-        if (! $this->programAktif()) {
-            throw new RelawanException('Program relawan sedang tidak aktif.');
-        }
+        $this->pastikanProgramAktif();
 
         $tanggalParsed = $this->parseDanValidasiTanggal($tanggal);
 
@@ -456,9 +449,7 @@ class RelawanLayanan
                 throw new AuthorizationException('Anda tidak berhak mengajukan klaim untuk relawan ini.');
             }
 
-            if (! $relawan->aktif) {
-                throw new RelawanException('Relawan ini sudah nonaktif.');
-            }
+            $this->pastikanRelawanAktif($relawan);
 
             return KlaimRelawan::create([
                 'relawan_id' => $relawan->id,
@@ -509,9 +500,18 @@ class RelawanLayanan
     public function setujuiKlaim(KlaimRelawan $k, Transaksi $t, User $oleh): SumbanganRelawan
     {
         $this->pastikanBendahara($oleh);
+        $this->pastikanProgramAktif();
 
         $sumbangan = DB::transaction(function () use ($k, $t, $oleh): SumbanganRelawan {
-            $klaim = $this->kunciKlaimMenunggu($k->id);
+            $awal = KlaimRelawan::query()->findOrFail($k->id);
+
+            // Mengunci baris relawan terlebih dahulu agar pemeriksaan status aktif konsisten dengan urutan kunci lain.
+            $relawan = Relawan::query()
+                ->lockForUpdate()
+                ->findOrFail($awal->relawan_id);
+
+            $klaim = $this->kunciKlaimMenunggu($awal->id);
+            $this->pastikanRelawanAktif($relawan);
 
             $transaksi = Transaksi::query()
                 ->lockForUpdate()
@@ -588,6 +588,20 @@ class RelawanLayanan
     {
         if (! $oleh->hasRole(Role::Bendahara)) {
             throw new AuthorizationException('Hanya Bendahara yang berhak mengelola relawan.');
+        }
+    }
+
+    private function pastikanProgramAktif(): void
+    {
+        if (! $this->programAktif()) {
+            throw new RelawanException('Program relawan sedang tidak aktif.');
+        }
+    }
+
+    private function pastikanRelawanAktif(Relawan $relawan): void
+    {
+        if (! $relawan->aktif) {
+            throw new RelawanException('Relawan ini sudah nonaktif.');
         }
     }
 
