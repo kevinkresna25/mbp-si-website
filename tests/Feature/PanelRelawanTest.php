@@ -769,7 +769,7 @@ class PanelRelawanTest extends TestCase
         $this->assertNull($sDitolak->dijawab_at);
         $this->assertSame(8_000, $sDitolak->hak);
 
-        // RelawanException (mis. relawan keburu menerima sebelum modal dikirim) tampil sebagai notifikasi gagal.
+        // Jika relawan keburu menerima sebelum modal dikirim, aksi ditahan dan catatan tidak berubah.
         $komponen->mountAction(TestAction::make('gantiRelawan')->table($sDitolak));
         $layanan->jawab($sDitolak, true, $user2);
 
@@ -779,7 +779,11 @@ class PanelRelawanTest extends TestCase
             ])
             ->callMountedAction()
             ->assertActionHalted(TestAction::make('gantiRelawan')->table($sDitolak))
-            ->assertNotified('Sumbangan yang sudah diterima relawan tidak bisa diubah.');
+            ->assertActionHidden(TestAction::make('gantiRelawan')->table($sDitolak))
+            ->assertActionHidden(TestAction::make('lepas')->table($sDitolak));
+
+        $this->assertSame($relawan2->id, $sDitolak->fresh()->relawan_id);
+        $this->assertSame(StatusSumbanganRelawan::Diterima, $sDitolak->fresh()->status);
     }
 
     public function test_bendahara_menyetujui_dan_menolak_klaim(): void
