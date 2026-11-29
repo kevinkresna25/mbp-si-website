@@ -94,19 +94,19 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   grup Relawan. Sebelumnya: Papan Sedekah v2 + Nama Lengkap (`219e5bb`), QRIS dinamis dari QRIS statis masjid (`3727084`;
   pelunasan di situs uji lewat Simulasikan, `QRIS_SIMULASI=true`), Rekap QRIS, tahap 1–5, penyederhanaan ronde 1–2, revisi Data
   Diri, normalisasi WA, `DESIGN.md`. Butir Kecil R1–R4 rencana `2026-11-27-papan-sedekah-v2-plan.md` menunggu perapian.
-- **Deploy uji:** `c3b961d` di `https://masjid.thelol.me` (2026-11-30) + data contoh `KeuanganContohSeeder`,
+- **Deploy uji:** `26574bb` di `https://masjid.thelol.me` (2026-11-30; Relawan + Symfony 8.2.0) + data contoh `KeuanganContohSeeder`,
   `DonasiContohSeeder`, `KontenContohSeeder`, `SedekahQrisContohSeeder`, `RelawanContohSeeder`; `.env` deploy uji berisi
   `QRIS_SIMULASI=true` dan `QRIS_GERBANG=statis`; Setting `qris.statis` = QRIS poster Pembangunan. Login Google jalan (OAuth
   client milik pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user).
-- **Rollback terbaru:** image `mbp-website:pre-relawan` (= `219e5bb`) + `migrate:rollback --step=1`; cadangan
-  `~/backups/mbp-*-pre-relawan-20261129-222439.*` (resep di skill `vm-deploy`).
+- **Rollback terbaru:** image `mbp-website:pre-tambal-symfony` (= `c3b961d`), tanpa migrasi; cadangan
+  `~/backups/mbp-*-pre-tambal-symfony-20261129-231927.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik.
 - **▶ Berikutnya:** pemilik bertanya ke BSI: QRIS lain untuk infaq umum (bila tidak ada, tujuan QRIS web dibatasi ke
   Pembangunan) dan Virtual Account BSI (grilling VA selesai 2026-11-27, keputusan di spek bagian "Donasi lewat Virtual Account
   BSI"; dibangun sesudah jawaban BSI). Pemilik memilih payment gateway dan memeriksa syaratnya (spek "Penyedia
   pembayaran"; dibangun sesudah dipilih). Lalu pilih dari antrean: lencana permanen dan papan per Wilayah (dari grilling
-  Papan v2), tambal 6 advisori Symfony (R5 rencana QRIS), Inventaris/Mustahik/Zakat. BSI
+  Papan v2), Inventaris/Mustahik/Zakat. BSI
   asli sesudah akses API keluar (perhatikan R2 rencana QRIS). Pengajuan API BSI ke cabang = **Butuh pemilik**.
 - **Antrean:** Inventaris, Mustahik, modul Zakat (ditunda pemilik 2026-11-26; Zakat butuh foto buku zakat); go-live (Saldo
   Awal, domain utama); penyesuaian atau redesain UI/UX sesudah semua fitur rilis 1 ada (`DESIGN.md` dianggap hidup). **Butuh

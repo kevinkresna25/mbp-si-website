@@ -195,3 +195,10 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
 - Merge lokal `caf2b3d`; `disable-model-invocation` dihapus dari skill `vm-deploy` atas permintaan pemilik (`c3b961d`). Deploy uji
   `c3b961d`: migrasi `000011`, `RelawanContohSeeder` dijalankan. Rute publik 200, `/relawan` dan `/panel` 302 ke `/masuk`, aset
   https 200, log tanpa galat.
+
+## 2026-11-30 — Tambal advisori Symfony
+
+- R5 rencana QRIS: `composer audit` 6 advisori (html-sanitizer, http-kernel, mailer, routing). Batas `~8.1.12` menghasilkan
+  campuran 8.1/8.2, jadi semua komponen Symfony dinaikkan seragam ke 8.2.0 (league/uri 7.10.1). Dikerjakan Claude (hanya
+  `composer.lock`; AG tidak bisa menjalankan composer di container VM). `composer audit` bersih.
+- Suite VM `26574bb`: 790 lulus, Pint 313. Merge lokal `26574bb`; deploy uji tanpa migrasi; rute publik 200, log tanpa galat.

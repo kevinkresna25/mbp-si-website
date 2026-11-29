@@ -404,4 +404,4 @@ Aturan:
   awal rekap pertama bebas diisi; Transaksi rekap bertanggal akhir periode sehingga gagal bila bulannya sudah ditutup buku
   | status: diterima (sesuai rencana)
 - R5 (Kecil, di luar cakupan): `composer audit` menemukan 6 advisori di paket Symfony bawaan (html-sanitizer, http-kernel,
-  mailer, routing; perbaikan di 7.4.24/8.1.12) → naikkan versi patch di tahap terpisah | status: terbuka
+  mailer, routing; perbaikan di 7.4.24/8.1.12) → naikkan versi patch di tahap terpisah | status: selesai (`26574bb`, Symfony 8.2.0, 2026-11-30)

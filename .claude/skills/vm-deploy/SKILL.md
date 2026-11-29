@@ -107,3 +107,7 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   `~/backups/mbp-storage-pre-relawan-20261129-222439.tar.gz`. Rollback: image + `migrate:rollback --step=1` (atau pulihkan DB).
   Image `pre-papan-sedekah-v2` sudah dihapus. Data contoh: `php artisan db:seed --class=RelawanContohSeeder --force` (butuh
   `KeuanganContohSeeder`; menyalakan program relawan dan membuat Kategori "Hak/fee amil").
+- 2026-11-30 tambal Symfony (`26574bb`, tanpa migrasi, hanya `composer.lock`): image `mbp-website:pre-tambal-symfony` (= `c3b961d`),
+  cadangan `~/backups/mbp-db-pre-tambal-symfony-20261129-231927.sql.gz` dan
+  `~/backups/mbp-storage-pre-tambal-symfony-20261129-231927.tar.gz`. Rollback cukup image. Image `pre-relawan` sudah dihapus
+  (rollback ke sebelum Relawan: pulihkan cadangan DB `pre-relawan`).
