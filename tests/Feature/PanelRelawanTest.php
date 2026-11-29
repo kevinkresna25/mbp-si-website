@@ -778,12 +778,16 @@ class PanelRelawanTest extends TestCase
                 'relawan_id' => $relawan1->id,
             ])
             ->callMountedAction()
-            ->assertActionHalted(TestAction::make('gantiRelawan')->table($sDitolak))
-            ->assertActionHidden(TestAction::make('gantiRelawan')->table($sDitolak))
-            ->assertActionHidden(TestAction::make('lepas')->table($sDitolak));
+            ->assertActionHalted(TestAction::make('gantiRelawan')->table($sDitolak));
 
         $this->assertSame($relawan2->id, $sDitolak->fresh()->relawan_id);
         $this->assertSame(StatusSumbanganRelawan::Diterima, $sDitolak->fresh()->status);
+
+        Livewire::actingAs($this->bendahara)
+            ->test(ListSumbanganRelawan::class)
+            ->removeTableFilters()
+            ->assertActionHidden(TestAction::make('gantiRelawan')->table($sDitolak))
+            ->assertActionHidden(TestAction::make('lepas')->table($sDitolak));
     }
 
     public function test_bendahara_menyetujui_dan_menolak_klaim(): void
