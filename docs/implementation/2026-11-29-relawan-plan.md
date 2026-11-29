@@ -1,7 +1,7 @@
 # Relawan pembangunan — rencana
 
 - **Branch:** `relawan` (dibuat Claude dari `main` `49d05d6`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai (VM `acfae12`: 790 lulus, Pint bersih; Claude memeriksa ulang di VM)
 - **Keputusan sumber:** grilling pemilik 2026-11-29 ("ikut saranmu"), dicatat di
   `docs/superpowers/specs/2026-11-26-qris-dinamis-relawan-design.md` bagian **"Relawan pembangunan"**, dan glosarium
   `CONTEXT.md` (Relawan, Ekor relawan, Hak relawan, Klaim relawan, Pengajuan pencairan). Spek itu yang berlaku bila rencana ini
@@ -408,12 +408,12 @@ Aturan:
   Pemanggilan harus memakai savepoint (`DB::transaction` bersarang di dalam transaksi luar) supaya kegagalan tidak merusak
   transaksi luar. Tes `SedekahQrisLayananTest::test_gagal_catat_relawan_tidak_membatalkan_pelunasan`: ganti binding
   `RelawanLayanan` di container dengan turunan yang `catatUntuk`-nya melempar `RelawanException`, lunasi Sedekah 50.003 ke
-  Pembangunan → `lunasi` mengembalikan Transaksi, Sedekah berstatus Lunas, tidak ada baris `sumbangan_relawan`. | status: terbuka
+  Pembangunan → `lunasi` mengembalikan Transaksi, Sedekah berstatus Lunas, tidak ada baris `sumbangan_relawan`. | status: selesai (743aa31)
 - R2 (Penting): spek "Saat mati, tidak ada sumbangan baru yang tercatat untuk relawan" dan "Bendahara bisa menonaktifkan ...
   ekornya tidak lagi dicocokkan". `setujuiKlaim` dan `ganti` tidak memeriksa program aktif, dan `setujuiKlaim` tidak memeriksa
   relawan aktif → tambahkan pemeriksaan dengan pesan yang sama seperti `catatUntuk` (`'Program relawan sedang tidak aktif.'`,
   `'Relawan ini sudah nonaktif.'`). Tes di `RelawanKlaimTest` (`test_setujui_klaim_ditolak_saat_program_mati_atau_relawan_nonaktif`)
-  dan `RelawanLayananTest` (`test_ganti_ditolak_saat_program_mati`). | status: terbuka
+  dan `RelawanLayananTest` (`test_ganti_ditolak_saat_program_mati`). | status: selesai (8dabad7)
 - R3 (Penting, CLAUDE.md "Satu cara per hal"): aturan yang sama ditulis di beberapa tempat.
   - Aturan ekor diulang di closure `$cocokkanEkor` di `TransaksiTable`. Tambahkan `RelawanLayanan::nomorDariEkor(int $nominal): ?int`
     (null bila nominal < 1 atau ekor 0), pakai di `cocokkanEkor` dan di `TransaksiTable` (tabel tetap memuat relawan aktif sekali
@@ -426,8 +426,8 @@ Aturan:
   - `relawanAktifOptions()` disalin di `ListRekapQris`, `SumbanganRelawanTable`, `TransaksiTable` → satu
     `RelawanLayanan::opsiRelawanAktif(): array<int, string>` (`"{kode} – {nama lengkap}"`, urut nomor).
   - Pilihan relawan otomatis dari ekor di `ListRekapQris` (`afterStateUpdated`) memakai `cocokkanEkor`.
-  Tanpa perubahan perilaku; tes lama tetap hijau (`PanelRelawanTest`, `TransaksiResourceTest`, `RekapQrisTest`, `RelawanLayananTest`). | status: terbuka
+  Tanpa perubahan perilaku; tes lama tetap hijau (`PanelRelawanTest`, `TransaksiResourceTest`, `RekapQrisTest`, `RelawanLayananTest`). | status: selesai (e30c4d7)
 - R4 (Kecil, review keamanan): klaim tanpa batas bisa memenuhi disk (bukti sampai 5 MB per klaim). `ajukanKlaim` menolak bila
   relawan sudah punya 5 klaim Menunggu: `RelawanException('Masih ada 5 klaim yang menunggu keputusan Bendahara.')`. Di halaman
   `⚡relawan`, berkas bukti yang sudah disimpan dihapus bila `ajukanKlaim` gagal karena **apa pun** (`Throwable`, bukan hanya
-  `DomainException`), lalu pengecualian non-domain dilempar ulang. Tes `RelawanKlaimTest::test_klaim_menunggu_dibatasi_lima`. | status: terbuka
+  `DomainException`), lalu pengecualian non-domain dilempar ulang. Tes `RelawanKlaimTest::test_klaim_menunggu_dibatasi_lima`. | status: selesai (403c481)
