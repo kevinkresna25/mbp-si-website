@@ -184,9 +184,9 @@ class PanelRelawanTest extends TestCase
             ->assertActionExists('daftar', fn (Action $action): bool => $action->getLabel() === 'Daftarkan relawan')
             ->mountAction('daftar')
             ->assertFormFieldExists('user_id', function (Select $select) use ($calonDenganJamaah, $userRelawanSatu): bool {
-                $hasilNamaLengkap = $select->getSearchResultsUsing('Lengkap Calon');
-                $hasilNamaGoogle = $select->getSearchResultsUsing('Google Calon');
-                $hasilSudahRelawan = $select->getSearchResultsUsing('Relawan Satu');
+                $hasilNamaLengkap = $select->getSearchResults('Lengkap Calon');
+                $hasilNamaGoogle = $select->getSearchResults('Google Calon');
+                $hasilSudahRelawan = $select->getSearchResults('Relawan Satu');
 
                 $this->assertArrayHasKey($calonDenganJamaah->id, $hasilNamaLengkap);
                 $this->assertArrayHasKey($calonDenganJamaah->id, $hasilNamaGoogle);
@@ -510,7 +510,25 @@ class PanelRelawanTest extends TestCase
 
         $komponen = Livewire::actingAs($this->bendahara)
             ->test(ListTransaksi::class)
-            ->assertOk()
+            ->assertOk();
+
+        $records = $komponen->instance()->getTableRecords();
+        $queries = collect(DB::getQueryLog())->pluck('query');
+        DB::disableQueryLog();
+
+        $this->assertTrue($records->every(fn (Transaksi $t): bool => $t->relationLoaded('sumbanganRelawan')));
+
+        $jumlahQuerySumbanganRelawan = $queries->filter(
+            fn (string $sql): bool => str_contains(strtolower($sql), 'sumbangan_relawan'),
+        )->count();
+        $this->assertSame(1, $jumlahQuerySumbanganRelawan);
+
+        $jumlahQueryRelawan = $queries->filter(
+            fn (string $sql): bool => str_contains(strtolower($sql), 'from `relawan`'),
+        )->count();
+        $this->assertLessThanOrEqual(2, $jumlahQueryRelawan);
+
+        $komponen
             ->assertTableColumnStateSet('relawan', 'Ekor cocok 003?', record: $masukEkorCocok)
             ->assertTableColumnStateSet('relawan', null, record: $masukTanpaEkor)
             ->assertTableColumnStateSet('relawan', null, record: $masukEkorNonaktif)
@@ -525,14 +543,6 @@ class PanelRelawanTest extends TestCase
             ->assertActionHidden(TestAction::make('catatRelawan')->table($masukSudahTercatat))
             ->assertActionHidden(TestAction::make('catatRelawan')->table($masukOperasional))
             ->assertActionHidden(TestAction::make('catatRelawan')->table($keluarPembangunan));
-
-        $queries = collect(DB::getQueryLog())->pluck('query');
-        DB::disableQueryLog();
-
-        $jumlahQuerySumbanganRelawan = $queries->filter(
-            fn (string $sql): bool => str_contains(strtolower($sql), 'sumbangan_relawan'),
-        )->count();
-        $this->assertLessThanOrEqual(2, $jumlahQuerySumbanganRelawan);
 
         $komponen
             ->filterTable('tampilkan_dibatalkan')
