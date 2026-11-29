@@ -10,6 +10,7 @@ use App\Enums\StatusPengajuan;
 use App\Enums\StatusSumbanganRelawan;
 use App\Exceptions\RelawanException;
 use App\Models\Dana;
+use App\Models\Jamaah;
 use App\Models\PengajuanPencairan;
 use App\Models\Rekening;
 use App\Models\Relawan;
@@ -571,6 +572,92 @@ class RelawanLayananTest extends TestCase
             'menunggu_konfirmasi' => 1,
             'pengajuan_menunggu' => 1_000,
         ], $layanan->ringkasan($relawan));
+    }
+
+    public function test_nomor_dari_ekor(): void
+    {
+        $this->assertSame('pembangunan', RelawanLayanan::KODE_DANA);
+        $this->assertNull(RelawanLayanan::nomorDariEkor(0));
+        $this->assertNull(RelawanLayanan::nomorDariEkor(-103));
+        $this->assertNull(RelawanLayanan::nomorDariEkor(100_000));
+        $this->assertSame(1, RelawanLayanan::nomorDariEkor(1));
+        $this->assertSame(3, RelawanLayanan::nomorDariEkor(100_003));
+        $this->assertSame(999, RelawanLayanan::nomorDariEkor(1_999));
+    }
+
+    public function test_bisa_dicatat_memeriksa_jenis_dana_pembatalan_dan_pencatatan(): void
+    {
+        Setting::put('relawan.aktif', true);
+
+        $layanan = app(RelawanLayanan::class);
+        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+
+        $pemasukanPembangunan = $this->buatTransaksi('pembangunan', 100_001);
+        $this->assertTrue(RelawanLayanan::bisaDicatat($pemasukanPembangunan));
+
+        // Tidak bergantung pada status program aktif/nonaktif.
+        Setting::put('relawan.aktif', false);
+        $this->assertTrue(RelawanLayanan::bisaDicatat($pemasukanPembangunan));
+        Setting::put('relawan.aktif', true);
+
+        $operasional = $this->buatTransaksi('operasional', 100_001);
+        $this->assertFalse(RelawanLayanan::bisaDicatat($operasional));
+
+        $pembangunan = Dana::query()->where('kode', 'pembangunan')->firstOrFail();
+        $saldoAwal = app(Keuangan::class)->saldoAwal(
+            $pembangunan->id,
+            $this->rekeningUji()->id,
+            500_001,
+            '2026-11-29',
+            $this->bendahara,
+        );
+        $this->assertFalse(RelawanLayanan::bisaDicatat($saldoAwal));
+
+        $pengeluaran = $this->buatTransaksi('pembangunan', 100_001, JenisKategori::Pengeluaran);
+        $this->assertFalse(RelawanLayanan::bisaDicatat($pengeluaran));
+
+        $dibatalkan = $this->buatTransaksi('pembangunan', 100_001);
+        app(Keuangan::class)->batalkan($dibatalkan, 'Salah catat uji', $this->bendahara);
+        $this->assertFalse(RelawanLayanan::bisaDicatat($dibatalkan));
+
+        $layanan->catatUntuk($pemasukanPembangunan, $relawan, JalurSumbangan::Transfer, $this->bendahara);
+        $this->assertFalse(RelawanLayanan::bisaDicatat($pemasukanPembangunan));
+    }
+
+    public function test_opsi_relawan_aktif_urut_nomor_dan_nama_lengkap(): void
+    {
+        $this->assertSame([], RelawanLayanan::opsiRelawanAktif());
+
+        $userSepuluh = User::factory()->tanpaDataDiri()->create(['name' => 'Google Relawan Sepuluh']);
+        Jamaah::factory()->create([
+            'user_id' => $userSepuluh->id,
+            'nama' => 'Relawan Sepuluh Lengkap',
+        ]);
+        $relawanSepuluh = Relawan::create([
+            'nomor' => 10,
+            'user_id' => $userSepuluh->id,
+            'aktif' => true,
+        ]);
+
+        $relawanNonaktif = Relawan::create([
+            'nomor' => 5,
+            'user_id' => $this->jamaahSatu->id,
+            'aktif' => false,
+        ]);
+
+        $relawanDua = Relawan::create([
+            'nomor' => 2,
+            'user_id' => $this->jamaahDua->id,
+            'aktif' => true,
+        ]);
+
+        $opsi = RelawanLayanan::opsiRelawanAktif();
+
+        $this->assertSame([
+            $relawanDua->id => "002 \u{2013} Jamaah Dua Uji",
+            $relawanSepuluh->id => "010 \u{2013} Relawan Sepuluh Lengkap",
+        ], $opsi);
+        $this->assertArrayNotHasKey($relawanNonaktif->id, $opsi);
     }
 
     private function buatTransaksi(
