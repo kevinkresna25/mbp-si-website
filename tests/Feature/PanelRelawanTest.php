@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Enums\JalurSumbangan;
 use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
-use App\Enums\JenisTransaksi;
 use App\Enums\Role;
 use App\Enums\StatusPengajuan;
 use App\Enums\StatusSumbanganRelawan;
