@@ -242,11 +242,16 @@ new class extends Component
                 $this->catatan,
                 Auth::user(),
             );
-        } catch (DomainException $e) {
+        } catch (Throwable $e) {
             Storage::disk('local')->delete($path);
-            $this->addError($this->kolomUntukGalatKlaim($e->getMessage()), $e->getMessage());
 
-            return;
+            if ($e instanceof DomainException) {
+                $this->addError($this->kolomUntukGalatKlaim($e->getMessage()), $e->getMessage());
+
+                return;
+            }
+
+            throw $e;
         }
 
         $this->tanggal_transfer = $hariIni;

@@ -45,6 +45,8 @@ class RelawanLayanan
 
     private const int MAX_CATATAN = 500;
 
+    private const int MAX_KLAIM_MENUNGGU = 5;
+
     private const int RENTANG_KLAIM_HARI = 7;
 
     public function __construct(private readonly Keuangan $keuangan) {}
@@ -496,6 +498,15 @@ class RelawanLayanan
             }
 
             $this->pastikanRelawanAktif($relawan);
+
+            $jumlahMenunggu = KlaimRelawan::query()
+                ->where('relawan_id', $relawan->id)
+                ->where('status', StatusPengajuan::Menunggu)
+                ->count();
+
+            if ($jumlahMenunggu >= self::MAX_KLAIM_MENUNGGU) {
+                throw new RelawanException('Masih ada 5 klaim yang menunggu keputusan Bendahara.');
+            }
 
             return KlaimRelawan::create([
                 'relawan_id' => $relawan->id,
