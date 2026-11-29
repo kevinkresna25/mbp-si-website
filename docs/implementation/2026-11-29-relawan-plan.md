@@ -387,6 +387,7 @@ Aturan:
 - Task 3: SELESAI | commit 2784327 | `sh scripts/vm-test.sh --filter RelawanPencairanTest` → Tests: 8 passed (59 assertions) | merah dulu: Error Call to undefined method App\Support\Relawan\RelawanLayanan::ajukanPencairan() (8 failed)
 - Task 4: SELESAI | commit d1de904 | `sh scripts/vm-test.sh --filter RelawanKlaimTest` → Tests: 8 passed (84 assertions) | merah dulu: Error Call to undefined method App\Support\Relawan\RelawanLayanan::ajukanKlaim() (8 failed)
 - Task 5: SELESAI | commit 20eb567 | `sh scripts/vm-test.sh --filter "SedekahQrisLayananTest|RekapQrisTest|PanelQrisTest"` → Tests: 28 passed (636 assertions); `sh scripts/vm-test.sh` → Tests: 761 passed (10908 assertions), Pint PASS (293 files) | merah dulu: 4 failed, 18 passed (269 assertions) — SedekahQrisLayanan::lunasi belum mencatat sumbangan relawan, RekapQrisLayanan::simpan mengabaikan baris relawan, form ListRekapQris belum punya repeater relawan
+- Task 6: SELESAI | commit 4bd9c08 | `sh scripts/vm-test.sh --filter "PanelRelawanTest|TransaksiResourceTest"` → Tests: 30 passed (736 assertions); `sh scripts/vm-test.sh` → Tests: 765 passed (11180 assertions), Pint PASS (299 files) | merah dulu (843801e): 4 failed (2 assertions) — RelawanResource dan PengaturanRelawan belum ada, kolom relawan di ListTransaksi belum ada; relasi sumbanganRelawan didaftarkan via Transaksi::resolveRelationUsing di TransaksiTable agar eager loading berjalan tanpa mengubah app/Models/Transaksi.php di luar berkas task
 
 ## Review
 
