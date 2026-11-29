@@ -1,6 +1,7 @@
 # QRIS dinamis, papan skor, dan relawan pembangunan — keputusan grilling
 
-Tanggal: 2026-11-26. Status: grilling disetujui pemilik ("okee sippp"); belum ada rencana implementasi.
+Tanggal: 2026-11-26, diperbarui 2026-11-27 dan 2026-11-29. Status: QRIS dinamis, papan, dan rekap sudah dibangun; Relawan
+diputuskan 2026-11-29.
 
 Sumber awal: spek hasil diskusi pemilik di luar repo,
 `C:\XxX Kresnayana\.Projects\github\qris-dynamic\docs\superpowers\specs\2026-11-26-qris-infaq-bsi-design.md`. Dokumen ini
@@ -60,7 +61,8 @@ bulanan, Terajin = jumlah hari, Terbanyak tanpa rupiah). Referensi: CTFd (grafik
 
 Referensi pemilik: alur top up sebuah aplikasi dengan VA per transaksi (nominal pas, batas waktu, "proses otomatis").
 
-- **Jalur:** VA langsung dari BSI lewat API SNAP, diajukan bersama API QRIS. Tanpa payment gateway berbayar.
+- **Jalur:** VA langsung dari BSI lewat API SNAP, diajukan bersama API QRIS. Bila BSI tidak bisa, VA BSI lewat payment gateway
+  (revisi 2026-11-29, lihat "Penyedia pembayaran").
 - **Bank:** hanya VA BSI (tanpa VA banyak bank).
 - **Pemakaian:** halaman Donasi menawarkan QRIS dan Transfer VA BSI untuk semua tujuan dan nominal; di atas Rp10 juta hanya VA.
   Konfirmasi Donasi manual tetap ada.
@@ -69,14 +71,15 @@ Referensi pemilik: alur top up sebuah aplikasi dengan VA per transaksi (nominal 
 - **Batas bayar** 24 jam.
 - **Sebelum API BSI:** BSI tiruan + Simulasikan di situs uji; nomor VA uji tidak bisa dibayar; di produksi pilihan VA
   disembunyikan sampai API keluar.
-- **Ekor relawan** berlaku juga di VA, sesudah fitur Relawan diputuskan rapat.
+- **Ekor relawan** berlaku juga di VA.
 - **Wajib login** dan pilihan "Sembunyikan nama", sama dengan QRIS. Donasi VA lunas **ikut Papan Sedekah**; catatan di bawah papan
   menjadi "Hanya sedekah lewat website (QRIS dan VA) yang dihitung."
 - **Petunjuk bayar** per cara (BSI Mobile; bank lain lewat Transfer Antar Bank dengan awalan + nomor VA, tombol Salin sudah
   termasuk awalan; ATM bank lain), peringatan nominal harus pas dan biaya antarbank ditanggung pengirim, serta saran QRIS untuk
   nominal sampai Rp10 juta.
 - **Bila VA BSI hanya bisa dibayar dari BSI:** tetap dibangun berlabel "Khusus nasabah BSI"; bank lain memakai QRIS atau transfer
-  manual + Konfirmasi Donasi. Bila BSI menolak VA lewat API atau biayanya besar, VA dilewati.
+  manual + Konfirmasi Donasi. Bila BSI menolak VA lewat API atau biayanya besar, VA lewat payment gateway (revisi
+  2026-11-29).
 - **Butuh pemilik (tanya BSI):** VA lewat API untuk rekening masjid; biaya; bisa dibayar dari bank lain dan dengan awalan apa
   (percobaan pemilik dengan VA BSI milik aplikasi lain dari myBCA ditolak "Invalid beneficiary account no."); BI-FAST atau hanya
   transfer online; sandbox. Ditanyakan bersama soal QRIS kedua untuk infaq umum.
@@ -100,31 +103,81 @@ Referensi pemilik: alur top up sebuah aplikasi dengan VA per transaksi (nominal 
 
 ## Relawan pembangunan
 
-- **Khusus pembangunan masjid.** Infaq dan Dana lain tidak memakai nomor relawan.
-- Relawan (kemungkinan takmir, diumumkan di rapat) mendapat nomor urut 001–999 dari Bendahara. Nomor **tidak pernah dipakai
-  ulang**.
-- Relasi relawan menyumbang dengan **tiga digit terakhir nominal = nomor relawan**, misalnya Rp100.000.003 untuk relawan 003.
-  Aturan ini sama di semua jalur: transfer bank, QRIS dinamis web, dan QRIS statis. Ekor boleh ada, boleh tidak. Tidak ada isian
-  atau tautan khusus relawan.
-- Di web, sumbangan bertujuan Pembangunan yang ekornya cocok dengan relawan aktif tercatat untuk relawan itu. Di transfer bank dan
-  QRIS statis, sistem mengusulkan relawan dan Bendahara/perekap memastikannya. Bendahara bisa membetulkan relawan bila ekornya
-  kebetulan atau salah.
-- Hak relawan dihitung otomatis: **besaran default 5%** × nominal masuk, dibulatkan ke bawah per rupiah. Besaran dan istilahnya
-  bisa diubah lewat setelan. Hak tercatat "belum dibayar". Pembayarannya adalah Transaksi keluar biasa dari Pembangunan, yang
-  nama dan kategorinya diatur pengurus dana (tanpa rancangan khusus di laporan publik).
-- Peran baru **Relawan**: hanya melihat datanya sendiri (sumbangan dari relasinya, hak, sudah dibayar, sisa). Publik dan penyumbang
-  tidak diberi tahu.
-- **Butuh pemilik/rapat sebelum dibangun:** hukum dan akad hak relawan. Catatan riset Claude, bukan fatwa:
-  - Fee persentase dari infaq diperselisihkan ulama.
-  - "Amil" adalah istilah zakat (MUI 8/2011).
-  - PP 29/1980 membatasi biaya pengumpulan sumbangan maksimal 10%.
-  - Bila akadnya wakaf uang, UU 41/2004 Pasal 12 membatasi imbalan nazhir maksimal 10% dari hasil bersih, bukan dari pokok.
+Grilling awal 2026-11-26; grilling lanjutan 2026-11-29 (pemilik: "ikut saranmu"). Hukum dan akad sudah ditanyakan pemilik
+("boleh"), proposal pembangunan sudah ada, jadi fitur ini tidak lagi menunggu rapat.
 
-  Yang juga diputuskan di rapat: istilah, besaran, dan apakah proposal menyebut biaya penggalangan.
+**Siapa dan nomor**
+
+- **Khusus pembangunan masjid** (Dana bawaan Pembangunan). Infaq dan Dana lain tidak memakai nomor relawan.
+- Relawan hanya orang yang **didaftarkan Bendahara** di panel, dan wajib punya akun web (login Google) supaya bisa menerima
+  pemberitahuan dan mengonfirmasi. Orang lain tidak bisa mendaftar sendiri.
+- Nomor urut 001–999 diberikan sistem (nomor berikutnya). Nomor **tidak pernah dipakai ulang**: pengganti relawan lama mendapat
+  nomor baru, karena relasi relawan lama mungkin masih memakai ekor lamanya.
+- Relawan tidak bisa berhenti sendiri. Bendahara bisa **menonaktifkan** (meninggal, pindah, salah daftar): ekornya tidak lagi
+  dicocokkan, hak yang sudah ada tetap milik orang itu dan tetap bisa dicairkan. Hak **tidak pernah pindah** ke orang lain.
+- Relawan bukan Peran panel: ia melihat datanya di halaman Relawan situs publik (dari menu akun), bukan di panel pengurus.
+
+**Ekor dan pencatatan**
+
+- Relasi relawan menyumbang dengan **tiga digit terakhir nominal = nomor relawan**, misalnya Rp100.000.003 untuk relawan 003.
+  Aturan ini sama di semua jalur: transfer bank, QRIS dinamis web, QRIS statis, dan nanti VA. Ekor boleh ada, boleh tidak. Tidak
+  ada isian atau tautan khusus relawan.
+- QRIS dinamis web (dan nanti VA/gateway): sumbangan ke Pembangunan yang ekornya cocok dengan relawan aktif otomatis tercatat
+  untuk relawan itu.
+- Transfer bank (Transaksi dari mutasi atau Konfirmasi Donasi): sistem menandai Transaksi masuk Pembangunan yang ekornya cocok,
+  Bendahara memastikannya dengan aksi "Catat untuk relawan".
+- QRIS statis: di Rekap QRIS, perekap menyalin baris berekor relawan dari histori aplikasi merchant; tiap baris menjadi
+  Transaksi ke Pembangunan dan tercatat untuk relawannya.
+- Setiap sumbangan yang tercatat untuk relawan masuk ke halaman relawan sebagai **menunggu konfirmasi**. Relawan memilih
+  **terima** atau **tolak**, satu per satu (ekornya bisa kebetulan). Ditolak = hak Rp0 untuk sumbangan itu; uangnya tetap utuh di
+  Pembangunan. Tanpa persetujuan otomatis walau lama tidak dijawab.
+- Bendahara bisa mengganti relawan atau melepas catatan relawan selama belum diterima.
+- **Klaim manual** bila penyumbang lupa memakai ekor: relawan mengunggah bukti transfer (tanggal, nominal, berkas) dari halaman
+  relawannya; Bendahara mencocokkannya ke Transaksi masuk Pembangunan lalu menyetujui, atau menolak dengan alasan. Klaim yang
+  disetujui langsung dianggap diterima relawan.
+- Halaman relawan menampilkan tanggal, jalur, nominal, dan hak tiap sumbangan, **tanpa nama penyumbang**.
+- Berlaku untuk sumbangan sejak fitur dipakai; tidak berlaku surut.
+
+**Hak dan pencairan**
+
+- Hak relawan = **besaran × nominal neto**, dibulatkan ke bawah per rupiah, dihitung saat sumbangan tercatat dan disimpan
+  (mengubah besaran tidak mengubah hak lama). Besaran default **5%**, diubah Bendahara di setelan. Tanpa batas atas.
+- **Neto** = nominal dikurangi biaya penyedia untuk transaksi itu (keputusan sementara pemilik; bila ustadz menjawab bruto,
+  rumusnya diubah di kode, tanpa setelan). Jalur tanpa biaya (BSI langsung, transfer bank, QRIS statis) neto = nominal. Selama
+  payment gateway belum ada semua jalur tanpa biaya, jadi kolom biaya ditambahkan bersama payment gateway.
+- Sisa hak = hak sumbangan yang diterima relawan (Transaksinya tidak dibatalkan) dikurangi pencairan yang disetujui.
+- **Pengajuan pencairan:** relawan mengajukan nominal, paling besar sisa haknya dikurangi pengajuan yang masih menunggu.
+  Bendahara saja yang menyetujui, atau menolak dengan alasan; waktunya bebas (bulanan atau beberapa hari, sesuai pengajuan).
+  Disetujui = sistem membuat Transaksi keluar dari **Dana Pembangunan** dengan Kategori pengeluaran yang dipilih di setelan (isi
+  awal yang disarankan: **"Hak/fee amil"**, dibuat Bendahara), Rekening dipilih Bendahara.
+- **Laporan publik:** tidak menyebut relawan; pengeluaran hak tampil sebagai total Kategorinya (laporan publik memang hanya
+  menjumlah per Kategori).
+- Setelan **"Program relawan aktif"**: dimatikan Bendahara bila program berakhir (tanggal akhirnya belum diketahui). Saat mati,
+  tidak ada sumbangan baru yang tercatat untuk relawan; hak lama tetap bisa dicairkan.
+- Catatan riset Claude 2026-11-26 (bukan fatwa), tetap sebagai latar: fee persentase dari infaq diperselisihkan ulama; "amil"
+  adalah istilah zakat (MUI 8/2011); PP 29/1980 membatasi biaya pengumpulan sumbangan maksimal 10%; untuk wakaf uang UU 41/2004
+  Pasal 12 membatasi imbalan nazhir maksimal 10% dari hasil bersih.
+
+## Penyedia pembayaran: BSI langsung dan payment gateway (grilling 2026-11-29)
+
+- Bendahara setuju memakai payment gateway bila memudahkan. **BSI langsung tetap yang utama**, per metode:
+
+  | Metode | BSI langsung bisa | BSI langsung tidak bisa |
+  |---|---|---|
+  | QRIS dinamis | QRIS BSI (API SNAP) | QRIS dari payment gateway |
+  | VA | VA BSI (API SNAP) | VA BSI lewat payment gateway |
+
+  Per metode hanya satu penyedia yang aktif, dipilih lewat konfigurasi seperti `QRIS_GERBANG` sekarang.
+- Pindah penyedia hanya berlaku untuk transaksi baru; transaksi lama ditunggu sampai lunas atau kedaluwarsa.
+- **Biaya penyedia ditanggung masjid**: donasi dicatat sebesar yang dibayar penyumbang; penyedia yang memotong biaya dicatat
+  sebagai Transaksi keluar biaya admin (nama Kategori diatur Bendahara), satu per pencairan dana ke rekening masjid. Penyedia tanpa
+  biaya (BSI langsung) tidak menimbulkan baris apa pun.
+- **Butuh pemilik:** memilih payment gateway dan memeriksa syarat dokumennya (akta yayasan, SK Kemenkumham, NPWP, rekening atas
+  nama lembaga). Claude bisa membuat perbandingan bila diminta. Dibangun sesudah fitur Relawan.
 
 ## Urutan kerja
 
-1. QRIS dinamis dengan BSI tiruan, halaman Donasi wajib login, papan skor, dan rekap QRIS statis (tanpa bagian relawan dulu
-   bila fitur Relawan belum diputuskan). Demo di `masjid.thelol.me`.
-2. Relawan pembangunan, sesudah rapat memutuskan hukum dan akadnya.
-3. BSI asli, sesudah akses API keluar.
+1. QRIS dinamis dengan BSI tiruan, halaman Donasi wajib login, papan skor, dan rekap QRIS statis. Selesai 2026-11-26/27.
+2. Relawan pembangunan (diputuskan 2026-11-29).
+3. Payment gateway, sesudah pemilik memilih penyedianya.
+4. BSI langsung, sesudah akses API keluar.

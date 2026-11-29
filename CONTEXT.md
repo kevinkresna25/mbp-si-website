@@ -155,8 +155,37 @@ sudah lunas di periode yang sama; sisanya menjadi satu Transaksi. Periode beriku
 terakhir, jadi tidak ada hari yang terlewat.
 
 **Papan Sedekah**:
-Peringkat bulanan Sedekah QRIS: Terajin (jumlah hari bersedekah) dan Terbanyak (urutan nama, tanpa nominal).
+Peringkat Sedekah QRIS: Terajin (berapa kali), Terbanyak (total rupiah), dan Istiqomah (pekan berturut-turut).
 Sedekah dengan nama disembunyikan tidak ikut peringkat dan dihitung bersama sebagai **Hamba Allah**.
+
+**Relawan**:
+Orang yang didaftarkan Bendahara untuk menggalang sumbangan Pembangunan dari relasinya, dengan nomor 001–999 yang
+tidak pernah dipakai ulang. Bukan Peran: tidak memberi akses panel. Bisa dinonaktifkan Bendahara, tidak bisa berhenti
+sendiri.
+_Avoid_: amil (istilah zakat), agen
+
+**Ekor relawan**:
+Tiga digit terakhir nominal sumbangan Pembangunan yang sama dengan nomor Relawan (Rp100.000.003 untuk relawan 003).
+Menandai bahwa sumbangan itu lewat Relawan tersebut; tetap harus diterima Relawan karena ekornya bisa kebetulan.
+_Avoid_: kode unik
+
+**Hak relawan**:
+Bagian Relawan dari sumbangan lewat dirinya yang ia terima: besaran (bawaan 5%) dari nominal neto, dibulatkan ke
+bawah. Melekat pada orangnya dan tidak pernah pindah ke Relawan lain. Dibayar dari Dana Pembangunan.
+_Avoid_: komisi
+
+**Klaim relawan**:
+Permintaan Relawan agar sumbangan tanpa Ekor relawan dicatat untuknya, dengan bukti transfer. Disetujui Bendahara
+dengan mencocokkannya ke Transaksi yang sudah ada, atau ditolak dengan alasan.
+
+**Pengajuan pencairan**:
+Permintaan Relawan untuk menerima sebagian atau seluruh sisa Hak relawan. Bendahara yang menyetujui; persetujuan
+menjadi Transaksi keluar dari Dana Pembangunan.
+
+**Penyedia pembayaran**:
+Pihak yang membuat QR dinamis atau VA dan mengabarkan pelunasannya: BSI langsung (utama) atau payment gateway
+(cadangan). Satu penyedia aktif per metode; biayanya ditanggung masjid.
+_Avoid_: gerbang (di teks untuk pemilik)
 
 ## Zakat
 
