@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\JalurSumbangan;
-use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
 use App\Enums\Role;
 use App\Enums\StatusPengajuan;
@@ -16,7 +15,6 @@ use App\Models\Rekening;
 use App\Models\Relawan;
 use App\Models\Setting;
 use App\Models\SumbanganRelawan;
-use App\Models\Transaksi;
 use App\Models\User;
 use App\Support\Keuangan;
 use App\Support\Qris\SedekahQrisLayanan;
