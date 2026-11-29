@@ -3,33 +3,73 @@
 namespace App\Filament\Resources\Transaksi\Tables;
 
 use App\Enums\Arah;
+use App\Enums\JalurSumbangan;
 use App\Enums\JenisTransaksi;
+use App\Enums\Role;
+use App\Exceptions\RelawanException;
 use App\Filament\Resources\Transaksi\Schemas\TransaksiForm;
 use App\Models\Dana;
 use App\Models\Rekening;
+use App\Models\Relawan;
+use App\Models\SumbanganRelawan;
 use App\Models\Transaksi;
 use App\Models\User;
 use App\Support\Keuangan;
+use App\Support\Relawan\RelawanLayanan;
 use App\Support\Rupiah;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Gate;
 
 class TransaksiTable
 {
     public static function configure(Table $table): Table
     {
+        Transaksi::resolveRelationUsing(
+            'sumbanganRelawan',
+            fn (Transaksi $transaksi): HasOne => $transaksi->hasOne(SumbanganRelawan::class, 'transaksi_id'),
+        );
+
+        $programAktif = null;
+        $relawanAktifByNomor = null;
+
+        $cekProgramAktif = static function () use (&$programAktif): bool {
+            return $programAktif ??= app(RelawanLayanan::class)->programAktif();
+        };
+
+        $cocokkanEkor = static function (int $nominal) use ($cekProgramAktif, &$relawanAktifByNomor): ?Relawan {
+            if (! $cekProgramAktif() || $nominal < 1) {
+                return null;
+            }
+
+            $ekor = $nominal % 1000;
+            if ($ekor === 0) {
+                return null;
+            }
+
+            $relawanAktifByNomor ??= Relawan::query()
+                ->where('aktif', true)
+                ->get()
+                ->keyBy('nomor');
+
+            return $relawanAktifByNomor->get($ekor);
+        };
+
         return $table
             ->modifyQueryUsing(function (Builder $query) use ($table): Builder {
-                $query->with(['kategori', 'dana', 'rekening', 'pembuat']);
+                $query->with(['kategori', 'dana', 'rekening', 'pembuat', 'sumbanganRelawan.relawan']);
 
                 $tampilkanDibatalkan = (bool) data_get(
                     $table->getLivewire()->getTableFilterState('tampilkan_dibatalkan'),
@@ -98,6 +138,26 @@ class TransaksiTable
                 TextColumn::make('pembuat.name')
                     ->label('Pembuat')
                     ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('relawan')
+                    ->label('Relawan')
+                    ->state(function (Transaksi $record) use ($cocokkanEkor): ?string {
+                        $sumbangan = $record->sumbanganRelawan;
+
+                        if ($sumbangan instanceof SumbanganRelawan) {
+                            $kode = $sumbangan->relawan?->kode() ?? '—';
+
+                            return "{$kode} \u{00B7} {$sumbangan->status->label()}";
+                        }
+
+                        if (! self::bisaDicatatUntukRelawan($record)) {
+                            return null;
+                        }
+
+                        $relawan = $cocokkanEkor($record->nominal);
+
+                        return $relawan !== null ? "Ekor cocok {$relawan->kode()}?" : null;
+                    })
+                    ->visibleFrom('md'),
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
@@ -218,8 +278,103 @@ class TransaksiTable
                                 'Transaksi Penyesuaian berhasil dicatat.',
                             );
                         }),
+                    Action::make('catatRelawan')
+                        ->label('Catat untuk relawan')
+                        ->icon('heroicon-o-user-plus')
+                        ->color('info')
+                        ->modalHeading('Catat sumbangan untuk relawan')
+                        ->modalSubmitActionLabel('Catat')
+                        ->visible(fn (Transaksi $record): bool => self::bolehCatatRelawan($record, $cekProgramAktif()))
+                        ->authorize(fn (Transaksi $record): bool => self::bolehCatatRelawan($record, $cekProgramAktif()))
+                        ->fillForm(fn (Transaksi $record): array => [
+                            'relawan_id' => $cocokkanEkor($record->nominal)?->id,
+                        ])
+                        ->schema([
+                            Select::make('relawan_id')
+                                ->label('Relawan')
+                                ->options(fn (): array => self::relawanAktifOptions())
+                                ->searchable()
+                                ->required(),
+                        ])
+                        ->action(function (array $data, Transaksi $record, Action $action): void {
+                            $user = auth()->user();
+
+                            if (! $user instanceof User) {
+                                $action->halt();
+
+                                return;
+                            }
+
+                            $relawan = Relawan::query()->find((int) ($data['relawan_id'] ?? 0));
+
+                            if ($relawan === null) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Relawan tidak ditemukan.')
+                                    ->send();
+
+                                $action->halt();
+
+                                return;
+                            }
+
+                            try {
+                                app(RelawanLayanan::class)->catatUntuk($record, $relawan, JalurSumbangan::Transfer, $user);
+                            } catch (RelawanException|AuthorizationException $e) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title($e->getMessage())
+                                    ->send();
+
+                                $action->halt();
+
+                                return;
+                            }
+
+                            $record->unsetRelation('sumbanganRelawan');
+
+                            Notification::make()
+                                ->success()
+                                ->title("Sumbangan dicatat untuk relawan {$relawan->kode()}.")
+                                ->send();
+                        }),
                 ]),
             ]);
+    }
+
+    private static function bisaDicatatUntukRelawan(Transaksi $record): bool
+    {
+        return ! $record->isDibatalkan()
+            && $record->jenis === JenisTransaksi::Biasa
+            && $record->arah === Arah::Masuk
+            && $record->dana?->kode === 'pembangunan'
+            && $record->sumbanganRelawan === null;
+    }
+
+    private static function bolehCatatRelawan(Transaksi $record, bool $programAktif): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && $user->hasRole(Role::Bendahara)
+            && $programAktif
+            && self::bisaDicatatUntukRelawan($record);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function relawanAktifOptions(): array
+    {
+        return Relawan::query()
+            ->with('user.jamaah')
+            ->where('aktif', true)
+            ->orderBy('nomor')
+            ->get()
+            ->mapWithKeys(fn (Relawan $relawan): array => [
+                $relawan->id => "{$relawan->kode()} \u{2013} {$relawan->user->nama_lengkap}",
+            ])
+            ->all();
     }
 
     private static function parseJenis(JenisTransaksi|string|null $state): ?JenisTransaksi

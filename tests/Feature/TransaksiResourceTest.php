@@ -1215,7 +1215,7 @@ class TransaksiResourceTest extends TestCase
         $this->assertSame('bukti', $recordActions[0]->getName());
         $this->assertInstanceOf(ActionGroup::class, $recordActions[1]);
         $this->assertSame(
-            ['koreksi', 'batalkan', 'penyesuaian'],
+            ['koreksi', 'batalkan', 'penyesuaian', 'catatRelawan'],
             array_keys($recordActions[1]->getFlatActions()),
         );
     }
