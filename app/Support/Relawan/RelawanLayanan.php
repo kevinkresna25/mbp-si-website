@@ -31,9 +31,9 @@ use ValueError;
 
 class RelawanLayanan
 {
-    private const string TIMEZONE = 'Asia/Jakarta';
+    public const string KODE_DANA = 'pembangunan';
 
-    private const string KODE_DANA_PEMBANGUNAN = 'pembangunan';
+    private const string TIMEZONE = 'Asia/Jakarta';
 
     private const int MAX_NOMOR = 999;
 
@@ -121,21 +121,72 @@ class RelawanLayanan
         return intdiv($nominal * $this->basisPoin(), 10000);
     }
 
-    public function cocokkanEkor(int $nominal): ?Relawan
+    public static function nomorDariEkor(int $nominal): ?int
     {
-        if (! $this->programAktif() || $nominal < 1) {
+        if ($nominal < 1) {
             return null;
         }
 
         $ekor = $nominal % 1000;
-        if ($ekor === 0) {
+
+        return $ekor === 0 ? null : $ekor;
+    }
+
+    public function cocokkanEkor(int $nominal): ?Relawan
+    {
+        if (! $this->programAktif()) {
+            return null;
+        }
+
+        $nomor = self::nomorDariEkor($nominal);
+        if ($nomor === null) {
             return null;
         }
 
         return Relawan::query()
-            ->where('nomor', $ekor)
+            ->where('nomor', $nomor)
             ->where('aktif', true)
             ->first();
+    }
+
+    /**
+     * Memeriksa apakah Transaksi berupa pemasukan biasa Dana Pembangunan yang berlaku dan belum tercatat untuk relawan.
+     */
+    public static function bisaDicatat(Transaksi $t): bool
+    {
+        if (! self::adalahPemasukanPembangunan($t)) {
+            return false;
+        }
+
+        if ($t->relationLoaded('sumbanganRelawan')) {
+            return $t->getRelation('sumbanganRelawan') === null;
+        }
+
+        if ($t->id === null) {
+            return true;
+        }
+
+        return ! SumbanganRelawan::query()
+            ->where('transaksi_id', $t->id)
+            ->exists();
+    }
+
+    /**
+     * Mengambil pilihan relawan aktif berformat "{kode} – {nama lengkap}" terurut berdasarkan nomor.
+     *
+     * @return array<int, string>
+     */
+    public static function opsiRelawanAktif(): array
+    {
+        return Relawan::query()
+            ->with('user.jamaah')
+            ->where('aktif', true)
+            ->orderBy('nomor')
+            ->get()
+            ->mapWithKeys(fn (Relawan $relawan): array => [
+                $relawan->id => "{$relawan->kode()} \u{2013} {$relawan->user->nama_lengkap}",
+            ])
+            ->all();
     }
 
     /**
@@ -165,16 +216,11 @@ class RelawanLayanan
                 ->lockForUpdate()
                 ->findOrFail($t->id);
 
-            if (
-                $transaksi->isDibatalkan()
-                || $transaksi->jenis !== JenisTransaksi::Biasa
-                || $transaksi->arah !== Arah::Masuk
-                || $transaksi->dana?->kode !== self::KODE_DANA_PEMBANGUNAN
-            ) {
+            if (! self::adalahPemasukanPembangunan($transaksi)) {
                 throw new RelawanException('Hanya pemasukan Dana Pembangunan yang bisa dicatat untuk relawan.');
             }
 
-            if (SumbanganRelawan::query()->where('transaksi_id', $transaksi->id)->lockForUpdate()->exists()) {
+            if (! self::bisaDicatat($transaksi)) {
                 throw new RelawanException('Transaksi ini sudah tercatat untuk relawan.');
             }
 
@@ -577,10 +623,18 @@ class RelawanLayanan
         $k->refresh();
     }
 
+    private static function adalahPemasukanPembangunan(Transaksi $t): bool
+    {
+        return ! $t->isDibatalkan()
+            && $t->jenis === JenisTransaksi::Biasa
+            && $t->arah === Arah::Masuk
+            && $t->dana?->kode === self::KODE_DANA;
+    }
+
     private function danaPembangunan(): Dana
     {
         return Dana::query()
-            ->where('kode', self::KODE_DANA_PEMBANGUNAN)
+            ->where('kode', self::KODE_DANA)
             ->firstOrFail();
     }
 

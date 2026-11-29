@@ -50,12 +50,12 @@ class TransaksiTable
         };
 
         $cocokkanEkor = static function (int $nominal) use ($cekProgramAktif, &$relawanAktifByNomor): ?Relawan {
-            if (! $cekProgramAktif() || $nominal < 1) {
+            if (! $cekProgramAktif()) {
                 return null;
             }
 
-            $ekor = $nominal % 1000;
-            if ($ekor === 0) {
+            $nomor = RelawanLayanan::nomorDariEkor($nominal);
+            if ($nomor === null) {
                 return null;
             }
 
@@ -64,7 +64,7 @@ class TransaksiTable
                 ->get()
                 ->keyBy('nomor');
 
-            return $relawanAktifByNomor->get($ekor);
+            return $relawanAktifByNomor->get($nomor);
         };
 
         return $table
@@ -149,7 +149,7 @@ class TransaksiTable
                             return "{$kode} \u{00B7} {$sumbangan->status->label()}";
                         }
 
-                        if (! self::bisaDicatatUntukRelawan($record)) {
+                        if (! RelawanLayanan::bisaDicatat($record)) {
                             return null;
                         }
 
@@ -292,7 +292,7 @@ class TransaksiTable
                         ->schema([
                             Select::make('relawan_id')
                                 ->label('Relawan')
-                                ->options(fn (): array => self::relawanAktifOptions())
+                                ->options(fn (): array => RelawanLayanan::opsiRelawanAktif())
                                 ->searchable()
                                 ->required(),
                         ])
@@ -342,15 +342,6 @@ class TransaksiTable
             ]);
     }
 
-    private static function bisaDicatatUntukRelawan(Transaksi $record): bool
-    {
-        return ! $record->isDibatalkan()
-            && $record->jenis === JenisTransaksi::Biasa
-            && $record->arah === Arah::Masuk
-            && $record->dana?->kode === 'pembangunan'
-            && $record->sumbanganRelawan === null;
-    }
-
     private static function bolehCatatRelawan(Transaksi $record, bool $programAktif): bool
     {
         $user = auth()->user();
@@ -358,23 +349,7 @@ class TransaksiTable
         return $user instanceof User
             && $user->hasRole(Role::Bendahara)
             && $programAktif
-            && self::bisaDicatatUntukRelawan($record);
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private static function relawanAktifOptions(): array
-    {
-        return Relawan::query()
-            ->with('user.jamaah')
-            ->where('aktif', true)
-            ->orderBy('nomor')
-            ->get()
-            ->mapWithKeys(fn (Relawan $relawan): array => [
-                $relawan->id => "{$relawan->kode()} \u{2013} {$relawan->user->nama_lengkap}",
-            ])
-            ->all();
+            && RelawanLayanan::bisaDicatat($record);
     }
 
     private static function parseJenis(JenisTransaksi|string|null $state): ?JenisTransaksi

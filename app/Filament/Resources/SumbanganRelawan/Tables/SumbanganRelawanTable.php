@@ -113,7 +113,7 @@ class SumbanganRelawanTable
                     ->schema([
                         Select::make('relawan_id')
                             ->label('Relawan')
-                            ->options(fn (): array => self::relawanAktifOptions())
+                            ->options(fn (): array => RelawanLayanan::opsiRelawanAktif())
                             ->searchable()
                             ->required(),
                     ])
@@ -190,22 +190,6 @@ class SumbanganRelawanTable
             ->success()
             ->title($pesanSukses)
             ->send();
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private static function relawanAktifOptions(): array
-    {
-        return Relawan::query()
-            ->with('user.jamaah')
-            ->where('aktif', true)
-            ->orderBy('nomor')
-            ->get()
-            ->mapWithKeys(fn (Relawan $relawan): array => [
-                $relawan->id => "{$relawan->kode()} \u{2013} {$relawan->user->nama_lengkap}",
-            ])
-            ->all();
     }
 
     private static function parseJalur(JalurSumbangan|string|null $state): ?JalurSumbangan

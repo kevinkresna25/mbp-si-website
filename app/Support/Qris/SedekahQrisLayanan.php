@@ -28,8 +28,6 @@ class SedekahQrisLayanan
 {
     private const string TIMEZONE = 'Asia/Jakarta';
 
-    private const string KODE_DANA_PEMBANGUNAN = 'pembangunan';
-
     /**
      * @var list<string>
      */
@@ -276,7 +274,7 @@ class SedekahQrisLayanan
 
     private function catatSumbanganRelawan(SedekahQris $sedekah, Transaksi $transaksi): void
     {
-        if ($sedekah->dana?->kode !== self::KODE_DANA_PEMBANGUNAN) {
+        if ($sedekah->dana?->kode !== RelawanLayanan::KODE_DANA) {
             return;
         }
 

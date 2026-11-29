@@ -4,7 +4,6 @@ namespace App\Filament\Resources\RekapQris\Pages;
 
 use App\Filament\Resources\RekapQris\RekapQrisResource;
 use App\Models\RekapQris;
-use App\Models\Relawan;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\Qris\RekapQrisLayanan;
@@ -132,7 +131,7 @@ class ListRekapQris extends ListRecords
                                 }),
                             Select::make('relawan_id')
                                 ->label('Relawan')
-                                ->options(fn (): array => self::relawanAktifOptions())
+                                ->options(fn (): array => RelawanLayanan::opsiRelawanAktif())
                                 ->searchable()
                                 ->required(),
                         ]),
@@ -273,21 +272,5 @@ class ListRekapQris extends ListRecords
         }
 
         return $total;
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private static function relawanAktifOptions(): array
-    {
-        return Relawan::query()
-            ->with('user.jamaah')
-            ->where('aktif', true)
-            ->orderBy('nomor')
-            ->get()
-            ->mapWithKeys(fn (Relawan $relawan): array => [
-                $relawan->id => "{$relawan->kode()} \u{2013} {$relawan->user->nama_lengkap}",
-            ])
-            ->all();
     }
 }

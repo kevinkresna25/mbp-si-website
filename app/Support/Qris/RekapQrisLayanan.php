@@ -25,8 +25,6 @@ class RekapQrisLayanan
 {
     private const string TIMEZONE = 'Asia/Jakarta';
 
-    private const string KODE_DANA_PEMBANGUNAN = 'pembangunan';
-
     public function __construct(
         private readonly Keuangan $keuangan,
         private readonly SedekahQrisLayanan $sedekahLayanan,
@@ -145,7 +143,7 @@ class RekapQrisLayanan
 
             if ($barisValid !== []) {
                 $pembangunan = Dana::query()
-                    ->where('kode', self::KODE_DANA_PEMBANGUNAN)
+                    ->where('kode', RelawanLayanan::KODE_DANA)
                     ->firstOrFail();
 
                 foreach ($barisValid as $baris) {
