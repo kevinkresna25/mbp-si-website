@@ -150,6 +150,8 @@ Grilling awal 2026-11-26; grilling lanjutan 2026-11-29 (pemilik: "ikut saranmu")
   Bendahara saja yang menyetujui, atau menolak dengan alasan; waktunya bebas (bulanan atau beberapa hari, sesuai pengajuan).
   Disetujui = sistem membuat Transaksi keluar dari **Dana Pembangunan** dengan Kategori pengeluaran yang dipilih di setelan (isi
   awal yang disarankan: **"Hak/fee amil"**, dibuat Bendahara), Rekening dipilih Bendahara.
+- Bendahara yang juga relawan **boleh** memutuskan klaim dan pencairan miliknya sendiri (pemilik 2026-11-30: Bendahara
+  orang kepercayaan yang memegang seluruh dana masjid; amanahnya). Tanpa pembatasan pemisahan tugas.
 - **Laporan publik:** tidak menyebut relawan; pengeluaran hak tampil sebagai total Kategorinya (laporan publik memang hanya
   menjumlah per Kategori).
 - Setelan **"Program relawan aktif"**: dimatikan Bendahara bila program berakhir (tanggal akhirnya belum diketahui). Saat mati,
