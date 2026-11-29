@@ -105,16 +105,114 @@ class RelawanKlaimTest extends TestCase
         }
 
         // Batas tepat 500 karakter catatan diterima.
+        $relawanDua = $layanan->daftar($this->jamaahDua, $this->bendahara);
         $catatanMaks = str_repeat('a', 500);
         $klaimMaks = $layanan->ajukanKlaim(
-            $relawan,
+            $relawanDua,
             '2026-11-29',
             50_000,
             'bukti-relawan/maks500.png',
             $catatanMaks,
-            $this->jamaahSatu,
+            $this->jamaahDua,
         );
         $this->assertSame($catatanMaks, $klaimMaks->catatan);
+    }
+
+    public function test_klaim_menunggu_dibatasi_lima(): void
+    {
+        $layanan = app(RelawanLayanan::class);
+        $relawanSatu = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawanDua = $layanan->daftar($this->jamaahDua, $this->bendahara);
+
+        $klaimPertama = null;
+        $klaimKedua = null;
+
+        for ($i = 1; $i <= 5; $i++) {
+            $klaim = $layanan->ajukanKlaim(
+                $relawanSatu,
+                '2026-11-29',
+                100_000 + $i,
+                "bukti-relawan/antre0{$i}.jpg",
+                null,
+                $this->jamaahSatu,
+            );
+
+            if ($i === 1) {
+                $klaimPertama = $klaim;
+            } elseif ($i === 2) {
+                $klaimKedua = $klaim;
+            }
+        }
+
+        $this->assertSame(5, KlaimRelawan::query()->where('relawan_id', $relawanSatu->id)->count());
+
+        try {
+            $layanan->ajukanKlaim(
+                $relawanSatu,
+                '2026-11-29',
+                100_006,
+                'bukti-relawan/antre06.jpg',
+                null,
+                $this->jamaahSatu,
+            );
+            $this->fail('Klaim ke-6 yang masih menunggu seharusnya ditolak.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Masih ada 5 klaim yang menunggu keputusan Bendahara.', $e->getMessage());
+        }
+
+        $this->assertSame(5, KlaimRelawan::query()->where('relawan_id', $relawanSatu->id)->count());
+
+        // Batas berlaku per relawan, bukan lintas relawan.
+        $klaimRelawanDua = $layanan->ajukanKlaim(
+            $relawanDua,
+            '2026-11-29',
+            150_000,
+            'bukti-relawan/relawanDua01.jpg',
+            null,
+            $this->jamaahDua,
+        );
+        $this->assertSame($relawanDua->id, $klaimRelawanDua->relawan_id);
+
+        // Setelah salah satu klaim ditolak, relawan bisa mengajukan klaim baru hingga 5 Menunggu lagi.
+        $layanan->tolakKlaim($klaimPertama, 'Bukti kurang jelas', $this->bendahara);
+
+        $klaimKeenam = $layanan->ajukanKlaim(
+            $relawanSatu,
+            '2026-11-29',
+            100_007,
+            'bukti-relawan/antre07.jpg',
+            null,
+            $this->jamaahSatu,
+        );
+        $this->assertSame(StatusPengajuan::Menunggu, $klaimKeenam->status);
+
+        try {
+            $layanan->ajukanKlaim(
+                $relawanSatu,
+                '2026-11-29',
+                100_008,
+                'bukti-relawan/antre08.jpg',
+                null,
+                $this->jamaahSatu,
+            );
+            $this->fail('Klaim menunggu ke-6 setelah penolakan seharusnya ditolak.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Masih ada 5 klaim yang menunggu keputusan Bendahara.', $e->getMessage());
+        }
+
+        // Setelah salah satu klaim disetujui, ruang klaim Menunggu terbuka kembali.
+        $transaksi = $this->buatTransaksi('pembangunan', 100_002, '2026-11-29');
+        $layanan->setujuiKlaim($klaimKedua, $transaksi, $this->bendahara);
+
+        $klaimKetujuh = $layanan->ajukanKlaim(
+            $relawanSatu,
+            '2026-11-29',
+            100_009,
+            'bukti-relawan/antre09.jpg',
+            null,
+            $this->jamaahSatu,
+        );
+        $this->assertSame(StatusPengajuan::Menunggu, $klaimKetujuh->status);
     }
 
     public function test_ajukan_klaim_tanggal_masa_depan_atau_bukti_salah_ditolak(): void

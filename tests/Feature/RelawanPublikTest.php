@@ -24,6 +24,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use RuntimeException;
 use Tests\TestCase;
 
 class RelawanPublikTest extends TestCase
@@ -408,6 +409,66 @@ class RelawanPublikTest extends TestCase
             ->assertOk()
             ->assertSee('Ditolak')
             ->assertSee('Alasan penolakan: Bukti buram');
+    }
+
+    public function test_kirim_klaim_ditolak_saat_lima_menunggu_dan_hapus_bukti_bila_gagal_non_domain(): void
+    {
+        Storage::fake('local');
+
+        $layanan = app(RelawanLayanan::class);
+        $relawanSatu = $layanan->daftar($this->jamaahRelawanSatu, $this->bendahara);
+
+        for ($i = 1; $i <= 5; $i++) {
+            $layanan->ajukanKlaim(
+                $relawanSatu,
+                '2026-11-29',
+                100_000 + $i,
+                "bukti-relawan/sudahAda0{$i}.jpg",
+                null,
+                $this->jamaahRelawanSatu,
+            );
+        }
+
+        Livewire::actingAs($this->jamaahRelawanSatu)
+            ->test('pages::relawan')
+            ->set('tanggal_transfer', '2026-11-29')
+            ->set('nominal_klaim', '150.000')
+            ->set('bukti', UploadedFile::fake()->image('keenam.jpg'))
+            ->call('kirimKlaim')
+            ->assertHasErrors(['klaim'])
+            ->assertSee('Masih ada 5 klaim yang menunggu keputusan Bendahara.');
+
+        $this->assertSame(5, KlaimRelawan::query()->count());
+        $this->assertSame([], Storage::disk('local')->allFiles('bukti-relawan'));
+
+        $this->app->bind(RelawanLayanan::class, fn ($app): RelawanLayanan => new class($app->make(Keuangan::class)) extends RelawanLayanan
+        {
+            public function ajukanKlaim(
+                Relawan $r,
+                string $tanggal,
+                int $nominal,
+                string $bukti,
+                ?string $catatan,
+                User $oleh,
+            ): KlaimRelawan {
+                throw new RuntimeException('Kegagalan sistem tiruan');
+            }
+        });
+
+        try {
+            Livewire::actingAs($this->jamaahRelawanSatu)
+                ->test('pages::relawan')
+                ->set('tanggal_transfer', '2026-11-29')
+                ->set('nominal_klaim', '200.000')
+                ->set('bukti', UploadedFile::fake()->image('gagal-sistem.jpg'))
+                ->call('kirimKlaim');
+            $this->fail('Pengecualian non-domain seharusnya dilempar ulang.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Kegagalan sistem tiruan', $e->getMessage());
+        }
+
+        $this->assertSame(5, KlaimRelawan::query()->count());
+        $this->assertSame([], Storage::disk('local')->allFiles('bukti-relawan'));
     }
 
     public function test_halaman_tidak_menampilkan_nama_penyumbang(): void
