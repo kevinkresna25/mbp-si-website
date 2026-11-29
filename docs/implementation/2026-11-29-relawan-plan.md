@@ -384,6 +384,7 @@ Aturan:
 <!-- Diisi AG, satu baris per task, ditambah di bawah (jangan menyunting baris lama). -->
 - Task 1: SELESAI | commit b192110 | `sh scripts/vm-test.sh --filter "RelawanSkemaTest|RelawanLayananTest"` → Tests: 10 passed (61 assertions) | merah dulu: BindingResolutionException Target class [App\Support\Relawan\RelawanLayanan] does not exist, Class "App\Models\Relawan" not found, tabel relawan belum ada (10 failed)
 - Task 2: SELESAI | commit a65b432 | `sh scripts/vm-test.sh --filter RelawanLayananTest` → Tests: 15 passed (67 assertions) | merah dulu: Error Call to undefined method App\Support\Relawan\RelawanLayanan::catatUntuk() (8 failed, 7 passed)
+- Task 3: SELESAI | commit 2784327 | `sh scripts/vm-test.sh --filter RelawanPencairanTest` → Tests: 8 passed (59 assertions) | merah dulu: Error Call to undefined method App\Support\Relawan\RelawanLayanan::ajukanPencairan() (8 failed)
 
 ## Review
 
