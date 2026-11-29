@@ -4,17 +4,22 @@ namespace App\Support\Relawan;
 
 use App\Enums\Arah;
 use App\Enums\JalurSumbangan;
+use App\Enums\JenisKategori;
 use App\Enums\JenisTransaksi;
 use App\Enums\Role;
 use App\Enums\StatusPengajuan;
 use App\Enums\StatusSumbanganRelawan;
 use App\Exceptions\RelawanException;
+use App\Models\Dana;
+use App\Models\Kategori;
 use App\Models\PengajuanPencairan;
 use App\Models\Relawan;
 use App\Models\Setting;
 use App\Models\SumbanganRelawan;
 use App\Models\Transaksi;
 use App\Models\User;
+use App\Support\Keuangan;
+use App\Support\Rupiah;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +33,12 @@ class RelawanLayanan
     private const int MAX_NOMOR = 999;
 
     private const int DEFAULT_BASIS_POIN = 500;
+
+    private const int MIN_ALASAN_TOLAK = 3;
+
+    private const int MAX_ALASAN_TOLAK = 255;
+
+    public function __construct(private readonly Keuangan $keuangan) {}
 
     public function daftar(User $user, User $oleh): Relawan
     {
@@ -285,6 +296,122 @@ class RelawanLayanan
         ];
     }
 
+    /**
+     * Mencatat pengajuan pencairan hak relawan setelah memeriksa sisa hak yang masih bisa diajukan.
+     */
+    public function ajukanPencairan(Relawan $r, int $nominal, User $oleh): PengajuanPencairan
+    {
+        if ($r->user_id !== $oleh->id) {
+            throw new AuthorizationException('Anda tidak berhak mengajukan pencairan untuk relawan ini.');
+        }
+
+        if ($nominal < 1) {
+            throw new RelawanException('Nominal harus lebih dari 0.');
+        }
+
+        return DB::transaction(function () use ($r, $nominal, $oleh): PengajuanPencairan {
+            // Mengunci baris relawan agar pengajuan bersamaan tidak melampaui sisa hak yang bisa diajukan.
+            $relawan = Relawan::query()
+                ->lockForUpdate()
+                ->findOrFail($r->id);
+
+            if ($relawan->user_id !== $oleh->id) {
+                throw new AuthorizationException('Anda tidak berhak mengajukan pencairan untuk relawan ini.');
+            }
+
+            $ringkasan = $this->ringkasan($relawan);
+            $batas = max(0, $ringkasan['sisa'] - $ringkasan['pengajuan_menunggu']);
+
+            if ($nominal > $batas) {
+                $batasTeks = Rupiah::format($batas);
+
+                throw new RelawanException("Nominal melebihi sisa hak yang bisa diajukan ({$batasTeks}).");
+            }
+
+            return PengajuanPencairan::create([
+                'relawan_id' => $relawan->id,
+                'nominal' => $nominal,
+                'status' => StatusPengajuan::Menunggu,
+            ]);
+        });
+    }
+
+    /**
+     * Menyetujui pengajuan pencairan dan mencatat Transaksi keluar dari Dana Pembangunan.
+     */
+    public function setujuiPencairan(PengajuanPencairan $p, int $rekeningId, User $oleh): Transaksi
+    {
+        $this->pastikanBendahara($oleh);
+
+        $transaksi = DB::transaction(function () use ($p, $rekeningId, $oleh): Transaksi {
+            $awal = PengajuanPencairan::query()->findOrFail($p->id);
+
+            // Mengunci baris relawan terlebih dahulu agar persetujuan bersamaan tidak melampaui sisa hak.
+            $relawan = Relawan::query()
+                ->lockForUpdate()
+                ->findOrFail($awal->relawan_id);
+
+            $pengajuan = $this->kunciPengajuanMenunggu($awal->id);
+            $kategori = $this->muatKategoriHakAktif();
+
+            $ringkasan = $this->ringkasan($relawan);
+            if ($pengajuan->nominal > $ringkasan['sisa']) {
+                $sisaTeks = Rupiah::format($ringkasan['sisa']);
+
+                throw new RelawanException("Nominal pengajuan melebihi sisa hak relawan ({$sisaTeks}).");
+            }
+
+            $pembangunan = Dana::query()
+                ->where('kode', self::KODE_DANA_PEMBANGUNAN)
+                ->firstOrFail();
+
+            $transaksi = $this->keuangan->catat([
+                'tanggal' => now(self::TIMEZONE)->toDateString(),
+                'kategori_id' => $kategori->id,
+                'dana_id' => $pembangunan->id,
+                'rekening_id' => $rekeningId,
+                'nominal' => $pengajuan->nominal,
+                'keterangan' => "Pencairan hak relawan {$relawan->kode()}",
+            ], $oleh);
+
+            $pengajuan->update([
+                'status' => StatusPengajuan::Disetujui,
+                'transaksi_id' => $transaksi->id,
+                'diputuskan_oleh' => $oleh->id,
+                'diputuskan_at' => now(self::TIMEZONE),
+            ]);
+
+            return $transaksi;
+        });
+
+        $p->refresh();
+
+        return $transaksi;
+    }
+
+    /**
+     * Menolak pengajuan pencairan dengan alasan wajib sepanjang 3 sampai 255 karakter.
+     */
+    public function tolakPencairan(PengajuanPencairan $p, string $alasan, User $oleh): void
+    {
+        $this->pastikanBendahara($oleh);
+
+        $alasanBersih = $this->validasiAlasanTolak($alasan);
+
+        DB::transaction(function () use ($p, $alasanBersih, $oleh): void {
+            $pengajuan = $this->kunciPengajuanMenunggu($p->id);
+
+            $pengajuan->update([
+                'status' => StatusPengajuan::Ditolak,
+                'alasan_tolak' => $alasanBersih,
+                'diputuskan_oleh' => $oleh->id,
+                'diputuskan_at' => now(self::TIMEZONE),
+            ]);
+        });
+
+        $p->refresh();
+    }
+
     private function pastikanBendahara(User $oleh): void
     {
         if (! $oleh->hasRole(Role::Bendahara)) {
@@ -303,5 +430,59 @@ class RelawanLayanan
         }
 
         return $sumbangan;
+    }
+
+    private function kunciPengajuanMenunggu(int $pengajuanId): PengajuanPencairan
+    {
+        $pengajuan = PengajuanPencairan::query()
+            ->lockForUpdate()
+            ->findOrFail($pengajuanId);
+
+        if ($pengajuan->status !== StatusPengajuan::Menunggu) {
+            throw new RelawanException('Pengajuan ini sudah diputuskan.');
+        }
+
+        return $pengajuan;
+    }
+
+    private function muatKategoriHakAktif(): Kategori
+    {
+        $kategoriId = Setting::get('relawan.kategori_id');
+        if (! is_numeric($kategoriId)) {
+            throw new RelawanException('Kategori hak relawan belum diatur di Pengaturan Relawan.');
+        }
+
+        $kategori = Kategori::query()
+            ->whereKey((int) $kategoriId)
+            ->where('aktif', true)
+            ->where('jenis', JenisKategori::Pengeluaran)
+            ->first();
+
+        if ($kategori === null) {
+            throw new RelawanException('Kategori hak relawan belum diatur di Pengaturan Relawan.');
+        }
+
+        return $kategori;
+    }
+
+    private function validasiAlasanTolak(string $alasan): string
+    {
+        $bersih = trim($alasan);
+
+        if ($bersih === '') {
+            throw new RelawanException('Alasan wajib diisi.');
+        }
+
+        $panjang = mb_strlen($bersih);
+
+        if ($panjang < self::MIN_ALASAN_TOLAK) {
+            throw new RelawanException('Alasan minimal 3 karakter.');
+        }
+
+        if ($panjang > self::MAX_ALASAN_TOLAK) {
+            throw new RelawanException('Alasan paling banyak 255 karakter.');
+        }
+
+        return $bersih;
     }
 }
