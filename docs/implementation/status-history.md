@@ -179,3 +179,19 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   review keamanan tanpa temuan.
 - Merge lokal `219e5bb`; deploy uji tanpa migrasi, `SedekahQrisContohSeeder` dijalankan (akun contoh mendapat Data Diri). Rute
   publik 200, log tanpa galat.
+
+## 2026-11-29/30 — Relawan pembangunan
+
+- Grilling lanjutan ("ikut saranmu"): relawan hanya yang didaftarkan Bendahara, nomor tidak dipakai ulang, nonaktif oleh
+  Bendahara (hak tidak pindah), tiap sumbangan berekor menunggu terima/tolak relawan, klaim manual dengan bukti transfer,
+  pengajuan pencairan disetujui Bendahara (Transaksi keluar Dana Pembangunan, Kategori dari setelan), hak dari neto (sementara),
+  tanpa batas, tanpa berlaku surut, sakelar program. Payment gateway disetujui Bendahara sebagai cadangan per metode (BSI langsung
+  tetap utama); pemilihan penyedia = Butuh pemilik. Sesudah review: Bendahara boleh memutuskan klaim/pencairan miliknya sendiri.
+- AG Task 1–10 (rencana `2026-11-29-relawan-plan.md`) tanpa BLOCKED; semua review AG approve. Code review dua sumbu + review
+  keamanan (lewat agen; skill `security-review` butuh `origin/HEAD` yang tidak ada) → R1 (pelunasan QRIS batal bila pencatatan
+  relawan gagal), R2 (klaim/ganti saat program mati), R3 (aturan ganda), R4 (batas 5 klaim menunggu). Kuota AG habis di R4,
+  dilanjutkan sesudah pemilik meminta.
+- Suite VM `acfae12`: 790 lulus, 11834 asersi, Pint 313.
+- Merge lokal `caf2b3d`; `disable-model-invocation` dihapus dari skill `vm-deploy` atas permintaan pemilik (`c3b961d`). Deploy uji
+  `c3b961d`: migrasi `000011`, `RelawanContohSeeder` dijalankan. Rute publik 200, `/relawan` dan `/panel` 302 ke `/masuk`, aset
+  https 200, log tanpa galat.

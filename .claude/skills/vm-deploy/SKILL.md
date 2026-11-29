@@ -102,3 +102,8 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
 - 2026-11-27 Papan Sedekah v2 (`219e5bb`, tanpa migrasi): image `mbp-website:pre-papan-sedekah-v2` (= `3727084`), cadangan
   `~/backups/mbp-db-pre-papan-sedekah-v2-20261127-094840.sql.gz` dan `~/backups/mbp-storage-pre-papan-sedekah-v2-20261127-094840.tar.gz`.
   Rollback cukup image. `SedekahQrisContohSeeder` dijalankan ulang (menambah Jamaah akun contoh).
+- 2026-11-30 Relawan pembangunan (`c3b961d`, migrasi `000011` hanya menambah tabel relawan): image `mbp-website:pre-relawan`
+  (= `219e5bb`), cadangan `~/backups/mbp-db-pre-relawan-20261129-222439.sql.gz` dan
+  `~/backups/mbp-storage-pre-relawan-20261129-222439.tar.gz`. Rollback: image + `migrate:rollback --step=1` (atau pulihkan DB).
+  Image `pre-papan-sedekah-v2` sudah dihapus. Data contoh: `php artisan db:seed --class=RelawanContohSeeder --force` (butuh
+  `KeuanganContohSeeder`; menyalakan program relawan dan membuat Kategori "Hak/fee amil").
