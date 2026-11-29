@@ -392,6 +392,7 @@ Aturan:
 - Task 8: SELESAI | commit b3f634b | `sh scripts/vm-test.sh --filter RelawanPublikTest` → Tests: 7 passed (151 assertions); `sh scripts/vm-test.sh` → Tests: 776 passed (11653 assertions), Pint PASS (311 files) | merah dulu (30f650c): 7 failed (13 assertions) — Route [relawan] belum ada; hanya memakai kelas Tailwind yang sudah ada di template Blade
 - Task 9: SELESAI | commit 28e740b | `sh scripts/vm-test.sh --filter RelawanContohSeederTest` → Tests: 6 passed (128 assertions); `sh scripts/vm-test.sh` → Tests: 782 passed (11781 assertions), Pint PASS (313 files) | merah dulu (c918f50): 6 failed (8 assertions) — BindingResolutionException Target class [Database\Seeders\RelawanContohSeeder] does not exist
 - Task 10: SELESAI | commit 2eb4e3d | `sh scripts/vm-test.sh` → Tests: 782 passed (11781 assertions), 0 failed, 0 skipped, Pint PASS (313 files) | suite penuh dan Pint di VM pada HEAD 2eb4e3d (tanpa perubahan kode)
+- R1: SELESAI | commit 743aa31 | `sh scripts/vm-test.sh --filter SedekahQrisLayananTest` → Tests: 11 passed (76 assertions); `sh scripts/vm-test.sh` → Tests: 783 passed (11791 assertions), Pint PASS (313 files) | merah dulu (51681c7): 1 failed, 10 passed (66 assertions) — RelawanException di catatUntuk ikut membatalkan transaksi pelunasan SedekahQrisLayanan::lunasi
 
 ## Review
 
