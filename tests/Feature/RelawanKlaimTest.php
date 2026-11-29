@@ -14,6 +14,7 @@ use App\Models\KlaimRelawan;
 use App\Models\Rekening;
 use App\Models\Relawan;
 use App\Models\Setting;
+use App\Models\SumbanganRelawan;
 use App\Models\Transaksi;
 use App\Models\User;
 use App\Support\Keuangan;
@@ -396,6 +397,48 @@ class RelawanKlaimTest extends TestCase
         $klaim->refresh();
         $this->assertSame(StatusPengajuan::Menunggu, $klaim->status);
         $this->assertNull($klaim->sumbangan_relawan_id);
+    }
+
+    public function test_setujui_klaim_ditolak_saat_program_mati_atau_relawan_nonaktif(): void
+    {
+        $layanan = app(RelawanLayanan::class);
+        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+
+        $klaim = $layanan->ajukanKlaim(
+            $relawan,
+            '2026-11-26',
+            200_000,
+            'bukti-relawan/klaim-nonaktif.jpg',
+            null,
+            $this->jamaahSatu,
+        );
+        $transaksi = $this->buatTransaksi('pembangunan', 200_000, '2026-11-26');
+
+        Setting::put('relawan.aktif', false);
+
+        try {
+            $layanan->setujuiKlaim($klaim, $transaksi, $this->bendahara);
+            $this->fail('Persetujuan klaim saat program mati seharusnya ditolak.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Program relawan sedang tidak aktif.', $e->getMessage());
+        }
+
+        Setting::put('relawan.aktif', true);
+        $layanan->aturAktif($relawan, false, $this->bendahara);
+
+        try {
+            $layanan->setujuiKlaim($klaim, $transaksi, $this->bendahara);
+            $this->fail('Persetujuan klaim untuk relawan nonaktif seharusnya ditolak.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Relawan ini sudah nonaktif.', $e->getMessage());
+        }
+
+        $klaim->refresh();
+        $this->assertSame(StatusPengajuan::Menunggu, $klaim->status);
+        $this->assertNull($klaim->sumbangan_relawan_id);
+        $this->assertNull($klaim->diputuskan_oleh);
+        $this->assertNull($klaim->diputuskan_at);
+        $this->assertSame(0, SumbanganRelawan::query()->count());
     }
 
     public function test_tolak_dan_otorisasi_keputusan_klaim(): void

@@ -467,6 +467,35 @@ class RelawanLayananTest extends TestCase
         }
     }
 
+    public function test_ganti_ditolak_saat_program_mati(): void
+    {
+        Setting::put('relawan.aktif', true);
+
+        $layanan = app(RelawanLayanan::class);
+        $relawanSatu = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawanDua = $layanan->daftar($this->jamaahDua, $this->bendahara);
+
+        $sumbangan = $layanan->catatUntuk(
+            $this->buatTransaksi('pembangunan', 100_001),
+            $relawanSatu,
+            JalurSumbangan::Transfer,
+            $this->bendahara,
+        );
+
+        Setting::put('relawan.aktif', false);
+
+        try {
+            $layanan->ganti($sumbangan, $relawanDua, $this->bendahara);
+            $this->fail('Pengalihan relawan saat program mati seharusnya ditolak.');
+        } catch (RelawanException $e) {
+            $this->assertSame('Program relawan sedang tidak aktif.', $e->getMessage());
+        }
+
+        $sumbangan->refresh();
+        $this->assertSame($relawanSatu->id, $sumbangan->relawan_id);
+        $this->assertSame(StatusSumbanganRelawan::Menunggu, $sumbangan->status);
+    }
+
     public function test_besaran_berubah_hak_lama_tetap(): void
     {
         Setting::put('relawan.aktif', true);
