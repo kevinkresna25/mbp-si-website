@@ -129,6 +129,14 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasOne(Jamaah::class, 'user_id');
     }
 
+    /**
+     * @return HasOne<Relawan, $this>
+     */
+    public function relawan(): HasOne
+    {
+        return $this->hasOne(Relawan::class, 'user_id');
+    }
+
     public function dataDiriLengkap(): bool
     {
         if ($this->getKey() === null) {
