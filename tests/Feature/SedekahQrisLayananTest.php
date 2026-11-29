@@ -10,6 +10,7 @@ use App\Enums\JenisTransaksi;
 use App\Enums\StatusSedekahQris;
 use App\Enums\StatusSumbanganRelawan;
 use App\Exceptions\QrisException;
+use App\Exceptions\RelawanException;
 use App\Models\Dana;
 use App\Models\Kategori;
 use App\Models\Rekening;
@@ -22,9 +23,12 @@ use App\Models\User;
 use App\Support\Keuangan;
 use App\Support\Qris\GerbangQris;
 use App\Support\Qris\SedekahQrisLayanan;
+use App\Support\Relawan\RelawanLayanan;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Tests\TestCase;
 
@@ -439,5 +443,52 @@ class SedekahQrisLayananTest extends TestCase
 
         $this->assertSame(0, SumbanganRelawan::query()->count());
         $this->assertSame(5, Transaksi::query()->count());
+    }
+
+    public function test_gagal_catat_relawan_tidak_membatalkan_pelunasan(): void
+    {
+        Setting::put('relawan.aktif', true);
+
+        $userRelawan = User::factory()->create(['name' => 'Relawan Tiga Uji']);
+        Relawan::create([
+            'nomor' => 3,
+            'user_id' => $userRelawan->id,
+            'aktif' => true,
+        ]);
+
+        $this->app->bind(RelawanLayanan::class, fn ($app): RelawanLayanan => new class($app->make(Keuangan::class)) extends RelawanLayanan
+        {
+            public function catatUntuk(Transaksi $t, Relawan $r, JalurSumbangan $jalur, ?User $oleh): SumbanganRelawan
+            {
+                Setting::put('uji.savepoint', 'seharusnya_batal');
+
+                throw new RelawanException('Relawan ini sudah nonaktif.');
+            }
+        });
+
+        $logPeringatan = [];
+        Log::listen(function (MessageLogged $event) use (&$logPeringatan): void {
+            if ($event->level === 'warning') {
+                $logPeringatan[] = $event;
+            }
+        });
+
+        $layanan = app(SedekahQrisLayanan::class);
+        $sedekah = $layanan->buat($this->jamaah, $this->pembangunan->id, 50_003, false);
+        $transaksi = $layanan->lunasi($sedekah, 'bsi');
+
+        $this->assertInstanceOf(Transaksi::class, $transaksi);
+        $this->assertSame(1, Transaksi::query()->count());
+
+        $sedekahSegar = $sedekah->fresh();
+        $this->assertSame(StatusSedekahQris::Lunas, $sedekahSegar->status);
+        $this->assertSame($transaksi->id, $sedekahSegar->transaksi_id);
+        $this->assertSame(0, SumbanganRelawan::query()->count());
+        $this->assertNull(Setting::get('uji.savepoint'));
+
+        $this->assertCount(1, $logPeringatan);
+        $this->assertSame('Sedekah QRIS tidak tercatat untuk relawan', $logPeringatan[0]->message);
+        $this->assertSame($sedekah->referensi, $logPeringatan[0]->context['referensi']);
+        $this->assertSame('Relawan ini sudah nonaktif.', $logPeringatan[0]->context['pesan']);
     }
 }
