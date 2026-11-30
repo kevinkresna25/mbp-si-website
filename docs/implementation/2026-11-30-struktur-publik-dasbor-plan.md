@@ -1,7 +1,7 @@
 # Struktur publik vs Dasbor — rencana
 
 - **Branch:** `struktur-publik-dasbor` (dibuat Claude dari `main` `66a8b05`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai (VM `5224e37`: 851 lulus, 12058 asersi, Pint bersih; diperiksa ulang Claude di VM; review standar, spek, keamanan)
 - **Keputusan sumber:** grilling pemilik 2026-11-30, dicatat di
   `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` (bagian A dan B; bagian C = tahap redesain berikutnya,
   **bukan** rencana ini), ADR `docs/adr/0006-publik-tanpa-login-dasbor-untuk-semua.md` dan `docs/adr/0007-url-berbahasa-inggris.md`,
@@ -432,16 +432,16 @@ Aturan:
   (accessor `namaLengkap` yang ada); hapus `AccountWidget` dari `->widgets([...])` di `PengurusPanelProvider` (Ringkasan sudah punya
   widget sendiri). Inisial di `layouts/app.blade.php` tetap dari `nama_lengkap`. Tes `DasborRingkasanTest::test_nama_dari_data_diri`:
   user `name = 'Nama Google'` dengan Jamaah `nama = 'Nama Lengkap Contoh'` → `GET /dashboard` memuat `Nama Lengkap Contoh` dan tidak
-  memuat `Nama Google` | status: terbuka
+  memuat `Nama Google` | status: selesai (632328c)
 - R5 (Penting, review spek): panel memakai `->spa()`, jadi tautan `Kunjungi Situs` mendapat `wire:navigate` dan membuka situs publik
   (layout lain) lewat navigasi SPA → tambah `->spaUrlExceptions(fn (): array => [url('/')])` di `PengurusPanelProvider`. Tes
   `DasborAksesTest::test_kunjungi_situs_bukan_navigasi_spa`: HTML `/dashboard` memuat `<a` dengan `href` = `url('/')` dan label
-  `Kunjungi Situs` tanpa atribut `wire:navigate` (`\Filament\Support\Facades\FilamentView::hasSpaMode(url('/'))` false) | status: terbuka
+  `Kunjungi Situs` tanpa atribut `wire:navigate` (`\Filament\Support\Facades\FilamentView::hasSpaMode(url('/'))` false) | status: selesai (5eb7ca1)
 - R6 (Kecil, review spek; spek 9 "Terbaru (sedekah terakhir: nama, nominal, waktu)"): tab Terbaru di `⚡donatur.blade.php` tidak memakai
   nomor urut (daftar tanpa nomor, `<ul>` bukan `<ol>`); juga ganti nama `DaftarDonatur::ambilBarisPeringkat` menjadi `ambilBarisUrutan`
-  (glosarium: hindari "peringkat") dan kata "peringkat" di docblock. Tes `DonaturTest::test_terbaru_tanpa_nomor_urut` | status: terbuka
+  (glosarium: hindari "peringkat") dan kata "peringkat" di docblock. Tes `DonaturTest::test_terbaru_tanpa_nomor_urut` | status: selesai (4ab8b42)
 - R7 (Kecil, review spek): `donasi.qris` (`/donate/qris/{kanal}`) memakai middleware `['auth', 'data-diri']` seperti `donasi.bukti`.
-  Tes di `DasborTransferTest`: user dengan Data Diri belum lengkap → redirect ke `Akun::getUrl()` | status: terbuka
+  Tes di `DasborTransferTest`: user dengan Data Diri belum lengkap → redirect ke `Akun::getUrl()` | status: selesai (33e155a)
 - Catatan perapian (Kecil, review standar, ditunda ke tahap redesain karena markup dan logikanya dipindah apa adanya): parsing nominal
   tiga versi (`Sedekah::buatQris`, `TransferManual::simpan`, `Relawan::bacaInputNominal`) → satu pembantu di `Rupiah`; aturan unggah bukti
   dan `kolomUntukGalat*` disalin di beberapa halaman Dasbor; `discoverPages` ganda dan widget Ringkasan yang ditambah manual di
