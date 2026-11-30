@@ -224,7 +224,7 @@ class DasborSedekahTest extends TestCase
         $komponen = Livewire::actingAs($this->jamaah)
             ->test(Sedekah::class)
             ->assertSet('sembunyikan_nama', false)
-            ->call('$toggle', 'sembunyikan_nama')
+            ->set('sembunyikan_nama', true)
             ->assertSet('sembunyikan_nama', true)
             ->assertSeeHtml('aria-checked="true"')
             ->set('dana_id', (string) $this->pembangunan->id)
