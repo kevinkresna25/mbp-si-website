@@ -240,6 +240,39 @@ class DasborTransferTest extends TestCase
         $this->assertSame("/donate/attachments/{$konfirmasi->id}", parse_url(route('donasi.bukti', $konfirmasi), PHP_URL_PATH));
     }
 
+    public function test_qris_kanal_dengan_rekening_nonaktif_404(): void
+    {
+        Storage::fake('local');
+
+        $jamaah = User::factory()->create();
+        $rekening = Rekening::create([
+            'nama' => 'BSI Tutup QRIS',
+            'jenis' => JenisRekening::Bank,
+            'bank' => 'BSI',
+            'nomor' => '7008889990',
+            'atas_nama' => 'Masjid Tutup',
+            'aktif' => true,
+        ]);
+
+        $qris = UploadedFile::fake()->image('qris-rekening-nonaktif.png')->store('kanal-qris', 'local');
+        $kanal = $this->buatKanal([
+            'nama' => 'Kanal QRIS Rekening Tutup',
+            'rekening_id' => $rekening->id,
+            'qris' => $qris,
+            'aktif' => true,
+        ]);
+
+        $this->actingAs($jamaah)
+            ->get(route('donasi.qris', $kanal))
+            ->assertOk();
+
+        $rekening->update(['aktif' => false]);
+
+        $this->actingAs($jamaah)
+            ->get(route('donasi.qris', $kanal))
+            ->assertNotFound();
+    }
+
     public function test_rute_konfirmasi_lama_hilang(): void
     {
         $jamaah = User::factory()->create();
