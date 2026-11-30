@@ -3,7 +3,7 @@
     "allow": [
       "command(regex:git (status|diff|log|show|show-ref|rev-list|add|commit|switch|rev-parse|merge-base|ls-files|grep|branch --show-current)( .*)?)",
       "command(regex:git bundle create .*)",
-      "command(regex:git rm( +[A-Za-z0-9_][A-Za-z0-9_./-]*)+)",
+      "command(regex:git rm( --)?( +\"?[A-Za-z0-9_][A-Za-z0-9_./-]*\"?)+)",
       "command(regex:git rm( --)? +\"?resources/views/pages/⚡[a-z-]+\\.blade\\.php\"?)",
       "command(regex:ssh -p 22222 vmtest .*)",
       "command(regex:scp -P 22222 .*)",
