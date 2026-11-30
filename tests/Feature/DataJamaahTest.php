@@ -290,7 +290,7 @@ class DataJamaahTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('beranda'));
+        $response->assertRedirect(Ringkasan::getUrl());
 
         $user = User::query()->where('email', 'ahmad@gmail.com')->firstOrFail();
         $this->assertAuthenticatedAs($user);
@@ -328,13 +328,15 @@ class DataJamaahTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $this->assertFalse($user->dataDiriLengkap());
 
-        $this->actingAs($user)
+        $halaman = $this->actingAs($user)
             ->get(Akun::getUrl())
             ->assertOk()
             ->assertSee('Akun')
             ->assertSee('Data Diri')
-            ->assertSee('Ahmad Staf')
-            ->assertDontSee('Ahmad Google');
+            ->assertSee('Ahmad Staf');
+
+        $this->assertSame(1, preg_match('/<form\b[^>]*wire:submit="simpan"[^>]*>.*?<\/form>/s', $halaman->getContent(), $cocokForm));
+        $this->assertStringNotContainsString('Ahmad Google', $cocokForm[0]);
 
         Livewire::actingAs($user)
             ->test(Akun::class)
