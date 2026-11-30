@@ -377,6 +377,9 @@ Aturan:
   (tautannya hanya berganti URL). (4) `simpan()` memanggil `redirect()->intended(Ringkasan::getUrl())` hanya bila Data Diri belum
   lengkap sebelum disimpan; bila sudah lengkap tetap di halaman dengan pesan `Data Diri diperbarui.`. `$title = 'Akun'` statis; di
   view tidak ada `<h1>` (judul halaman dari Filament), bagian form berjudul `<h2>` `Data Diri`.
+- Catatan Claude: run Task 3 pertama terputus (agy berhenti saat tes VM berjalan di latar belakang) sesudah commit tes merah `3e6dce8`;
+  perubahan implementasi Task 3 masih **belum di-commit** di working tree. Implementer berikutnya: periksa `git status` dan `git diff`,
+  lanjutkan dari perubahan itu (jangan dibuang), dan jalankan semua perintah `ssh vmtest` secara sinkron.
 - Di luar cakupan terlihat: menghapus `route('akun')` dan `users.sembunyikan_nama` di Task 3 sebelum Task 4–8 juga memengaruhi `resources/views/pages/⚡donasi.blade.php:33` (`Auth::user()->sembunyikan_nama`) serta tes `QrisSkemaTest:214-228`, `PapanSedekahTest:866-982`, `SedekahQrisPublikTest:166`, `PrivasiTest:18,81`, `DataJamaahTest:301-413`, `DonasiPublikTest:415-710`, `KonfirmasiDonasiResourceTest:601`, `RelawanPublikTest:92`, `PublicPagesTest:121` (tidak disentuh)
 
 ## Review
