@@ -2,7 +2,10 @@
 
 namespace App\Filament\Pages\Dasbor;
 
+use App\Filament\Widgets\RelawanSaya;
+use App\Filament\Widgets\SedekahSaya;
 use Filament\Pages\Dashboard;
+use Filament\Widgets\Widget;
 
 class Ringkasan extends Dashboard
 {
@@ -13,4 +16,20 @@ class Ringkasan extends Dashboard
     protected static ?string $navigationLabel = 'Ringkasan';
 
     protected static ?int $navigationSort = 1;
+
+    /**
+     * @return array<class-string<Widget>>
+     */
+    public function getWidgets(): array
+    {
+        $widgets = parent::getWidgets();
+
+        foreach ([SedekahSaya::class, RelawanSaya::class] as $widget) {
+            if (! in_array($widget, $widgets, true)) {
+                $widgets[] = $widget;
+            }
+        }
+
+        return $widgets;
+    }
 }

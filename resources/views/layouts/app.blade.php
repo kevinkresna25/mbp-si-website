@@ -92,35 +92,24 @@
                         @endif
 
                         @auth
-                            @if (auth()->user()->isPengurus() && Route::has('filament.panel.pages.dashboard'))
-                                <li>
-                                    <a href="{{ route('filament.panel.pages.dashboard') }}" wire:navigate class="{{ $tautan }}">Panel</a>
-                                </li>
-                            @endif
-
-                            <li>
-                                <a href="{{ \App\Filament\Pages\Dasbor\Akun::getUrl() }}" class="{{ $tautan }}">Akun Saya</a>
-                            </li>
-
                             @php
-                                $relawanMenu = auth()->user()->relawan()->first();
-                                $relawanMenunggu = $relawanMenu !== null
-                                    ? $relawanMenu->sumbangan()->where('status', \App\Enums\StatusSumbanganRelawan::Menunggu)->count()
-                                    : 0;
+                                $inisialDasbor = \Illuminate\Support\Str::upper(
+                                    \Illuminate\Support\Str::substr(trim((string) auth()->user()->nama_lengkap), 0, 1)
+                                );
                             @endphp
-
-                            @if ($relawanMenu !== null && Route::has('relawan'))
+                            @if (Route::has(\App\Filament\Pages\Dasbor\Ringkasan::getRouteName()))
                                 <li>
                                     <a
-                                        href="{{ route('relawan') }}"
-                                        wire:navigate
-                                        @if (request()->routeIs('relawan')) aria-current="page" @endif
-                                        class="{{ $tautan }}"
+                                        href="{{ \App\Filament\Pages\Dasbor\Ringkasan::getUrl() }}"
+                                        class="flex items-center gap-2 rounded-lg px-3 py-2.5 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
                                     >
-                                        <span @if ($relawanMenunggu > 0) class="mr-2" @endif>Relawan</span>
-                                        @if ($relawanMenunggu > 0)
-                                            <span class="inline-flex items-center justify-center rounded-full border border-neutral-900 bg-neutral-900 px-2 py-0.5 text-xs font-bold tabular-nums text-white"><span aria-hidden="true">{{ $relawanMenunggu }}</span><span class="sr-only">{{ $relawanMenunggu }} sumbangan menunggu konfirmasi</span></span>
+                                        @if ($inisialDasbor !== '')
+                                            <span
+                                                aria-hidden="true"
+                                                class="grid size-6 shrink-0 place-items-center rounded-full bg-neutral-900 text-xs font-bold text-white"
+                                            >{{ $inisialDasbor }}</span>
                                         @endif
+                                        <span>Dasbor</span>
                                     </a>
                                 </li>
                             @endif
@@ -171,12 +160,17 @@
                     <p class="mt-1">{{ $alamatMasjid }}</p>
                 @endif
 
-                @if (Route::has('profil') || Route::has('galeri') || Route::has('struktur') || Route::has('kontak') || Route::has('privasi'))
+                @if (Route::has('profil') || Route::has('donatur') || Route::has('galeri') || Route::has('struktur') || Route::has('kontak') || Route::has('privasi'))
                     <nav aria-label="Tautan lainnya" class="mt-4">
                         <ul class="flex flex-wrap gap-x-6 gap-y-1">
                             @if (Route::has('profil'))
                                 <li>
                                     <a href="{{ route('profil') }}" wire:navigate class="{{ $tautanKaki }}">Profil</a>
+                                </li>
+                            @endif
+                            @if (Route::has('donatur'))
+                                <li>
+                                    <a href="{{ route('donatur') }}" wire:navigate class="{{ $tautanKaki }}">Donatur</a>
                                 </li>
                             @endif
                             @if (Route::has('galeri'))
