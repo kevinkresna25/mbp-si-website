@@ -117,3 +117,7 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   `~/backups/mbp-storage-pre-struktur-publik-dasbor-20261130-071506.tar.gz`. Rollback: image + pulihkan cadangan DB. Image
   `pre-tambal-symfony` sudah dihapus. URL verifikasi langkah 5 kini berbahasa Inggris (`/about`, `/prayer-times`, `/login`,
   `/dashboard` → 302 ke `/login`).
+- 2026-11-30 perapian data + pendaftaran Relawan (`96c94e7`, migrasi `000013` merapikan nama/alamat Jamaah tanpa `down`, `000014`
+  `pesan_kontak.user_id`, `000015` verifikasi relawan): image `mbp-website:pre-perapian-data-relawan` (= `dc709a1`), cadangan
+  `~/backups/mbp-db-pre-perapian-data-relawan-20261130-125614.sql.gz` dan `~/backups/mbp-storage-pre-perapian-data-relawan-20261130-125614.tar.gz`.
+  Rollback: image + pulihkan cadangan DB. Image `pre-struktur-publik-dasbor` sudah dihapus.

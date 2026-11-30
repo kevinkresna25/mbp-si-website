@@ -88,20 +88,19 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** `main` = struktur publik vs Dasbor (merge `dc709a1`, 2026-11-30): semua URL berbahasa Inggris (ADR 0007, nama rute
-  tetap); Dasbor Filament `/dashboard` untuk semua akun (ADR 0006), menu pengurus tetap lewat policy; Akun/Data Diri, Sedekah (+ layar
-  QR `?ref=`), Riwayat, Transfer Manual (rekening + Konfirmasi Donasi), Relawan pindah ke Dasbor; gerbang Data Diri di setiap halaman
-  Dasbor; Donasi publik tanpa rekening/QRIS statis; Donatur (`/donors`) pengganti Papan Sedekah; Hamba Allah hanya toggle per
-  transaksi; "Kunjungi Situs" dan Masuk/Dasbor sebagai jembatan. Tampilan halaman Dasbor masih markup lama (sementara). Sebelumnya:
-  Relawan (`caf2b3d`), Symfony 8.2.0, QRIS dinamis dari QRIS statis, Rekap QRIS, tahap 1–5, penyederhanaan ronde 1–2, `DESIGN.md`.
-  Perapian Kecil tertunda: R1–R4 `2026-11-27-papan-sedekah-v2-plan.md` (sebagian gugur karena Papan dihapus) dan catatan perapian di
-  `2026-11-30-struktur-publik-dasbor-plan.md`.
-- **Deploy uji:** `dc709a1` di `https://masjid.thelol.me` (2026-11-30; struktur publik vs Dasbor, migrasi `000012`) + data contoh
+- **Posisi:** `main` = perapian data + pendaftaran Relawan (merge `96c94e7`, 2026-11-30): nama dan alamat Jamaah dirapikan di satu
+  pintu (`App\Support\Rapikan`, mutator `Jamaah`), alamat perum berbentuk baku `Bukit Palma Blok C5 No. 55`; isian uang bertitik
+  ribuan + terbilang (`<x-isian-rupiah>` di Dasbor, `IsianRupiah` di Filament); Kontak untuk akun lengkap hanya Pesan; Relawan
+  didaftarkan Sekretariat/Bendahara sebagai Draf massal dengan nomor pilihan (bukan berakhiran 00/50) lalu diverifikasi. Sebelumnya:
+  struktur publik vs Dasbor (`dc709a1`): URL Inggris (ADR 0007), Dasbor `/dashboard` untuk semua akun (ADR 0006), Donatur, Hamba Allah
+  per transaksi; Relawan, QRIS dinamis dari QRIS statis, Rekap QRIS, tahap 1–5, `DESIGN.md`. Tampilan halaman Dasbor masih markup lama
+  (sementara). Perapian Kecil tertunda: catatan di rencana `2026-11-30-*` dan R1–R4 `2026-11-27-papan-sedekah-v2-plan.md`.
+- **Deploy uji:** `96c94e7` di `https://masjid.thelol.me` (2026-11-30; perapian data + pendaftaran Relawan, migrasi `000013`–`000015`) + data contoh
   `KeuanganContohSeeder`, `DonasiContohSeeder`, `KontenContohSeeder`, `SedekahQrisContohSeeder`, `RelawanContohSeeder`; `.env` deploy
   uji berisi `QRIS_SIMULASI=true` dan `QRIS_GERBANG=statis`; Setting `qris.statis` = QRIS poster Pembangunan. Login Google jalan (OAuth
   client milik pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user; redirect URI tetap `/auth/google/callback`).
-- **Rollback terbaru:** image `mbp-website:pre-struktur-publik-dasbor` (= `26574bb`) + pulihkan DB (migrasi menghapus
-  `users.sembunyikan_nama`); cadangan `~/backups/mbp-*-pre-struktur-publik-dasbor-20261130-071506.*` (resep di skill `vm-deploy`).
+- **Rollback terbaru:** image `mbp-website:pre-perapian-data-relawan` (= `dc709a1`) + pulihkan DB (migrasi `000013` merapikan data
+  tanpa `down`); cadangan `~/backups/mbp-*-pre-perapian-data-relawan-20261130-125614.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik.
 - **▶ Berikutnya:** tahap redesain visual total (spek `2026-11-30-publik-dasbor-redesain-design.md` bagian C): `impeccable`

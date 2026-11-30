@@ -221,3 +221,18 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
 - Merge lokal `dc709a1`; deploy uji dengan migrasi `000012`, cadangan `~/backups/mbp-{db,storage}-pre-struktur-publik-dasbor-20261130-071506.*`,
   image `mbp-website:pre-struktur-publik-dasbor` (= `26574bb`); image `pre-tambal-symfony` dihapus. 14 rute publik baru 200, rute lama
   404, `/dashboard` 302 ke `/login`, aset https 200, log tanpa galat. Halaman Dasbor belum dilihat di peramban (butuh login Google).
+
+## 2026-11-30 — Perapian data, nominal, Kontak, pendaftaran Relawan
+
+- Grilling ronde 2 ("okee ya aku udah oke"): nama/alamat dirapikan (alamat perum baku `Bukit Palma Blok C5 No. 55`, merujuk bentuk
+  yang diterima di revisi Data Diri 2026-11-25), titik ribuan + terbilang di semua isian uang, Kontak untuk akun lengkap hanya Pesan,
+  Relawan dikelola Sekretariat + Bendahara dengan Draf massal → Verifikasi, nomor pilihan tanpa berakhiran 00/50. Spek bagian D.
+- AG Task 1–7 dan R3–R6 tanpa BLOCKED dan tanpa hambatan izin. Claude: R1 (`@source` komponen di tema Dasbor) dan R2 (percobaan
+  ulang transaksi draf saat deadlock; tanpa tes, pengecualian disengaja).
+- Review standar + spek (agen): D1–D9 terverifikasi; R3 (Sekretariat melihat kolom uang relawan), R4 (nama bertanda hubung, hasil
+  kosong), R5 (batas 255 sesudah dirapikan), R6 (`Kp 12 3` dikira blok). Review keamanan (agen): tanpa temuan high/medium.
+- Suite VM `330c504`: 954 lulus, 12975 asersi, Pint 337 berkas.
+- Merge lokal `96c94e7`; deploy uji dengan migrasi `000013`–`000015`, cadangan
+  `~/backups/mbp-{db,storage}-pre-perapian-data-relawan-20261130-125614.*`, image `mbp-website:pre-perapian-data-relawan` (= `dc709a1`);
+  image `pre-struktur-publik-dasbor` dihapus. Rute publik 200, rute lama 404, log tanpa galat; data contoh terapikan (`Bukit palma c5 38`
+  → `Bukit Palma Blok C5 No. 38`), relawan lama terverifikasi. Mask uang dan halaman Dasbor belum dilihat di peramban (butuh login).
