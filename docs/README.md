@@ -24,6 +24,7 @@
 - [2026-11-27 Papan Sedekah v2 (Terajin/Terbanyak/Istiqomah, periode, podium, tingkat) dan Nama Lengkap](implementation/2026-11-27-papan-sedekah-v2-plan.md)
 - [2026-11-29 Relawan pembangunan](implementation/2026-11-29-relawan-plan.md)
 - [2026-11-30 Struktur publik vs Dasbor, Donatur](implementation/2026-11-30-struktur-publik-dasbor-plan.md)
+- [2026-11-30 Perapian data, nominal, Kontak, pendaftaran Relawan](implementation/2026-11-30-perapian-data-relawan-plan.md)
 
 ## Riset
 
