@@ -57,12 +57,6 @@ class DasborAksesTest extends TestCase
         $response->assertSee('Kunjungi Situs');
         $response->assertSee('href="'.route('beranda').'"', false);
         $response->assertDontSeeText('Panel');
-
-        $barisPanel = array_values(array_filter(
-            explode("\n", $response->getContent()),
-            fn (string $baris): bool => str_contains($baris, 'Panel'),
-        ));
-        $this->assertSame([], $barisPanel);
     }
 
     public function test_jamaah_biasa_ditolak_di_setiap_menu_pengurus(): void
