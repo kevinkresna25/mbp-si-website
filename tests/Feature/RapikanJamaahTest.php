@@ -345,4 +345,25 @@ class RapikanJamaahTest extends TestCase
 
         $this->assertSame(255, mb_strlen((string) $wargaPanelSah->fresh()->alamat));
     }
+
+    public function test_alamat_kp_dan_ds_tidak_ditulis_ulang_dan_bukan_dalam_perum(): void
+    {
+        $wargaKampung = Jamaah::create([
+            'nama' => 'Warga Kampung',
+            'alamat' => 'Kp 12 3',
+        ]);
+
+        $wargaDesa = Jamaah::create([
+            'nama' => 'Warga Desa',
+            'alamat' => 'Ds 2 10',
+        ]);
+
+        $this->assertSame('Kp 12 3', $wargaKampung->alamat);
+        $this->assertNotSame(Wilayah::DalamPerum, $wargaKampung->wilayah);
+        $this->assertSame(Wilayah::PerluDicek, $wargaKampung->wilayah);
+
+        $this->assertSame('Ds 2 10', $wargaDesa->alamat);
+        $this->assertNotSame(Wilayah::DalamPerum, $wargaDesa->wilayah);
+        $this->assertSame(Wilayah::PerluDicek, $wargaDesa->wilayah);
+    }
 }
