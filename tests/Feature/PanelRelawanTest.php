@@ -223,14 +223,14 @@ class PanelRelawanTest extends TestCase
                 })
                 ->assertSchemaStateSet([
                     'baris' => [
-                        ['nomor' => 2],
+                        ['user_id' => null, 'nomor' => 2],
                     ],
                 ])
                 ->callAction(TestAction::make('add')->schemaComponent('baris'))
                 ->assertSchemaStateSet([
                     'baris' => [
-                        ['nomor' => 2],
-                        ['nomor' => 3],
+                        ['user_id' => null, 'nomor' => 2],
+                        ['user_id' => null, 'nomor' => 3],
                     ],
                 ]);
 
@@ -538,7 +538,7 @@ class PanelRelawanTest extends TestCase
             $undoRepeaterFake();
         }
 
-        // Bila Draf keburu diverifikasi sebelum Ubah atau Hapus dikirim, galat layanan tampil sebagai notifikasi.
+        // Galat saat Ubah draf (nomor terlarang / sudah dipakai) tampil sebagai notifikasi.
         $layanan = app(RelawanLayanan::class);
         $draf = $layanan->simpanDraf([
             ['user_id' => $calon1->id, 'nomor' => 6],
@@ -546,17 +546,26 @@ class PanelRelawanTest extends TestCase
 
         $komponen = Livewire::actingAs($sekretariat)
             ->test(ListRelawan::class)
-            ->mountAction(TestAction::make('ubah')->table($draf));
+            ->mountAction(TestAction::make('ubah')->table($draf))
+            ->fillForm(['user_id' => $calon1->id, 'nomor' => 1])
+            ->callMountedAction()
+            ->assertActionHalted(TestAction::make('ubah')->table($draf))
+            ->assertNotified('Nomor 001 sudah dipakai.')
+            ->fillForm(['user_id' => $calon1->id, 'nomor' => 100])
+            ->callMountedAction()
+            ->assertActionHalted(TestAction::make('ubah')->table($draf))
+            ->assertNotified('Nomor berakhiran 00 atau 50 tidak dipakai.');
 
+        // Bila Draf keburu diverifikasi sebelum Ubah dikirim, aksi ditahan dan data tidak berubah.
         $layanan->verifikasi([$draf->id], $this->bendahara);
 
         $komponen
             ->fillForm(['user_id' => $calon2->id, 'nomor' => 8])
             ->callMountedAction()
-            ->assertActionHalted(TestAction::make('ubah')->table($draf))
-            ->assertNotified('Relawan yang sudah diverifikasi tidak bisa diubah atau dihapus.');
+            ->assertActionHalted(TestAction::make('ubah')->table($draf));
 
         $this->assertSame(6, $draf->fresh()->nomor);
+        $this->assertSame($calon1->id, $draf->fresh()->user_id);
     }
 
     public function test_staf_dan_pimpinan_tidak_melihat_aksi_bendahara(): void
