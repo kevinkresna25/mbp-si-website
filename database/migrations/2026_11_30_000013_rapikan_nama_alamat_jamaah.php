@@ -17,7 +17,10 @@ return new class extends Migration
                     $namaBaru = is_string($baris->nama) ? Rapikan::nama($baris->nama) : $baris->nama;
                     $alamatBaru = is_string($baris->alamat) ? Rapikan::alamat($baris->alamat) : $baris->alamat;
 
-                    if ($namaBaru === $baris->nama && $alamatBaru === $baris->alamat) {
+                    $namaKosong = is_string($baris->nama) && $namaBaru === '';
+                    $alamatKosong = is_string($baris->alamat) && $baris->alamat !== '' && $alamatBaru === '';
+
+                    if ($namaKosong || $alamatKosong || ($namaBaru === $baris->nama && $alamatBaru === $baris->alamat)) {
                         continue;
                     }
 

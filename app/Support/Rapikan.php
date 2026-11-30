@@ -27,13 +27,18 @@ class Rapikan
     ];
 
     /**
-     * Merapikan nama lengkap: buang spasi ganda, title case, bin/binti kecil, huruf sesudah apostrof kecil, singkatan bertitik.
+     * Merapikan nama lengkap: buang spasi ganda, title case (termasuk sesudah tanda hubung), bin/binti kecil, singkatan bertitik.
      */
     public static function nama(string $nama): string
     {
+        $asli = trim($nama);
+        if ($asli === '') {
+            return '';
+        }
+
         $normal = self::rapikanSpasi($nama);
         if ($normal === '') {
-            return '';
+            return $asli;
         }
 
         $kata = explode(' ', $normal);
@@ -48,16 +53,12 @@ class Rapikan
                 continue;
             }
 
-            if (str_contains($bagian, '.')) {
-                $hasil[] = self::kapitalBertitik($bagian);
-
-                continue;
-            }
-
-            $hasil[] = self::kapitalAwal($bagian);
+            $hasil[] = self::kapitalBagian($bagian);
         }
 
-        return implode(' ', $hasil);
+        $rapih = implode(' ', $hasil);
+
+        return $rapih !== '' ? $rapih : $asli;
     }
 
     /**
@@ -65,11 +66,23 @@ class Rapikan
      */
     public static function alamat(string $alamat): string
     {
-        $normal = self::rapikanSpasi($alamat);
-        if ($normal === '') {
+        $asli = trim($alamat);
+        if ($asli === '') {
             return '';
         }
 
+        $normal = self::rapikanSpasi($alamat);
+        if ($normal === '') {
+            return $asli;
+        }
+
+        $hasil = self::formatAlamatNormal($normal);
+
+        return $hasil !== '' ? $hasil : $asli;
+    }
+
+    private static function formatAlamatNormal(string $normal): string
+    {
         if (DeteksiWilayah::dari($normal) !== Wilayah::DalamPerum) {
             return self::rapikanAlamatUmum($normal);
         }
@@ -169,17 +182,7 @@ class Rapikan
             return mb_strtoupper($bagian, 'UTF-8');
         }
 
-        if (str_contains($bagian, '-')) {
-            $bagianStrip = explode('-', $bagian);
-
-            return implode('-', array_map(self::kapitalBertitik(...), $bagianStrip));
-        }
-
-        if (str_contains($bagian, '.')) {
-            return self::kapitalBertitik($bagian);
-        }
-
-        return self::kapitalAwal($bagian);
+        return self::kapitalBagian($bagian);
     }
 
     private static function formatAlamatPerum(string $blok, string $nomor): string
@@ -188,6 +191,19 @@ class Rapikan
         $nomorRapih = mb_strtoupper(trim($nomor), 'UTF-8');
 
         return "Bukit Palma Blok {$blokRapih} No. {$nomorRapih}";
+    }
+
+    private static function kapitalBagian(string $teks): string
+    {
+        if (str_contains($teks, '-')) {
+            return implode('-', array_map(self::kapitalBertitik(...), explode('-', $teks)));
+        }
+
+        if (str_contains($teks, '.')) {
+            return self::kapitalBertitik($teks);
+        }
+
+        return self::kapitalAwal($teks);
     }
 
     private static function kapitalBertitik(string $teks): string
