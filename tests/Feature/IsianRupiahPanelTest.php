@@ -234,12 +234,8 @@ class IsianRupiahPanelTest extends TestCase
                 ->assertMountedActionModalSee('lima juta rupiah')
                 ->assertMountedActionModalSee('seratus ribu tiga rupiah')
                 ->assertSchemaStateSet([
-                    'baris_relawan' => [
-                        [
-                            'nominal' => 100_003,
-                            'relawan_id' => $relawan3->id,
-                        ],
-                    ],
+                    'baris_relawan.0.nominal' => 100_003,
+                    'baris_relawan.0.relawan_id' => $relawan3->id,
                 ])
                 ->assertMountedActionModalSee('Rp4.899.997')
                 ->callMountedAction()
