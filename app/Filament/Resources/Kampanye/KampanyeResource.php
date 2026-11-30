@@ -30,7 +30,7 @@ class KampanyeResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Kampanye';
 
-    protected static ?string $slug = 'kampanye';
+    protected static ?string $slug = 'campaigns';
 
     protected static ?string $recordTitleAttribute = 'judul';
 

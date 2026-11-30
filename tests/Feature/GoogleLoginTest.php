@@ -117,7 +117,7 @@ class GoogleLoginTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect('/panel');
+        $response->assertRedirect('/dashboard');
         $this->assertSame(1, User::query()->count());
 
         $existing->refresh();
@@ -178,7 +178,7 @@ class GoogleLoginTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect('/panel');
+        $response->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($pengurus);
         $this->assertTrue($pengurus->fresh()->hasRole(Role::Bendahara));
     }

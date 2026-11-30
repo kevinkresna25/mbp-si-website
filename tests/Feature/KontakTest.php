@@ -502,7 +502,7 @@ class KontakTest extends TestCase
         $this->assertSame('Pesan Kontak', PesanKontakResource::getNavigationLabel());
         $this->assertSame('Pesan Kontak', PesanKontakResource::getModelLabel());
         $this->assertSame('Pesan Kontak', PesanKontakResource::getPluralModelLabel());
-        $this->assertSame('pesan-kontak', PesanKontakResource::getSlug());
+        $this->assertSame('messages', PesanKontakResource::getSlug());
         $this->assertArrayHasKey('index', PesanKontakResource::getPages());
         $this->assertArrayHasKey('view', PesanKontakResource::getPages());
         $this->assertArrayNotHasKey('create', PesanKontakResource::getPages());

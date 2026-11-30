@@ -118,7 +118,7 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->isPengurus();
+        return true;
     }
 
     /**

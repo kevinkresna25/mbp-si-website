@@ -29,6 +29,8 @@ class PengaturanJadwalSholat extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-clock';
 
+    protected static ?string $slug = 'settings/prayer-times';
+
     protected string $view = 'filament.pages.pengaturan-jadwal-sholat';
 
     /**

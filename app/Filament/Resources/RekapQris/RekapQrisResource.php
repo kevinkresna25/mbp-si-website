@@ -26,7 +26,7 @@ class RekapQrisResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Rekap QRIS';
 
-    protected static ?string $slug = 'rekap-qris';
+    protected static ?string $slug = 'qris-recaps';
 
     public static function table(Table $table): Table
     {

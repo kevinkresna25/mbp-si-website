@@ -37,7 +37,7 @@ class PengaturanRelawan extends Page
 
     protected static ?string $title = 'Pengaturan Relawan';
 
-    protected static ?string $slug = 'pengaturan-relawan';
+    protected static ?string $slug = 'settings/volunteers';
 
     protected string $view = 'filament.pages.pengaturan-relawan';
 

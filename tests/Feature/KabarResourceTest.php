@@ -53,7 +53,7 @@ class KabarResourceTest extends TestCase
         $this->assertSame('Kabar', KabarResource::getNavigationLabel());
         $this->assertSame('Kabar', KabarResource::getModelLabel());
         $this->assertSame('Kabar', KabarResource::getPluralModelLabel());
-        $this->assertSame('kabar', KabarResource::getSlug());
+        $this->assertSame('news', KabarResource::getSlug());
         $this->assertArrayHasKey('index', KabarResource::getPages());
         $this->assertArrayHasKey('create', KabarResource::getPages());
         $this->assertArrayHasKey('edit', KabarResource::getPages());

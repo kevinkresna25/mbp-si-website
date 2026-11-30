@@ -38,7 +38,7 @@ class PengaturanProfil extends Page
 
     protected static ?string $title = 'Profil Masjid';
 
-    protected static ?string $slug = 'profil-masjid';
+    protected static ?string $slug = 'settings/mosque-profile';
 
     protected string $view = 'filament.pages.pengaturan-profil';
 

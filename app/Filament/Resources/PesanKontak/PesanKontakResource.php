@@ -29,7 +29,7 @@ class PesanKontakResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Pesan Kontak';
 
-    protected static ?string $slug = 'pesan-kontak';
+    protected static ?string $slug = 'messages';
 
     protected static ?string $recordTitleAttribute = 'nama';
 

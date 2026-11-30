@@ -2,13 +2,14 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Dasbor\Ringkasan;
 use App\Http\Middleware\PastikanDataDiri;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Widgets\AccountWidget;
@@ -27,7 +28,7 @@ class PengurusPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('panel')
-            ->path('panel')
+            ->path('dashboard')
             ->spa()
             ->brandName('Masjid Bukit Palma')
             ->brandLogo(asset('images/logo-mbp.webp'))
@@ -69,13 +70,21 @@ class PengurusPanelProvider extends PanelProvider
             )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
+            ->discoverPages(in: app_path('Filament/Pages/Dasbor'), for: 'App\Filament\Pages\Dasbor')
             ->pages([
-                Dashboard::class,
+                Ringkasan::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 AccountWidget::class,
             ])
+            ->navigationItems([
+                NavigationItem::make('Kunjungi Situs')
+                    ->url(fn (): string => route('beranda'))
+                    ->icon('heroicon-o-globe-alt')
+                    ->sort(99),
+            ])
+            ->viteTheme('resources/css/filament/panel/theme.css')
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

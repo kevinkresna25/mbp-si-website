@@ -26,7 +26,7 @@ class SumbanganRelawanResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Sumbangan relawan';
 
-    protected static ?string $slug = 'sumbangan-relawan';
+    protected static ?string $slug = 'volunteer-donations';
 
     public static function table(Table $table): Table
     {

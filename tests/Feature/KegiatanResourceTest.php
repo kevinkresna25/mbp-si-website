@@ -68,7 +68,7 @@ class KegiatanResourceTest extends TestCase
         $this->assertSame('Kegiatan', KegiatanResource::getNavigationLabel());
         $this->assertSame('Kegiatan', KegiatanResource::getModelLabel());
         $this->assertSame('Kegiatan', KegiatanResource::getPluralModelLabel());
-        $this->assertSame('kegiatan', KegiatanResource::getSlug());
+        $this->assertSame('events', KegiatanResource::getSlug());
         $this->assertArrayHasKey('index', KegiatanResource::getPages());
         $this->assertArrayHasKey('create', KegiatanResource::getPages());
         $this->assertArrayHasKey('edit', KegiatanResource::getPages());

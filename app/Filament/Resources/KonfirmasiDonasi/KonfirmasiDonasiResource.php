@@ -27,7 +27,7 @@ class KonfirmasiDonasiResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Konfirmasi Donasi';
 
-    protected static ?string $slug = 'konfirmasi-donasi';
+    protected static ?string $slug = 'donation-confirmations';
 
     public static function getNavigationBadge(): ?string
     {

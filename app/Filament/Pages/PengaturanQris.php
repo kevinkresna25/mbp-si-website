@@ -41,7 +41,7 @@ class PengaturanQris extends Page
 
     protected static ?string $title = 'Pengaturan QRIS';
 
-    protected static ?string $slug = 'pengaturan-qris';
+    protected static ?string $slug = 'settings/qris';
 
     protected string $view = 'filament.pages.pengaturan-qris';
 

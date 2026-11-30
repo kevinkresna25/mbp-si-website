@@ -133,7 +133,7 @@ class DasborTest extends TestCase
             ->assertOk();
 
         $this->actingAs($bendahara)
-            ->get('/panel')
+            ->get('/dashboard')
             ->assertOk()
             ->assertSeeLivewire(TugasBendahara::class)
             ->assertSeeInOrder([
@@ -169,7 +169,7 @@ class DasborTest extends TestCase
         foreach ([Role::Admin, Role::StafKeuangan, Role::Pimpinan] as $rolePanel) {
             $pengurus = User::factory()->withRoles($rolePanel)->create();
             $this->actingAs($pengurus)
-                ->get('/panel')
+                ->get('/dashboard')
                 ->assertOk()
                 ->assertDontSeeLivewire(TugasBendahara::class)
                 ->assertDontSee('Konfirmasi Donasi menunggu');
@@ -277,7 +277,7 @@ class DasborTest extends TestCase
         $this->assertSame($urlJamaah, $this->ekstrakTautanDenganTeks($widgetDataJamaah->html(), 'Data Jamaah'));
 
         $this->actingAs($dataJamaah)
-            ->get('/panel')
+            ->get('/dashboard')
             ->assertOk()
             ->assertSeeLivewire(Pintasan::class)
             ->assertSeeLivewire(WilayahJamaah::class);
@@ -299,7 +299,7 @@ class DasborTest extends TestCase
             $this->assertFalse(Pintasan::canView());
 
             $this->actingAs($tanpaPintasan)
-                ->get('/panel')
+                ->get('/dashboard')
                 ->assertOk()
                 ->assertDontSeeLivewire(Pintasan::class);
         }

@@ -31,7 +31,7 @@ class JamaahResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Jamaah';
 
-    protected static ?string $slug = 'jamaah';
+    protected static ?string $slug = 'members';
 
     protected static ?string $recordTitleAttribute = 'nama';
 
@@ -50,7 +50,7 @@ class JamaahResource extends Resource
         return [
             'index' => ListJamaah::route('/'),
             'create' => CreateJamaah::route('/create'),
-            'impor' => ImporJamaahPage::route('/impor'),
+            'impor' => ImporJamaahPage::route('/import'),
             'edit' => EditJamaah::route('/{record}/edit'),
         ];
     }

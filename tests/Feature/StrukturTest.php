@@ -58,7 +58,7 @@ class StrukturTest extends TestCase
         $this->assertSame('Konten', UnitResource::getNavigationGroup());
         $this->assertSame('Struktur Organisasi', UnitResource::getNavigationLabel());
         $this->assertSame('Unit', UnitResource::getModelLabel());
-        $this->assertSame('unit', UnitResource::getSlug());
+        $this->assertSame('organization-units', UnitResource::getSlug());
         $this->assertArrayHasKey('index', UnitResource::getPages());
         $this->assertArrayHasKey('create', UnitResource::getPages());
         $this->assertArrayHasKey('edit', UnitResource::getPages());

@@ -26,7 +26,7 @@ class TransaksiResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Transaksi';
 
-    protected static ?string $slug = 'transaksi';
+    protected static ?string $slug = 'transactions';
 
     public static function table(Table $table): Table
     {

@@ -30,7 +30,7 @@ class KanalDonasiResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Kanal Donasi';
 
-    protected static ?string $slug = 'kanal-donasi';
+    protected static ?string $slug = 'donation-channels';
 
     protected static ?string $recordTitleAttribute = 'nama';
 

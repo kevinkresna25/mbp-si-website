@@ -26,7 +26,7 @@ class KlaimRelawanResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Klaim relawan';
 
-    protected static ?string $slug = 'klaim-relawan';
+    protected static ?string $slug = 'volunteer-claims';
 
     public static function table(Table $table): Table
     {

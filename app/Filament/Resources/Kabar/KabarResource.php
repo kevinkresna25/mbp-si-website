@@ -30,7 +30,7 @@ class KabarResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Kabar';
 
-    protected static ?string $slug = 'kabar';
+    protected static ?string $slug = 'news';
 
     protected static ?string $recordTitleAttribute = 'judul';
 

@@ -365,7 +365,7 @@ class WilayahJamaahTest extends TestCase
             $this->assertTrue(WilayahJamaah::canView());
 
             $this->actingAs($diizinkan)
-                ->get('/panel')
+                ->get('/dashboard')
                 ->assertOk()
                 ->assertSeeLivewire(WilayahJamaah::class)
                 ->assertSee('Dalam perum')
@@ -380,7 +380,7 @@ class WilayahJamaahTest extends TestCase
 
         foreach ([$admin, $bendahara, $sekretariat] as $pengurusLain) {
             $this->actingAs($pengurusLain)
-                ->get('/panel')
+                ->get('/dashboard')
                 ->assertOk()
                 ->assertDontSeeLivewire(WilayahJamaah::class)
                 ->assertDontSee('Dalam perum')

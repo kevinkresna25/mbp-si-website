@@ -36,7 +36,7 @@ class LaporanKeuangan extends Page
 
     protected static ?string $title = 'Laporan Keuangan';
 
-    protected static ?string $slug = 'laporan-keuangan';
+    protected static ?string $slug = 'finance-report';
 
     protected string $view = 'filament.pages.laporan-keuangan';
 

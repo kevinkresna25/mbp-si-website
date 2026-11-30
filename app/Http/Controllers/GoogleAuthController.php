@@ -59,7 +59,7 @@ class GoogleAuthController extends Controller
         }
 
         $defaultRedirect = $user->isPengurus()
-            ? '/panel'
+            ? '/dashboard'
             : route('beranda');
 
         return redirect()->intended($defaultRedirect);

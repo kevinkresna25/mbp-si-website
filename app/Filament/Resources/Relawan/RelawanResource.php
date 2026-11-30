@@ -26,7 +26,7 @@ class RelawanResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Relawan';
 
-    protected static ?string $slug = 'relawan';
+    protected static ?string $slug = 'volunteers';
 
     public static function table(Table $table): Table
     {

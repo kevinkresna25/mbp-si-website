@@ -30,7 +30,7 @@ class UnitResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Struktur Organisasi';
 
-    protected static ?string $slug = 'unit';
+    protected static ?string $slug = 'organization-units';
 
     protected static ?string $recordTitleAttribute = 'nama';
 

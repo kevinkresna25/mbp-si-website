@@ -71,25 +71,25 @@ class DataDiriTest extends TestCase
         ]);
         $jamaahBiasa = User::factory()->tanpaDataDiri()->create();
 
-        $this->get('/panel')
+        $this->get('/dashboard')
             ->assertRedirect(route('login'));
 
         $this->actingAs($jamaahBiasa)
-            ->get('/panel')
-            ->assertForbidden();
+            ->get('/dashboard')
+            ->assertRedirect(route('akun'));
 
-        $terkunci = $this->actingAs($pengurus)->get('/panel');
+        $terkunci = $this->actingAs($pengurus)->get('/dashboard');
 
         $terkunci->assertRedirect(route('akun'));
         $terkunci->assertSessionHas('status', 'Lengkapi Data Diri dulu untuk melanjutkan.');
-        $terkunci->assertSessionHas('url.intended', url('/panel'));
+        $terkunci->assertSessionHas('url.intended', url('/dashboard'));
 
         $this->actingAs($pengurus)
-            ->get('/panel/transaksi')
+            ->get('/dashboard/transactions')
             ->assertRedirect(route('akun'))
-            ->assertSessionHas('url.intended', url('/panel/transaksi'));
+            ->assertSessionHas('url.intended', url('/dashboard/transactions'));
 
-        session()->put('url.intended', url('/panel'));
+        session()->put('url.intended', url('/dashboard'));
 
         Livewire::actingAs($pengurus)
             ->test('pages::akun')
@@ -99,10 +99,10 @@ class DataDiriTest extends TestCase
             ->set('alamat', 'Bukit Palma Blok A3/1')
             ->call('simpan')
             ->assertHasNoErrors()
-            ->assertRedirect(url('/panel'));
+            ->assertRedirect(url('/dashboard'));
 
         $this->actingAs($pengurus->fresh())
-            ->get('/panel')
+            ->get('/dashboard')
             ->assertOk()
             ->assertSee('Masjid Bukit Palma');
     }
@@ -137,31 +137,31 @@ class DataDiriTest extends TestCase
             ->assertRedirect(route('akun'));
 
         $this->actingAs($pengurus)
-            ->get('/panel')
+            ->get('/dashboard')
             ->assertRedirect(route('akun'))
             ->assertSessionHas('status', 'Lengkapi Data Diri dulu untuk melanjutkan.')
-            ->assertSessionHas('url.intended', url('/panel'));
+            ->assertSessionHas('url.intended', url('/dashboard'));
 
         $this->actingAs($pengurus)
-            ->get('/panel/transaksi')
+            ->get('/dashboard/transactions')
             ->assertRedirect(route('akun'))
-            ->assertSessionHas('url.intended', url('/panel/transaksi'));
+            ->assertSessionHas('url.intended', url('/dashboard/transactions'));
 
-        session()->put('url.intended', url('/panel'));
+        session()->put('url.intended', url('/dashboard'));
 
         Livewire::actingAs($pengurus)
             ->test('pages::akun')
             ->set('no_wa', '081234567890')
             ->call('simpan')
             ->assertHasNoErrors()
-            ->assertRedirect(url('/panel'));
+            ->assertRedirect(url('/dashboard'));
 
         $this->assertTrue($pengurus->dataDiriLengkap());
         $this->assertSame(1, Jamaah::query()->count());
         $this->assertSame($jamaah->id, $pengurus->jamaah()->firstOrFail()->id);
 
         $this->actingAs($pengurus)
-            ->get('/panel')
+            ->get('/dashboard')
             ->assertOk()
             ->assertSee('Masjid Bukit Palma');
     }

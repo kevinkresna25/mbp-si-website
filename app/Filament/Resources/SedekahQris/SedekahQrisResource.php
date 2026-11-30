@@ -26,7 +26,7 @@ class SedekahQrisResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Sedekah QRIS';
 
-    protected static ?string $slug = 'sedekah-qris';
+    protected static ?string $slug = 'qris-donations';
 
     public static function table(Table $table): Table
     {

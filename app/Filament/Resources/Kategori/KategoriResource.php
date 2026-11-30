@@ -30,7 +30,7 @@ class KategoriResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Kategori';
 
-    protected static ?string $slug = 'kategori';
+    protected static ?string $slug = 'categories';
 
     protected static ?string $recordTitleAttribute = 'nama';
 

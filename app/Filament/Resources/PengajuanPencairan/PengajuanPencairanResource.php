@@ -26,7 +26,7 @@ class PengajuanPencairanResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Pengajuan pencairan';
 
-    protected static ?string $slug = 'pengajuan-pencairan';
+    protected static ?string $slug = 'payout-requests';
 
     public static function table(Table $table): Table
     {

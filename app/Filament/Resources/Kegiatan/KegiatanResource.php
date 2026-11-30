@@ -30,7 +30,7 @@ class KegiatanResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Kegiatan';
 
-    protected static ?string $slug = 'kegiatan';
+    protected static ?string $slug = 'events';
 
     protected static ?string $recordTitleAttribute = 'judul';
 

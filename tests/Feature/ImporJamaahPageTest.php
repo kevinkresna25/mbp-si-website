@@ -38,7 +38,7 @@ class ImporJamaahPageTest extends TestCase
     {
         $this->assertArrayHasKey('impor', JamaahResource::getPages());
         $urlImpor = JamaahResource::getUrl('impor');
-        $this->assertStringEndsWith('/panel/jamaah/impor', $urlImpor);
+        $this->assertStringEndsWith('/dashboard/members/import', $urlImpor);
 
         Livewire::actingAs($this->petugas)
             ->test(ListJamaah::class)

@@ -34,7 +34,7 @@ class TutupBukuPage extends Page
 
     protected static ?string $title = 'Tutup Buku';
 
-    protected static ?string $slug = 'tutup-buku';
+    protected static ?string $slug = 'closing';
 
     protected string $view = 'filament.pages.tutup-buku-page';
 

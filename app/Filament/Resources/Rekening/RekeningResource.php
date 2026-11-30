@@ -30,7 +30,7 @@ class RekeningResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Rekening';
 
-    protected static ?string $slug = 'rekening';
+    protected static ?string $slug = 'accounts';
 
     protected static ?string $recordTitleAttribute = 'nama';
 

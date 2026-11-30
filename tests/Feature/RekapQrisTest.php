@@ -479,7 +479,7 @@ class RekapQrisTest extends TestCase
                 ->assertSee('QRIS poster/kotak belum pernah direkap.');
 
             $this->actingAs($perekap)
-                ->get('/panel')
+                ->get('/dashboard')
                 ->assertOk()
                 ->assertSeeLivewire(PengingatRekapQris::class)
                 ->assertSee('QRIS poster/kotak belum pernah direkap.');
@@ -493,7 +493,7 @@ class RekapQrisTest extends TestCase
             $this->assertFalse(PengingatRekapQris::canView());
 
             $this->actingAs($nonPerekap)
-                ->get('/panel')
+                ->get('/dashboard')
                 ->assertOk()
                 ->assertDontSeeLivewire(PengingatRekapQris::class)
                 ->assertDontSee('QRIS poster/kotak belum');
@@ -515,7 +515,7 @@ class RekapQrisTest extends TestCase
                 ->assertSee('QRIS poster/kotak belum direkap sejak 21 Nov 2026 (6 hari).');
 
             $this->actingAs($perekap)
-                ->get('/panel')
+                ->get('/dashboard')
                 ->assertOk()
                 ->assertSeeLivewire(PengingatRekapQris::class)
                 ->assertSee('QRIS poster/kotak belum direkap sejak 21 Nov 2026 (6 hari).');
@@ -525,7 +525,7 @@ class RekapQrisTest extends TestCase
         $this->assertFalse(PengingatRekapQris::canView());
 
         $this->actingAs($this->pimpinan)
-            ->get('/panel')
+            ->get('/dashboard')
             ->assertOk()
             ->assertDontSeeLivewire(PengingatRekapQris::class);
 
@@ -537,7 +537,7 @@ class RekapQrisTest extends TestCase
             $this->assertFalse(PengingatRekapQris::canView());
 
             $this->actingAs($perekap)
-                ->get('/panel')
+                ->get('/dashboard')
                 ->assertOk()
                 ->assertDontSeeLivewire(PengingatRekapQris::class)
                 ->assertDontSee('QRIS poster/kotak belum');

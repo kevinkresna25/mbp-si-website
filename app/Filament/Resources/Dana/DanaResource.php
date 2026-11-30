@@ -30,7 +30,7 @@ class DanaResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Dana';
 
-    protected static ?string $slug = 'dana';
+    protected static ?string $slug = 'funds';
 
     protected static ?string $recordTitleAttribute = 'nama';
 
