@@ -1,7 +1,7 @@
 # Perapian data, nominal, Kontak, dan pendaftaran Relawan — rencana
 
 - **Branch:** `perapian-data-relawan` (dibuat Claude dari `main` `8a1e88c`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai (VM `330c504`: 954 lulus, 12975 asersi, Pint bersih; diperiksa ulang Claude di VM; review standar, spek, keamanan)
 - **Keputusan sumber:** grilling pemilik 2026-11-30 ronde 2, dicatat di
   `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` **bagian D** (D1–D9) dan glosarium `CONTEXT.md` (Data Diri,
   Relawan). Spek itu yang berlaku bila rencana ini kurang jelas.
@@ -256,7 +256,7 @@ Aturan:
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
 - R1 (Kecil, reviewer Task 2): `theme.css` Dasbor tidak memindai `resources/views/components`, kelas fokus `<x-isian-rupiah>` tidak
-  terbangun → tambah `@source` | status: selesai (Claude)
+  terbangun → tambah `@source` | status: selesai (44dce43)
 - R2 (Kecil, reviewer Task 5): `simpanDraf`/`ubahDraf` bisa gagal deadlock (QueryException) saat dua pengelola memilih nomor yang sama →
   `DB::transaction(..., attempts: 3)` | status: selesai (44dce43; tanpa tes karena deadlock tidak bisa direproduksi andal di tes, pengecualian "Tes dulu" yang disengaja)
 - Catatan (Kecil, dibiarkan): token alamat huruf-angka umum seperti `ke-2` menjadi `KE-2`; kueri Jamaah ganda di `Kontak::kirim`;
@@ -266,15 +266,15 @@ Aturan:
   hanya `visible` bila `auth()->user()->bisaLihatKeuangan()`. Tes di `PanelRelawanTest`: Sekretariat tidak melihat teks `Sisa hak`,
   Bendahara melihatnya. `Role::description()` Sekretariat menjadi persis
   `Mengurus Kegiatan, Kabar, Profil Masjid, Struktur, Pesan Kontak, dan pendaftaran Relawan.` (sesuaikan tes yang memeriksa teks lama)
-  | status: terbuka
+  | status: selesai (b2ac471)
 - R4 (Kecil, review): `Rapikan::nama` membuat `abdul-rahman` → `Abdul-rahman` → huruf sesudah tanda hubung juga kapital
   (`Abdul-Rahman`, `Al-Hafiz`); bila hasil perapian (nama atau alamat) kosong padahal input tidak kosong (mis. UTF-8 rusak membuat
   `preg_replace` null), kembalikan `trim($input)`; migrasi 000013 melewati baris yang hasilnya kosong. Tes di `RapikanTest` (data provider
-  `abdul-rahman` → `Abdul-Rahman`, `AL-HAFIZ` → `Al-Hafiz`, `"Ã(abc"` → tidak kosong) | status: terbuka
+  `abdul-rahman` → `Abdul-Rahman`, `AL-HAFIZ` → `Al-Hafiz`, `"Ã(abc"` → tidak kosong) | status: selesai (c2c2c52)
 - R5 (Kecil, review spek D2): batas 255 karakter alamat dicek sebelum dirapikan, padahal bentuk baku lebih panjang (`c5/55` → 27 karakter)
   → `DataJamaah::simpanDataDiri`, `ImporJamaah`, dan form Jamaah pengurus memeriksa panjang **sesudah** `Rapikan::alamat` dengan pesan yang
-  sama. Tes: alamat 250 karakter berawalan `c5/55 ` ditolak dengan pesan batas, bukan galat database | status: terbuka
+  sama. Tes: alamat 250 karakter berawalan `c5/55 ` ditolak dengan pesan batas, bukan galat database | status: selesai (5efc22e)
 - R6 (Kecil, review spek D2 "susunan tidak ditebak"): `DeteksiWilayah` menganggap alamat utuh seperti `Kp 12 3` atau `Ds 2 10` sebagai
   blok rumah, lalu `Rapikan` menulisnya ulang menjadi `Bukit Palma Blok KP12 No. 3` → tambahkan `kp|ds|km|kav|kel|kec|dsn` ke daftar
   kata yang dikecualikan di `POLA_BLOK_RUMAH`. Tes: `Kp 12 3` dan `Ds 2 10` tidak ditulis ulang dan Wilayah bukan Dalam perum; contoh
-  perum di Task 1 tetap lulus | status: terbuka
+  perum di Task 1 tetap lulus | status: selesai (3f7dfcf)
