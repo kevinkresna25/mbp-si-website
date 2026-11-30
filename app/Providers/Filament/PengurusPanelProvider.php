@@ -29,6 +29,7 @@ class PengurusPanelProvider extends PanelProvider
             ->id('panel')
             ->path('dashboard')
             ->spa()
+            ->spaUrlExceptions(fn (): array => [url('/')])
             ->brandName('Masjid Bukit Palma')
             ->brandLogo(asset('images/logo-mbp.webp'))
             ->brandLogoHeight('2.5rem')
