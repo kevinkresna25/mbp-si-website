@@ -15,7 +15,7 @@ Route::livewire('/donate', 'pages::donasi')->name('donasi');
 Route::livewire('/donors', 'pages::donatur')->name('donatur');
 
 Route::get('/donate/qris/{kanal}', [DonasiController::class, 'qris'])
-    ->middleware('auth')
+    ->middleware(['auth', 'data-diri'])
     ->name('donasi.qris');
 Route::get('/donate/campaigns/{kampanye}/image', [DonasiController::class, 'gambarKampanye'])
     ->name('donasi.kampanye.gambar');
