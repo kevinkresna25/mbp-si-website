@@ -31,8 +31,8 @@ Aturan:
 
 - **Satu perintah shell per panggilan alat**, tanpa `;`, `&&`, atau `|` (kecuali di dalam string `ssh vmtest`). Mulai dengan
   `git branch --show-current`, lalu `git status` di panggilan terpisah. `git branch -a` dan `git bundle list-heads` tidak
-  diizinkan. Untuk mencari teks, pakai satu `Select-String` biasa per panggilan, tanpa subekspresi. Satu perintah yang ditolak
-  menghentikan seluruh run.
+  diizinkan. Untuk mencari teks di banyak folder pakai `git grep -n -E "<pola>" -- app resources tests` (tanpa pipa); `Select-String`
+  hanya untuk satu berkas. Satu perintah yang ditolak menghentikan seluruh run.
 - **Semua perintah shell (termasuk `git`, `scp`, `ssh vmtest`) dijalankan sinkron, tidak pernah sebagai tugas latar belakang.**
 - Commit memakai conventional commits, tanpa atribusi AI dan tanpa push. Tes ditulis dulu, gagal, lalu lulus, di VM.
 - Tanpa paket baru. Uang integer rupiah. Zona waktu `Asia/Jakarta`. Semua query harus jalan di MariaDB 11.8.
@@ -152,7 +152,7 @@ Aturan:
   6. Bila ada resource/halaman/widget pengurus yang ternyata terbuka untuk jamaah biasa, tutup lewat policy atau `canAccess`/`canView`
      yang sudah ada polanya (jamaah biasa = tanpa Peran). Ganti `/panel` literal di tes dan view (mis. `GoogleLoginTest`).
   7. Jalankan; harus LULUS.
-- **Kriteria selesai:** `DasborAksesTest` dan `PanelAccessTest` lulus; `Select-String -Path app,resources -Pattern "'/panel'"` kosong.
+- **Kriteria selesai:** `DasborAksesTest` dan `PanelAccessTest` lulus; `git grep -n -E "'/panel'" -- app resources` kosong.
 - **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "DasborAksesTest|PanelAccessTest|DasborTest|GoogleLoginTest"`
 - **Di luar cakupan:** halaman Dasbor jamaah selain Ringkasan (Task 3–6), widget Ringkasan (Task 8), tampilan tema (tahap redesain).
 
@@ -221,7 +221,7 @@ Aturan:
      (tautan Bayar → `Sedekah::getUrl(['ref' => ...])`) dan `Riwayat Donasi` (Konfirmasi Donasi; tautan bukti tetap rute `donasi.bukti`).
   4. Hapus rute `sedekah.qris` dan berkasnya; ubah semua `route('sedekah.qris', ...)` menjadi `Sedekah::getUrl(['ref' => ...])`.
   5. Jalankan; harus LULUS.
-- **Kriteria selesai:** `DasborSedekahTest` lulus; `Select-String -Path app,resources,tests -Pattern "sedekah.qris"` kosong.
+- **Kriteria selesai:** `DasborSedekahTest` lulus; `git grep -n -E "sedekah.qris" -- app resources tests` kosong.
 - **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "DasborSedekahTest|SedekahQrisLayananTest|BsiTiruanTest|QrisStatisMasjidTest"`
 - **Di luar cakupan:** aturan pelunasan, ekor relawan, VA.
 
@@ -322,7 +322,7 @@ Aturan:
      `Hanya sedekah lewat website yang dihitung.`
   4. Rute `donatur` (`/donors`); perbarui semua tautan ke Papan Sedekah dengan teks `Donatur`.
   5. Jalankan; harus LULUS.
-- **Kriteria selesai:** `DonaturTest` lulus; `Select-String -Path app,resources,database,tests -Pattern "PapanSedekah|TingkatSedekah|PeriodePapan|papan-sedekah"` kosong.
+- **Kriteria selesai:** `DonaturTest` lulus; `git grep -n -E "PapanSedekah|TingkatSedekah|PeriodePapan|papan-sedekah" -- app resources database tests` kosong.
 - **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "DonaturTest|SedekahQrisContohSeederTest|BerandaTest"`
 - **Di luar cakupan:** VA di daftar Donatur (belum ada), tampilan.
 
@@ -348,7 +348,7 @@ Aturan:
      `Ringkasan::getUrl()`, tanpa `wire:navigate` karena beda layout) dengan lingkaran inisial (huruf pertama Nama Lengkap, kapital,
      `aria-hidden="true"`) dan form `Keluar`. Hapus tautan `Panel`, `Akun Saya`, `Relawan`. Tambahkan tautan `Donatur` di kaki halaman.
   4. Jalankan; harus LULUS.
-- **Kriteria selesai:** `DasborRingkasanTest` lulus; `Select-String -Path resources/views -Pattern ">Panel<"` kosong.
+- **Kriteria selesai:** `DasborRingkasanTest` lulus; `git grep -n -E ">Panel<" -- resources/views` kosong.
 - **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "DasborRingkasanTest|PublicPagesTest|DasborTest"`
 - **Di luar cakupan:** bilah bawah HP dan menu "Lainnya" (tahap redesain).
 
