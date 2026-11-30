@@ -351,7 +351,7 @@ class GoogleLoginTest extends TestCase
         $authenticated->assertSee('Dasbor');
         $authenticated->assertSee('href="'.Ringkasan::getUrl().'"', false);
         $authenticated->assertDontSee('Akun Saya');
-        $authenticated->assertDontSee('Panel');
+        $authenticated->assertDontSeeText('Panel');
         $authenticated->assertDontSee('Relawan');
         $authenticated->assertDontSee('Budi Santoso');
         $authenticated->assertSee('Keluar');

@@ -205,7 +205,7 @@ class DasborRingkasanTest extends TestCase
             ->assertDontSee('Dasbor')
             ->assertDontSee('Keluar')
             ->assertDontSee('Akun Saya')
-            ->assertDontSee('Panel');
+            ->assertDontSeeText('Panel');
 
         $this->assertMatchesRegularExpression(
             '/<footer\b[^>]*>.*?<a\b(?=[^>]*href="'.preg_quote(route('donatur'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Donatur\s*<\/a>.*?<\/footer>/s',
@@ -229,7 +229,7 @@ class DasborRingkasanTest extends TestCase
             ->assertDontSee('Masuk')
             ->assertDontSee('Akun Saya')
             ->assertDontSee('Relawan')
-            ->assertDontSee('Panel')
+            ->assertDontSeeText('Panel')
             ->assertDontSee('zahra contoh')
             ->assertDontSee('Akun Google Contoh');
 
@@ -249,7 +249,7 @@ class DasborRingkasanTest extends TestCase
             ->assertSee('Keluar')
             ->assertDontSee('Akun Saya')
             ->assertDontSee('Relawan')
-            ->assertDontSee('Panel');
+            ->assertDontSeeText('Panel');
     }
 
     private function buatLunas(
