@@ -417,6 +417,25 @@ Aturan:
 - R3 (Kecil, reviewer Task 5): `DonasiController::qris()` hanya memeriksa `$kanal->aktif`, tidak `$kanal->rekening?->aktif` seperti
   `TransferManual::daftarKanal()` → samakan syaratnya (404 bila Rekening nonaktif) + tes | status: terbuka
 - R2 (Kecil, reviewer Task 4): teks bantuan nominal di Sedekah masih menyebut rekening di bawah → dikerjakan di Task 5 (jawaban
-  BLOCKED butir 2) | status: terbuka
+  BLOCKED butir 2) | status: selesai (Task 5)
 - R1 (Penting, reviewer Task 2): `Dockerfile` tahap `assets` menjalankan `npm run build` tanpa `vendor/`, padahal tema Dasbor mengimpor
   `vendor/filament/.../theme.css` → tahap `vendor` baru dipakai `assets` dan `app` | status: selesai (Claude)
+- R4 (Penting, review spek; spek 18 "bukan nama Google"): Filament menampilkan `users.name` (nama Google) di `AccountWidget` dan menu
+  pengguna → `User` mengimplementasikan `Filament\Models\Contracts\HasName` dengan `getFilamentName(): string` = `$this->nama_lengkap`
+  (accessor `namaLengkap` yang ada); hapus `AccountWidget` dari `->widgets([...])` di `PengurusPanelProvider` (Ringkasan sudah punya
+  widget sendiri). Inisial di `layouts/app.blade.php` tetap dari `nama_lengkap`. Tes `DasborRingkasanTest::test_nama_dari_data_diri`:
+  user `name = 'Nama Google'` dengan Jamaah `nama = 'Nama Lengkap Contoh'` → `GET /dashboard` memuat `Nama Lengkap Contoh` dan tidak
+  memuat `Nama Google` | status: terbuka
+- R5 (Penting, review spek): panel memakai `->spa()`, jadi tautan `Kunjungi Situs` mendapat `wire:navigate` dan membuka situs publik
+  (layout lain) lewat navigasi SPA → tambah `->spaUrlExceptions(fn (): array => [url('/')])` di `PengurusPanelProvider`. Tes
+  `DasborAksesTest::test_kunjungi_situs_bukan_navigasi_spa`: HTML `/dashboard` memuat `<a` dengan `href` = `url('/')` dan label
+  `Kunjungi Situs` tanpa atribut `wire:navigate` (`\Filament\Support\Facades\FilamentView::hasSpaMode(url('/'))` false) | status: terbuka
+- R6 (Kecil, review spek; spek 9 "Terbaru (sedekah terakhir: nama, nominal, waktu)"): tab Terbaru di `⚡donatur.blade.php` tidak memakai
+  nomor urut (daftar tanpa nomor, `<ul>` bukan `<ol>`); juga ganti nama `DaftarDonatur::ambilBarisPeringkat` menjadi `ambilBarisUrutan`
+  (glosarium: hindari "peringkat") dan kata "peringkat" di docblock. Tes `DonaturTest::test_terbaru_tanpa_nomor_urut` | status: terbuka
+- R7 (Kecil, review spek): `donasi.qris` (`/donate/qris/{kanal}`) memakai middleware `['auth', 'data-diri']` seperti `donasi.bukti`.
+  Tes di `DasborTransferTest`: user dengan Data Diri belum lengkap → redirect ke `Akun::getUrl()` | status: terbuka
+- Catatan perapian (Kecil, review standar, ditunda ke tahap redesain karena markup dan logikanya dipindah apa adanya): parsing nominal
+  tiga versi (`Sedekah::buatQris`, `TransferManual::simpan`, `Relawan::bacaInputNominal`) → satu pembantu di `Rupiah`; aturan unggah bukti
+  dan `kolomUntukGalat*` disalin di beberapa halaman Dasbor; `discoverPages` ganda dan widget Ringkasan yang ditambah manual di
+  `PengurusPanelProvider`/`Ringkasan`; `SedekahSaya` mengulang kueri `DaftarDonatur`. | status: terbuka (perapian nanti)
