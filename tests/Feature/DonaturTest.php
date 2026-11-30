@@ -638,6 +638,45 @@ class DonaturTest extends TestCase
             ->assertSee('pekan ini');
     }
 
+    public function test_terbaru_tanpa_nomor_urut(): void
+    {
+        Carbon::setTestNow('2026-11-30 15:00:00');
+
+        $jamaahA = User::factory()->create(['name' => 'Jamaah Pertama']);
+        $jamaahB = User::factory()->create(['name' => 'Jamaah Kedua']);
+
+        $this->buatLunas($jamaahA, 15_000, CarbonImmutable::create(2026, 11, 20, 9, 0, 0, 'Asia/Jakarta'));
+        $this->buatLunas($jamaahB, 25_000, CarbonImmutable::create(2026, 11, 30, 14, 5, 0, 'Asia/Jakarta'));
+
+        $htmlTerbaru = $this->get(route('donatur'))
+            ->assertOk()
+            ->getContent();
+
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$htmlTerbaru, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($dom);
+
+        $this->assertSame(1, $xpath->query("//*[@id='panel-terbaru']//ul")->length);
+        $this->assertSame(0, $xpath->query("//*[@id='panel-terbaru']//ol")->length);
+
+        $barisTerbaru = $xpath->query("//*[@id='panel-terbaru']//ul/li");
+        $this->assertSame(2, $barisTerbaru->length);
+        $this->assertStringStartsWith('Jamaah Kedua', trim($barisTerbaru->item(0)->textContent));
+        $this->assertStringStartsWith('Jamaah Pertama', trim($barisTerbaru->item(1)->textContent));
+
+        $panelTerbaru = $this->isiPanel($htmlTerbaru, 'panel-terbaru');
+        $this->assertDoesNotMatchRegularExpression('/>\s*[12]\.\s*</', $panelTerbaru);
+
+        // Tab Terbesar dan Paling Rutin tetap memakai daftar bernomor (<ol>).
+        $htmlTerbesar = $this->get(route('donatur', ['tab' => 'terbesar']))
+            ->assertOk()
+            ->getContent();
+        $panelTerbesar = $this->isiPanel($htmlTerbesar, 'panel-terbesar');
+        $this->assertStringContainsString('<ol', $panelTerbesar);
+        $this->assertStringContainsString('1.', $panelTerbesar);
+        $this->assertStringContainsString('2.', $panelTerbesar);
+    }
+
     private function buatLunas(
         User $user,
         int $nominal,
