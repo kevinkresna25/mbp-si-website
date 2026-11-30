@@ -67,6 +67,13 @@ Aturan:
 - `Akun::getUrl()` = URL form Data Diri. `Sedekah::getUrl(['ref' => $referensi])` = layar QR sebuah sedekah (query string `?ref=`).
 - Nama layanan Donatur: `App\Support\Qris\DaftarDonatur` (pengganti `PapanSedekah`), periode `App\Enums\PeriodeDonatur` (pengganti
   `PeriodePapan`, kasus dan `rentang()` sama).
+- Jawaban Claude untuk Task 5 BLOCKED: (1) Sesudah konfirmasi tersimpan redirect ke `Riwayat::getUrl()` (bagian `Riwayat Donasi`).
+  (2) `riwayat.blade.php`: tautan `Kirim Konfirmasi Donasi` selalu tampil dan menaut ke `TransferManual::getUrl()` (hapus
+  `Route::has`). `sedekah.blade.php`: teks bantuan menjadi persis `Rp1.000 sampai Rp10.000.000. Untuk nominal lebih besar, gunakan
+  Transfer Manual.` dengan `Transfer Manual` sebagai tautan ke `TransferManual::getUrl()`. Kedua berkas boleh diubah di Task 5.
+  (3) `DonasiController::qris()` memakai `Cache-Control: private, max-age=3600` (gambar hanya untuk yang login); sesuaikan
+  `DonasiMasterTest`. (4) Ya: sesuaikan `DataDiriTest` dan `DonasiMasterTest` di Task 5 (pakai `TransferManual::getUrl()` dan
+  `actingAs`), dan pindahkan tes Kanal Donasi/Konfirmasi dari `DonasiPublikTest` ke `DasborTransferTest`.
 
 ## Review Focus
 
@@ -389,5 +396,7 @@ Aturan:
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
+- R2 (Kecil, reviewer Task 4): teks bantuan nominal di Sedekah masih menyebut rekening di bawah → dikerjakan di Task 5 (jawaban
+  BLOCKED butir 2) | status: terbuka
 - R1 (Penting, reviewer Task 2): `Dockerfile` tahap `assets` menjalankan `npm run build` tanpa `vendor/`, padahal tema Dasbor mengimpor
   `vendor/filament/.../theme.css` → tahap `vendor` baru dipakai `assets` dan `app` | status: selesai (Claude)
