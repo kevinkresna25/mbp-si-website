@@ -23,6 +23,10 @@
 - [2026-11-27 Papan Sedekah v2 (Terajin/Terbanyak/Istiqomah, periode, podium, tingkat) dan Nama Lengkap](implementation/2026-11-27-papan-sedekah-v2-plan.md)
 - [2026-11-29 Relawan pembangunan](implementation/2026-11-29-relawan-plan.md)
 
+## Riset
+
+- [2026-11-30 Perbandingan payment gateway (QRIS, VA BSI)](riset/2026-11-30-payment-gateway.md)
+
 ## Riwayat
 
 - [Status per tahap](implementation/status-history.md)

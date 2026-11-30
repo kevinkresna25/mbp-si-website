@@ -70,7 +70,7 @@ dipakai". Peta AG ada di `AGENTS.md`. Saat menulis rencana untuk AG, sebut skill
 | AG mentok dua putaran, bug | `mattpocock-skills:diagnosing-bugs` |
 | Sebelum klaim selesai | `superpowers:verification-before-completion` |
 | Review kode sebelum merge | `mattpocock-skills:code-review` |
-| Review keamanan (area di "Review keamanan") | `security-review` |
+| Review keamanan (area di "Review keamanan") | `security-review` (butuh `origin/HEAD`; bila belum ada, satu agen review keamanan dengan diff `main...<branch>`) |
 | Review UI sebelum merge | `better-interface` (laporan berperingkat), `better-accessibility`, `antislop-ui` |
 | Merge dan deploy uji | `autopilot`, `vm-deploy` |
 | Mengubah CLAUDE.md, AGENTS.md, skill | `mattpocock-skills:writing-for-agents`, `superpowers:writing-skills` |
@@ -88,12 +88,13 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** Relawan pembangunan selesai di `main` (`c3b961d`, 2026-11-30): Bendahara mendaftarkan relawan (nomor 001–999,
-  tidak dipakai ulang), ekor nominal ke Pembangunan tercatat untuk relawan (otomatis dari QRIS web, aksi "Catat untuk relawan" di
-  Transaksi, baris relawan di Rekap QRIS), relawan terima/tolak + pencairan + klaim di `/relawan`, Bendahara memutuskan di panel
-  grup Relawan. Sebelumnya: Papan Sedekah v2 + Nama Lengkap (`219e5bb`), QRIS dinamis dari QRIS statis masjid (`3727084`;
-  pelunasan di situs uji lewat Simulasikan, `QRIS_SIMULASI=true`), Rekap QRIS, tahap 1–5, penyederhanaan ronde 1–2, revisi Data
-  Diri, normalisasi WA, `DESIGN.md`. Butir Kecil R1–R4 rencana `2026-11-27-papan-sedekah-v2-plan.md` menunggu perapian.
+- **Posisi:** `main` = Relawan pembangunan (merge `caf2b3d`, 2026-11-30) + Symfony 8.2.0 (`26574bb`, menutup 6 advisori) +
+  dokumen. Relawan: Bendahara mendaftarkan relawan (nomor 001–999, tidak dipakai ulang); ekor nominal ke Pembangunan tercatat
+  untuk relawan (otomatis dari QRIS web, aksi "Catat untuk relawan" di Transaksi, baris relawan di Rekap QRIS); relawan
+  terima/tolak, pencairan, dan klaim di `/relawan`; Bendahara memutuskan di panel grup Relawan. Sebelumnya: Papan Sedekah v2 +
+  Nama Lengkap (`219e5bb`), QRIS dinamis dari QRIS statis masjid (`3727084`; pelunasan di situs uji lewat Simulasikan,
+  `QRIS_SIMULASI=true`), Rekap QRIS, tahap 1–5, penyederhanaan ronde 1–2, revisi Data Diri, normalisasi WA, `DESIGN.md`. Butir
+  Kecil R1–R4 rencana `2026-11-27-papan-sedekah-v2-plan.md` menunggu perapian.
 - **Deploy uji:** `26574bb` di `https://masjid.thelol.me` (2026-11-30; Relawan + Symfony 8.2.0) + data contoh `KeuanganContohSeeder`,
   `DonasiContohSeeder`, `KontenContohSeeder`, `SedekahQrisContohSeeder`, `RelawanContohSeeder`; `.env` deploy uji berisi
   `QRIS_SIMULASI=true` dan `QRIS_GERBANG=statis`; Setting `qris.statis` = QRIS poster Pembangunan. Login Google jalan (OAuth
@@ -102,12 +103,16 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   `~/backups/mbp-*-pre-tambal-symfony-20261129-231927.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik.
-- **▶ Berikutnya:** pemilik bertanya ke BSI: QRIS lain untuk infaq umum (bila tidak ada, tujuan QRIS web dibatasi ke
-  Pembangunan) dan Virtual Account BSI (grilling VA selesai 2026-11-27, keputusan di spek bagian "Donasi lewat Virtual Account
-  BSI"; dibangun sesudah jawaban BSI). Pemilik mengurus QRIS BSI langsung (awal Desember 2026) dan memilih payment gateway
-  untuk VA (riset `docs/riset/2026-11-30-payment-gateway.md`; jalur per bank di spek "Penyedia pembayaran"). Lalu pilih dari antrean: lencana permanen dan papan per Wilayah (dari grilling
-  Papan v2), Inventaris/Mustahik/Zakat. BSI
-  asli sesudah akses API keluar (perhatikan R2 rencana QRIS). Pengajuan API BSI ke cabang = **Butuh pemilik**.
+- **▶ Berikutnya:** menunggu pemilik untuk pembayaran (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
+  lewat Virtual Account BSI", revisi paling atas berlaku):
+  - **QRIS BSI langsung:** pemilik mengurus ke BSI awal Desember 2026 (API SNAP, biaya, nego bila berbayar; juga QRIS kedua untuk
+    infaq umum, bila tidak ada tujuan QRIS web dibatasi ke Pembangunan). Sesudah kredensial keluar: rencana gerbang BSI asli
+    menggantikan gerbang `statis` (perhatikan R2 rencana QRIS). Pengajuan ke cabang = **Butuh pemilik**.
+  - **VA:** banyak bank lewat payment gateway, VA BSI lewat API BSI bila lebih murah/gratis; VA hanya untuk nominal di atas
+    Rp10.000.000 (sampai itu hanya QRIS, dipilih otomatis). Pemilik memilih gateway (riset `docs/riset/2026-11-30-payment-gateway.md`:
+    Midtrans lalu Xendit) dan mengirim pertanyaan bagian 5; kode VA sesudah sandbox keluar.
+  - Sambil menunggu, grilling butir antrean: lencana permanen dan papan per Wilayah (dari grilling Papan v2), atau
+    Inventaris/Mustahik/Zakat.
 - **Antrean:** Inventaris, Mustahik, modul Zakat (ditunda pemilik 2026-11-26; Zakat butuh foto buku zakat); go-live (Saldo
   Awal, domain utama); penyesuaian atau redesain UI/UX sesudah semua fitur rilis 1 ada (`DESIGN.md` dianggap hidup). **Butuh
   pemilik:** periksa teks Kebijakan Privasi; label "data contoh" di deploy uji; Kanal Donasi, Kampanye, Rekening asli diisi
