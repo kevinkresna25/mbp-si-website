@@ -88,27 +88,27 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** `main` = Relawan pembangunan (merge `caf2b3d`, 2026-11-30) + Symfony 8.2.0 (`26574bb`, menutup 6 advisori) +
-  dokumen. Relawan: Bendahara mendaftarkan relawan (nomor 001–999, tidak dipakai ulang); ekor nominal ke Pembangunan tercatat
-  untuk relawan (otomatis dari QRIS web, aksi "Catat untuk relawan" di Transaksi, baris relawan di Rekap QRIS); relawan
-  terima/tolak, pencairan, dan klaim di `/relawan`; Bendahara memutuskan di panel grup Relawan. Sebelumnya: Papan Sedekah v2 +
-  Nama Lengkap (`219e5bb`), QRIS dinamis dari QRIS statis masjid (`3727084`; pelunasan di situs uji lewat Simulasikan,
-  `QRIS_SIMULASI=true`), Rekap QRIS, tahap 1–5, penyederhanaan ronde 1–2, revisi Data Diri, normalisasi WA, `DESIGN.md`. Butir
-  Kecil R1–R4 rencana `2026-11-27-papan-sedekah-v2-plan.md` menunggu perapian.
-- **Deploy uji:** `26574bb` di `https://masjid.thelol.me` (2026-11-30; Relawan + Symfony 8.2.0) + data contoh `KeuanganContohSeeder`,
-  `DonasiContohSeeder`, `KontenContohSeeder`, `SedekahQrisContohSeeder`, `RelawanContohSeeder`; `.env` deploy uji berisi
-  `QRIS_SIMULASI=true` dan `QRIS_GERBANG=statis`; Setting `qris.statis` = QRIS poster Pembangunan. Login Google jalan (OAuth
-  client milik pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user).
-- **Rollback terbaru:** image `mbp-website:pre-tambal-symfony` (= `c3b961d`), tanpa migrasi; cadangan
-  `~/backups/mbp-*-pre-tambal-symfony-20261129-231927.*` (resep di skill `vm-deploy`).
+- **Posisi:** `main` = struktur publik vs Dasbor (merge `dc709a1`, 2026-11-30): semua URL berbahasa Inggris (ADR 0007, nama rute
+  tetap); Dasbor Filament `/dashboard` untuk semua akun (ADR 0006), menu pengurus tetap lewat policy; Akun/Data Diri, Sedekah (+ layar
+  QR `?ref=`), Riwayat, Transfer Manual (rekening + Konfirmasi Donasi), Relawan pindah ke Dasbor; gerbang Data Diri di setiap halaman
+  Dasbor; Donasi publik tanpa rekening/QRIS statis; Donatur (`/donors`) pengganti Papan Sedekah; Hamba Allah hanya toggle per
+  transaksi; "Kunjungi Situs" dan Masuk/Dasbor sebagai jembatan. Tampilan halaman Dasbor masih markup lama (sementara). Sebelumnya:
+  Relawan (`caf2b3d`), Symfony 8.2.0, QRIS dinamis dari QRIS statis, Rekap QRIS, tahap 1–5, penyederhanaan ronde 1–2, `DESIGN.md`.
+  Perapian Kecil tertunda: R1–R4 `2026-11-27-papan-sedekah-v2-plan.md` (sebagian gugur karena Papan dihapus) dan catatan perapian di
+  `2026-11-30-struktur-publik-dasbor-plan.md`.
+- **Deploy uji:** `dc709a1` di `https://masjid.thelol.me` (2026-11-30; struktur publik vs Dasbor, migrasi `000012`) + data contoh
+  `KeuanganContohSeeder`, `DonasiContohSeeder`, `KontenContohSeeder`, `SedekahQrisContohSeeder`, `RelawanContohSeeder`; `.env` deploy
+  uji berisi `QRIS_SIMULASI=true` dan `QRIS_GERBANG=statis`; Setting `qris.statis` = QRIS poster Pembangunan. Login Google jalan (OAuth
+  client milik pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user; redirect URI tetap `/auth/google/callback`).
+- **Rollback terbaru:** image `mbp-website:pre-struktur-publik-dasbor` (= `26574bb`) + pulihkan DB (migrasi menghapus
+  `users.sembunyikan_nama`); cadangan `~/backups/mbp-*-pre-struktur-publik-dasbor-20261130-071506.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik.
-- **▶ Berikutnya (sedang jalan):** grilling 2026-11-30 disetujui pemilik → autopilot. Spek
-  `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md`, ADR 0006–0007, branch `struktur-publik-dasbor`.
-  (1) Tahap struktur: tulis rencana AG (rute Inggris, Dasbor untuk semua akun, fitur login pindah ke Dasbor, Donatur
-  pengganti Papan Sedekah, gerbang Data Diri di seluruh Dasbor, Hamba Allah per transaksi), lalu AG → review → merge → deploy
-  uji. (2) Redesain visual total lewat `impeccable` (undian arah, HP dulu; referensi PDF ASC di luar repo, lihat memori
-  camofox-vmtest). Penilaian tampilan lewat Camoufox di vmtest (MCP `camofox`, scope local).
+- **▶ Berikutnya:** tahap redesain visual total (spek `2026-11-30-publik-dasbor-redesain-design.md` bagian C): `impeccable`
+  new-work dengan undian arah (`concept-seed --replace-world` bila perlu), pemilik memilih; HP dulu lalu tablet/desktop/TV; bilah
+  bawah publik dan Dasbor; tema Dasbor (Filament, `resources/css/filament/panel/theme.css`) dan halaman Dasbor jamaah dibangun ulang;
+  render ASC boleh dipakai tanpa label (PDF di luar repo, memori camofox-vmtest). Penilaian tampilan lewat Camoufox (MCP `camofox`,
+  scope local; halaman Dasbor butuh login Google pemilik).
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):
   - **QRIS BSI langsung:** pemilik mengurus ke BSI awal Desember 2026 (API SNAP, biaya, nego bila berbayar; juga QRIS kedua untuk
@@ -117,10 +117,8 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   - **VA:** banyak bank lewat payment gateway, VA BSI lewat API BSI bila lebih murah/gratis; VA hanya untuk nominal di atas
     Rp10.000.000 (sampai itu hanya QRIS, dipilih otomatis). Pemilik memilih gateway (riset `docs/riset/2026-11-30-payment-gateway.md`:
     Midtrans lalu Xendit) dan mengirim pertanyaan bagian 5; kode VA sesudah sandbox keluar.
-  - Sambil menunggu, grilling butir antrean: lencana permanen dan papan per Wilayah (dari grilling Papan v2), atau
-    Inventaris/Mustahik/Zakat.
 - **Antrean:** Inventaris, Mustahik, modul Zakat (ditunda pemilik 2026-11-26; Zakat butuh foto buku zakat); go-live (Saldo
-  Awal, domain utama); penyesuaian atau redesain UI/UX sesudah semua fitur rilis 1 ada (`DESIGN.md` dianggap hidup). **Butuh
+  Awal, domain utama). **Butuh
   pemilik:** periksa teks Kebijakan Privasi; label "data contoh" di deploy uji; Kanal Donasi, Kampanye, Rekening asli diisi
   Bendahara lewat panel; uji sekali di subdomain Hostinger; cron `schedule:run`, batas unggah, dan IP pengunjung (CDN) di
   Hostinger saat go-live; Sedekah QRIS di produksi menunggu BSI asli (`QRIS_SIMULASI` jangan diisi); `git push` (lokal jauh di depan `origin`).

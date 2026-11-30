@@ -111,3 +111,9 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   cadangan `~/backups/mbp-db-pre-tambal-symfony-20261129-231927.sql.gz` dan
   `~/backups/mbp-storage-pre-tambal-symfony-20261129-231927.tar.gz`. Rollback cukup image. Image `pre-relawan` sudah dihapus
   (rollback ke sebelum Relawan: pulihkan cadangan DB `pre-relawan`).
+- 2026-11-30 struktur publik vs Dasbor (`dc709a1`, migrasi `000012` menghapus `users.sembunyikan_nama`; `Dockerfile` kini punya tahap
+  `vendor` untuk build tema Dasbor): image `mbp-website:pre-struktur-publik-dasbor` (= `26574bb`), cadangan
+  `~/backups/mbp-db-pre-struktur-publik-dasbor-20261130-071506.sql.gz` dan
+  `~/backups/mbp-storage-pre-struktur-publik-dasbor-20261130-071506.tar.gz`. Rollback: image + pulihkan cadangan DB. Image
+  `pre-tambal-symfony` sudah dihapus. URL verifikasi langkah 5 kini berbahasa Inggris (`/about`, `/prayer-times`, `/login`,
+  `/dashboard` → 302 ke `/login`).

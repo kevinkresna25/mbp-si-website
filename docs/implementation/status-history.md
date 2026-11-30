@@ -202,3 +202,22 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   campuran 8.1/8.2, jadi semua komponen Symfony dinaikkan seragam ke 8.2.0 (league/uri 7.10.1). Dikerjakan Claude (hanya
   `composer.lock`; AG tidak bisa menjalankan composer di container VM). `composer audit` bersih.
 - Suite VM `26574bb`: 790 lulus, Pint 313. Merge lokal `26574bb`; deploy uji tanpa migrasi; rute publik 200, log tanpa galat.
+
+## 2026-11-30 — Struktur publik vs Dasbor
+
+- Grilling ("okee sipp udah oke si dari aku"): semua yang butuh login pindah ke Dasbor untuk semua akun, publik tanpa login dan tanpa
+  rekening/QRIS statis, Donatur pengganti Papan Sedekah (tanpa podium, tingkat, grafik, Istiqomah), Hamba Allah hanya per transaksi,
+  Nama Lengkap tidak pernah dari Google dan wajib di seluruh Dasbor, URL berbahasa Inggris, redesain visual total sesudahnya. Spek
+  `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md`, ADR 0006–0007, glosarium (Dasbor, Donatur, Hamba Allah).
+- Camoufox di vmtest tersambung sebagai MCP `camofox` (scope local) untuk menilai tampilan; tangkapan HP lewat API REST-nya.
+- AG Task 1–9, R3–R7 (rencana `2026-11-30-struktur-publik-dasbor-plan.md`). Hambatan: perintah berpipa dan `git rm` berkutip/berkarakter
+  ⚡ ditolak izin (rencana diganti `git grep`, aturan izin `git rm` dilonggarkan sempit); dua run terputus saat tes VM di latar belakang
+  (dilanjutkan dari working tree); kuota AG habis di Task 7 (pemilik mengisi ulang); BLOCKED teknis di Task 3, 5, 7 dijawab Claude.
+- Review: R1 (Penting) `Dockerfile` tahap aset tanpa `vendor/` padahal tema Dasbor mengimpor CSS Filament → tahap `vendor` (Claude;
+  build tahap aset lulus di VM). Review spek: R4 (Penting) Filament menampilkan nama Google → `HasName` + `AccountWidget` dihapus; R5
+  (Penting) "Kunjungi Situs" lewat navigasi SPA → `spaUrlExceptions`; R6–R7 Kecil. Review standar: tanpa pelanggaran keras, duplikasi
+  bawaan kode lama dicatat untuk perapian. Review keamanan (agen): tanpa temuan high/medium.
+- Suite VM `5224e37`: 851 lulus, 12058 asersi, Pint 325 berkas.
+- Merge lokal `dc709a1`; deploy uji dengan migrasi `000012`, cadangan `~/backups/mbp-{db,storage}-pre-struktur-publik-dasbor-20261130-071506.*`,
+  image `mbp-website:pre-struktur-publik-dasbor` (= `26574bb`); image `pre-tambal-symfony` dihapus. 14 rute publik baru 200, rute lama
+  404, `/dashboard` 302 ke `/login`, aset https 200, log tanpa galat. Halaman Dasbor belum dilihat di peramban (butuh login Google).
