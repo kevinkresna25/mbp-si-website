@@ -228,35 +228,34 @@ new #[Title('Donatur Masjid Bukit Palma')] class extends Component
                 <p class="border-y border-neutral-200 py-6 text-neutral-600">
                     Belum ada sedekah pada periode ini.
                 </p>
+            @elseif ($tabAktif === 'terbaru')
+                <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
+                    @foreach ($daftar as $baris)
+                        <li wire:key="terbaru-{{ $loop->index }}" class="flex flex-wrap items-baseline justify-between gap-3 py-4">
+                            <span class="min-w-0">
+                                <span class="block font-semibold text-neutral-900 [overflow-wrap:anywhere]">{{ $baris['nama'] }}</span>
+                                <span class="block text-sm tabular-nums text-neutral-600">
+                                    {{ $baris['waktu']->setTimezone('Asia/Jakarta')->locale('id')->translatedFormat('j M Y, H.i') }}
+                                </span>
+                            </span>
+                            <span class="font-semibold tabular-nums text-neutral-900">
+                                {{ Rupiah::format($baris['nominal']) }}
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
             @else
                 <ol class="divide-y divide-neutral-200 border-y border-neutral-200">
                     @foreach ($daftar as $baris)
-                        @if ($tabAktif === 'terbaru')
-                            <li wire:key="terbaru-{{ $loop->index }}" class="flex flex-wrap items-baseline justify-between gap-3 py-4">
-                                <span class="flex min-w-0 items-baseline gap-x-3">
-                                    <span class="w-6 shrink-0 font-bold tabular-nums text-neutral-600">{{ $loop->iteration }}.</span>
-                                    <span class="min-w-0">
-                                        <span class="block font-semibold text-neutral-900 [overflow-wrap:anywhere]">{{ $baris['nama'] }}</span>
-                                        <span class="block text-sm tabular-nums text-neutral-600">
-                                            {{ $baris['waktu']->setTimezone('Asia/Jakarta')->locale('id')->translatedFormat('j M Y, H.i') }}
-                                        </span>
-                                    </span>
-                                </span>
-                                <span class="font-semibold tabular-nums text-neutral-900">
-                                    {{ Rupiah::format($baris['nominal']) }}
-                                </span>
-                            </li>
-                        @else
-                            <li wire:key="{{ $tabAktif }}-{{ $loop->index }}" class="flex flex-wrap items-baseline justify-between gap-3 py-4">
-                                <span class="flex min-w-0 items-baseline gap-x-3">
-                                    <span class="w-6 shrink-0 font-bold tabular-nums text-neutral-600">{{ $baris['urutan'] }}.</span>
-                                    <span class="font-semibold text-neutral-900 [overflow-wrap:anywhere]">{{ $baris['nama'] }}</span>
-                                </span>
-                                <span class="font-semibold tabular-nums text-neutral-700">
-                                    {{ $tabAktif === 'terbesar' ? Rupiah::format($baris['total']) : "{$baris['kali']} kali" }}
-                                </span>
-                            </li>
-                        @endif
+                        <li wire:key="{{ $tabAktif }}-{{ $loop->index }}" class="flex flex-wrap items-baseline justify-between gap-3 py-4">
+                            <span class="flex min-w-0 items-baseline gap-x-3">
+                                <span class="w-6 shrink-0 font-bold tabular-nums text-neutral-600">{{ $baris['urutan'] }}.</span>
+                                <span class="font-semibold text-neutral-900 [overflow-wrap:anywhere]">{{ $baris['nama'] }}</span>
+                            </span>
+                            <span class="font-semibold tabular-nums text-neutral-700">
+                                {{ $tabAktif === 'terbesar' ? Rupiah::format($baris['total']) : "{$baris['kali']} kali" }}
+                            </span>
+                        </li>
                     @endforeach
                 </ol>
             @endif

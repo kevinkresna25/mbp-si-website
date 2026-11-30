@@ -53,7 +53,7 @@ class DaftarDonatur
      */
     public static function terbesar(PeriodeDonatur $periode, CarbonImmutable $kini, int $batas = 20): Collection
     {
-        $baris = self::ambilBarisPeringkat($periode, $kini, $batas, 'SUM(sedekah_qris.nominal) as total', 'total');
+        $baris = self::ambilBarisUrutan($periode, $kini, $batas, 'SUM(sedekah_qris.nominal) as total', 'total');
 
         return self::beriUrutan($baris, 'total')->map(static fn (array $item): array => [
             'urutan' => $item['urutan'],
@@ -69,7 +69,7 @@ class DaftarDonatur
      */
     public static function palingRutin(PeriodeDonatur $periode, CarbonImmutable $kini, int $batas = 20): Collection
     {
-        $baris = self::ambilBarisPeringkat($periode, $kini, $batas, 'COUNT(*) as kali', 'kali');
+        $baris = self::ambilBarisUrutan($periode, $kini, $batas, 'COUNT(*) as kali', 'kali');
 
         return self::beriUrutan($baris, 'kali')->map(static fn (array $item): array => [
             'urutan' => $item['urutan'],
@@ -116,7 +116,7 @@ class DaftarDonatur
     }
 
     /**
-     * Urutan pengguna di daftar Paling Rutin bulan `$kini` beserta total donatur pada peringkat itu, atau null bila belum ada.
+     * Urutan pengguna di daftar Paling Rutin bulan `$kini` beserta total donatur di daftar itu, atau null bila belum ada.
      *
      * @return array{urutan: int, dari: int}|null
      */
@@ -126,7 +126,7 @@ class DaftarDonatur
             return null;
         }
 
-        $baris = self::ambilBarisPeringkat(PeriodeDonatur::Bulan, $kini, null, 'COUNT(*) as kali', 'kali');
+        $baris = self::ambilBarisUrutan(PeriodeDonatur::Bulan, $kini, null, 'COUNT(*) as kali', 'kali');
         $daftar = self::beriUrutan($baris, 'kali');
         $dari = $daftar->count();
         $userId = (int) $user->getKey();
@@ -146,7 +146,7 @@ class DaftarDonatur
     /**
      * @return Collection<int, object>
      */
-    private static function ambilBarisPeringkat(
+    private static function ambilBarisUrutan(
         PeriodeDonatur $periode,
         CarbonImmutable $kini,
         ?int $batas,
