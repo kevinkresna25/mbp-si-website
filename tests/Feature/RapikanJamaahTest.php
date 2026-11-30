@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Enums\JenisKelamin;
 use App\Enums\Role;
 use App\Enums\Wilayah;
+use App\Exceptions\DonasiException;
 use App\Filament\Resources\Jamaah\Pages\CreateJamaah;
 use App\Filament\Resources\Jamaah\Pages\EditJamaah;
 use App\Models\Jamaah;
 use App\Models\User;
+use App\Support\BarisImpor;
 use App\Support\DataJamaah;
 use App\Support\ImporJamaah;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -248,5 +250,99 @@ class RapikanJamaahTest extends TestCase
         $this->assertSame('ahmad fauzi', $barisAlamatSpasi->nama);
         $this->assertSame('   ', $barisAlamatSpasi->alamat);
         $this->assertSame($waktuLama, $barisAlamatSpasi->updated_at);
+    }
+
+    public function test_batas_panjang_alamat_diperiksa_sesudah_dirapikan(): void
+    {
+        $alamat250AwalC5 = 'c5/55 bukit palma c5/55 '.str_repeat('a', 226);
+        $alamat250BukitPalma = 'bukit palma c5/55 '.str_repeat('a', 232);
+        $alamat256Jadi255 = 'Perumahan Bukit Palma C5/55, '.str_repeat('a', 227);
+        $pesanBatas = 'Alamat paling banyak 255 karakter.';
+
+        $this->assertSame(250, mb_strlen($alamat250AwalC5));
+        $this->assertSame(250, mb_strlen($alamat250BukitPalma));
+        $this->assertSame(256, mb_strlen($alamat256Jadi255));
+
+        $user = User::factory()->tanpaDataDiri()->create();
+        $dataJamaah = app(DataJamaah::class);
+
+        foreach ([$alamat250AwalC5, $alamat250BukitPalma] as $alamatMelampaui) {
+            try {
+                $dataJamaah->simpanDataDiri($user, [
+                    'nama' => 'Ahmad Fauzi',
+                    'no_wa' => '081234567890',
+                    'jenis_kelamin' => JenisKelamin::LakiLaki,
+                    'alamat' => $alamatMelampaui,
+                ]);
+                $this->fail('Alamat yang melampaui 255 karakter sesudah dirapikan seharusnya ditolak.');
+            } catch (DonasiException $e) {
+                $this->assertSame($pesanBatas, $e->getMessage());
+            }
+        }
+        $this->assertSame(0, Jamaah::query()->count());
+
+        $tersimpanDataDiri = $dataJamaah->simpanDataDiri($user, [
+            'nama' => 'Ahmad Fauzi',
+            'no_wa' => '081234567890',
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'alamat' => $alamat256Jadi255,
+        ]);
+        $this->assertSame(255, mb_strlen((string) $tersimpanDataDiri->alamat));
+
+        $csv = "nama;alamat\n"
+            ."Warga Satu;{$alamat250AwalC5}\n"
+            ."Warga Dua;{$alamat250BukitPalma}\n"
+            ."Warga Tiga;{$alamat256Jadi255}\n";
+
+        $hasilImpor = ImporJamaah::baca($csv);
+        $this->assertCount(3, $hasilImpor);
+        $this->assertSame(BarisImpor::STATUS_SALAH, $hasilImpor[0]->status);
+        $this->assertContains($pesanBatas, $hasilImpor[0]->alasan);
+        $this->assertSame(BarisImpor::STATUS_SALAH, $hasilImpor[1]->status);
+        $this->assertContains($pesanBatas, $hasilImpor[1]->alasan);
+        $this->assertSame(BarisImpor::STATUS_SIAP, $hasilImpor[2]->status);
+
+        $petugas = User::factory()->withRoles(Role::DataJamaah)->create();
+        $jumlahImpor = ImporJamaah::simpan($csv, [2, 3, 4], $petugas);
+        $this->assertSame(1, $jumlahImpor);
+
+        $wargaTiga = Jamaah::query()->where('nama', 'Warga Tiga')->firstOrFail();
+        $this->assertSame(255, mb_strlen((string) $wargaTiga->alamat));
+
+        foreach ([$alamat250AwalC5, $alamat250BukitPalma, str_repeat('a', 256)] as $alamatFormSalah) {
+            Livewire::actingAs($petugas)
+                ->test(CreateJamaah::class)
+                ->fillForm([
+                    'nama' => 'Warga Panel Salah',
+                    'alamat' => $alamatFormSalah,
+                ])
+                ->call('create')
+                ->assertHasFormErrors(['alamat'])
+                ->assertSee($pesanBatas);
+        }
+        $this->assertDatabaseMissing('jamaah', ['nama' => 'Warga Panel Salah']);
+
+        Livewire::actingAs($petugas)
+            ->test(CreateJamaah::class)
+            ->fillForm([
+                'nama' => 'Warga Panel Sah',
+                'alamat' => $alamat256Jadi255,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $wargaPanelSah = Jamaah::query()->where('nama', 'Warga Panel Sah')->firstOrFail();
+        $this->assertSame(255, mb_strlen((string) $wargaPanelSah->alamat));
+
+        Livewire::actingAs($petugas)
+            ->test(EditJamaah::class, ['record' => $wargaPanelSah->getRouteKey()])
+            ->fillForm([
+                'alamat' => $alamat250AwalC5,
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['alamat'])
+            ->assertSee($pesanBatas);
+
+        $this->assertSame(255, mb_strlen((string) $wargaPanelSah->fresh()->alamat));
     }
 }
