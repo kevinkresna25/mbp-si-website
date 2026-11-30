@@ -857,9 +857,8 @@ class DonasiMasterTest extends TestCase
         $this->get(route('donasi.qris', $kanal))
             ->assertRedirect(route('login'));
 
-        // User baru tanpa Data Diri tetap bisa mengakses gambar QRIS sesudah masuk.
-        $tanpaDataDiri = User::factory()->tanpaDataDiri()->create();
-        $response = $this->actingAs($tanpaDataDiri)
+        $jamaah = User::factory()->create();
+        $response = $this->actingAs($jamaah)
             ->get(route('donasi.qris', $kanal));
         $response->assertOk()
             ->assertHeader('X-Content-Type-Options', 'nosniff');
@@ -876,7 +875,7 @@ class DonasiMasterTest extends TestCase
             'qris' => null,
             'aktif' => true,
         ]);
-        $this->actingAs($tanpaDataDiri)->get(route('donasi.qris', $kanalTanpaQris))->assertNotFound();
+        $this->actingAs($jamaah)->get(route('donasi.qris', $kanalTanpaQris))->assertNotFound();
 
         $kanalBerkasHilang = KanalDonasi::create([
             'nama' => 'Berkas Hilang',
@@ -885,7 +884,7 @@ class DonasiMasterTest extends TestCase
             'qris' => 'kanal-qris/tidak-ada.png',
             'aktif' => true,
         ]);
-        $this->actingAs($tanpaDataDiri)->get(route('donasi.qris', $kanalBerkasHilang))->assertNotFound();
+        $this->actingAs($jamaah)->get(route('donasi.qris', $kanalBerkasHilang))->assertNotFound();
     }
 
     public function test_qris_kanal_nonaktif_404(): void

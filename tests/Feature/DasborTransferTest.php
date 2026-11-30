@@ -240,6 +240,22 @@ class DasborTransferTest extends TestCase
         $this->assertSame("/donate/attachments/{$konfirmasi->id}", parse_url(route('donasi.bukti', $konfirmasi), PHP_URL_PATH));
     }
 
+    public function test_qris_kanal_tanpa_data_diri_ke_akun(): void
+    {
+        Storage::fake('local');
+
+        $qris = UploadedFile::fake()->image('qris-kanal.png')->store('kanal-qris', 'local');
+        $kanal = $this->buatKanal(['qris' => $qris]);
+        $user = User::factory()->tanpaDataDiri()->create();
+        $url = route('donasi.qris', $kanal);
+
+        $this->actingAs($user)
+            ->get($url)
+            ->assertRedirect(Akun::getUrl())
+            ->assertSessionHas('status', 'Lengkapi Data Diri dulu untuk melanjutkan.')
+            ->assertSessionHas('url.intended', $url);
+    }
+
     public function test_qris_kanal_dengan_rekening_nonaktif_404(): void
     {
         Storage::fake('local');
