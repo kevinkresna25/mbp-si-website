@@ -29,6 +29,7 @@ use App\Filament\Resources\Unit\UnitResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Filament\Support\Facades\FilamentView;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -57,6 +58,20 @@ class DasborAksesTest extends TestCase
         $response->assertSee('Kunjungi Situs');
         $response->assertSee('href="'.route('beranda').'"', false);
         $response->assertDontSeeText('Panel');
+    }
+
+    public function test_kunjungi_situs_bukan_navigasi_spa(): void
+    {
+        $jamaah = User::factory()->create();
+
+        $response = $this->actingAs($jamaah)->get('/dashboard');
+
+        $response->assertOk();
+        $this->assertFalse(FilamentView::hasSpaMode(url('/')));
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(url('/'), '/').'")(?![^>]*wire:navigate)[^>]*>(?:(?!<\/a>).)*?Kunjungi Situs(?:(?!<\/a>).)*?<\/a>/s',
+            $response->getContent(),
+        );
     }
 
     public function test_jamaah_biasa_ditolak_di_setiap_menu_pengurus(): void
