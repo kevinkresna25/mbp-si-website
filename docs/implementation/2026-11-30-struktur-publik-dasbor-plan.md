@@ -76,6 +76,12 @@ Aturan:
   `actingAs`), dan pindahkan tes Kanal Donasi/Konfirmasi dari `DonasiPublikTest` ke `DasborTransferTest`.
 - Catatan Claude: run Task 5 terputus (`git rm` tanpa kutip ditolak; izin sudah diperbaiki) sesudah commit tes merah `5e78c23`;
   perubahan implementasi masih belum di-commit di working tree. Lanjutkan dari situ (jangan dibuang).
+- Jawaban Claude untuk Task 7 BLOCKED: (1) (A) peringkat kompetisi standar: nilai sama → `urutan` sama (`1, 2, 2, 4`); urutan baris
+  tetap `pertama_at` lalu `user_id`; berlaku juga untuk `urutanRutin` (`dari` = jumlah user dalam peringkat). (2) (A) `Lihat Donatur`.
+  (3a) Hanya panel tab aktif yang dirender; perbarui `SedekahQrisContohSeederTest` untuk memeriksa `?tab=terbesar`. (3b) Baris
+  `Hamba Allah: {n} sedekah, Rp{total}` tanpa akhiran periode, hanya di tab Terbesar dan Paling Rutin (di Terbaru, sedekah bertanda
+  sudah tampil per baris sebagai `Hamba Allah`). (4) `'/papan-sedekah'` di `RuteInggrisTest` tetap; pemeriksaan grep Task 7 memakai
+  `git grep -n -E "PapanSedekah|TingkatSedekah|PeriodePapan|papan-sedekah" -- app resources database tests ":!tests/Feature/RuteInggrisTest.php"`.
 
 ## Review Focus
 
@@ -402,6 +408,8 @@ Aturan:
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
+- R3 (Kecil, reviewer Task 5): `DonasiController::qris()` hanya memeriksa `$kanal->aktif`, tidak `$kanal->rekening?->aktif` seperti
+  `TransferManual::daftarKanal()` → samakan syaratnya (404 bila Rekening nonaktif) + tes | status: terbuka
 - R2 (Kecil, reviewer Task 4): teks bantuan nominal di Sedekah masih menyebut rekening di bawah → dikerjakan di Task 5 (jawaban
   BLOCKED butir 2) | status: terbuka
 - R1 (Penting, reviewer Task 2): `Dockerfile` tahap `assets` menjalankan `npm run build` tanpa `vendor/`, padahal tema Dasbor mengimpor
