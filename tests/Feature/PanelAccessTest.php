@@ -17,28 +17,28 @@ class PanelAccessTest extends TestCase
     {
         $this->assertSame(url('/login'), route('login'));
 
-        $this->get('/panel')
+        $this->get('/dashboard')
             ->assertRedirect(route('login'));
     }
 
-    public function test_jamaah_gets_403(): void
+    public function test_jamaah_can_open_dashboard(): void
     {
         $jamaah = User::factory()->create();
 
         $this->actingAs($jamaah)
-            ->get('/panel')
-            ->assertForbidden();
+            ->get('/dashboard')
+            ->assertOk();
     }
 
     public function test_pengurus_can_open_panel(): void
     {
         $pengurus = User::factory()->withRoles(Role::Bendahara)->create();
 
-        $response = $this->actingAs($pengurus)->get('/panel');
+        $response = $this->actingAs($pengurus)->get('/dashboard');
 
         $response->assertOk();
         $response->assertSee('Masjid Bukit Palma');
-        $this->assertSame(url('/panel'), route('filament.panel.pages.dashboard'));
+        $this->assertSame(url('/dashboard'), route('filament.panel.pages.dashboard'));
     }
 
     public function test_panel_logout_logs_out(): void
@@ -58,7 +58,7 @@ class PanelAccessTest extends TestCase
     {
         $admin = User::factory()->withRoles(Role::Admin)->create();
 
-        $response = $this->actingAs($admin)->get('/panel');
+        $response = $this->actingAs($admin)->get('/dashboard');
 
         $response->assertOk();
         $response->assertSee(asset('images/logo-mbp.webp'), false);
@@ -69,7 +69,7 @@ class PanelAccessTest extends TestCase
     {
         $admin = User::factory()->withRoles(Role::Admin)->create();
 
-        $response = $this->actingAs($admin)->get('/panel');
+        $response = $this->actingAs($admin)->get('/dashboard');
 
         $response->assertOk();
         $response->assertDontSee('fonts.bunny.net', false);
@@ -81,7 +81,7 @@ class PanelAccessTest extends TestCase
     {
         $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
 
-        $this->actingAs($bendahara)->get('/panel/kanal-donasi')->assertOk();
+        $this->actingAs($bendahara)->get('/dashboard/donation-channels')->assertOk();
 
         $colors = FilamentColor::getColors();
         $this->assertArrayHasKey('primary', $colors);
