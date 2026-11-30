@@ -74,6 +74,8 @@ Aturan:
   (3) `DonasiController::qris()` memakai `Cache-Control: private, max-age=3600` (gambar hanya untuk yang login); sesuaikan
   `DonasiMasterTest`. (4) Ya: sesuaikan `DataDiriTest` dan `DonasiMasterTest` di Task 5 (pakai `TransferManual::getUrl()` dan
   `actingAs`), dan pindahkan tes Kanal Donasi/Konfirmasi dari `DonasiPublikTest` ke `DasborTransferTest`.
+- Catatan Claude: run Task 5 terputus (`git rm` tanpa kutip ditolak; izin sudah diperbaiki) sesudah commit tes merah `5e78c23`;
+  perubahan implementasi masih belum di-commit di working tree. Lanjutkan dari situ (jangan dibuang).
 
 ## Review Focus
 
