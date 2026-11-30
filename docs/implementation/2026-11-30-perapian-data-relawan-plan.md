@@ -251,3 +251,9 @@ Aturan:
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
+- R1 (Kecil, reviewer Task 2): `theme.css` Dasbor tidak memindai `resources/views/components`, kelas fokus `<x-isian-rupiah>` tidak
+  terbangun → tambah `@source` | status: selesai (Claude)
+- R2 (Kecil, reviewer Task 5): `simpanDraf`/`ubahDraf` bisa gagal deadlock (QueryException) saat dua pengelola memilih nomor yang sama →
+  `DB::transaction(..., attempts: 3)` | status: selesai (Claude)
+- Catatan (Kecil, dibiarkan): token alamat huruf-angka umum seperti `ke-2` menjadi `KE-2`; kueri Jamaah ganda di `Kontak::kirim`;
+  `orderBy` berlebih sebelum `chunkById` di migrasi 000013; fallback `?? []` di `saranNomorBerikutnya`. | status: terbuka (perapian nanti)
