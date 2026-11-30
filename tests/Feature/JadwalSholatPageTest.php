@@ -37,10 +37,10 @@ class JadwalSholatPageTest extends TestCase
             'isya' => 0,
         ]);
 
-        $response = $this->get('/jadwal-sholat');
+        $response = $this->get('/prayer-times');
 
         $response->assertOk();
-        $this->assertSame(url('/jadwal-sholat'), route('jadwal-sholat'));
+        $this->assertSame(url('/prayer-times'), route('jadwal-sholat'));
         $response->assertSee('<title>Jadwal Sholat — Masjid Bukit Palma</title>', false);
 
         foreach (['Imsak', 'Subuh', 'Terbit', 'Dzuhur', 'Ashar', 'Maghrib', 'Isya'] as $waktu) {
@@ -131,7 +131,7 @@ class JadwalSholatPageTest extends TestCase
         $jadwal = JadwalSholat::hari(CarbonImmutable::parse('2026-11-23', 'Asia/Jakarta'));
         $this->assertContains($jadwal['dzuhur'], ['11:20', '11:21', '11:22']);
 
-        $this->get('/jadwal-sholat')
+        $this->get('/prayer-times')
             ->assertOk()
             ->assertSee($jadwal['dzuhur']);
     }

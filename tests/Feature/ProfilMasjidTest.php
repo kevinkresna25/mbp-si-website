@@ -41,7 +41,7 @@ class ProfilMasjidTest extends TestCase
 
         $this->assertNull(ProfilMasjid::nomorWaMe());
 
-        $response = $this->get('/profil');
+        $response = $this->get('/about');
         $response->assertOk()
             ->assertSee('Masjid Bukit Palma')
             ->assertSee('Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197')
@@ -147,7 +147,7 @@ class ProfilMasjidTest extends TestCase
         // Kembalikan nomor Indonesia untuk memeriksa halaman publik.
         ProfilMasjid::simpan(['no_wa' => '081234567890'], $sekretariat);
 
-        $halaman = $this->get('/profil');
+        $halaman = $this->get('/about');
         $halaman->assertOk()
             ->assertSee('Jl. Bukit Palma Blok C1, Surabaya')
             ->assertSee('2009')
@@ -219,7 +219,7 @@ class ProfilMasjidTest extends TestCase
             'tautan_peta' => 'javascript:alert(13)',
         ]);
 
-        $response = $this->get('/profil');
+        $response = $this->get('/about');
         $response->assertOk()
             ->assertSee('Sejarah langsung DB')
             ->assertSee('Misi bersih')
@@ -378,7 +378,7 @@ class ProfilMasjidTest extends TestCase
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $response = $this->get('/profil');
+        $response = $this->get('/about');
         $response->assertOk()
             ->assertSee('Masjid Bukit Palma')
             ->assertSee('Misi')
@@ -401,7 +401,7 @@ class ProfilMasjidTest extends TestCase
         Route::get('/__uji-kontak', fn (): string => 'ok')->name('kontak');
         app('router')->getRoutes()->refreshNameLookups();
 
-        $denganRoute = $this->get('/profil');
+        $denganRoute = $this->get('/about');
         $denganRoute->assertOk()
             ->assertSee('Struktur Organisasi')
             ->assertSee('Kontak');

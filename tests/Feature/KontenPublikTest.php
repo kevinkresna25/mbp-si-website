@@ -350,7 +350,7 @@ class KontenPublikTest extends TestCase
         ]);
 
         $this->get(route('kegiatan.detail', $tersembunyi))->assertNotFound();
-        $this->get('/kegiatan/'.$rutin->id)->assertNotFound();
+        $this->get('/events/'.$rutin->id)->assertNotFound();
     }
 
     public function test_halaman_kabar_daftar_paginasi_dan_keadaan_kosong(): void
@@ -508,7 +508,7 @@ class KontenPublikTest extends TestCase
         ]);
 
         $this->get(route('kabar.detail', $tersembunyi))->assertNotFound();
-        $this->get('/kabar/'.$kabar->id)->assertNotFound();
+        $this->get('/news/'.$kabar->id)->assertNotFound();
     }
 
     public function test_halaman_galeri_gabungan_sampul_tanpa_gambar_batas_60_dan_keadaan_kosong(): void

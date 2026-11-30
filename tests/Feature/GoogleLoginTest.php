@@ -18,7 +18,7 @@ class GoogleLoginTest extends TestCase
 
     public function test_masuk_page_has_google_button(): void
     {
-        $this->assertSame(url('/masuk'), route('login'));
+        $this->assertSame(url('/login'), route('login'));
 
         $response = $this->get(route('login'));
 
@@ -319,7 +319,7 @@ class GoogleLoginTest extends TestCase
     public function test_logout(): void
     {
         $user = User::factory()->create();
-        $this->assertSame(url('/keluar'), route('logout'));
+        $this->assertSame(url('/logout'), route('logout'));
 
         $response = $this->actingAs($user)
             ->withSession(['marker' => 'aktif'])

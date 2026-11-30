@@ -45,12 +45,12 @@ class KeuanganPublikTest extends TestCase
             'bukti' => null,
         ], $staf);
 
-        $this->get('/keuangan')
+        $this->get('/finance')
             ->assertOk()
             ->assertSee('Laporan keuangan belum tersedia.')
             ->assertDontSee('555.000');
 
-        $this->get('/keuangan?bulan=2026-11')
+        $this->get('/finance?bulan=2026-11')
             ->assertOk()
             ->assertSee('Laporan keuangan belum tersedia.')
             ->assertDontSee('555.000');
@@ -101,7 +101,7 @@ class KeuanganPublikTest extends TestCase
             'bukti' => null,
         ], $staf);
 
-        $response = $this->get('/keuangan');
+        $response = $this->get('/finance');
 
         $response->assertOk()
             ->assertSee('Oktober 2026')
@@ -165,7 +165,7 @@ class KeuanganPublikTest extends TestCase
             'bukti' => null,
         ], $staf);
 
-        $this->get('/keuangan')
+        $this->get('/finance')
             ->assertOk()
             ->assertDontSee('Bayar ke Pak Ahmad')
             ->assertDontSee('Titipan keluarga Pak Budi')
@@ -214,7 +214,7 @@ class KeuanganPublikTest extends TestCase
         ], $bendahara);
 
         // Bulan tertutup lama bisa dipilih via query ?bulan=YYYY-MM.
-        $september = $this->get('/keuangan?bulan=2026-09');
+        $september = $this->get('/finance?bulan=2026-09');
         $september->assertOk()
             ->assertSee('September 2026')
             ->assertSee('Infaq Kotak Harian')
@@ -232,7 +232,7 @@ class KeuanganPublikTest extends TestCase
         );
 
         foreach (['2026-11', 'bukan-bulan', '2026-13', '2026-00'] as $invalid) {
-            $this->get('/keuangan?bulan='.urlencode($invalid))
+            $this->get('/finance?bulan='.urlencode($invalid))
                 ->assertOk()
                 ->assertSee('Oktober 2026')
                 ->assertSee('Infaq Kotak Jumat')
@@ -240,7 +240,7 @@ class KeuanganPublikTest extends TestCase
                 ->assertDontSee('777.777');
         }
 
-        $this->get('/keuangan?bulan[]=2026-10')
+        $this->get('/finance?bulan[]=2026-10')
             ->assertOk()
             ->assertSee('Oktober 2026')
             ->assertDontSee('777.777');
@@ -256,7 +256,7 @@ class KeuanganPublikTest extends TestCase
             $beranda->getContent(),
         );
 
-        $keuangan = $this->get('/keuangan');
+        $keuangan = $this->get('/finance');
         $keuangan->assertOk();
 
         $this->assertSame(1, substr_count($keuangan->getContent(), 'aria-current="page"'));

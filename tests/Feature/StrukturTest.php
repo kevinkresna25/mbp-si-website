@@ -546,7 +546,7 @@ class StrukturTest extends TestCase
 
     public function test_halaman_publik_struktur_kosong_bertingkat_heading_dan_periode(): void
     {
-        $this->assertSame(url('/struktur-organisasi'), route('struktur'));
+        $this->assertSame(url('/organization'), route('struktur'));
 
         // Keadaan kosong (termasuk bila hanya ada Unit kosong / kursi kosong).
         $unitKosong = Unit::create(['nama' => 'Unit Belum Terisi', 'urutan' => 1]);

@@ -28,7 +28,7 @@ class PublicPagesTest extends TestCase
 
     public function test_profil_shows_facts(): void
     {
-        $response = $this->get('/profil');
+        $response = $this->get('/about');
 
         $response->assertOk();
         $response->assertSee('2008');
@@ -61,7 +61,7 @@ class PublicPagesTest extends TestCase
             $beranda->getContent(),
         );
 
-        $profil = $this->get('/profil');
+        $profil = $this->get('/about');
         $profil->assertOk();
         $this->assertSame(1, substr_count($profil->getContent(), 'aria-current="page"'));
         $this->assertMatchesRegularExpression(

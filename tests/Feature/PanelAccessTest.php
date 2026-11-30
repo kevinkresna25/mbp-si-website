@@ -15,7 +15,7 @@ class PanelAccessTest extends TestCase
 
     public function test_guest_is_redirected_to_masuk(): void
     {
-        $this->assertSame(url('/masuk'), route('login'));
+        $this->assertSame(url('/login'), route('login'));
 
         $this->get('/panel')
             ->assertRedirect(route('login'));

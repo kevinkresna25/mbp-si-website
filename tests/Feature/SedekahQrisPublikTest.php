@@ -285,7 +285,7 @@ class SedekahQrisPublikTest extends TestCase
             ->assertOk()
             ->assertSee('Jazakallah khair, sedekah Anda sudah tercatat.')
             ->assertSee('Lihat Papan Sedekah')
-            ->assertSee('href="'.url('/papan-sedekah').'"', false)
+            ->assertSee('href="'.url('/donors').'"', false)
             ->assertDontSee('wire:poll.5s', false)
             ->assertDontSee('Menunggu pembayaran…')
             ->assertDontSee('aria-label="QR sedekah', false)

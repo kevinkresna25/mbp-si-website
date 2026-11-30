@@ -233,14 +233,14 @@ class KontakTest extends TestCase
 
     public function test_halaman_kontak_menampilkan_form_jebakan_catatan_dan_info_profil(): void
     {
-        $this->assertSame(url('/kontak'), route('kontak'));
+        $this->assertSame(url('/contact'), route('kontak'));
 
         // Kaki halaman dan Profil menautkan ke halaman Kontak.
         $this->get('/')
             ->assertOk()
             ->assertSee('href="'.route('kontak').'"', false);
 
-        $this->get('/profil')
+        $this->get('/about')
             ->assertOk()
             ->assertSee('href="'.route('kontak').'"', false);
 

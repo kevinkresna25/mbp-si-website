@@ -16,16 +16,16 @@ class TrustedProxyTest extends TestCase
     {
         $this->withServerVariables(['REMOTE_ADDR' => '172.18.0.5'])
             ->withHeaders(self::FORWARDED)
-            ->get('/profil')
+            ->get('/about')
             ->assertOk()
-            ->assertSee('href="https://masjid.thelol.me/profil"', false);
+            ->assertSee('href="https://masjid.thelol.me/about"', false);
     }
 
     public function test_forwarded_headers_from_public_address_are_ignored(): void
     {
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
             ->withHeaders(self::FORWARDED)
-            ->get('/profil')
+            ->get('/about')
             ->assertOk()
             ->assertDontSee('https://masjid.thelol.me', false);
     }

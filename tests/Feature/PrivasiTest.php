@@ -12,7 +12,7 @@ class PrivasiTest extends TestCase
 
     public function test_halaman_kebijakan_privasi_menampilkan_teks_heading_h2_dan_tautan(): void
     {
-        $this->assertSame(url('/kebijakan-privasi'), route('privasi'));
+        $this->assertSame(url('/privacy'), route('privasi'));
         $this->assertTrue(Route::has('privasi'));
         $this->assertTrue(Route::has('kontak'));
         $this->assertTrue(Route::has('akun'));

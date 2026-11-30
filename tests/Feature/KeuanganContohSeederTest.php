@@ -98,7 +98,7 @@ class KeuanganContohSeederTest extends TestCase
         $this->assertTrue(TutupBuku::query()->where('tahun', 2026)->where('bulan', 9)->exists());
         $this->assertTrue(TutupBuku::query()->where('tahun', 2026)->where('bulan', 10)->exists());
 
-        $this->get('/keuangan')
+        $this->get('/finance')
             ->assertOk()
             ->assertSee('Oktober 2026')
             ->assertSee('September 2026')
@@ -165,7 +165,7 @@ class KeuanganContohSeederTest extends TestCase
         $this->assertTrue(TutupBuku::query()->where('tahun', 2026)->where('bulan', 1)->exists());
         $this->assertTrue(TutupBuku::query()->where('tahun', 2026)->where('bulan', 2)->exists());
 
-        $this->get('/keuangan')
+        $this->get('/finance')
             ->assertOk()
             ->assertSee('Februari 2026')
             ->assertSee('Januari 2026');
@@ -182,7 +182,7 @@ class KeuanganContohSeederTest extends TestCase
         $this->assertTrue(TutupBuku::query()->where('tahun', 2025)->where('bulan', 11)->exists());
         $this->assertTrue(TutupBuku::query()->where('tahun', 2025)->where('bulan', 12)->exists());
 
-        $this->get('/keuangan')
+        $this->get('/finance')
             ->assertOk()
             ->assertSee('Desember 2025')
             ->assertSee('November 2025');

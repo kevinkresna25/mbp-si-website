@@ -879,7 +879,7 @@ class TransaksiResourceTest extends TestCase
         ], $staf);
 
         $this->get(route('keuangan.bukti', $transaksi))
-            ->assertRedirect('/masuk');
+            ->assertRedirect('/login');
     }
 
     public function test_transfer_pindah_dana_saldo_awal_dan_penyesuaian_lewat_aksi(): void

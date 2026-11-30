@@ -137,7 +137,7 @@ class DonasiContohSeederTest extends TestCase
             $this->assertSame('image/png', $ukuran['mime']);
         }
 
-        $this->get('/donasi')
+        $this->get('/donate')
             ->assertOk()
             ->assertSee('Atap dan Menara (contoh)')
             ->assertSee('Infaq Masjid (contoh)')

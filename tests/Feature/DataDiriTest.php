@@ -331,10 +331,10 @@ class DataDiriTest extends TestCase
         ]);
 
         $this->actingAs($user)->get('/')->assertOk();
-        $this->actingAs($user)->get('/donasi')->assertOk();
-        $this->actingAs($user)->get('/profil')->assertOk();
-        $this->actingAs($user)->get('/keuangan')->assertOk();
-        $this->actingAs($user)->get('/jadwal-sholat')->assertOk();
+        $this->actingAs($user)->get('/donate')->assertOk();
+        $this->actingAs($user)->get('/about')->assertOk();
+        $this->actingAs($user)->get('/finance')->assertOk();
+        $this->actingAs($user)->get('/prayer-times')->assertOk();
     }
 
     public function test_halaman_publik_tetap_terbuka_tanpa_data_diri(): void
@@ -342,9 +342,9 @@ class DataDiriTest extends TestCase
         $user = User::factory()->tanpaDataDiri()->create();
 
         $this->actingAs($user)->get('/')->assertOk();
-        $this->actingAs($user)->get('/profil')->assertOk();
-        $this->actingAs($user)->get('/keuangan')->assertOk();
-        $this->actingAs($user)->get('/jadwal-sholat')->assertOk();
+        $this->actingAs($user)->get('/about')->assertOk();
+        $this->actingAs($user)->get('/finance')->assertOk();
+        $this->actingAs($user)->get('/prayer-times')->assertOk();
     }
 
     public function test_keluar_tetap_bisa(): void

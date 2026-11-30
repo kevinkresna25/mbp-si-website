@@ -27,7 +27,7 @@ class KontenGambarRouteTest extends TestCase
         ]);
 
         $url = route('kegiatan.gambar', $kegiatan);
-        $this->assertSame(url('/kegiatan/'.$kegiatan->slug.'/gambar'), $url);
+        $this->assertSame(url('/events/'.$kegiatan->slug.'/image'), $url);
 
         $response = $this->get($url);
         $response->assertOk()
@@ -85,7 +85,7 @@ class KontenGambarRouteTest extends TestCase
             'gambar' => $pathSah,
             'tampil' => true,
         ]);
-        $this->get('/kegiatan/'.$aktif->id.'/gambar')->assertNotFound();
+        $this->get('/events/'.$aktif->id.'/image')->assertNotFound();
     }
 
     public function test_gambar_kabar_tampil_dapat_diakses_publik(): void
@@ -101,7 +101,7 @@ class KontenGambarRouteTest extends TestCase
         ]);
 
         $url = route('kabar.gambar', $kabar);
-        $this->assertSame(url('/kabar/'.$kabar->slug.'/gambar'), $url);
+        $this->assertSame(url('/news/'.$kabar->slug.'/image'), $url);
 
         $response = $this->get($url);
         $response->assertOk()
@@ -154,6 +154,6 @@ class KontenGambarRouteTest extends TestCase
             'gambar' => $pathSah,
             'tampil' => true,
         ]);
-        $this->get('/kabar/'.$aktif->id.'/gambar')->assertNotFound();
+        $this->get('/news/'.$aktif->id.'/image')->assertNotFound();
     }
 }

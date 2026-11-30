@@ -596,7 +596,7 @@ class LaporanBulananTest extends TestCase
 
         $url = LaporanKeuangan::getUrl();
 
-        $this->get($url)->assertRedirect('/masuk');
+        $this->get($url)->assertRedirect('/login');
         $this->actingAs($jamaah)->get($url)->assertForbidden();
         $this->actingAs($admin)->get($url)->assertForbidden();
         $this->actingAs($staf)->get($url)->assertOk();
@@ -639,7 +639,7 @@ class LaporanBulananTest extends TestCase
 
         $url = route('keuangan.cetak', ['tahun' => 2026, 'bulan' => 11]);
 
-        $this->get($url)->assertRedirect('/masuk');
+        $this->get($url)->assertRedirect('/login');
         $this->actingAs($admin)->get($url)->assertForbidden();
         $this->actingAs($jamaah)->get($url)->assertForbidden();
         $this->actingAs($pimpinan)->get($url)->assertOk();
@@ -655,8 +655,8 @@ class LaporanBulananTest extends TestCase
             ->assertDontSee('@vite', false)
             ->assertDontSee('fi-sidebar', false);
 
-        $this->actingAs($staf)->get('/keuangan/cetak/2026/13')->assertNotFound();
-        $this->actingAs($staf)->get('/keuangan/cetak/bukan/11')->assertNotFound();
+        $this->actingAs($staf)->get('/finance/print/2026/13')->assertNotFound();
+        $this->actingAs($staf)->get('/finance/print/bukan/11')->assertNotFound();
     }
 
     public function test_versi_cetak_memakai_alamat_dari_profil_masjid(): void
@@ -882,7 +882,7 @@ class LaporanBulananTest extends TestCase
 
         $url = TutupBukuPage::getUrl();
 
-        $this->get($url)->assertRedirect('/masuk');
+        $this->get($url)->assertRedirect('/login');
 
         foreach ([$staf, $pimpinan, $admin, $jamaah] as $pengguna) {
             $this->actingAs($pengguna)->get($url)->assertForbidden();
