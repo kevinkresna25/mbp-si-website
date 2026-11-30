@@ -22,6 +22,7 @@ use App\Support\Qris\DaftarDonatur;
 use App\Support\Relawan\RelawanLayanan;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Filament\Widgets\AccountWidget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -250,6 +251,25 @@ class DasborRingkasanTest extends TestCase
             ->assertDontSee('Akun Saya')
             ->assertDontSee('Relawan')
             ->assertDontSeeText('Panel');
+    }
+
+    public function test_nama_dari_data_diri(): void
+    {
+        $user = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Nama Google',
+        ]);
+        Jamaah::factory()->create([
+            'user_id' => $user->id,
+            'nama' => 'Nama Lengkap Contoh',
+            'email' => $user->email,
+        ]);
+
+        $this->actingAs($user)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertDontSeeLivewire(AccountWidget::class)
+            ->assertSee('Nama Lengkap Contoh')
+            ->assertDontSee('Nama Google');
     }
 
     private function buatLunas(
