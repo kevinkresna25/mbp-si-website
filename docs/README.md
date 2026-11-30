@@ -5,6 +5,7 @@
 - [2026-11-23 Alur kerja Claude–AG](superpowers/specs/2026-11-23-claude-ag-workflow-design.md)
 - [2026-11-23 Rilis 1](superpowers/specs/2026-11-23-rilis-1-design.md) (modul, Peran, tahap)
 - [2026-11-26 QRIS dinamis, papan skor, relawan pembangunan](superpowers/specs/2026-11-26-qris-dinamis-relawan-design.md) (keputusan grilling)
+- [2026-11-30 Publik vs Dasbor, Donatur, redesain](superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md) (keputusan grilling)
 
 ## Rencana
 
@@ -38,5 +39,7 @@
 - [0003 Keuangan: Dana × Rekening, tanpa hapus](adr/0003-keuangan-dana-rekening-tanpa-hapus.md)
 - [0004 Batas rilis 1](adr/0004-batas-rilis-1.md)
 - [0005 Jamaah terpisah dari akun](adr/0005-jamaah-terpisah-dari-akun.md)
+- [0006 Publik tanpa login, Dasbor untuk semua akun](adr/0006-publik-tanpa-login-dasbor-untuk-semua.md)
+- [0007 URL berbahasa Inggris](adr/0007-url-berbahasa-inggris.md)
 
 Glosarium: [`CONTEXT.md`](../CONTEXT.md).

@@ -1,19 +1,20 @@
 # Masjid Bukit Palma
 
-Website publik dan panel pengurus Takmir Masjid Bukit Palma Surabaya: keuangan, zakat, jamaah, inventaris,
+Website publik dan Dasbor Takmir Masjid Bukit Palma Surabaya: keuangan, zakat, jamaah, inventaris,
 dan konten untuk jamaah. Menggantikan masjidku.net.
 
 ## Orang dan peran
 
 **Jamaah**:
 Orang yang tercatat di data jamaah, dengan atau tanpa akun Google. Yang punya akun bisa mengubah Data Diri,
-mengirim Konfirmasi Donasi, dan melihat riwayat donasinya sendiri; yang tanpa akun dicatat oleh pengurus.
+bersedekah, mengirim Konfirmasi Donasi, dan melihat riwayat donasinya sendiri di Dasbor; yang tanpa akun dicatat
+oleh pengurus.
 _Avoid_: user, member, anggota
 
 **Data Diri**:
-Isian tentang seorang Jamaah yang boleh ia lihat dan ubah sendiri: nama, nomor WhatsApp, jenis kelamin,
-alamat. Jamaah yang login wajib melengkapi keempatnya sebelum fitur yang butuh login bisa dipakai; pengurus
-yang mencatat Jamaah hanya wajib mengisi nama dan alamat. Catatan pengurus tentang Jamaah bukan bagian Data Diri.
+Isian tentang seorang Jamaah yang boleh ia lihat dan ubah sendiri: Nama Lengkap (diketik sendiri, bukan nama
+akun Google), nomor WhatsApp, jenis kelamin, alamat. Siapa pun yang login wajib melengkapi keempatnya sebelum
+bagian Dasbor mana pun bisa dipakai; pengurus yang mencatat Jamaah lain hanya wajib mengisi nama dan alamat. Catatan pengurus tentang Jamaah bukan bagian Data Diri.
 
 **Wilayah**:
 Golongan tempat tinggal Jamaah: Dalam perum (Perumahan Bukit Palma), Luar perum, atau Perlu dicek. Ditebak dari
@@ -30,9 +31,15 @@ Jamaah yang diberi satu peran atau lebih oleh Admin.
 _Avoid_: admin (untuk semua pengurus), staff
 
 **Peran**:
-Kumpulan hak akses di panel: Admin, Pimpinan, Bendahara, Staf Keuangan, Panitia Zakat, Sekretariat,
+Kumpulan hak akses pengurus di Dasbor: Admin, Pimpinan, Bendahara, Staf Keuangan, Panitia Zakat, Sekretariat,
 Publikasi, Data Jamaah, Inventaris. Daftarnya tetap; Admin hanya memberikan dan mencabut.
 _Avoid_: role (di teks untuk pemilik), jabatan
+
+**Dasbor**:
+Bagian website untuk semua yang login. Jamaah melihat sedekah, riwayat, Data Diri, dan (bila Relawan) urusan
+relawannya; pengurus melihat itu ditambah menu sesuai Peran. Semua yang butuh login ada di Dasbor; halaman publik
+tidak pernah meminta login.
+_Avoid_: panel, admin, halaman akun
 
 **Jabatan**:
 Kedudukan seseorang di Struktur Organisasi (Ketua Umum, Koord, PJ, Sekretaris I). Teks bebas, tidak memberi
@@ -125,8 +132,8 @@ Saldo per Dana dan per Rekening pada hari peralihan dari masjidku.net. Bukan pem
 ## Donasi
 
 **Kanal Donasi**:
-Cara memberi donasi yang ditampilkan ke publik, terikat ke satu Dana dan satu Rekening bank tempat uangnya
-masuk. Menampilkan nomor dari Rekening itu, dan QRIS bila ada.
+Rekening tujuan transfer manual, terikat ke satu Dana dan satu Rekening bank tempat uangnya masuk. Nomornya
+hanya tampil di Dasbor (sesudah login), di jalur transfer manual + Konfirmasi Donasi; tidak pernah di halaman publik.
 _Avoid_: metode pembayaran
 
 **Konfirmasi Donasi**:
@@ -154,13 +161,20 @@ Pencatatan QRIS poster/kotak per periode: total QRIS periode itu dari aplikasi m
 sudah lunas di periode yang sama; sisanya menjadi satu Transaksi. Periode berikutnya selalu mulai sehari sesudah rekap
 terakhir, jadi tidak ada hari yang terlewat.
 
-**Papan Sedekah**:
-Peringkat Sedekah QRIS: Terajin (berapa kali), Terbanyak (total rupiah), dan Istiqomah (pekan berturut-turut).
-Sedekah dengan nama disembunyikan tidak ikut peringkat dan dihitung bersama sebagai **Hamba Allah**.
+**Donatur**:
+Daftar publik penyumbang lewat website per periode (pekan, bulan, sepanjang masa): Terbaru, Terbesar (total
+rupiah), dan Paling Rutin (berapa kali). Daftar bernomor polos, tanpa tingkat atau podium. Sedekah yang ditandai
+**Hamba Allah** saat dibuat tidak ikut daftar bernama dan dihitung bersama di satu baris Hamba Allah.
+_Avoid_: Papan Sedekah, peringkat, lomba, juara, terajin
+
+**Hamba Allah**:
+Tanda pada satu Sedekah, dipilih Jamaah saat membuatnya, agar namanya tidak tampil di daftar Donatur. Bendahara
+tetap melihat namanya.
+_Avoid_: anonim
 
 **Relawan**:
 Orang yang didaftarkan Bendahara untuk menggalang sumbangan Pembangunan dari relasinya, dengan nomor 001–999 yang
-tidak pernah dipakai ulang. Bukan Peran: tidak memberi akses panel. Bisa dinonaktifkan Bendahara, tidak bisa berhenti
+tidak pernah dipakai ulang. Bukan Peran: tidak memberi menu pengurus. Bisa dinonaktifkan Bendahara, tidak bisa berhenti
 sendiri.
 _Avoid_: amil (istilah zakat), agen
 
