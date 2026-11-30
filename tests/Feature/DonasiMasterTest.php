@@ -6,6 +6,7 @@ use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
 use App\Enums\Role;
 use App\Enums\StatusKonfirmasi;
+use App\Filament\Pages\Dasbor\TransferManual;
 use App\Filament\Resources\Kampanye\KampanyeResource;
 use App\Filament\Resources\Kampanye\Pages\CreateKampanye;
 use App\Filament\Resources\Kampanye\Pages\EditKampanye;
@@ -839,7 +840,7 @@ class DonasiMasterTest extends TestCase
         }
     }
 
-    public function test_qris_bisa_dibuka_publik(): void
+    public function test_qris_butuh_login(): void
     {
         Storage::fake('local');
 
@@ -853,19 +854,20 @@ class DonasiMasterTest extends TestCase
             'aktif' => true,
         ]);
 
-        $response = $this->get(route('donasi.qris', $kanal));
+        $this->get(route('donasi.qris', $kanal))
+            ->assertRedirect(route('login'));
+
+        // User baru tanpa Data Diri tetap bisa mengakses gambar QRIS sesudah masuk.
+        $tanpaDataDiri = User::factory()->tanpaDataDiri()->create();
+        $response = $this->actingAs($tanpaDataDiri)
+            ->get(route('donasi.qris', $kanal));
         $response->assertOk()
             ->assertHeader('X-Content-Type-Options', 'nosniff');
 
         $cacheControl = (string) $response->headers->get('Cache-Control');
-        $this->assertStringContainsString('public', $cacheControl);
+        $this->assertStringContainsString('private', $cacheControl);
         $this->assertStringContainsString('max-age=3600', $cacheControl);
-
-        // User baru tanpa Data Diri tetap bisa mengakses gambar QRIS publik.
-        $tanpaDataDiri = User::factory()->tanpaDataDiri()->create();
-        $this->actingAs($tanpaDataDiri)
-            ->get(route('donasi.qris', $kanal))
-            ->assertOk();
+        $this->assertStringNotContainsString('public', $cacheControl);
 
         $kanalTanpaQris = KanalDonasi::create([
             'nama' => 'Tanpa QRIS',
@@ -874,7 +876,7 @@ class DonasiMasterTest extends TestCase
             'qris' => null,
             'aktif' => true,
         ]);
-        $this->get(route('donasi.qris', $kanalTanpaQris))->assertNotFound();
+        $this->actingAs($tanpaDataDiri)->get(route('donasi.qris', $kanalTanpaQris))->assertNotFound();
 
         $kanalBerkasHilang = KanalDonasi::create([
             'nama' => 'Berkas Hilang',
@@ -883,7 +885,7 @@ class DonasiMasterTest extends TestCase
             'qris' => 'kanal-qris/tidak-ada.png',
             'aktif' => true,
         ]);
-        $this->get(route('donasi.qris', $kanalBerkasHilang))->assertNotFound();
+        $this->actingAs($tanpaDataDiri)->get(route('donasi.qris', $kanalBerkasHilang))->assertNotFound();
     }
 
     public function test_qris_kanal_nonaktif_404(): void
@@ -900,7 +902,9 @@ class DonasiMasterTest extends TestCase
             'aktif' => false,
         ]);
 
-        $this->get(route('donasi.qris', $kanal))->assertNotFound();
+        $this->actingAs($this->bendahara)
+            ->get(route('donasi.qris', $kanal))
+            ->assertNotFound();
     }
 
     public function test_gambar_kampanye_publik(): void
@@ -1040,7 +1044,11 @@ class DonasiMasterTest extends TestCase
 
         $this->get(route('donasi'))
             ->assertOk()
-            ->assertSeeInOrder(['Kampanye Kedua', 'Kampanye Pertama'])
+            ->assertSeeInOrder(['Kampanye Kedua', 'Kampanye Pertama']);
+
+        $this->actingAs($this->bendahara)
+            ->get(TransferManual::getUrl())
+            ->assertOk()
             ->assertSeeInOrder(['Kanal Kedua', 'Kanal Pertama']);
     }
 
@@ -1155,7 +1163,7 @@ class DonasiMasterTest extends TestCase
         $this->assertSame(6, $kampanye4->urutan);
         $this->assertSame(7, $kampanye5->urutan);
 
-        // Urutan sama di halaman /donasi tetap diurutkan berdasarkan id menaik.
+        // Urutan sama di halaman Dasbor/publik tetap diurutkan berdasarkan id menaik.
         $kanalSama = KanalDonasi::create([
             'nama' => 'Kanal Urutan Sama',
             'dana_id' => $this->pembangunan->id,
@@ -1177,7 +1185,11 @@ class DonasiMasterTest extends TestCase
 
         $this->get(route('donasi'))
             ->assertOk()
-            ->assertSeeInOrder(['Kampanye Pertama', 'Kampanye Urutan Sama', 'Kampanye Kedua'])
+            ->assertSeeInOrder(['Kampanye Pertama', 'Kampanye Urutan Sama', 'Kampanye Kedua']);
+
+        $this->actingAs($this->bendahara)
+            ->get(TransferManual::getUrl())
+            ->assertOk()
             ->assertSeeInOrder(['Kanal Pertama', 'Kanal Urutan Sama', 'Kanal Kedua']);
     }
 }

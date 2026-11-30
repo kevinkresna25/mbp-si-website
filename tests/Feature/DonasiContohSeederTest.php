@@ -6,6 +6,7 @@ use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
 use App\Enums\StatusKonfirmasi;
 use App\Enums\Wilayah;
+use App\Filament\Pages\Dasbor\TransferManual;
 use App\Models\Dana;
 use App\Models\Jamaah;
 use App\Models\Kampanye;
@@ -140,6 +141,14 @@ class DonasiContohSeederTest extends TestCase
         $this->get('/donate')
             ->assertOk()
             ->assertSee('Atap dan Menara (contoh)')
+            ->assertDontSee('Infaq Masjid (contoh)')
+            ->assertDontSee('Pembangunan (contoh)')
+            ->assertDontSee('0000000000')
+            ->assertDontSee('a.n. Masjid Bukit Palma (contoh)');
+
+        $this->actingAs($user1)
+            ->get(TransferManual::getUrl())
+            ->assertOk()
             ->assertSee('Infaq Masjid (contoh)')
             ->assertSee('Pembangunan (contoh)')
             ->assertSee('BSI')

@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Enums\Wilayah;
 use App\Filament\Pages\Dasbor\Akun;
 use App\Filament\Pages\Dasbor\Ringkasan;
+use App\Filament\Pages\Dasbor\TransferManual;
 use App\Models\Jamaah;
 use App\Models\User;
 use Carbon\Carbon;
@@ -182,10 +183,10 @@ class DataDiriTest extends TestCase
         $this->assertFalse($user->dataDiriLengkap());
 
         $this->actingAs($user)
-            ->get(route('donasi.konfirmasi'))
+            ->get(TransferManual::getUrl())
             ->assertRedirect(Akun::getUrl())
             ->assertSessionHas('status', 'Lengkapi Data Diri dulu untuk melanjutkan.')
-            ->assertSessionHas('url.intended', route('donasi.konfirmasi'));
+            ->assertSessionHas('url.intended', TransferManual::getUrl());
 
         $this->actingAs($user)
             ->get(Akun::getUrl())
@@ -194,7 +195,7 @@ class DataDiriTest extends TestCase
             ->assertSee('Data Diri')
             ->assertSee('Lengkapi data yang masih kosong, lalu periksa data yang sudah terisi.');
 
-        session()->put('url.intended', route('donasi.konfirmasi'));
+        session()->put('url.intended', TransferManual::getUrl());
 
         Livewire::actingAs($user)
             ->test(Akun::class)
@@ -205,7 +206,7 @@ class DataDiriTest extends TestCase
             ->set('no_wa', '081234567891')
             ->call('simpan')
             ->assertHasNoErrors()
-            ->assertRedirect(route('donasi.konfirmasi'));
+            ->assertRedirect(TransferManual::getUrl());
 
         $this->assertSame(1, Jamaah::query()->count());
         $this->assertSame($jamaah->id, $user->jamaah()->firstOrFail()->id);
@@ -494,7 +495,7 @@ class DataDiriTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('donasi.konfirmasi'))
+            ->get(TransferManual::getUrl())
             ->assertRedirect(Akun::getUrl());
 
         Livewire::actingAs($user)
@@ -505,13 +506,13 @@ class DataDiriTest extends TestCase
             ->set('alamat', 'Bukit Palma Blok C5/55')
             ->call('simpan')
             ->assertHasNoErrors()
-            ->assertRedirect(route('donasi.konfirmasi'));
+            ->assertRedirect(TransferManual::getUrl());
 
         $jamaah = Jamaah::query()->where('user_id', $user->id)->firstOrFail();
         $this->assertSame('+6581234567', $jamaah->no_wa);
 
         $this->actingAs($user->fresh())
-            ->get(route('donasi.konfirmasi'))
+            ->get(TransferManual::getUrl())
             ->assertOk();
 
         $this->actingAs($user->fresh())
