@@ -364,6 +364,8 @@ Aturan:
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
+- Task 1: SELESAI | commit 810dba8 | `sh scripts/vm-test.sh --filter "RuteInggrisTest|PublicPagesTest|KontenPublikTest|KeuanganPublikTest|PanelAccessTest"` → Tests: 48 passed (438 assertions); `sh scripts/vm-test.sh` → Tests: 811 passed (11866 assertions), Pint PASS (314 files) | merah dulu (26727be): RuteInggrisTest 21 failed (21 assertions) — path masih Bahasa Indonesia
+
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
