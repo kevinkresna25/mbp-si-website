@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Exceptions\KontenException;
 use App\Models\PesanKontak;
+use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 
@@ -30,11 +31,16 @@ class Kontak
      *
      * @param  array{nama?: mixed, kontak?: mixed, pesan?: mixed}  $data
      */
-    public static function kirim(array $data, string $kunciBatas): PesanKontak
+    public static function kirim(array $data, string $kunciBatas, ?User $pengirim = null): PesanKontak
     {
+        $jamaahPengirim = ($pengirim !== null && $pengirim->dataDiriLengkap())
+            ? $pengirim->jamaah()->first()
+            : null;
+        $pakaiDataDiri = $jamaahPengirim !== null && $jamaahPengirim->dataDiriLengkap();
+
         $dibersihkan = [
-            'nama' => self::bersihkanTeks($data['nama'] ?? null),
-            'kontak' => self::bersihkanTeks($data['kontak'] ?? null),
+            'nama' => self::bersihkanTeks($pakaiDataDiri ? $jamaahPengirim->nama : ($data['nama'] ?? null)),
+            'kontak' => self::bersihkanTeks($pakaiDataDiri ? $jamaahPengirim->no_wa : ($data['kontak'] ?? null)),
             'pesan' => self::bersihkanTeks($data['pesan'] ?? null),
         ];
 
@@ -65,7 +71,10 @@ class Kontak
             throw new KontenException('Terlalu banyak pesan. Coba lagi beberapa menit lagi.');
         }
 
-        return PesanKontak::create($dibersihkan);
+        return PesanKontak::create([
+            ...$dibersihkan,
+            'user_id' => $pakaiDataDiri ? $pengirim?->getKey() : null,
+        ]);
     }
 
     private static function bersihkanTeks(mixed $nilai): string

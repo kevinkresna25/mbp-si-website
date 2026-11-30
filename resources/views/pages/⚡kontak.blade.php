@@ -1,8 +1,12 @@
 <?php
 
 use App\Exceptions\KontenException;
+use App\Filament\Pages\Dasbor\Akun;
+use App\Models\Jamaah;
+use App\Models\User;
 use App\Support\Kontak;
 use App\Support\ProfilMasjid;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -47,6 +51,19 @@ new #[Title('Kontak')] class extends Component
         return ProfilMasjid::nomorWaMe();
     }
 
+    #[Computed]
+    public function pengirimLengkap(): ?Jamaah
+    {
+        $pengguna = Auth::user();
+        if (! $pengguna instanceof User || $pengguna->getKey() === null) {
+            return null;
+        }
+
+        $jamaah = $pengguna->jamaah()->first();
+
+        return $jamaah !== null && $jamaah->dataDiriLengkap() ? $jamaah : null;
+    }
+
     public function kirim(): void
     {
         $this->resetValidation();
@@ -61,12 +78,15 @@ new #[Title('Kontak')] class extends Component
             return;
         }
 
+        $pengguna = Auth::user();
+        $pengirim = $pengguna instanceof User ? $pengguna : null;
+
         try {
             Kontak::kirim([
                 'nama' => $this->nama,
                 'kontak' => $this->kontak,
                 'pesan' => $this->pesan,
-            ], (string) request()->ip());
+            ], (string) request()->ip(), $pengirim);
         } catch (DomainException $e) {
             if ($e instanceof KontenException && $e->galat !== null) {
                 $this->setErrorBag($e->galat);
@@ -159,52 +179,62 @@ new #[Title('Kontak')] class extends Component
                 @endif
             </div>
 
-            <div>
-                <label for="nama" class="block font-semibold text-neutral-900">
-                    Nama
-                </label>
-                <input
-                    id="nama"
-                    name="nama"
-                    type="text"
-                    maxlength="100"
-                    autocomplete="name"
-                    required
-                    wire:model="nama"
-                    @error('nama') aria-invalid="true" aria-describedby="nama-error" @enderror
-                    class="kolom-isian{{ $errors->has('nama') ? ' '.$borderGalat : '' }}"
-                >
-                @error('nama')
-                    <p id="nama-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
-                        {{ $message }}
-                    </p>
-                @enderror
-            </div>
+            @if ($this->pengirimLengkap !== null)
+                <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-neutral-900">
+                    <p class="[overflow-wrap:anywhere]">Dikirim atas nama {{ $this->pengirimLengkap->nama }} · {{ $this->pengirimLengkap->no_wa }}</p>
+                    <a
+                        href="{{ Akun::getUrl() }}"
+                        class="{{ $tautanGaris }}"
+                    >Ubah di Akun</a>
+                </div>
+            @else
+                <div>
+                    <label for="nama" class="block font-semibold text-neutral-900">
+                        Nama
+                    </label>
+                    <input
+                        id="nama"
+                        name="nama"
+                        type="text"
+                        maxlength="100"
+                        autocomplete="name"
+                        required
+                        wire:model="nama"
+                        @error('nama') aria-invalid="true" aria-describedby="nama-error" @enderror
+                        class="kolom-isian{{ $errors->has('nama') ? ' '.$borderGalat : '' }}"
+                    >
+                    @error('nama')
+                        <p id="nama-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
+                            {{ $message }}
+                        </p>
+                    @enderror
+                </div>
 
-            <div>
-                <label for="kontak" class="block font-semibold text-neutral-900">
-                    WhatsApp atau email
-                </label>
-                <input
-                    id="kontak"
-                    name="kontak"
-                    type="text"
-                    maxlength="100"
-                    required
-                    wire:model="kontak"
-                    aria-describedby="{{ $errors->has('kontak') ? 'kontak-help kontak-error' : 'kontak-help' }}"
-                    @error('kontak') aria-invalid="true" @enderror
-                    class="kolom-isian{{ $errors->has('kontak') ? ' '.$borderGalat : '' }}"
-                >
-                <p id="kontak-help" class="mt-1.5 text-sm text-neutral-600">
-                    Dipakai pengurus untuk membalas pesan Anda.
-                </p>
-                @error('kontak')
-                    <p id="kontak-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
-                        {{ $message }}
+                <div>
+                    <label for="kontak" class="block font-semibold text-neutral-900">
+                        WhatsApp atau email
+                    </label>
+                    <input
+                        id="kontak"
+                        name="kontak"
+                        type="text"
+                        maxlength="100"
+                        required
+                        wire:model="kontak"
+                        aria-describedby="{{ $errors->has('kontak') ? 'kontak-help kontak-error' : 'kontak-help' }}"
+                        @error('kontak') aria-invalid="true" @enderror
+                        class="kolom-isian{{ $errors->has('kontak') ? ' '.$borderGalat : '' }}"
+                    >
+                    <p id="kontak-help" class="mt-1.5 text-sm text-neutral-600">
+                        Dipakai pengurus untuk membalas pesan Anda.
                     </p>
-                @enderror
-            </div>
+                    @error('kontak')
+                        <p id="kontak-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
+                            {{ $message }}
+                        </p>
+                    @enderror
+                </div>
+            @endif
 
             <div>
                 <label for="pesan" class="block font-semibold text-neutral-900">

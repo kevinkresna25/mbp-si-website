@@ -9,9 +9,11 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Gate;
 
 #[Fillable([
+    'user_id',
     'nama',
     'kontak',
     'pesan',
@@ -22,6 +24,14 @@ class PesanKontak extends Model
     use Prunable;
 
     protected $table = 'pesan_kontak';
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 
     /**
      * @return array<string, string>

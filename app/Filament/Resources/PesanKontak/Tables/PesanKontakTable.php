@@ -29,6 +29,9 @@ class PesanKontakTable
                     ->sortable(),
                 TextColumn::make('nama')
                     ->label('Nama')
+                    ->description(fn (PesanKontak $record): ?string => $record->user_id !== null
+                        ? 'Dikirim dari akun terdaftar'
+                        : null)
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('kontak')

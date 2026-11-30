@@ -33,6 +33,13 @@ class PesanKontakInfolist
                             ->formatStateUsing(fn (mixed $state): string => $state instanceof CarbonInterface
                                 ? $state->setTimezone('Asia/Jakarta')->locale('id')->translatedFormat('d M Y H:i')
                                 : 'Belum dibaca'),
+                        TextEntry::make('user_id')
+                            ->label('Pengirim')
+                            ->badge()
+                            ->color('success')
+                            ->state('Dikirim dari akun terdaftar')
+                            ->visible(fn (PesanKontak $record): bool => $record->user_id !== null)
+                            ->columnSpanFull(),
                         TextEntry::make('pesan')
                             ->label('Pesan')
                             ->extraAttributes(['class' => 'whitespace-pre-line break-words'])
