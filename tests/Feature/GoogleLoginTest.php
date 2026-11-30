@@ -339,6 +339,7 @@ class GoogleLoginTest extends TestCase
         $guest->assertOk();
         $guest->assertSee('Masuk');
         $guest->assertSee('href="'.route('login').'"', false);
+        $guest->assertDontSee('Dasbor');
         $guest->assertDontSee('Akun Saya');
         $guest->assertDontSee('Keluar');
 
@@ -347,8 +348,11 @@ class GoogleLoginTest extends TestCase
         $authenticated = $this->actingAs($user)->get(route('beranda'));
 
         $authenticated->assertOk();
-        $authenticated->assertSee('Akun Saya');
-        $authenticated->assertSee('href="'.Akun::getUrl().'"', false);
+        $authenticated->assertSee('Dasbor');
+        $authenticated->assertSee('href="'.Ringkasan::getUrl().'"', false);
+        $authenticated->assertDontSee('Akun Saya');
+        $authenticated->assertDontSee('Panel');
+        $authenticated->assertDontSee('Relawan');
         $authenticated->assertDontSee('Budi Santoso');
         $authenticated->assertSee('Keluar');
         $authenticated->assertSee('action="'.route('logout').'"', false);

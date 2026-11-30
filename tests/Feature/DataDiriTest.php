@@ -581,12 +581,13 @@ class DataDiriTest extends TestCase
         $this->assertSame(0, Jamaah::query()->count());
     }
 
-    public function test_kop_menampilkan_akun_saya(): void
+    public function test_kop_menampilkan_dasbor(): void
     {
         $tamu = $this->get(route('beranda'));
         $tamu->assertOk();
         $tamu->assertSee('href="'.route('login').'"', false);
-        $tamu->assertDontSee('href="'.Akun::getUrl().'"', false);
+        $tamu->assertDontSee('href="'.Ringkasan::getUrl().'"', false);
+        $tamu->assertDontSee('Dasbor');
         $tamu->assertDontSee('Akun Saya');
         $tamu->assertDontSee('Keluar');
 
@@ -596,9 +597,10 @@ class DataDiriTest extends TestCase
         $beranda->assertOk();
         $beranda->assertSee('Keluar');
         $beranda->assertDontSee('Siti Aminah');
+        $beranda->assertDontSee('Akun Saya');
         $beranda->assertDontSee('href="'.route('login').'"', false);
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(Akun::getUrl(), '/').'")(?![^>]*wire:navigate)[^>]*>\s*Akun Saya\s*<\/a>/',
+            '/<a\b(?=[^>]*href="'.preg_quote(Ringkasan::getUrl(), '/').'")(?![^>]*wire:navigate)[^>]*>.*?Dasbor.*?<\/a>/s',
             $beranda->getContent(),
         );
     }

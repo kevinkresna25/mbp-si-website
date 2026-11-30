@@ -117,11 +117,13 @@ class PublicPagesTest extends TestCase
             'Donasi',
             'Profil',
             'Kontak',
-            'Panel',
-            'Akun Saya',
+            'Dasbor',
             'Keluar',
             'Mode gelap',
         ]);
+        $this->assertStringNotContainsString('Panel', $navPengurus);
+        $this->assertStringNotContainsString('Akun Saya', $navPengurus);
+        $this->assertStringNotContainsString('Relawan', $navPengurus);
     }
 
     public function test_aria_current_aktif_untuk_halaman_kegiatan_kabar_dan_detail(): void
@@ -177,12 +179,13 @@ class PublicPagesTest extends TestCase
         $footerLengkap = $this->ambilBagian($denganRoute->getContent(), 'footer');
         $this->assertUrutanTeks($footerLengkap, [
             'Profil',
+            'Donatur',
             'Galeri',
             'Struktur Organisasi',
             'Kontak',
             'Kebijakan Privasi',
         ]);
-        foreach (['profil', 'galeri', 'struktur', 'kontak', 'privasi'] as $namaRoute) {
+        foreach (['profil', 'donatur', 'galeri', 'struktur', 'kontak', 'privasi'] as $namaRoute) {
             $this->assertMatchesRegularExpression(
                 '/<a\b(?=[^>]*href="'.preg_quote(route($namaRoute), '/').'")(?=[^>]*wire:navigate)[^>]*>/',
                 $footerLengkap,
