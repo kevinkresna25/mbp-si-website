@@ -13,7 +13,8 @@ _Avoid_: user, member, anggota
 
 **Data Diri**:
 Isian tentang seorang Jamaah yang boleh ia lihat dan ubah sendiri: Nama Lengkap (diketik sendiri, bukan nama
-akun Google), nomor WhatsApp, jenis kelamin, alamat. Siapa pun yang login wajib melengkapi keempatnya sebelum
+akun Google), nomor WhatsApp, jenis kelamin, alamat. Nama dan alamat disimpan dalam bentuk rapi; alamat di Perumahan
+Bukit Palma selalu berbentuk baku `Bukit Palma Blok C5 No. 55`. Siapa pun yang login wajib melengkapi keempatnya sebelum
 bagian Dasbor mana pun bisa dipakai; pengurus yang mencatat Jamaah lain hanya wajib mengisi nama dan alamat. Catatan pengurus tentang Jamaah bukan bagian Data Diri.
 
 **Wilayah**:
@@ -173,9 +174,10 @@ tetap melihat namanya.
 _Avoid_: anonim
 
 **Relawan**:
-Orang yang didaftarkan Bendahara untuk menggalang sumbangan Pembangunan dari relasinya, dengan nomor 001–999 yang
-tidak pernah dipakai ulang. Bukan Peran: tidak memberi menu pengurus. Bisa dinonaktifkan Bendahara, tidak bisa berhenti
-sendiri.
+Orang yang didaftarkan Sekretariat atau Bendahara untuk menggalang sumbangan Pembangunan dari relasinya, dengan nomor
+001–999 (tidak berakhiran 00 atau 50) yang dipilih saat mendaftar dan tidak pernah dipakai ulang. Baru dihitung relawan
+sesudah pendaftarannya diverifikasi; sebelum itu berstatus Draf dan bebas diubah. Bukan Peran: tidak memberi menu pengurus.
+Bisa dinonaktifkan Sekretariat atau Bendahara, tidak bisa berhenti sendiri.
 _Avoid_: amil (istilah zakat), agen
 
 **Ekor relawan**:

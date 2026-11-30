@@ -54,3 +54,19 @@ Disetujui pemilik ("okee sipp udah oke si dari aku"). Istilah mengikuti `CONTEXT
 | 15 | Render bangunan dari PDF ASC (`Desain Masjid Grand Bukit Palma.pdf`, di luar repo) boleh dipakai sebagai gambar, tanpa label. |
 | 16 | Dasbor tetap Filament dengan tampilan dibangun dari nol (ADR 0006). |
 | 17 | Urutan: (1) tahap struktur: fungsi, rute, Donatur, gerbang Data Diri, Hamba Allah per transaksi, tampilan memakai gaya yang ada; (2) tahap redesain visual publik + tema Dasbor. |
+
+## D. Perapian data, nominal, Kontak, dan pendaftaran Relawan (grilling 2026-11-30 ronde 2)
+
+Disetujui pemilik ("okee ya aku udah oke"). Dikerjakan sebelum redesain (bagian C).
+
+| # | Keputusan |
+|---|---|
+| D1 | Nama Lengkap dirapikan saat disimpan: spasi ganda dibuang; tiap kata huruf depan besar sisanya kecil; `bin`/`binti` tetap kecil; huruf sesudah apostrof kecil (`Ma'ruf`); singkatan/gelar bertitik dikapitalkan per bagian (`A.`, `H.`, `S.Kom`). |
+| D2 | Alamat dirapikan. Alamat Perumahan Bukit Palma (blok + nomor rumah) ditulis ulang ke bentuk baku `Bukit Palma Blok C5 No. 55`, keterangan sesudahnya tetap (dirapikan). Alamat lain hanya dirapikan: tiap kata huruf depan besar, kode blok huruf+angka kapital (`C5`, `A-12`), `Jl.`, `Gg.`, `No.`, `RT`, `RW`, `Kel.`, `Kec.`; susunan tidak ditebak. Alamat meragukan (mis. `Blok C5` tanpa nomor) dibiarkan bentuknya dan tetap Perlu dicek. Bentuk lama yang diterima (revisi Data Diri 2026-11-25): `Bukit Palma Blok C5 No. 55`, `Bukit Palma Blok C5/55`, `Blok C5/55`, `C5/55`, `c5 no 55`, juga `C5 55`. |
+| D3 | D1–D2 berlaku di semua tempat nama/alamat Jamaah disimpan (Data Diri, form Jamaah pengurus, impor CSV, gabungkan); data lama dirapikan sekali lewat migrasi tanpa mengubah Wilayah pilihan pengurus. |
+| D4 | Semua isian uang (Dasbor dan menu pengurus): titik ribuan saat mengetik dan keterangan terbilang di bawahnya (mis. "lima juta rupiah"). |
+| D5 | Kontak: login + Data Diri lengkap → form hanya Pesan, dengan "Dikirim atas nama … · …" dan tautan "Ubah di Akun"; nama dan WA dari Data Diri, pesan ditandai milik akun itu. Tamu atau Data Diri belum lengkap → form lengkap seperti sekarang. |
+| D6 | Relawan dikelola Sekretariat dan Bendahara (daftar, verifikasi, aktif/nonaktif). Pencairan, klaim, dan setelan besaran hak tetap hanya Bendahara. |
+| D7 | Pendaftaran Relawan bertahap: banyak baris sekaligus berstatus Draf (bebas diubah/dihapus, belum dihitung relawan, ekor tidak dicatat untuknya); Verifikasi menampilkan ringkasan "006 → nama" lalu mengunci (nomor permanen, relawan aktif; sesudahnya hanya aktif/nonaktif). Yang memverifikasi boleh orang yang sama. |
+| D8 | Nomor dipilih sendiri dari 001–999 kecuali berakhiran 00 atau 50; tidak bentrok dengan relawan terverifikasi (aktif/nonaktif) atau draf lain; isian menyarankan nomor kosong terkecil; nomor terverifikasi tidak pernah dipakai ulang. Biaya penyedia tidak menggeser ekor (donasi dicatat sebesar yang dibayar penyumbang); ekor kebetulan ditangani terima/tolak relawan. Nomor relawan contoh yang sudah ada tidak diubah. |
+| D9 | Yang bisa didaftarkan hanya Jamaah dengan akun dan Data Diri lengkap; satu orang satu nomor; pilihan bisa dicari nama dan menampilkan nama + alamat. |
