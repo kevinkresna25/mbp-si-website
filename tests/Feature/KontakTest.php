@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Enums\JenisKelamin;
 use App\Enums\Role;
 use App\Exceptions\KontenException;
+use App\Filament\Pages\Dasbor\Akun;
 use App\Filament\Resources\PesanKontak\Pages\ListPesanKontak;
 use App\Filament\Resources\PesanKontak\Pages\ViewPesanKontak;
 use App\Filament\Resources\PesanKontak\PesanKontakResource;
+use App\Models\Jamaah;
 use App\Models\PesanKontak;
 use App\Models\Setting;
 use App\Models\User;
@@ -805,6 +808,243 @@ class KontakTest extends TestCase
             ->assertSee('hubungi saya di masjid')
             ->assertDontSee('https://wa.me/', false)
             ->assertDontSee('mailto:', false);
+    }
+
+    public function test_login_lengkap_hanya_pesan(): void
+    {
+        $pengguna = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Akun Google Lain',
+        ]);
+        Jamaah::factory()->create([
+            'user_id' => $pengguna->id,
+            'nama' => 'Nama Contoh',
+            'no_wa' => '6281234567890',
+        ]);
+
+        $respon = $this->actingAs($pengguna)->get(route('kontak'));
+        $respon->assertOk()
+            ->assertSee('Dikirim atas nama Nama Contoh · 6281234567890')
+            ->assertSee('Ubah di Akun')
+            ->assertSee('Pesan')
+            ->assertDontSee('WhatsApp atau email');
+
+        $html = $respon->getContent();
+        $this->assertDoesNotMatchRegularExpression('/<input\b[^>]*name="nama"/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<input\b[^>]*name="kontak"/', $html);
+        $this->assertMatchesRegularExpression('/<textarea\b[^>]*name="pesan"/', $html);
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(Akun::getUrl(), '/').'")(?![^>]*wire:navigate)[^>]*>\s*Ubah di Akun\s*<\/a>/',
+            $html,
+        );
+
+        // Validasi hanya pada kolom pesan; nama dan kontak tidak diminta.
+        Livewire::actingAs($pengguna)
+            ->test('pages::kontak')
+            ->call('kirim')
+            ->assertHasErrors(['pesan'])
+            ->assertHasNoErrors(['nama', 'kontak']);
+
+        // Honeypot tetap mencegah penyimpanan dan tidak menghabiskan jatah batas kirim.
+        Livewire::actingAs($pengguna)
+            ->test('pages::kontak')
+            ->set('pesan', 'Iklan spam.')
+            ->set('situs', 'https://spam.example')
+            ->call('kirim')
+            ->assertHasNoErrors()
+            ->assertSet('pesan', '')
+            ->assertSee('Pesan terkirim. Pengurus akan menghubungi Anda.');
+
+        $this->assertSame(0, PesanKontak::query()->count());
+
+        // Isian nama dan kontak dari klien diabaikan; data diambil dari Jamaah akun.
+        Livewire::actingAs($pengguna)
+            ->test('pages::kontak')
+            ->set('nama', 'Nama Palsu')
+            ->set('kontak', '089999999999')
+            ->set('pesan', '  Mohon info kegiatan akhir pekan.  ')
+            ->call('kirim')
+            ->assertHasNoErrors()
+            ->assertSet('pesan', '')
+            ->assertSee('Pesan terkirim. Pengurus akan menghubungi Anda.');
+
+        $pesan = PesanKontak::query()->firstOrFail();
+        $this->assertSame($pengguna->id, $pesan->user_id);
+        $this->assertSame('Nama Contoh', $pesan->nama);
+        $this->assertSame('6281234567890', $pesan->kontak);
+        $this->assertSame('Mohon info kegiatan akhir pekan.', $pesan->pesan);
+        $this->assertTrue($pesan->user->is($pengguna));
+
+        // Batas kirim per IP tetap berlaku untuk akun login lengkap.
+        for ($i = 2; $i <= 3; $i++) {
+            Livewire::actingAs($pengguna)
+                ->test('pages::kontak')
+                ->set('pesan', "Pesan akun {$i}.")
+                ->call('kirim')
+                ->assertHasNoErrors();
+        }
+
+        Livewire::actingAs($pengguna)
+            ->test('pages::kontak')
+            ->set('pesan', 'Pesan akun ke-4.')
+            ->call('kirim')
+            ->assertHasErrors(['form'])
+            ->assertSee('Terlalu banyak pesan. Coba lagi beberapa menit lagi.');
+
+        $this->assertSame(3, PesanKontak::query()->count());
+
+        // Pemanggilan layanan langsung juga memakai data Jamaah akun.
+        $langsung = Kontak::kirim([
+            'nama' => 'Nama Klien',
+            'kontak' => 'klien@contoh.test',
+            'pesan' => 'Pesan langsung lewat layanan.',
+        ], '203.0.113.80', $pengguna);
+
+        $this->assertSame($pengguna->id, $langsung->user_id);
+        $this->assertSame('Nama Contoh', $langsung->nama);
+        $this->assertSame('6281234567890', $langsung->kontak);
+    }
+
+    public function test_login_belum_lengkap_form_lengkap(): void
+    {
+        $tanpaJamaah = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Akun Tanpa Data Diri',
+        ]);
+
+        $responTanpaJamaah = $this->actingAs($tanpaJamaah)->get(route('kontak'));
+        $responTanpaJamaah->assertOk()
+            ->assertDontSee('Dikirim atas nama')
+            ->assertDontSee('Ubah di Akun');
+
+        $htmlTanpaJamaah = $responTanpaJamaah->getContent();
+        $this->assertMatchesRegularExpression('/<input\b[^>]*name="nama"/', $htmlTanpaJamaah);
+        $this->assertMatchesRegularExpression('/<input\b[^>]*name="kontak"/', $htmlTanpaJamaah);
+        $this->assertMatchesRegularExpression('/<textarea\b[^>]*name="pesan"/', $htmlTanpaJamaah);
+
+        Livewire::actingAs($tanpaJamaah)
+            ->test('pages::kontak')
+            ->set('nama', 'Pengirim Tanpa Data Diri')
+            ->set('kontak', '081200000044')
+            ->set('pesan', 'Pesan sebelum melengkapi Data Diri.')
+            ->call('kirim')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('pesan_kontak', [
+            'user_id' => null,
+            'nama' => 'Pengirim Tanpa Data Diri',
+            'kontak' => '081200000044',
+            'pesan' => 'Pesan sebelum melengkapi Data Diri.',
+        ]);
+
+        $sebagian = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Akun Sebagian',
+        ]);
+        Jamaah::create([
+            'user_id' => $sebagian->id,
+            'nama' => 'Nama Sebagian',
+            'no_wa' => null,
+            'jenis_kelamin' => JenisKelamin::LakiLaki,
+            'alamat' => null,
+        ]);
+
+        $responSebagian = $this->actingAs($sebagian)->get(route('kontak'));
+        $responSebagian->assertOk()
+            ->assertDontSee('Dikirim atas nama')
+            ->assertDontSee('Ubah di Akun');
+
+        $htmlSebagian = $responSebagian->getContent();
+        $this->assertMatchesRegularExpression('/<input\b[^>]*name="nama"/', $htmlSebagian);
+        $this->assertMatchesRegularExpression('/<input\b[^>]*name="kontak"/', $htmlSebagian);
+
+        $pesanSebagian = Kontak::kirim([
+            'nama' => 'Nama Sebagian Form',
+            'kontak' => 'sebagian@contoh.test',
+            'pesan' => 'Pesan dengan data diri belum lengkap.',
+        ], '203.0.113.81', $sebagian);
+
+        $this->assertNull($pesanSebagian->user_id);
+        $this->assertSame('Nama Sebagian Form', $pesanSebagian->nama);
+        $this->assertSame('sebagian@contoh.test', $pesanSebagian->kontak);
+    }
+
+    public function test_tamu_form_lengkap(): void
+    {
+        $this->assertGuest();
+
+        $respon = $this->get(route('kontak'));
+        $respon->assertOk()
+            ->assertDontSee('Dikirim atas nama')
+            ->assertDontSee('Ubah di Akun');
+
+        $html = $respon->getContent();
+        $this->assertMatchesRegularExpression('/<input\b[^>]*name="nama"/', $html);
+        $this->assertMatchesRegularExpression('/<input\b[^>]*name="kontak"/', $html);
+        $this->assertMatchesRegularExpression('/<textarea\b[^>]*name="pesan"/', $html);
+
+        Livewire::test('pages::kontak')
+            ->set('nama', 'Tamu Masjid')
+            ->set('kontak', 'tamu@contoh.test')
+            ->set('pesan', 'Pertanyaan dari tamu.')
+            ->call('kirim')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('pesan_kontak', [
+            'user_id' => null,
+            'nama' => 'Tamu Masjid',
+            'kontak' => 'tamu@contoh.test',
+            'pesan' => 'Pertanyaan dari tamu.',
+        ]);
+    }
+
+    public function test_pesan_dari_akun_ditandai_di_dasbor(): void
+    {
+        $this->assertContains('user_id', Schema::getColumnListing('pesan_kontak'));
+
+        $pengguna = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Akun Pengirim',
+        ]);
+        Jamaah::factory()->create([
+            'user_id' => $pengguna->id,
+            'nama' => 'Nama Contoh',
+            'no_wa' => '6281234567890',
+        ]);
+
+        $pesanAkun = PesanKontak::create([
+            'user_id' => $pengguna->id,
+            'nama' => 'Nama Contoh',
+            'kontak' => '6281234567890',
+            'pesan' => 'Pesan dari akun terdaftar.',
+        ]);
+
+        $pesanTamu = PesanKontak::create([
+            'nama' => 'Tamu Polos',
+            'kontak' => '081200000055',
+            'pesan' => 'Pesan dari tamu biasa.',
+        ]);
+
+        $this->actingAs($this->sekretariat)
+            ->get(PesanKontakResource::getUrl('view', ['record' => $pesanAkun]))
+            ->assertOk()
+            ->assertSee('Dikirim dari akun terdaftar');
+
+        $this->actingAs($this->sekretariat)
+            ->get(PesanKontakResource::getUrl('view', ['record' => $pesanTamu]))
+            ->assertOk()
+            ->assertDontSee('Dikirim dari akun terdaftar');
+
+        Livewire::actingAs($this->sekretariat)
+            ->test(ListPesanKontak::class)
+            ->assertOk()
+            ->assertSee('Dikirim dari akun terdaftar');
+
+        // Menghapus akun mengosongkan user_id tanpa menghapus pesan.
+        $pengguna->delete();
+        $pesanAkun->refresh();
+        $this->assertNull($pesanAkun->user_id);
+
+        $this->actingAs($this->sekretariat)
+            ->get(PesanKontakResource::getUrl('view', ['record' => $pesanAkun]))
+            ->assertOk()
+            ->assertDontSee('Dikirim dari akun terdaftar');
     }
 
     private function ambilIsiGalatKontak(string $html): string
