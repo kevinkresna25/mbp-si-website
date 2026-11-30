@@ -37,7 +37,7 @@ enum Role: string
             self::Bendahara => 'Mengurus Keuangan dan Donasi: Transaksi, Dana, Rekening, Kategori, Kanal Donasi, Kampanye, Konfirmasi Donasi, Tutup Buku.',
             self::StafKeuangan => 'Mencatat Transaksi dan Transfer, serta mengoreksi atau membatalkan catatannya sendiri.',
             self::PanitiaZakat => 'Belum dipakai: modul Zakat belum ada.',
-            self::Sekretariat => 'Mengurus Kegiatan, Kabar, Profil Masjid, Struktur, dan Pesan Kontak.',
+            self::Sekretariat => 'Mengurus Kegiatan, Kabar, Profil Masjid, Struktur, Pesan Kontak, dan pendaftaran Relawan.',
             self::Publikasi => 'Menulis Kabar dan Kegiatan.',
             self::DataJamaah => 'Mengurus data Jamaah dan impor.',
             self::Inventaris => 'Belum dipakai: modul Inventaris belum ada.',

@@ -24,21 +24,28 @@ class RelawanTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query
-                ->with(['user.jamaah'])
-                ->withSum([
-                    'sumbangan as hak_diterima_sum' => fn (Builder $sub): Builder => $sub
-                        ->where('status', StatusSumbanganRelawan::Diterima)
-                        ->whereHas('transaksi', fn (Builder $transaksi): Builder => $transaksi->berlaku()),
-                ], 'hak')
-                ->withSum([
-                    'pengajuan as dicairkan_sum' => fn (Builder $sub): Builder => $sub
-                        ->where('status', StatusPengajuan::Disetujui),
-                ], 'nominal')
-                ->withCount([
-                    'sumbangan as menunggu_konfirmasi_count' => fn (Builder $sub): Builder => $sub
-                        ->where('status', StatusSumbanganRelawan::Menunggu),
-                ]))
+            ->modifyQueryUsing(function (Builder $query): Builder {
+                $query->with(['user.jamaah']);
+
+                if (! self::bisaLihatKeuangan()) {
+                    return $query;
+                }
+
+                return $query
+                    ->withSum([
+                        'sumbangan as hak_diterima_sum' => fn (Builder $sub): Builder => $sub
+                            ->where('status', StatusSumbanganRelawan::Diterima)
+                            ->whereHas('transaksi', fn (Builder $transaksi): Builder => $transaksi->berlaku()),
+                    ], 'hak')
+                    ->withSum([
+                        'pengajuan as dicairkan_sum' => fn (Builder $sub): Builder => $sub
+                            ->where('status', StatusPengajuan::Disetujui),
+                    ], 'nominal')
+                    ->withCount([
+                        'sumbangan as menunggu_konfirmasi_count' => fn (Builder $sub): Builder => $sub
+                            ->where('status', StatusSumbanganRelawan::Menunggu),
+                    ]);
+            })
             ->defaultSort('nomor', 'asc')
             ->checkIfRecordIsSelectableUsing(fn (Relawan $record): bool => $record->isDraf())
             ->columns([
@@ -72,11 +79,13 @@ class RelawanTable
                     ->label('Sisa hak')
                     ->state(fn (Relawan $record): int => (int) ($record->getAttribute('hak_diterima_sum') ?? 0) - (int) ($record->getAttribute('dicairkan_sum') ?? 0))
                     ->formatStateUsing(fn (int $state): string => Rupiah::format($state))
-                    ->alignEnd(),
+                    ->alignEnd()
+                    ->visible(fn (): bool => self::bisaLihatKeuangan()),
                 TextColumn::make('menunggu_konfirmasi')
                     ->label('Menunggu konfirmasi')
                     ->state(fn (Relawan $record): int => (int) ($record->getAttribute('menunggu_konfirmasi_count') ?? 0))
-                    ->alignEnd(),
+                    ->alignEnd()
+                    ->visible(fn (): bool => self::bisaLihatKeuangan()),
             ])
             ->recordActions([
                 self::aksiVerifikasi(),
@@ -225,5 +234,12 @@ class RelawanTable
                     return $targetAktif ? 'Relawan diaktifkan.' : 'Relawan dinonaktifkan.';
                 });
             });
+    }
+
+    private static function bisaLihatKeuangan(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && $user->bisaLihatKeuangan();
     }
 }
