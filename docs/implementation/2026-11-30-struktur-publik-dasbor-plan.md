@@ -82,6 +82,8 @@ Aturan:
   `Hamba Allah: {n} sedekah, Rp{total}` tanpa akhiran periode, hanya di tab Terbesar dan Paling Rutin (di Terbaru, sedekah bertanda
   sudah tampil per baris sebagai `Hamba Allah`). (4) `'/papan-sedekah'` di `RuteInggrisTest` tetap; pemeriksaan grep Task 7 memakai
   `git grep -n -E "PapanSedekah|TingkatSedekah|PeriodePapan|papan-sedekah" -- app resources database tests ":!tests/Feature/RuteInggrisTest.php"`.
+- Catatan Claude: run Task 7 terputus (`git rm` berkutip ditolak; izin sudah diperbaiki) sebelum commit; tes Task 7 yang sudah ditulis
+  (`DonaturTest` dan perubahan tes lain) ada di working tree, belum di-commit. Lanjutkan dari situ (jangan dibuang).
 
 ## Review Focus
 
