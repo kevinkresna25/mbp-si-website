@@ -152,34 +152,16 @@
                     @endif
                 </div>
 
-                <div>
-                    <label for="nominal_pencairan" class="block font-semibold text-neutral-900">
-                        Nominal (Rp)
-                    </label>
-                    <div class="kolom-isian flex items-center px-0 py-0 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neutral-900">
-                        <span class="pl-3.5 font-semibold text-neutral-600 select-none" aria-hidden="true">Rp</span>
-                        <input
-                            id="nominal_pencairan"
-                            name="nominal_pencairan"
-                            type="text"
-                            inputmode="numeric"
-                            autocomplete="off"
-                            required
-                            wire:model="nominal_pencairan"
-                            aria-describedby="{{ $errors->has('nominal_pencairan') ? 'nominal_pencairan-bantuan nominal_pencairan-error' : 'nominal_pencairan-bantuan' }}"
-                            @error('nominal_pencairan') aria-invalid="true" @enderror
-                            class="min-h-11 w-full bg-transparent px-2.5 py-2.5 text-base tabular-nums text-neutral-900 focus:outline-none"
-                        >
-                    </div>
+                <x-isian-rupiah
+                    model="nominal_pencairan"
+                    id="nominal_pencairan"
+                    label="Nominal (Rp)"
+                    describedby="nominal_pencairan-bantuan"
+                >
                     <p id="nominal_pencairan-bantuan" class="mt-1.5 text-sm text-neutral-600 tabular-nums">
                         Paling banyak {{ Rupiah::format($this->batasPencairan) }}.
                     </p>
-                    @error('nominal_pencairan')
-                        <p id="nominal_pencairan-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
-                            {{ $message }}
-                        </p>
-                    @enderror
-                </div>
+                </x-isian-rupiah>
 
                 <div class="pt-2">
                     <button
@@ -278,34 +260,16 @@
                     @enderror
                 </div>
 
-                <div>
-                    <label for="nominal_klaim" class="block font-semibold text-neutral-900">
-                        Nominal (Rp)
-                    </label>
-                    <div class="kolom-isian flex items-center px-0 py-0 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neutral-900">
-                        <span class="pl-3.5 font-semibold text-neutral-600 select-none" aria-hidden="true">Rp</span>
-                        <input
-                            id="nominal_klaim"
-                            name="nominal_klaim"
-                            type="text"
-                            inputmode="numeric"
-                            autocomplete="off"
-                            required
-                            wire:model="nominal_klaim"
-                            aria-describedby="{{ $errors->has('nominal_klaim') ? 'nominal_klaim-bantuan nominal_klaim-error' : 'nominal_klaim-bantuan' }}"
-                            @error('nominal_klaim') aria-invalid="true" @enderror
-                            class="min-h-11 w-full bg-transparent px-2.5 py-2.5 text-base tabular-nums text-neutral-900 focus:outline-none"
-                        >
-                    </div>
+                <x-isian-rupiah
+                    model="nominal_klaim"
+                    id="nominal_klaim"
+                    label="Nominal (Rp)"
+                    describedby="nominal_klaim-bantuan"
+                >
                     <p id="nominal_klaim-bantuan" class="mt-1.5 text-sm text-neutral-600">
                         Contoh: 50000 atau 50.000
                     </p>
-                    @error('nominal_klaim')
-                        <p id="nominal_klaim-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
-                            {{ $message }}
-                        </p>
-                    @enderror
-                </div>
+                </x-isian-rupiah>
 
                 <div>
                     <label for="bukti" class="block font-semibold text-neutral-900">

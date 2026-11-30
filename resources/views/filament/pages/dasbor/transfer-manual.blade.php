@@ -170,34 +170,16 @@
                         @enderror
                     </div>
 
-                    <div>
-                        <label for="nominal" class="block font-semibold text-neutral-900">
-                            Nominal (Rp)
-                        </label>
-                        <div class="kolom-isian flex items-center px-0 py-0 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neutral-900">
-                            <span class="pl-3.5 font-semibold text-neutral-600 select-none" aria-hidden="true">Rp</span>
-                            <input
-                                id="nominal"
-                                name="nominal"
-                                type="text"
-                                inputmode="numeric"
-                                autocomplete="off"
-                                required
-                                wire:model="nominal"
-                                aria-describedby="{{ $errors->has('nominal') ? 'nominal-bantuan nominal-error' : 'nominal-bantuan' }}"
-                                @error('nominal') aria-invalid="true" @enderror
-                                class="min-h-11 w-full bg-transparent px-2.5 py-2.5 text-base tabular-nums text-neutral-900 focus:outline-none"
-                            >
-                        </div>
+                    <x-isian-rupiah
+                        model="nominal"
+                        id="nominal"
+                        label="Nominal (Rp)"
+                        describedby="nominal-bantuan"
+                    >
                         <p id="nominal-bantuan" class="mt-1.5 text-sm text-neutral-600">
                             Contoh: 50000 atau 50.000
                         </p>
-                        @error('nominal')
-                            <p id="nominal-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
-                                {{ $message }}
-                            </p>
-                        @enderror
-                    </div>
+                    </x-isian-rupiah>
 
                     <div>
                         <label for="tanggal_transfer" class="block font-semibold text-neutral-900">
