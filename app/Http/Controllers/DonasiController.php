@@ -17,7 +17,7 @@ class DonasiController extends Controller
             abort(404);
         }
 
-        return $this->responGambarPublik($kanal->qris, 'kanal-qris');
+        return $this->responGambar($kanal->qris, 'kanal-qris', 'private, max-age=3600');
     }
 
     public function gambarKampanye(Kampanye $kampanye): StreamedResponse
@@ -26,7 +26,7 @@ class DonasiController extends Controller
             abort(404);
         }
 
-        return $this->responGambarPublik($kampanye->gambar, 'kampanye');
+        return $this->responGambar($kampanye->gambar, 'kampanye', 'public, max-age=3600');
     }
 
     public function bukti(KonfirmasiDonasi $konfirmasi): StreamedResponse
@@ -44,7 +44,7 @@ class DonasiController extends Controller
         ]);
     }
 
-    private function responGambarPublik(?string $path, string $direktori): StreamedResponse
+    private function responGambar(?string $path, string $direktori, string $cacheControl): StreamedResponse
     {
         if (! $this->pathBerkasValid($path, $direktori)) {
             abort(404);
@@ -52,7 +52,7 @@ class DonasiController extends Controller
 
         return Storage::disk('local')->response($path, null, [
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'public, max-age=3600',
+            'Cache-Control' => $cacheControl,
         ]);
     }
 

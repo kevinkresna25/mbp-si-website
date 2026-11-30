@@ -1,5 +1,6 @@
 @use('App\Enums\StatusSedekahQris')
 @use('App\Filament\Pages\Dasbor\Sedekah')
+@use('App\Filament\Pages\Dasbor\TransferManual')
 @use('App\Support\Rupiah')
 
 @php
@@ -91,7 +92,7 @@
                                 >
                             </div>
                             <p id="nominal-bantuan" class="mt-1.5 text-sm text-neutral-600">
-                                Rp1.000 sampai Rp10.000.000. Untuk nominal lebih besar, silakan transfer ke rekening di bawah.
+                                Rp1.000 sampai Rp10.000.000. Untuk nominal lebih besar, gunakan <a href="{{ TransferManual::getUrl() }}" class="rounded-sm font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-4 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900">Transfer Manual</a>.
                             </p>
                             @error('nominal')
                                 <p id="nominal-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">

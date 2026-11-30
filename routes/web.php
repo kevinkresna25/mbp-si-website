@@ -12,16 +12,14 @@ Route::livewire('/about', 'pages::profil')->name('profil');
 Route::livewire('/prayer-times', 'pages::jadwal-sholat')->name('jadwal-sholat');
 Route::livewire('/finance', 'pages::keuangan')->name('keuangan');
 Route::livewire('/donate', 'pages::donasi')->name('donasi');
-Route::livewire('/donasi/konfirmasi', 'pages::konfirmasi-donasi')
-    ->middleware(['auth', 'data-diri'])
-    ->name('donasi.konfirmasi');
 Route::livewire('/donors', 'pages::papan-sedekah')->name('papan-sedekah');
 
-Route::get('/donasi/qris/{kanal}', [DonasiController::class, 'qris'])
+Route::get('/donate/qris/{kanal}', [DonasiController::class, 'qris'])
+    ->middleware('auth')
     ->name('donasi.qris');
 Route::get('/donate/campaigns/{kampanye}/image', [DonasiController::class, 'gambarKampanye'])
     ->name('donasi.kampanye.gambar');
-Route::get('/donasi/bukti/{konfirmasi}', [DonasiController::class, 'bukti'])
+Route::get('/donate/attachments/{konfirmasi}', [DonasiController::class, 'bukti'])
     ->middleware(['auth', 'data-diri'])
     ->name('donasi.bukti');
 

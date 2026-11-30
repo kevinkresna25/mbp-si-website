@@ -1,8 +1,8 @@
 @use('App\Enums\StatusKonfirmasi')
 @use('App\Enums\StatusSedekahQris')
 @use('App\Filament\Pages\Dasbor\Sedekah')
+@use('App\Filament\Pages\Dasbor\TransferManual')
 @use('App\Support\Rupiah')
-@use('Illuminate\Support\Facades\Route')
 
 @php
     $lengkung = '<svg aria-hidden="true" viewBox="0 0 16 12" class="mr-2 inline size-[0.8em] align-[-0.05em]" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12V8a6 6 0 0 1 12 0v4"/></svg>';
@@ -96,14 +96,12 @@
                     {!! $lengkung !!}Riwayat Donasi
                 </h2>
 
-                @if (Route::has('donasi.konfirmasi'))
-                    <a
-                        href="{{ route('donasi.konfirmasi') }}"
-                        class="inline-flex min-h-11 items-center font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-                    >
-                        Kirim Konfirmasi Donasi
-                    </a>
-                @endif
+                <a
+                    href="{{ TransferManual::getUrl() }}"
+                    class="inline-flex min-h-11 items-center font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                >
+                    Kirim Konfirmasi Donasi
+                </a>
             </div>
 
             @if ($this->riwayatDonasi->isEmpty())

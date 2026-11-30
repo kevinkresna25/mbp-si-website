@@ -1,9 +1,9 @@
 <?php
 
+use App\Filament\Pages\Dasbor\Sedekah;
+use App\Filament\Pages\Dasbor\TransferManual;
 use App\Models\Kampanye;
-use App\Models\KanalDonasi;
 use App\Support\Rupiah;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -30,25 +30,12 @@ new #[Title('Infaq dan Donasi')] class extends Component
                 ];
             });
     }
-
-    /**
-     * @return Collection<int, KanalDonasi>
-     */
-    #[Computed]
-    public function daftarKanal(): Collection
-    {
-        return KanalDonasi::aktif()
-            ->whereHas('rekening', fn (Builder $query): Builder => $query->where('aktif', true))
-            ->with(['dana', 'rekening'])
-            ->orderBy('urutan')
-            ->orderBy('id')
-            ->get();
-    }
 };
 ?>
 
 @php
     $lengkung = '<svg aria-hidden="true" viewBox="0 0 16 12" class="mr-2 inline size-[0.8em] align-[-0.05em]" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12V8a6 6 0 0 1 12 0v4"/></svg>';
+    $tautanInline = 'rounded-sm font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-4 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
 @endphp
 
 <div class="mx-auto max-w-3xl space-y-10">
@@ -57,6 +44,23 @@ new #[Title('Infaq dan Donasi')] class extends Component
             Infaq dan Donasi
         </h1>
     </header>
+
+    <section aria-labelledby="sedekah-qris-heading" class="space-y-4">
+        <h2 id="sedekah-qris-heading" class="text-xl font-bold text-neutral-900">
+            {!! $lengkung !!}Sedekah lewat QRIS
+        </h2>
+        <p class="text-neutral-700">
+            Sedekah Anda tercatat atas nama Anda dan tampil di daftar Donatur.
+        </p>
+        <div>
+            <a
+                href="{{ Sedekah::getUrl() }}"
+                class="flex min-h-12 w-full items-center justify-center rounded-[1.75rem_1.75rem_0.75rem_0.75rem] bg-grafit px-6 text-center text-lg font-bold text-[#f6f3ee] ring-1 ring-grafit-garis hover:bg-[#33363c] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 sm:w-fit"
+            >
+                Sedekah Sekarang
+            </a>
+        </div>
+    </section>
 
     @if ($this->daftarKampanye->isNotEmpty())
         <section aria-labelledby="kampanye-heading" class="space-y-5">
@@ -124,122 +128,11 @@ new #[Title('Infaq dan Donasi')] class extends Component
         </section>
     @endif
 
-    <section aria-labelledby="kanal-heading" class="space-y-5">
-        <h2 id="kanal-heading" class="text-xl font-bold text-neutral-900">
-            {!! $lengkung !!}Kanal Donasi
-        </h2>
-
-        @if ($this->daftarKanal->isEmpty())
-            <p class="border-y border-neutral-200 py-5 text-neutral-600">
-                Kanal donasi belum tersedia.
-            </p>
-        @else
-            <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
-                @foreach ($this->daftarKanal as $kanal)
-                    @php
-                        $rekening = $kanal->rekening;
-                    @endphp
-                    <li wire:key="kanal-{{ $kanal->id }}" class="space-y-3 py-6">
-                        <div class="space-y-1">
-                            <h3 class="text-lg font-bold text-neutral-900">{{ $kanal->nama }}</h3>
-                            <p class="text-base text-neutral-600">Untuk Dana {{ $kanal->dana->nama }}</p>
-                        </div>
-
-                        @if (filled($rekening?->nomor))
-                            <div
-                                class="flex flex-wrap items-center justify-between gap-3"
-                                x-data="{
-                                    nomor: @js($rekening->nomor),
-                                    bisaSalin: false,
-                                    tersalin: false,
-                                    timer: null,
-                                    init() {
-                                        this.bisaSalin = typeof navigator !== 'undefined' && Boolean(navigator.clipboard?.writeText);
-                                    },
-                                    destroy() {
-                                        clearTimeout(this.timer);
-                                    },
-                                    async salin() {
-                                        if (!navigator.clipboard?.writeText) return;
-                                        try {
-                                            await navigator.clipboard.writeText(this.nomor);
-                                            this.tersalin = true;
-                                            clearTimeout(this.timer);
-                                            this.timer = setTimeout(() => { this.tersalin = false; }, 3000);
-                                        } catch {
-                                            // Clipboard ditolak peramban: biarkan teks tombol pada keadaan awal.
-                                        }
-                                    },
-                                }"
-                            >
-                                <div class="space-y-0.5">
-                                    <p class="text-lg font-bold text-neutral-900">
-                                        @if (filled($rekening->bank))
-                                            <span>{{ $rekening->bank }}</span>
-                                        @endif
-                                        <span class="tabular-nums">{{ $rekening->nomor }}</span>
-                                    </p>
-                                    @if (filled($rekening->atas_nama))
-                                        <p class="text-base text-neutral-600">a.n. {{ $rekening->atas_nama }}</p>
-                                    @endif
-                                </div>
-
-                                <div class="flex items-center">
-                                    <button
-                                        type="button"
-                                        hidden
-                                        x-bind:hidden="!bisaSalin"
-                                        x-on:click="salin()"
-                                        aria-label="Salin nomor {{ filled($rekening->bank) ? $rekening->bank.' '.$rekening->nomor : $rekening->nomor }}"
-                                        class="inline-flex min-h-11 min-w-40 cursor-pointer items-center justify-center rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-                                    >
-                                        <span x-text="tersalin ? 'Nomor tersalin' : 'Salin nomor'">Salin nomor</span>
-                                    </button>
-                                    <span role="status" aria-live="polite" class="sr-only" x-text="tersalin ? 'Nomor tersalin' : ''"></span>
-                                </div>
-                            </div>
-                        @elseif (filled($rekening?->bank) || filled($rekening?->atas_nama))
-                            <div class="space-y-0.5">
-                                @if (filled($rekening->bank))
-                                    <p class="font-semibold text-neutral-900">{{ $rekening->bank }}</p>
-                                @endif
-                                @if (filled($rekening->atas_nama))
-                                    <p class="text-base text-neutral-600">a.n. {{ $rekening->atas_nama }}</p>
-                                @endif
-                            </div>
-                        @endif
-
-                        @if (filled($kanal->qris))
-                            <div class="pt-1">
-                                <img
-                                    src="{{ route('donasi.qris', $kanal) }}"
-                                    alt="QRIS {{ $kanal->nama }}"
-                                    loading="lazy"
-                                    class="w-full max-w-[18rem] rounded-lg border border-neutral-200 bg-[#ffffff] p-2"
-                                >
-                            </div>
-                        @endif
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-    </section>
-
-    <section aria-labelledby="sudah-transfer-heading" class="space-y-4">
-        <h2 id="sudah-transfer-heading" class="text-xl font-bold text-neutral-900">
-            {!! $lengkung !!}Sudah transfer?
-        </h2>
-        <p class="text-neutral-700">
-            Konfirmasi membantu Bendahara mencocokkan donasi Anda. Tidak wajib.
-        </p>
-        <div>
-            <a
-                href="{{ route('donasi.konfirmasi') }}"
-                wire:navigate
-                class="flex min-h-12 w-full items-center justify-center rounded-[1.75rem_1.75rem_0.75rem_0.75rem] bg-grafit px-6 text-center text-lg font-bold text-[#f6f3ee] ring-1 ring-grafit-garis hover:bg-[#33363c] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 sm:w-fit"
-            >
-                Konfirmasi Donasi
-            </a>
-        </div>
-    </section>
+    <p class="border-t border-neutral-200 pt-6 text-neutral-700">
+        Ingin transfer manual? Nomor rekening masjid tersedia di Dasbor sesudah Anda masuk.
+        <a
+            href="{{ TransferManual::getUrl() }}"
+            class="{{ $tautanInline }}"
+        >Transfer Manual</a>
+    </p>
 </div>
