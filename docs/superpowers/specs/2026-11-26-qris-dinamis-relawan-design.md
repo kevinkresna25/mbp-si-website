@@ -61,11 +61,12 @@ bulanan, Terajin = jumlah hari, Terbanyak tanpa rupiah). Referensi: CTFd (grafik
 
 Referensi pemilik: alur top up sebuah aplikasi dengan VA per transaksi (nominal pas, batas waktu, "proses otomatis").
 
-- **Jalur:** VA langsung dari BSI lewat API SNAP, diajukan bersama API QRIS. Bila BSI tidak bisa, VA BSI lewat payment gateway
-  (revisi 2026-11-29, lihat "Penyedia pembayaran").
-- **Bank:** hanya VA BSI (tanpa VA banyak bank).
-- **Pemakaian:** halaman Donasi menawarkan QRIS dan Transfer VA BSI untuk semua tujuan dan nominal; di atas Rp10 juta hanya VA.
-  Konfirmasi Donasi manual tetap ada.
+- **Revisi 2026-11-30 (berlaku di atas butir lain di bagian ini):** VA **banyak bank** (BSI, BCA, Mandiri, BRI, BNI; bank lain
+  lewat setelan nanti). Jalur per bank ada di "Penyedia pembayaran". VA **hanya untuk nominal di atas Rp10.000.000** (batas QRIS),
+  karena biaya VA ditanggung masjid; sampai Rp10.000.000 hanya QRIS, sistem memilihkan sendiri dari nominal. Bila kelak biaya VA
+  dibebankan ke donatur, VA boleh ditawarkan untuk nominal lebih kecil (belum dibangun).
+- **Jalur:** VA BSI langsung dari BSI lewat API SNAP, diajukan bersama API QRIS (lihat revisi di atas untuk bank lain).
+- **Pemakaian:** lihat revisi di atas. Konfirmasi Donasi manual tetap ada.
 - **Biaya VA** ditanggung masjid (jamaah membayar persis nominal), dicatat Bendahara sebagai Transaksi keluar biaya bank;
   ditinjau ulang bila biayanya besar.
 - **Batas bayar** 24 jam.
@@ -134,7 +135,8 @@ Grilling awal 2026-11-26; grilling lanjutan 2026-11-29 (pemilik: "ikut saranmu")
 - Bendahara bisa mengganti relawan atau melepas catatan relawan selama belum diterima.
 - **Klaim manual** bila penyumbang lupa memakai ekor: relawan mengunggah bukti transfer (tanggal, nominal, berkas) dari halaman
   relawannya; Bendahara mencocokkannya ke Transaksi masuk Pembangunan lalu menyetujui, atau menolak dengan alasan. Klaim yang
-  disetujui langsung dianggap diterima relawan.
+  disetujui langsung dianggap diterima relawan. Klaim hanya bisa dicocokkan ke Transaksi yang sudah ada (pemilik 2026-11-30:
+  tanpa tombol "Terima sebagai Transaksi baru"; Bendahara mencatat Transaksi dari mutasi dulu).
 - Halaman relawan menampilkan tanggal, jalur, nominal, dan hak tiap sumbangan, **tanpa nama penyumbang**.
 - Berlaku untuk sumbangan sejak fitur dipakai; tidak berlaku surut.
 
@@ -162,24 +164,28 @@ Grilling awal 2026-11-26; grilling lanjutan 2026-11-29 (pemilik: "ikut saranmu")
 
 ## Penyedia pembayaran: BSI langsung dan payment gateway (grilling 2026-11-29)
 
-- Bendahara setuju memakai payment gateway bila memudahkan. **BSI langsung tetap yang utama**, per metode:
+- Bendahara setuju memakai payment gateway bila memudahkan. Revisi 2026-11-30 (pemilik): jalur dipilih **per bank**:
 
-  | Metode | BSI langsung bisa | BSI langsung tidak bisa |
-  |---|---|---|
-  | QRIS dinamis | QRIS BSI (API SNAP) | QRIS dari payment gateway |
-  | VA | VA BSI (API SNAP) | VA BSI lewat payment gateway |
+  | Donatur memilih | Jalur |
+  |---|---|
+  | QRIS | QRIS BSI langsung (API SNAP; pemilik mengurus awal Desember 2026 dan menego biaya bila berbayar). QRIS dari payment gateway tidak dipakai. |
+  | VA BSI | API BSI langsung **bila** bisa diurus dan biayanya lebih murah atau gratis; selain itu lewat payment gateway |
+  | VA bank lain | Payment gateway |
 
-  Per metode hanya satu penyedia yang aktif, dipilih lewat konfigurasi seperti `QRIS_GERBANG` sekarang.
+  Penyedia dipilih lewat konfigurasi seperti `QRIS_GERBANG` sekarang.
+- **Pilihan otomatis dari nominal:** sampai Rp10.000.000 hanya QRIS; di atas Rp10.000.000 hanya VA (dengan keterangan
+  "QRIS paling banyak Rp10.000.000 per transaksi."). Nominal minimal VA tidak perlu (VA tidak pernah dipakai di bawah batas QRIS).
 - Pindah penyedia hanya berlaku untuk transaksi baru; transaksi lama ditunggu sampai lunas atau kedaluwarsa.
 - **Biaya penyedia ditanggung masjid**: donasi dicatat sebesar yang dibayar penyumbang; penyedia yang memotong biaya dicatat
   sebagai Transaksi keluar biaya admin (nama Kategori diatur Bendahara), satu per pencairan dana ke rekening masjid. Penyedia tanpa
   biaya (BSI langsung) tidak menimbulkan baris apa pun.
 - **Butuh pemilik:** memilih payment gateway dan memeriksa syarat dokumennya (akta yayasan, SK Kemenkumham, NPWP, rekening atas
-  nama lembaga). Claude bisa membuat perbandingan bila diminta. Dibangun sesudah fitur Relawan.
+  nama lembaga). Bahan: `docs/riset/2026-11-30-payment-gateway.md` (mulai dari Midtrans, Xendit pembanding; VA sekitar Rp3.500–
+  Rp4.500 per transaksi; kirim pertanyaan di bagian 5 secara tertulis). Kode VA dibangun sesudah gateway dipilih dan sandbox keluar.
 
 ## Urutan kerja
 
 1. QRIS dinamis dengan BSI tiruan, halaman Donasi wajib login, papan skor, dan rekap QRIS statis. Selesai 2026-11-26/27.
 2. Relawan pembangunan (diputuskan 2026-11-29).
-3. Payment gateway, sesudah pemilik memilih penyedianya.
+3. QRIS BSI langsung (pemilik mengurus awal Desember 2026), lalu VA lewat payment gateway sesudah pemilik memilih penyedianya.
 4. BSI langsung, sesudah akses API keluar.
