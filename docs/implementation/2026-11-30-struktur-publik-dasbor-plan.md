@@ -1,0 +1,370 @@
+# Struktur publik vs Dasbor — rencana
+
+- **Branch:** `struktur-publik-dasbor` (dibuat Claude dari `main` `66a8b05`)
+- **Status:** siap dikerjakan AG
+- **Keputusan sumber:** grilling pemilik 2026-11-30, dicatat di
+  `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` (bagian A dan B; bagian C = tahap redesain berikutnya,
+  **bukan** rencana ini), ADR `docs/adr/0006-publik-tanpa-login-dasbor-untuk-semua.md` dan `docs/adr/0007-url-berbahasa-inggris.md`,
+  glosarium `CONTEXT.md` (Dasbor, Data Diri, Kanal Donasi, Donatur, Hamba Allah). Spek itu yang berlaku bila rencana ini kurang jelas.
+- Rencana sebelumnya (pola kode, aturan): `docs/implementation/2026-11-29-relawan-plan.md`.
+
+## Konteks untuk AG
+
+Semua yang butuh login pindah dari halaman publik ke **Dasbor** (panel Filament yang sekarang di `/panel`, menjadi `/dashboard`) dan
+Dasbor terbuka untuk **semua** akun, bukan hanya pengurus. Jamaah biasa hanya melihat menu miliknya: Ringkasan, Sedekah, Riwayat,
+Transfer Manual, Akun, dan Relawan (hanya bila ia relawan). Pengurus melihat menu itu ditambah menu kerjanya (policy yang sudah ada).
+Halaman publik tidak pernah meminta login dan tidak lagi menampilkan nomor rekening atau QRIS statis. Semua path URL menjadi Bahasa
+Inggris; **nama rute Laravel tetap** (mis. `route('keuangan')` tetap ada, hanya URI-nya `/finance`). Papan Sedekah diganti halaman
+**Donatur** tanpa podium, tingkat, grafik, dan tab Istiqomah. "Sembunyikan nama" hanya per transaksi, lewat toggle di form Sedekah.
+
+**Tampilan di rencana ini sementara.** Halaman Dasbor baru memakai markup halaman publik yang dipindah apa adanya (kelas Tailwind yang
+sama). Tahap redesain berikutnya membangun ulang tampilannya, jadi jangan memoles tampilan di sini.
+
+Baca dulu: spek di atas, `routes/web.php`, `app/Providers/Filament/PengurusPanelProvider.php`, `app/Http/Middleware/PastikanDataDiri.php`,
+`app/Http/Controllers/GoogleAuthController.php`, `app/Models/User.php`, `resources/views/layouts/app.blade.php`,
+`resources/views/pages/{⚡akun,⚡donasi,⚡sedekah-qris,⚡konfirmasi-donasi,⚡relawan,⚡papan-sedekah}.blade.php`,
+`app/Support/Qris/{PapanSedekah,SedekahQrisLayanan}.php`, `app/Enums/{PeriodePapan,TingkatSedekah}.php`,
+`app/Filament/Pages/PengaturanQris.php` (pola halaman Filament kustom), `app/Filament/Widgets/{TugasBendahara,Pintasan}.php`,
+`tests/Feature/{PanelAccessTest,DataDiriTest,GoogleLoginTest,PapanSedekahTest,SedekahQrisPublikTest,DonasiKonfirmasiTest,RelawanPublikTest,PublicPagesTest}.php`.
+
+Aturan:
+
+- **Satu perintah shell per panggilan alat**, tanpa `;`, `&&`, atau `|` (kecuali di dalam string `ssh vmtest`). Mulai dengan
+  `git branch --show-current`, lalu `git status` di panggilan terpisah. `git branch -a` dan `git bundle list-heads` tidak
+  diizinkan. Untuk mencari teks, pakai satu `Select-String` biasa per panggilan, tanpa subekspresi. Satu perintah yang ditolak
+  menghentikan seluruh run.
+- **Semua perintah shell (termasuk `git`, `scp`, `ssh vmtest`) dijalankan sinkron, tidak pernah sebagai tugas latar belakang.**
+- Commit memakai conventional commits, tanpa atribusi AI dan tanpa push. Tes ditulis dulu, gagal, lalu lulus, di VM.
+- Tanpa paket baru. Uang integer rupiah. Zona waktu `Asia/Jakarta`. Semua query harus jalan di MariaDB 11.8.
+- Teks pengguna berbahasa Indonesia, sopan dan formal, sapaan **Anda**. **Teks yang ditulis di rencana ini dipakai persis.**
+  Tanpa emoji. Kata "panel" tidak boleh tampil di layar mana pun (label, judul, tautan); di kode boleh.
+- Filament 5 (`/filamentphp/filament/v5.1.1` di context7, dipanggil langsung sebagai alat MCP; jangan membaca berkas di
+  `~/.gemini/antigravity-cli/`). Komponen Livewire 4 halaman publik memakai pola berkas `⚡*.blade.php`. Halaman Dasbor baru adalah
+  **kelas halaman Filament** (`Filament\Pages\Page`, full-page Livewire) di `app/Filament/Pages/Dasbor/` dengan view
+  `resources/views/filament/pages/dasbor/*.blade.php` yang dibungkus `<x-filament-panels::page>`; logika PHP dari berkas `⚡` dipindah
+  ke kelas itu. `modern-web-guidance` **dilewati** (review UI oleh Claude).
+- Transaksi tidak pernah dihapus. Semua perubahan uang lewat `App\Support\Keuangan` dan layanan yang sudah ada
+  (`SedekahQrisLayanan`, `Donasi`, `RelawanLayanan`); rencana ini **tidak** mengubah aturan uang.
+- Jangan memakai nama, nomor, atau email orang asli di kode dan tes.
+- Hanya berkas yang disebut task (ditambah tes dan seeder yang rusak karena perubahan task itu) yang boleh diubah. Temuan lain ditulis
+  di log.
+
+### Istilah kode (dipakai semua task)
+
+- Panel Filament: id tetap `panel` (nama rute `filament.panel.*` tetap), path menjadi `dashboard`.
+- Halaman Dasbor jamaah (namespace `App\Filament\Pages\Dasbor`), urutan navigasi tanpa grup:
+
+  | Kelas | `$slug` | Label navigasi / judul | Sort | Siapa |
+  |---|---|---|---|---|
+  | `Ringkasan` (extends `Filament\Pages\Dashboard`) | (bawaan, `/dashboard`) | Ringkasan | 1 | semua |
+  | `Sedekah` | `donate` | Sedekah | 2 | semua |
+  | `Riwayat` | `donations` | Riwayat | 3 | semua |
+  | `TransferManual` | `transfer` | Transfer Manual | 4 | semua |
+  | `Relawan` | `volunteer` | Relawan | 5 | hanya user yang punya baris `Relawan` (syarat sama dengan `mount` di `⚡relawan.blade.php`) |
+  | `Akun` | `profile` | Akun | 6 | semua |
+
+- Data Diri lengkap = `$user->dataDiriLengkap()` (sudah ada; tidak diubah).
+- `Akun::getUrl()` = URL form Data Diri. `Sedekah::getUrl(['ref' => $referensi])` = layar QR sebuah sedekah (query string `?ref=`).
+- Nama layanan Donatur: `App\Support\Qris\DaftarDonatur` (pengganti `PapanSedekah`), periode `App\Enums\PeriodeDonatur` (pengganti
+  `PeriodePapan`, kasus dan `rentang()` sama).
+
+## Review Focus
+
+- Pengguna dengan Data Diri belum lengkap membuka `/dashboard/profile`: harus 200, bukan redirect berulang (Task 3).
+- Menyimpan form Data Diri lewat Livewire saat Data Diri belum lengkap harus berhasil (permintaan `livewire/update` tidak boleh
+  dibelokkan gerbang). `Livewire::test` tidak melewati middleware, jadi gerbang **jangan** dipasang sebagai middleware persisten
+  (`isPersistent`); Claude memeriksa alurnya di situs uji (Task 3).
+- Jamaah biasa mengetik URL menu pengurus (mis. `/dashboard/transactions`) harus 403, untuk **setiap** resource dan halaman pengurus
+  (Task 2).
+- `/dashboard/donate?ref=<referensi milik orang lain>` harus 403; `ref` yang tidak ada harus 404 (Task 4).
+- Tamu menekan "Sedekah Sekarang" → login → (Data Diri bila belum lengkap) → mendarat di `/dashboard/donate`, bukan di Ringkasan
+  (Task 3 dan Task 5).
+
+## Task
+
+### Task 1: URL publik berbahasa Inggris
+
+- **Tujuan:** semua URI publik di `routes/web.php` menjadi Bahasa Inggris; nama rute tidak berubah.
+- **Berkas:** `routes/web.php` (ubah), `tests/Feature/RuteInggrisTest.php` (baru), tes lain yang memakai path lama secara literal (ubah).
+- **Langkah:**
+  1. Tulis `RuteInggrisTest` dengan satu tes data-provider `test_rute_publik_memakai_path_inggris` yang memeriksa
+     `parse_url(route($nama, $param), PHP_URL_PATH)` sama dengan path baru, untuk pasangan berikut, dan tes
+     `test_path_lama_tidak_ada` yang memeriksa `GET` ke `/profil`, `/jadwal-sholat`, `/keuangan`, `/donasi`, `/papan-sedekah`,
+     `/kegiatan`, `/kabar`, `/galeri`, `/kontak`, `/struktur-organisasi`, `/kebijakan-privasi`, `/masuk` menghasilkan 404.
+
+     | Nama rute | Path baru |
+     |---|---|
+     | `profil` | `/about` |
+     | `jadwal-sholat` | `/prayer-times` |
+     | `keuangan` | `/finance` |
+     | `keuangan.cetak` (2026, 10) | `/finance/print/2026/10` |
+     | `keuangan.bukti` | `/finance/attachments/{transaksi}` |
+     | `donasi` | `/donate` |
+     | `donasi.kampanye.gambar` | `/donate/campaigns/{kampanye}/image` |
+     | `papan-sedekah` | `/donors` (nama rute diganti `donatur` di Task 7) |
+     | `kegiatan`, `kegiatan.detail`, `kegiatan.gambar` | `/events`, `/events/{slug}`, `/events/{slug}/image` |
+     | `kabar`, `kabar.detail`, `kabar.gambar` | `/news`, `/news/{slug}`, `/news/{slug}/image` |
+     | `galeri`, `kontak`, `struktur`, `privasi` | `/gallery`, `/contact`, `/organization`, `/privacy` |
+     | `login`, `logout` | `/login`, `/logout` |
+
+     Jalankan di VM; harus GAGAL karena path masih lama.
+  2. Ganti URI di `routes/web.php`. Rute yang dipindah atau dihapus di task lain (`donasi.konfirmasi`, `sedekah.qris`, `donasi.qris`,
+     `donasi.bukti`, `relawan`, `relawan.bukti`, `akun`) **biarkan** di task ini. `/auth/google` dan `/auth/google/callback` tetap.
+  3. Perbaiki tes yang memakai path lama secara literal (cari `'/profil'`, `'/keuangan`, `'/kegiatan`, `'/kabar`, `'/masuk'`, dll.).
+  4. Jalankan tes yang sama dan suite tes rute; harus LULUS.
+- **Kriteria selesai:** `RuteInggrisTest` lulus; tidak ada tes lain yang gagal karena path.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "RuteInggrisTest|PublicPagesTest|KontenPublikTest|KeuanganPublikTest|PanelAccessTest"`
+- **Di luar cakupan:** path Dasbor (Task 2), callback Google OAuth.
+
+### Task 2: Dasbor `/dashboard` untuk semua akun, slug Inggris, "Kunjungi Situs", tema
+
+- **Tujuan:** panel pindah ke `/dashboard`, terbuka untuk semua akun, menu pengurus tetap tertutup untuk jamaah biasa, semua slug
+  berbahasa Inggris, dan view Dasbor kustom dapat memakai kelas Tailwind sendiri.
+- **Berkas:** `app/Providers/Filament/PengurusPanelProvider.php`, `app/Models/User.php` (`canAccessPanel`),
+  `app/Filament/Pages/Dasbor/Ringkasan.php` (baru), semua kelas di `app/Filament/Resources/*/*Resource.php` dan `app/Filament/Pages/*.php`
+  (tambah `$slug`), `resources/css/filament/panel/theme.css` (baru), `vite.config.js`, `tests/Feature/PanelAccessTest.php`,
+  `tests/Feature/DasborAksesTest.php` (baru), tes lain yang memakai `/panel` secara literal.
+- **Langkah:**
+  1. Tulis `DasborAksesTest`:
+     - `test_tamu_diarahkan_ke_login`: `GET /dashboard` → redirect ke `route('login')`.
+     - `test_jamaah_biasa_bisa_membuka_ringkasan`: user tanpa Peran dengan Data Diri lengkap → `GET /dashboard` 200, melihat teks
+       `Ringkasan` dan `Kunjungi Situs`, dan tidak melihat teks `Panel`.
+     - `test_jamaah_biasa_ditolak_di_setiap_menu_pengurus`: untuk setiap resource di `Filament::getPanel('panel')->getResources()`,
+       `GET $resource::getUrl('index')` → 403; untuk setiap halaman di `getPages()` **kecuali** kelas di namespace
+       `App\Filament\Pages\Dasbor`, `GET $page::getUrl()` → 403.
+     - `test_slug_inggris`: `TransaksiResource::getUrl('index')` berakhir `/dashboard/transactions` (dan seterusnya untuk semua baris
+       tabel di bawah).
+     Ubah `PanelAccessTest::test_jamaah_gets_403` menjadi jamaah biasa mendapat 200 di `/dashboard`. Jalankan; harus GAGAL.
+  2. Provider: `->path('dashboard')`; `->pages([Ringkasan::class])` menggantikan `Dashboard::class`; `->discoverPages` ditambah
+     `in: app_path('Filament/Pages/Dasbor'), for: 'App\Filament\Pages\Dasbor'`; `->navigationItems([NavigationItem::make('Kunjungi Situs')
+     ->url(fn (): string => route('beranda'))->icon('heroicon-o-globe-alt')->sort(99)])`; `->viteTheme('resources/css/filament/panel/theme.css')`.
+     `User::canAccessPanel()` mengembalikan `true` untuk setiap user yang login.
+  3. `Ringkasan extends Filament\Pages\Dashboard`, `$title = 'Ringkasan'`, `$navigationLabel = 'Ringkasan'`, `$navigationSort = 1`.
+  4. `theme.css`: `@import '../../../../vendor/filament/filament/resources/css/theme.css';` lalu `@source` untuk
+     `../../../../app/Filament/**/*` dan `../../../../resources/views/filament/**/*`. Tambahkan berkas itu ke `input` di `vite.config.js`.
+  5. `$slug` resource: Dana `funds`, Jamaah `members`, Kabar `news`, Kampanye `campaigns`, KanalDonasi `donation-channels`,
+     Kategori `categories`, Kegiatan `events`, KlaimRelawan `volunteer-claims`, KonfirmasiDonasi `donation-confirmations`,
+     PengajuanPencairan `payout-requests`, PesanKontak `messages`, RekapQris `qris-recaps`, Rekening `accounts`, Relawan `volunteers`,
+     SedekahQris `qris-donations`, SumbanganRelawan `volunteer-donations`, Transaksi `transactions`, Unit `organization-units`,
+     Users `users`. Halaman: LaporanKeuangan `finance-report`, PengaturanJadwalSholat `settings/prayer-times`, PengaturanProfil
+     `settings/mosque-profile`, PengaturanQris `settings/qris`, PengaturanRelawan `settings/volunteers`, TutupBukuPage `closing`;
+     halaman impor Jamaah `members/import`.
+  6. Bila ada resource/halaman/widget pengurus yang ternyata terbuka untuk jamaah biasa, tutup lewat policy atau `canAccess`/`canView`
+     yang sudah ada polanya (jamaah biasa = tanpa Peran). Ganti `/panel` literal di tes dan view (mis. `GoogleLoginTest`).
+  7. Jalankan; harus LULUS.
+- **Kriteria selesai:** `DasborAksesTest` dan `PanelAccessTest` lulus; `Select-String -Path app,resources -Pattern "'/panel'"` kosong.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "DasborAksesTest|PanelAccessTest|DasborTest|GoogleLoginTest"`
+- **Di luar cakupan:** halaman Dasbor jamaah selain Ringkasan (Task 3–6), widget Ringkasan (Task 8), tampilan tema (tahap redesain).
+
+### Task 3: Akun (Data Diri) di Dasbor dan gerbang Data Diri
+
+- **Tujuan:** form Data Diri pindah ke `/dashboard/profile`; setiap halaman Dasbor mengarah ke sana selama Data Diri belum lengkap;
+  `/akun` dan setelan sembunyikan nama di akun dihapus.
+- **Berkas:** `app/Filament/Pages/Dasbor/Akun.php` + `resources/views/filament/pages/dasbor/akun.blade.php` (baru),
+  `app/Http/Middleware/PastikanDataDiri.php`, `app/Http/Controllers/GoogleAuthController.php`, `routes/web.php` (hapus `akun`),
+  `resources/views/pages/⚡akun.blade.php` (hapus), `database/migrations/2026_11_30_000012_drop_sembunyikan_nama_from_users.php` (baru),
+  `app/Models/User.php`, `tests/Feature/DataDiriTest.php`, `tests/Feature/GoogleLoginTest.php`, `tests/Feature/DasborDataDiriTest.php` (baru).
+- **Langkah:**
+  1. Tulis `DasborDataDiriTest`:
+     - `test_data_diri_belum_lengkap_diarahkan_ke_akun`: user tanpa Jamaah → `GET /dashboard` dan `GET /dashboard/donations` redirect
+       ke `Akun::getUrl()` dengan session `status` = `Lengkapi Data Diri dulu untuk melanjutkan.`; juga untuk user Bendahara di
+       `/dashboard/transactions`.
+     - `test_halaman_akun_terbuka_saat_belum_lengkap`: `GET /dashboard/profile` 200 (tanpa redirect).
+     - `test_simpan_data_diri_lalu_kembali_ke_tujuan`: kunjungi `/dashboard/donations` (redirect), lalu `Livewire::test(Akun::class)`
+       isi nama `Nama Contoh`, no_wa `081234567890`, jenis kelamin, alamat, panggil aksi simpan → tersimpan lewat
+       `DataJamaah::simpanDataDiri`, lalu redirect ke URL tujuan (`/dashboard/donations`).
+     - `test_nama_lengkap_tidak_diisi_dari_google`: user dengan `name = 'Nama Google'` tanpa Jamaah → isian `nama` di form kosong.
+     - `test_kolom_sembunyikan_nama_users_dihapus`: `Schema::hasColumn('users', 'sembunyikan_nama')` false.
+     Ubah `GoogleLoginTest`: user baru → redirect ke `Akun::getUrl()`; user lengkap tanpa intended → `/dashboard`; dengan intended
+     `/dashboard/donate` → ke sana. Jalankan; harus GAGAL.
+  2. `Akun` page (`$slug = 'profile'`, judul `Akun`, sort 6): pindahkan bagian **Data Diri** dari `⚡akun.blade.php` (properti, `mount`,
+     simpan, pemetaan pesan galat, markup form) apa adanya. Di bawah form tambah dua tautan: `Kunjungi Situs` (`route('beranda')`) dan
+     tombol `Keluar` (POST ke rute logout Filament). Tautan Relawan ditambahkan di Task 6. Sesudah simpan berhasil:
+     `redirect()->intended(Ringkasan::getUrl())`.
+  3. `PastikanDataDiri`: redirect ke `Akun::getUrl()` dengan pesan yang sama; lewati bila `$request->routeIs(Akun::getRouteName())`.
+     Simpan intended URL hanya untuk GET (seperti sekarang).
+  4. `GoogleAuthController::callback`: belum lengkap → `redirect()->to(Akun::getUrl())` (intended tetap tersimpan); lengkap →
+     `redirect()->intended(Ringkasan::getUrl())` untuk semua user (cabang `isPengurus` dihapus). `logout` tetap ke `route('beranda')`.
+  5. Migrasi menghapus `users.sembunyikan_nama` (down menambahkannya kembali, boolean default false, after `roles`); hapus dari
+     `Fillable`, `$attributes`, `casts` di `User`.
+  6. Hapus rute `akun` dan `⚡akun.blade.php`. Bagian riwayat di berkas itu dipindah di Task 4 dari versi `main`.
+  7. Jalankan; harus LULUS.
+- **Kriteria selesai:** `DasborDataDiriTest`, `DataDiriTest`, `GoogleLoginTest` lulus.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "DasborDataDiriTest|DataDiriTest|GoogleLoginTest|DasborAksesTest"`
+- **Di luar cakupan:** aturan isi Data Diri (tidak berubah), import Jamaah, tampilan.
+
+### Task 4: Sedekah dan Riwayat di Dasbor, Hamba Allah per transaksi
+
+- **Tujuan:** form Sedekah QRIS dan layar QR pindah ke `/dashboard/donate`; riwayat sedekah dan Konfirmasi Donasi pindah ke
+  `/dashboard/donations`; toggle Hamba Allah mati secara bawaan.
+- **Berkas:** `app/Filament/Pages/Dasbor/{Sedekah,Riwayat}.php` + view (baru), `resources/views/pages/⚡donasi.blade.php` (hapus bagian
+  form sedekah), `resources/views/pages/⚡sedekah-qris.blade.php` (hapus), `routes/web.php` (hapus `sedekah.qris`),
+  `tests/Feature/SedekahQrisPublikTest.php` (ubah atau ganti dengan `tests/Feature/DasborSedekahTest.php`).
+- **Langkah:**
+  1. Tulis `DasborSedekahTest`:
+     - `test_buat_sedekah_menampilkan_qr`: `Livewire::test(Sedekah::class)` pilih Dana, nominal 25000, panggil aksi buat → sedekah
+       tersimpan dengan `sembunyikan_nama = false`, lalu redirect ke `Sedekah::getUrl(['ref' => $referensi])`; `GET` URL itu menampilkan QR
+       (`role="img"`) dan nominal `Rp25.000`.
+     - `test_toggle_hamba_allah`: dengan toggle dinyalakan → `sembunyikan_nama = true`. Label toggle persis `Tampilkan sebagai Hamba Allah`.
+     - `test_ref_milik_orang_lain_403` dan `test_ref_tidak_ada_404`.
+     - `test_riwayat_menampilkan_sedekah_dan_konfirmasi_milik_sendiri`: `GET /dashboard/donations` memuat sedekah dan Konfirmasi Donasi
+       milik user, tidak memuat milik user lain.
+     - `test_rute_sedekah_lama_hilang`: `GET /sedekah/{ref}` 404.
+     Jalankan; harus GAGAL.
+  2. `Sedekah` page (`$slug = 'donate'`, sort 2): properti `#[Url] public ?string $ref = null`. Tanpa `ref`: form dari bagian Sedekah QRIS
+     di `⚡donasi.blade.php` (pilih Dana/Kampanye, nominal, pesan galat, aturan batas Rp10.000.000 yang sudah ada). Ganti kotak centang
+     sembunyikan nama dengan toggle (`role="switch"`, `aria-checked`) berlabel `Tampilkan sebagai Hamba Allah`, bawaan mati, tidak lagi
+     diisi dari user. Dengan `ref`: muat `SedekahQris` lewat `referensi` (404 bila tidak ada, 403 bila bukan milik user), tampilkan isi
+     `⚡sedekah-qris.blade.php` (QR, sisa waktu, Simulasikan bila diizinkan, batalkan) apa adanya.
+  3. `Riwayat` page (`$slug = 'donations'`, sort 3): dua bagian dari `⚡akun.blade.php` versi `main` (baca dengan
+     `git show "main:resources/views/pages/⚡akun.blade.php"`) — `Riwayat Sedekah QRIS`
+     (tautan Bayar → `Sedekah::getUrl(['ref' => ...])`) dan `Riwayat Donasi` (Konfirmasi Donasi; tautan bukti tetap rute `donasi.bukti`).
+  4. Hapus rute `sedekah.qris` dan berkasnya; ubah semua `route('sedekah.qris', ...)` menjadi `Sedekah::getUrl(['ref' => ...])`.
+  5. Jalankan; harus LULUS.
+- **Kriteria selesai:** `DasborSedekahTest` lulus; `Select-String -Path app,resources,tests -Pattern "sedekah.qris"` kosong.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "DasborSedekahTest|SedekahQrisLayananTest|BsiTiruanTest|QrisStatisMasjidTest"`
+- **Di luar cakupan:** aturan pelunasan, ekor relawan, VA.
+
+### Task 5: Transfer Manual di Dasbor; halaman Donasi publik tanpa rekening dan QRIS statis
+
+- **Tujuan:** daftar Kanal Donasi (nomor rekening, QRIS) dan form Konfirmasi Donasi hanya di `/dashboard/transfer`; `/donate` publik
+  hanya ajakan, Kampanye, dan tombol `Sedekah Sekarang`.
+- **Berkas:** `app/Filament/Pages/Dasbor/TransferManual.php` + view (baru), `resources/views/pages/⚡donasi.blade.php`,
+  `resources/views/pages/⚡konfirmasi-donasi.blade.php` (hapus), `routes/web.php`, `app/Http/Controllers/DonasiController.php` (bila
+  perlu), `tests/Feature/{DonasiPublikTest,DonasiKonfirmasiTest}.php`, `tests/Feature/DasborTransferTest.php` (baru).
+- **Langkah:**
+  1. Tulis `DasborTransferTest` dan ubah `DonasiPublikTest`:
+     - `test_donasi_publik_tanpa_rekening_dan_qris`: `GET /donate` sebagai tamu 200, tidak memuat nomor rekening Kanal Donasi contoh
+       dan tidak memuat `Salin nomor`; memuat tombol `Sedekah Sekarang` dengan `href` = `Sedekah::getUrl()` dan Kampanye aktif.
+     - `test_sedekah_sekarang_sebagai_tamu`: `GET Sedekah::getUrl()` sebagai tamu → redirect `route('login')` dan session
+       `url.intended` = URL Sedekah.
+     - `test_transfer_menampilkan_kanal_dan_form`: user lengkap `GET /dashboard/transfer` → memuat nomor rekening Kanal aktif dan
+       tombol `Salin nomor`; `Livewire::test(TransferManual::class)` kirim Konfirmasi Donasi (nominal, bukti) → tersimpan lewat
+       `Donasi` seperti tes lama.
+     - `test_gambar_qris_kanal_butuh_login`: `GET route('donasi.qris', $kanal)` sebagai tamu → redirect login; sebagai user → 200.
+     - `test_rute_konfirmasi_lama_hilang`: `GET /donasi/konfirmasi` 404.
+     Jalankan; harus GAGAL.
+  2. `TransferManual` page (`$slug = 'transfer'`, judul dan label `Transfer Manual`, sort 4): bagian Kanal Donasi dari `⚡donasi.blade.php`
+     lalu form dari `⚡konfirmasi-donasi.blade.php`, apa adanya. Di atas daftar tambahkan kalimat:
+     `Untuk nominal sampai Rp10.000.000, Sedekah lewat QRIS lebih cepat karena tercatat otomatis.` dengan tautan `Sedekah` ke
+     `Sedekah::getUrl()`.
+  3. `⚡donasi.blade.php`: hapus bagian Sedekah QRIS (pindah di Task 4), Kanal Donasi, dan "Sudah transfer?". Tambahkan bagian pertama
+     berjudul `Sedekah lewat QRIS` berisi `Sedekah Anda tercatat atas nama Anda dan tampil di daftar Donatur.` dan tombol utama
+     `Sedekah Sekarang` (`href` = `Sedekah::getUrl()`). Bagian Kampanye tetap. Di akhir halaman satu baris:
+     `Ingin transfer manual? Nomor rekening masjid tersedia di Dasbor sesudah Anda masuk.` dengan tautan `Transfer Manual` ke
+     `TransferManual::getUrl()`.
+  4. Rute: hapus `donasi.konfirmasi`; `donasi.qris` → `/donate/qris/{kanal}` dengan middleware `auth`; `donasi.bukti` →
+     `/donate/attachments/{konfirmasi}` (middleware tetap).
+  5. Jalankan; harus LULUS.
+- **Kriteria selesai:** tes di atas lulus; tamu tidak bisa melihat nomor rekening atau gambar QRIS statis di URL publik mana pun.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "DasborTransferTest|DonasiPublikTest|DonasiKonfirmasiTest|KonfirmasiDonasiResourceTest|BerandaTest"`
+- **Di luar cakupan:** aturan verifikasi Konfirmasi Donasi oleh Bendahara, isi Kanal Donasi.
+
+### Task 6: Relawan di Dasbor
+
+- **Tujuan:** halaman relawan pindah ke `/dashboard/volunteer`, hanya terlihat untuk user yang punya baris Relawan.
+- **Berkas:** `app/Filament/Pages/Dasbor/Relawan.php` + view (baru), `resources/views/pages/⚡relawan.blade.php` (hapus),
+  `routes/web.php` (hapus `relawan`; `relawan.bukti` → `/volunteer/attachments/{klaim}`), `app/Filament/Pages/Dasbor/Akun.php` (tautan
+  Relawan), `tests/Feature/RelawanPublikTest.php` (ubah ke `/dashboard/volunteer`).
+- **Langkah:**
+  1. Ubah `RelawanPublikTest` ke halaman baru dan tambah: `test_bukan_relawan_tidak_melihat_menu_dan_403`
+     (`Relawan::canAccess()` false, `GET /dashboard/volunteer` 403, teks `Relawan` tidak ada di navigasi) dan `test_rute_relawan_lama_hilang`
+     (`GET /relawan` 404). Jalankan; harus GAGAL.
+  2. `Relawan` page (`$slug = 'volunteer'`, sort 5, `canAccess()` = user punya baris Relawan dengan syarat yang sama dengan `mount` lama):
+     pindahkan seluruh logika dan markup `⚡relawan.blade.php` apa adanya (terima/tolak, pencairan, klaim, paginasi).
+  3. Tautan `Relawan` di halaman Akun (Task 3 langkah 2) untuk user yang `Relawan::canAccess()`.
+  4. Jalankan; harus LULUS.
+- **Kriteria selesai:** semua tes Relawan lulus; halaman relawan tetap tidak pernah menampilkan nama penyumbang.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "Relawan"`
+- **Di luar cakupan:** aturan relawan, menu Relawan pengurus.
+
+### Task 7: Halaman Donatur pengganti Papan Sedekah
+
+- **Tujuan:** `/donors` menampilkan ringkasan dan daftar polos Terbaru / Terbesar / Paling Rutin; podium, tingkat, grafik, Istiqomah,
+  dan "Posisi Anda" dihapus dari halaman publik.
+- **Berkas:** `app/Support/Qris/PapanSedekah.php` → `app/Support/Qris/DaftarDonatur.php`, `app/Enums/PeriodePapan.php` →
+  `app/Enums/PeriodeDonatur.php`, `app/Enums/TingkatSedekah.php` (hapus), `resources/views/pages/⚡papan-sedekah.blade.php` →
+  `resources/views/pages/⚡donatur.blade.php`, `routes/web.php` (nama rute `donatur`), semua pemanggil (`resources/views/**`,
+  `database/seeders/SedekahQrisContohSeeder.php`), `tests/Feature/PapanSedekahTest.php` → `tests/Feature/DonaturTest.php`,
+  `tests/Unit/TingkatSedekahTest.php` (hapus).
+- **Interfaces (dipakai Task 8):**
+  - `DaftarDonatur::terbaru(PeriodeDonatur $p, CarbonImmutable $kini, int $batas = 20): Collection` — baris `{nama: string, nominal: int,
+    waktu: CarbonImmutable}`, terbaru dulu, sedekah lunas di periode itu; `nama` = `Hamba Allah` bila `sembunyikan_nama`.
+  - `DaftarDonatur::terbesar(PeriodeDonatur $p, CarbonImmutable $kini, int $batas = 20): Collection` — `{urutan, nama, total}` (pengganti
+    `terbanyak`, tanpa sedekah bertanda).
+  - `DaftarDonatur::palingRutin(PeriodeDonatur $p, CarbonImmutable $kini, int $batas = 20): Collection` — `{urutan, nama, kali}` (pengganti
+    `terajin`, tanpa sedekah bertanda).
+  - `DaftarDonatur::ringkasan(PeriodeDonatur $p, CarbonImmutable $kini): array{total: int, donatur: int}` — semua sedekah lunas periode
+    itu, **termasuk** bertanda Hamba Allah; `donatur` = jumlah user berbeda.
+  - `DaftarDonatur::hambaAllah(...)` tetap (bentuk sama dengan sekarang).
+  - `DaftarDonatur::urutanRutin(User $u, CarbonImmutable $kini): ?array{urutan: int, dari: int}` — urutan user di Paling Rutin **bulan
+    ini** di antara semua user dengan sedekah lunas tidak bertanda; null bila user tidak punya.
+  Urutan seri: nilai sama → urutan sama (perilaku `terajin`/`terbanyak` sekarang dipertahankan).
+- **Langkah:**
+  1. Tulis `DonaturTest` (pindahkan tes yang masih berlaku dari `PapanSedekahTest`):
+     - `test_ringkasan_termasuk_hamba_allah`: 2 sedekah bernama Rp10.000 dan Rp20.000 dari 2 user + 1 bertanda Rp5.000 dari user ke-3 →
+       `ringkasan` = `{total: 35000, donatur: 3}`.
+     - `test_terbaru_urut_waktu_dan_menyamarkan_nama`, `test_terbesar_tanpa_bertanda`, `test_palingrutin_hitung_kali`,
+       `test_urutan_rutin_user` (user ke-2 dari 3 → `{urutan: 2, dari: 3}`).
+     - `test_halaman_donatur`: `GET /donors` 200 sebagai tamu; memuat `Donatur Masjid Bukit Palma`, tab `Terbaru`, `Terbesar`,
+       `Paling Rutin`, periode `Pekan ini`, `Bulan ini`, `Sepanjang masa`; **tidak** memuat `Perunggu`, `Perak`, `Emas`, `Berlian`,
+       `Istiqomah`, `Perlombaan`, `Terajin`, `Posisi Anda`.
+     - `test_ringkasan_tampil`: untuk data di atas pada November 2026 tampil `Rp35.000 dari 3 donatur · November 2026`.
+     Jalankan; harus GAGAL.
+  2. Ganti nama kelas dan enum; hapus `istiqomah`, `grafik`, `tingkat`, `posisi`, dan `TingkatSedekah`; tambah `terbaru`, `ringkasan`,
+     `urutanRutin`.
+  3. `⚡donatur.blade.php` (judul halaman dan `<title>`: `Donatur Masjid Bukit Palma`): baris ringkasan
+     `Rp{total} dari {donatur} donatur · {label}` dengan label `November 2026` (bulan, nama bulan Indonesia + tahun), `pekan ini`, atau
+     `sepanjang masa`; tab `Terbaru` (bawaan), `Terbesar`, `Paling Rutin`; periode `Pekan ini`, `Bulan ini` (bawaan), `Sepanjang masa`;
+     keduanya `#[Url]` dengan nilai `terbaru|terbesar|rutin` dan `pekan|bulan|semua`. Daftar bernomor: Terbaru = nama, nominal, waktu
+     (`30 Nov 2026, 14.05`); Terbesar = urutan, nama, total rupiah; Paling Rutin = urutan, nama, `{n} kali`. Baris Hamba Allah:
+     `Hamba Allah: {n} sedekah, Rp{total}`. Kosong: `Belum ada sedekah pada periode ini.` Catatan bawah:
+     `Hanya sedekah lewat website yang dihitung.`
+  4. Rute `donatur` (`/donors`); perbarui semua tautan ke Papan Sedekah dengan teks `Donatur`.
+  5. Jalankan; harus LULUS.
+- **Kriteria selesai:** `DonaturTest` lulus; `Select-String -Path app,resources,database,tests -Pattern "PapanSedekah|TingkatSedekah|PeriodePapan|papan-sedekah"` kosong.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "DonaturTest|SedekahQrisContohSeederTest|BerandaTest"`
+- **Di luar cakupan:** VA di daftar Donatur (belum ada), tampilan.
+
+### Task 8: Ringkasan Dasbor dan jembatan di situs publik
+
+- **Tujuan:** Ringkasan jamaah berisi angka netral sedekah dan kartu Relawan; situs publik menampilkan `Masuk` atau `Dasbor` + inisial.
+- **Berkas:** `app/Filament/Widgets/{SedekahSaya,RelawanSaya}.php` + view (baru), `resources/views/layouts/app.blade.php`,
+  `tests/Feature/DasborRingkasanTest.php` (baru), `tests/Feature/PublicPagesTest.php`.
+- **Langkah:**
+  1. Tulis `DasborRingkasanTest`:
+     - `test_sedekah_saya`: user dengan 4 sedekah lunas bulan ini total Rp350.000 → `/dashboard` memuat
+       `Bulan ini: 4 kali sedekah · Rp350.000` dan `Urutan Anda di Paling Rutin bulan ini: ke-{k} dari {m}` sesuai
+       `DaftarDonatur::urutanRutin`; tombol `Sedekah Sekarang` ke `Sedekah::getUrl()`.
+     - `test_belum_sedekah`: tanpa sedekah → `Anda belum bersedekah lewat website bulan ini.`
+     - `test_kartu_relawan`: user relawan nomor 3 → memuat `Anda terdaftar sebagai Relawan 003.` dan tautan `Buka halaman Relawan`;
+       user lain tidak.
+     - `test_menu_publik_tamu_dan_login`: tamu di `/` melihat `Masuk`, tidak melihat `Dasbor`; user login melihat tautan `Dasbor` ke
+       `/dashboard` dan tombol `Keluar`, tidak melihat `Akun Saya`, `Relawan`, atau `Panel`.
+     Jalankan; harus GAGAL.
+  2. Widget `SedekahSaya` (semua user, sort 1) dan `RelawanSaya` (`canView` = `Relawan::canAccess()`, sort 2) dengan teks di atas;
+     daftarkan di `Ringkasan`. Widget pengurus yang ada tetap dengan `canView` masing-masing.
+  3. `layouts/app.blade.php`: tamu → `Masuk`; login → satu tautan `Dasbor` (`href="/dashboard"` lewat
+     `Ringkasan::getUrl()`, tanpa `wire:navigate` karena beda layout) dengan lingkaran inisial (huruf pertama Nama Lengkap, kapital,
+     `aria-hidden="true"`) dan form `Keluar`. Hapus tautan `Panel`, `Akun Saya`, `Relawan`. Tambahkan tautan `Donatur` di kaki halaman.
+  4. Jalankan; harus LULUS.
+- **Kriteria selesai:** `DasborRingkasanTest` lulus; `Select-String -Path resources/views -Pattern ">Panel<"` kosong.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "DasborRingkasanTest|PublicPagesTest|DasborTest"`
+- **Di luar cakupan:** bilah bawah HP dan menu "Lainnya" (tahap redesain).
+
+### Task 9: suite penuh
+
+- **Verifikasi (VM):** `sh scripts/vm-test.sh` (suite penuh) dan lint Pint lewat skrip yang sama (skill vm-test).
+- **Kriteria selesai:** 0 failed, Pint bersih; angka passed/skipped dicatat di log.
+
+## Log eksekusi
+
+<!-- Diisi AG, satu baris per task, ditambah di bawah (jangan menyunting baris lama):
+- Task N: SELESAI | commit <sha7> | `<perintah tes>` → <ringkasan tes> | <catatan singkat>
+- Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
+- Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
+
+## Review
+
+<!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
+- R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
