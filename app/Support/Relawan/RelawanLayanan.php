@@ -256,7 +256,7 @@ class RelawanLayanan
             }
 
             return collect($hasil);
-        });
+        }, attempts: 3); // Ulangi bila deadlock (dua pengelola memilih nomor yang sama); percobaan berikutnya melihat nomor yang sudah dipakai.
     }
 
     /**
@@ -314,7 +314,7 @@ class RelawanLayanan
             }
 
             return $relawan->refresh();
-        });
+        }, attempts: 3);
 
         $r->refresh();
 
