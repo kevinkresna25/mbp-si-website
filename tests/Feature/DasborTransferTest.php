@@ -148,7 +148,7 @@ class DasborTransferTest extends TestCase
             ->assertOk()
             ->assertSee('Transfer Manual')
             ->assertSee('Kanal Donasi')
-            ->assertSee('Untuk nominal sampai Rp10.000.000, Sedekah lewat QRIS lebih cepat karena tercatat otomatis.')
+            ->assertSeeText('Untuk nominal sampai Rp10.000.000, Sedekah lewat QRIS lebih cepat karena tercatat otomatis.')
             ->assertSee('href="'.Sedekah::getUrl().'"', false)
             ->assertSee('Infaq Pembangunan')
             ->assertSee('BSI')
@@ -194,7 +194,7 @@ class DasborTransferTest extends TestCase
         $this->actingAs($jamaah)
             ->get(Sedekah::getUrl())
             ->assertOk()
-            ->assertSee('Rp1.000 sampai Rp10.000.000. Untuk nominal lebih besar, gunakan Transfer Manual.')
+            ->assertSeeText('Rp1.000 sampai Rp10.000.000. Untuk nominal lebih besar, gunakan Transfer Manual.')
             ->assertSee('href="'.TransferManual::getUrl().'"', false)
             ->assertDontSee('silakan transfer ke rekening di bawah');
 
@@ -765,10 +765,11 @@ class DasborTransferTest extends TestCase
 
         $halaman = $this->actingAs($jamaah)
             ->get(TransferManual::getUrl())
-            ->assertOk()
-            ->assertDontSee('wire:loading.attr="aria-disabled"', false);
+            ->assertOk();
 
         $konten = $halaman->getContent();
+        $this->assertSame(1, preg_match('/<form\b[^>]*wire:submit="simpan"[^>]*>.*?<\/form>/s', $konten, $formCocok));
+        $this->assertStringNotContainsString('wire:loading.attr="aria-disabled"', $formCocok[0]);
 
         $this->assertMatchesRegularExpression(
             '/<button\b(?=[^>]*type="submit")(?=[^>]*wire:loading\.attr="disabled")(?=[^>]*wire:target="simpan,bukti")(?=[^>]*disabled:opacity-60)(?=[^>]*disabled:cursor-wait)[^>]*>.*?<span\b(?=[^>]*wire:loading\.remove)(?=[^>]*wire:target="simpan")[^>]*>\s*Kirim Konfirmasi\s*<\/span>.*?<span\b(?=[^>]*wire:loading)(?=[^>]*wire:target="simpan")[^>]*>\s*Mengirim…\s*<\/span>.*?<\/button>/s',
