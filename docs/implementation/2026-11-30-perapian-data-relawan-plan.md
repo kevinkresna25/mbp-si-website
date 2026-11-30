@@ -238,6 +238,8 @@ Aturan:
 - Task N: SELESAI | commit <sha7> | `<perintah tes>` → <ringkasan tes> | <catatan singkat>
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
+- Task 1: SELESAI | commit 9ceedeb | `sh scripts/vm-test.sh --filter "RapikanTest|RapikanJamaahTest|DataJamaahTest|WilayahJamaahTest|ImporJamaahTest|DataDiriTest"` → Tests: 152 passed (898 assertions); `sh scripts/vm-test.sh` → Tests: 888 passed (12140 assertions), Pint PASS 329 files | merah dulu (81a9432): Class "App\Support\Rapikan" not found (Tests: 37 failed); mutator nama/alamat di Jamaah, pola blok/nomor dibagi dari DeteksiWilayah, migrasi 000013, 5 berkas tes lama disesuaikan ke format baku
+- Di luar cakupan terlihat: app/Support/DataJamaah.php:117-123 dan app/Support/ImporJamaah.php:380-384 memeriksa batas 255 karakter alamat sebelum mutator memanjangkan singkatan seperti c5/55 (tidak disentuh)
 
 ## Review
 
