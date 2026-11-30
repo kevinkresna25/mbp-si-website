@@ -9,18 +9,22 @@ RUN a2enmod rewrite \
 COPY docker/php.ini $PHP_INI_DIR/conf.d/99-mbp.ini
 WORKDIR /var/www/html
 
+# vendor: paket Composer produksi; dipakai tahap assets (tema Filament mengimpor CSS dari vendor) dan app.
+FROM base AS vendor
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist
+
 # assets: Vite build (Node hanya di tahap build, tidak di server).
 FROM node:22-alpine AS assets
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+COPY --from=vendor /var/www/html/vendor vendor
 RUN npm run build
 
 # app: image deploy uji.
-FROM base AS app
-COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist
+FROM vendor AS app
 COPY . .
 COPY --from=assets /app/public/build public/build
 RUN composer dump-autoload --optimize --no-dev \
