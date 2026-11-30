@@ -32,6 +32,12 @@ class RapikanTest extends TestCase
             'binti di awal tetap kapital' => ['binti rahmawati', 'Binti Rahmawati'],
             'aksen utf8' => ['café réza', 'Café Réza'],
             'tanda kutip di awal kata' => ['ahmad "abu"', 'Ahmad "Abu"'],
+            'tanda hubung huruf kecil' => ['abdul-rahman', 'Abdul-Rahman'],
+            'tanda hubung huruf besar' => ['AL-HAFIZ', 'Al-Hafiz'],
+            'tanda hubung dengan gelar' => ['h. abdul-rahman s.kom', 'H. Abdul-Rahman S.Kom'],
+            'utf8 rusak tidak hilang' => ["\xC3(abc", "\xC3(abc"],
+            'utf8 rusak berspasi di-trim' => ["  \xC3(abc  ", "\xC3(abc"],
+            'karakter a tilde utf8' => ['Ã(abc', 'Ã(abc'],
             'hanya spasi' => ['   ', ''],
         ];
     }
@@ -74,6 +80,8 @@ class RapikanTest extends TestCase
             ],
             'perlu dicek luar jalan dengan blok' => ['jl. benowo blok c5/55', 'Jl. Benowo Blok C5/55'],
             'blok tanpa nomor bukit palma' => ['bukit palma blok s1', 'Bukit Palma Blok S1'],
+            'utf8 rusak tidak hilang' => ["\xC3(abc", "\xC3(abc"],
+            'utf8 rusak berspasi di-trim' => ["  \xC3(abc  ", "\xC3(abc"],
             'hanya spasi' => ['   ', ''],
         ];
     }

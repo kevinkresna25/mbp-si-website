@@ -211,4 +211,42 @@ class RapikanJamaahTest extends TestCase
         $this->assertSame('Ahmad Fauzi', DB::table('jamaah')->where('id', $idDalamManualLuar)->value('nama'));
         $this->assertSame('Bukit Palma Blok C5 No. 55', DB::table('jamaah')->where('id', $idDalamManualLuar)->value('alamat'));
     }
+
+    public function test_migrasi_melewati_baris_yang_hasil_perapiannya_kosong(): void
+    {
+        $waktuLama = '2026-11-15 09:30:00';
+
+        $idNamaSpasi = DB::table('jamaah')->insertGetId([
+            'nama' => '   ',
+            'alamat' => 'c5/55',
+            'wilayah' => Wilayah::PerluDicek->value,
+            'wilayah_manual' => false,
+            'created_at' => $waktuLama,
+            'updated_at' => $waktuLama,
+        ]);
+
+        $idAlamatSpasi = DB::table('jamaah')->insertGetId([
+            'nama' => 'ahmad fauzi',
+            'alamat' => '   ',
+            'wilayah' => Wilayah::PerluDicek->value,
+            'wilayah_manual' => false,
+            'created_at' => $waktuLama,
+            'updated_at' => $waktuLama,
+        ]);
+
+        $migrasi = require database_path('migrations/2026_11_30_000013_rapikan_nama_alamat_jamaah.php');
+        $migrasi->up();
+
+        $barisNamaSpasi = DB::table('jamaah')->where('id', $idNamaSpasi)->first();
+        $this->assertNotNull($barisNamaSpasi);
+        $this->assertSame('   ', $barisNamaSpasi->nama);
+        $this->assertSame('c5/55', $barisNamaSpasi->alamat);
+        $this->assertSame($waktuLama, $barisNamaSpasi->updated_at);
+
+        $barisAlamatSpasi = DB::table('jamaah')->where('id', $idAlamatSpasi)->first();
+        $this->assertNotNull($barisAlamatSpasi);
+        $this->assertSame('ahmad fauzi', $barisAlamatSpasi->nama);
+        $this->assertSame('   ', $barisAlamatSpasi->alamat);
+        $this->assertSame($waktuLama, $barisAlamatSpasi->updated_at);
+    }
 }
