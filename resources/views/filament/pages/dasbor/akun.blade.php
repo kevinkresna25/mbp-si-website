@@ -1,4 +1,5 @@
 @use('App\Enums\JenisKelamin')
+@use('App\Filament\Pages\Dasbor\Relawan')
 
 @php
     $lengkung = '<svg aria-hidden="true" viewBox="0 0 16 12" class="mr-2 inline size-[0.8em] align-[-0.05em]" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12V8a6 6 0 0 1 12 0v4"/></svg>';
@@ -162,6 +163,15 @@
         </section>
 
         <div class="flex flex-wrap items-center gap-6 border-t border-neutral-200 pt-6">
+            @if (Relawan::canAccess())
+                <a
+                    href="{{ Relawan::getUrl() }}"
+                    class="inline-flex min-h-11 items-center font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                >
+                    Relawan
+                </a>
+            @endif
+
             <a
                 href="{{ route('beranda') }}"
                 class="inline-flex min-h-11 items-center font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
