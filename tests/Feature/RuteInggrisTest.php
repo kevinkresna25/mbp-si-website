@@ -32,7 +32,7 @@ class RuteInggrisTest extends TestCase
             'keuangan.bukti' => ['keuangan.bukti', ['transaksi' => 12], '/finance/attachments/12'],
             'donasi' => ['donasi', [], '/donate'],
             'donasi.kampanye.gambar' => ['donasi.kampanye.gambar', ['kampanye' => 5], '/donate/campaigns/5/image'],
-            'papan-sedekah' => ['papan-sedekah', [], '/donors'],
+            'donatur' => ['donatur', [], '/donors'],
             'kegiatan' => ['kegiatan', [], '/events'],
             'kegiatan.detail' => ['kegiatan.detail', ['kegiatan' => 'kajian-subuh'], '/events/kajian-subuh'],
             'kegiatan.gambar' => ['kegiatan.gambar', ['kegiatan' => 'kajian-subuh'], '/events/kajian-subuh/image'],

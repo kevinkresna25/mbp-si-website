@@ -324,8 +324,8 @@ class DasborSedekahTest extends TestCase
             ->get(Sedekah::getUrl(['ref' => $sedekahLunas->referensi]))
             ->assertOk()
             ->assertSee('Jazakallah khair, sedekah Anda sudah tercatat.')
-            ->assertSee('Lihat Papan Sedekah')
-            ->assertSee('href="'.route('papan-sedekah').'"', false)
+            ->assertSee('Lihat Donatur')
+            ->assertSee('href="'.route('donatur').'"', false)
             ->assertDontSee('wire:poll.5s', false)
             ->assertDontSee('Menunggu pembayaran…')
             ->assertDontSee('aria-label="QR sedekah', false)
@@ -401,7 +401,7 @@ class DasborSedekahTest extends TestCase
             ->call('simulasikan')
             ->assertHasNoErrors()
             ->assertSee('Jazakallah khair, sedekah Anda sudah tercatat.')
-            ->assertSee('Lihat Papan Sedekah');
+            ->assertSee('Lihat Donatur');
 
         $sedekahSegar = $sedekah->fresh();
         $this->assertSame(StatusSedekahQris::Lunas, $sedekahSegar->status);

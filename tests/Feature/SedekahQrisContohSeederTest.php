@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Enums\JenisKategori;
 use App\Enums\JenisKelamin;
 use App\Enums\JenisRekening;
-use App\Enums\PeriodePapan;
+use App\Enums\PeriodeDonatur;
 use App\Enums\StatusSedekahQris;
 use App\Models\Dana;
 use App\Models\Jamaah;
@@ -15,8 +15,8 @@ use App\Models\SedekahQris;
 use App\Models\Setting;
 use App\Models\Transaksi;
 use App\Models\User;
+use App\Support\Qris\DaftarDonatur;
 use App\Support\Qris\GerbangQris;
-use App\Support\Qris\PapanSedekah;
 use App\Support\Qris\SedekahQrisLayanan;
 use Carbon\Carbon;
 use Database\Seeders\SedekahQrisContohSeeder;
@@ -135,29 +135,29 @@ class SedekahQrisContohSeederTest extends TestCase
         }
 
         $kini = now('Asia/Jakarta')->toImmutable();
-        $terajin = PapanSedekah::terajin(PeriodePapan::Bulan, $kini);
-        $terbanyak = PapanSedekah::terbanyak(PeriodePapan::Bulan, $kini);
+        $palingRutin = DaftarDonatur::palingRutin(PeriodeDonatur::Bulan, $kini);
+        $terbesar = DaftarDonatur::terbesar(PeriodeDonatur::Bulan, $kini);
 
-        $this->assertCount(8, $terajin);
-        $this->assertCount(8, $terbanyak);
-        $this->assertCount(8, $terajin->pluck('nama')->unique());
-        $this->assertCount(8, $terbanyak->pluck('nama')->unique());
+        $this->assertCount(8, $palingRutin);
+        $this->assertCount(8, $terbesar);
+        $this->assertCount(8, $palingRutin->pluck('nama')->unique());
+        $this->assertCount(8, $terbesar->pluck('nama')->unique());
 
-        $namaTerajin = $terajin->pluck('nama')->all();
-        $namaTerbanyak = $terbanyak->pluck('nama')->all();
+        $namaPalingRutin = $palingRutin->pluck('nama')->all();
+        $namaTerbesar = $terbesar->pluck('nama')->all();
 
         for ($n = 1; $n <= 8; $n++) {
-            $this->assertContains($users[$n]->name, $namaTerajin);
-            $this->assertContains($users[$n]->name, $namaTerbanyak);
+            $this->assertContains($users[$n]->name, $namaPalingRutin);
+            $this->assertContains($users[$n]->name, $namaTerbesar);
         }
 
         foreach ([9, 10] as $nomorRahasia) {
-            $this->assertNotContains($users[$nomorRahasia]->name, $namaTerajin);
-            $this->assertNotContains($users[$nomorRahasia]->name, $namaTerbanyak);
+            $this->assertNotContains($users[$nomorRahasia]->name, $namaPalingRutin);
+            $this->assertNotContains($users[$nomorRahasia]->name, $namaTerbesar);
         }
 
-        $this->assertSame($users[1]->name, $terajin->first()['nama']);
-        $this->assertSame($users[7]->name, $terbanyak->first()['nama']);
+        $this->assertSame($users[1]->name, $palingRutin->first()['nama']);
+        $this->assertSame($users[7]->name, $terbesar->first()['nama']);
         $this->assertSame(
             980_000,
             (int) SedekahQris::query()
@@ -165,10 +165,10 @@ class SedekahQrisContohSeederTest extends TestCase
                 ->where('sembunyikan_nama', false)
                 ->sum('nominal'),
         );
-        $this->assertNotSame($namaTerajin, $namaTerbanyak);
-        $this->assertGreaterThan(0, PapanSedekah::hambaAllah(PeriodePapan::Bulan, $kini)['jumlah']);
+        $this->assertNotSame($namaPalingRutin, $namaTerbesar);
+        $this->assertGreaterThan(0, DaftarDonatur::hambaAllah(PeriodeDonatur::Bulan, $kini)['jumlah']);
 
-        $this->get(route('papan-sedekah'))
+        $this->get(route('donatur', ['tab' => 'terbesar']))
             ->assertOk()
             ->assertSee($users[1]->name)
             ->assertSee($users[7]->name)
@@ -194,23 +194,23 @@ class SedekahQrisContohSeederTest extends TestCase
         }
 
         $kini = now('Asia/Jakarta')->toImmutable();
-        $this->assertGreaterThan(0, PapanSedekah::hambaAllah(PeriodePapan::Bulan, $kini)['jumlah']);
+        $this->assertGreaterThan(0, DaftarDonatur::hambaAllah(PeriodeDonatur::Bulan, $kini)['jumlah']);
 
-        $namaTerajin = PapanSedekah::terajin(PeriodePapan::Bulan, $kini)->pluck('nama')->all();
-        $namaTerbanyak = PapanSedekah::terbanyak(PeriodePapan::Bulan, $kini)->pluck('nama')->all();
+        $namaPalingRutin = DaftarDonatur::palingRutin(PeriodeDonatur::Bulan, $kini)->pluck('nama')->all();
+        $namaTerbesar = DaftarDonatur::terbesar(PeriodeDonatur::Bulan, $kini)->pluck('nama')->all();
 
-        $this->assertNotEmpty($namaTerajin);
-        $this->assertNotEmpty($namaTerbanyak);
+        $this->assertNotEmpty($namaPalingRutin);
+        $this->assertNotEmpty($namaTerbesar);
 
         foreach ([9, 10] as $nomorRahasia) {
             $userRahasia = User::query()->where('email', "sedekah{$nomorRahasia}.contoh@example.com")->firstOrFail();
-            $this->assertNotContains($userRahasia->name, $namaTerajin);
-            $this->assertNotContains($userRahasia->name, $namaTerbanyak);
+            $this->assertNotContains($userRahasia->name, $namaPalingRutin);
+            $this->assertNotContains($userRahasia->name, $namaTerbesar);
         }
 
         $jamaah3 = User::query()->where('email', 'sedekah3.contoh@example.com')->firstOrFail();
-        $this->assertContains($jamaah3->name, $namaTerajin);
-        $this->assertContains($jamaah3->name, $namaTerbanyak);
+        $this->assertContains($jamaah3->name, $namaPalingRutin);
+        $this->assertContains($jamaah3->name, $namaTerbesar);
     }
 
     public function test_dijalankan_dua_kali_tidak_menggandakan(): void
