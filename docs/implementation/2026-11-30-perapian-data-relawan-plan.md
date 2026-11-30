@@ -240,6 +240,7 @@ Aturan:
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 - Task 1: SELESAI | commit 9ceedeb | `sh scripts/vm-test.sh --filter "RapikanTest|RapikanJamaahTest|DataJamaahTest|WilayahJamaahTest|ImporJamaahTest|DataDiriTest"` → Tests: 152 passed (898 assertions); `sh scripts/vm-test.sh` → Tests: 888 passed (12140 assertions), Pint PASS 329 files | merah dulu (81a9432): Class "App\Support\Rapikan" not found (Tests: 37 failed); mutator nama/alamat di Jamaah, pola blok/nomor dibagi dari DeteksiWilayah, migrasi 000013, 5 berkas tes lama disesuaikan ke format baku
 - Di luar cakupan terlihat: app/Support/DataJamaah.php:117-123 dan app/Support/ImporJamaah.php:380-384 memeriksa batas 255 karakter alamat sebelum mutator memanjangkan singkatan seperti c5/55 (tidak disentuh)
+- Task 2: SELESAI | commit 77f086b | `sh scripts/vm-test.sh --filter "TerbilangTest|IsianRupiahTest|DasborSedekahTest|DasborTransferTest|RelawanPublikTest"` → Tests: 60 passed (671 assertions); `sh scripts/vm-test.sh` → Tests: 908 passed (12174 assertions), Pint PASS 332 files | merah dulu (cf8b646): Class "App\Support\Terbilang" not found dan belum ada x-mask:dynamic (Tests: 20 failed); App\Support\Terbilang, komponen <x-isian-rupiah> dengan wire:model.live.debounce.400ms + x-mask:dynamic, mengganti input nominal di sedekah, transfer-manual, dan relawan
 
 ## Review
 
