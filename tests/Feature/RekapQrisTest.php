@@ -553,6 +553,7 @@ class RekapQrisTest extends TestCase
             'nomor' => 3,
             'user_id' => $userRelawan->id,
             'aktif' => true,
+            'diverifikasi_at' => now('Asia/Jakarta'),
         ]);
 
         $rekap = app(RekapQrisLayanan::class)->simpan(
@@ -613,6 +614,7 @@ class RekapQrisTest extends TestCase
             'nomor' => 3,
             'user_id' => $userRelawan->id,
             'aktif' => true,
+            'diverifikasi_at' => now('Asia/Jakarta'),
         ]);
 
         $this->buatSedekah('SQ-01WEB', 50_000, '2026-11-21 10:00:00');
@@ -679,6 +681,7 @@ class RekapQrisTest extends TestCase
             'nomor' => 1,
             'user_id' => $userSatu->id,
             'aktif' => true,
+            'diverifikasi_at' => now('Asia/Jakarta'),
         ]);
 
         $userDua = User::factory()->create(['name' => 'Relawan Nonaktif Uji']);
@@ -686,6 +689,7 @@ class RekapQrisTest extends TestCase
             'nomor' => 2,
             'user_id' => $userDua->id,
             'aktif' => false,
+            'diverifikasi_at' => now('Asia/Jakarta'),
         ]);
 
         $userTiga = User::factory()->tanpaDataDiri()->create(['name' => 'Google Relawan Tiga']);
@@ -697,6 +701,7 @@ class RekapQrisTest extends TestCase
             'nomor' => 3,
             'user_id' => $userTiga->id,
             'aktif' => true,
+            'diverifikasi_at' => now('Asia/Jakarta'),
         ]);
 
         $undoRepeaterFake = Repeater::fake();

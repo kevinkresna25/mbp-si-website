@@ -164,9 +164,12 @@ class DasborRingkasanTest extends TestCase
         $jamaahBiasa = User::factory()->create(['name' => 'Jamaah Biasa Contoh']);
 
         $layanan = app(RelawanLayanan::class);
-        $layanan->daftar($relawanSatu, $bendahara);
-        $layanan->daftar($relawanDua, $bendahara);
-        $layanan->daftar($relawanTiga, $bendahara);
+        $draf = $layanan->simpanDraf([
+            ['user_id' => $relawanSatu->id, 'nomor' => 1],
+            ['user_id' => $relawanDua->id, 'nomor' => 2],
+            ['user_id' => $relawanTiga->id, 'nomor' => 3],
+        ], $bendahara);
+        $layanan->verifikasi($draf->pluck('id')->all(), $bendahara);
 
         $this->assertSame(2, RelawanSaya::getSort());
 
@@ -241,7 +244,13 @@ class DasborRingkasanTest extends TestCase
 
         // Pengurus yang juga Relawan tetap hanya melihat Dasbor dan Keluar di menu publik.
         $pengurusRelawan = User::factory()->withRoles(Role::Bendahara)->create(['name' => 'Pengurus Relawan Contoh']);
-        app(RelawanLayanan::class)->daftar($pengurusRelawan, $pengurusRelawan);
+        $layananRelawan = app(RelawanLayanan::class);
+        $nomorPengurus = $layananRelawan->saranNomor();
+        $this->assertNotNull($nomorPengurus);
+        $drafPengurus = $layananRelawan->simpanDraf([
+            ['user_id' => $pengurusRelawan->id, 'nomor' => $nomorPengurus],
+        ], $pengurusRelawan)->firstOrFail();
+        $layananRelawan->verifikasi([$drafPengurus->id], $pengurusRelawan);
 
         $this->actingAs($pengurusRelawan)
             ->get('/')

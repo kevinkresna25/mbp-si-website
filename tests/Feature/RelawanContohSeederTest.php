@@ -75,6 +75,8 @@ class RelawanContohSeederTest extends TestCase
         $this->assertSame(1, $relawan->nomor);
         $this->assertSame('001', $relawan->kode());
         $this->assertTrue($relawan->aktif);
+        $this->assertFalse($relawan->isDraf());
+        $this->assertNotNull($relawan->diverifikasi_at);
 
         $pembangunan = Dana::query()->where('kode', 'pembangunan')->firstOrFail();
         $semuaSumbangan = SumbanganRelawan::query()->with('transaksi')->get();
@@ -158,7 +160,10 @@ class RelawanContohSeederTest extends TestCase
         $relawanPertamaUser = User::factory()->create(['name' => 'Relawan Pertama Uji']);
 
         $layanan = app(RelawanLayanan::class);
-        $layanan->daftar($relawanPertamaUser, $bendahara);
+        $relawanPertama = $layanan->simpanDraf([
+            ['user_id' => $relawanPertamaUser->id, 'nomor' => 1],
+        ], $bendahara)->firstOrFail();
+        $layanan->verifikasi([$relawanPertama->id], $bendahara);
 
         $this->artisan('db:seed', ['--class' => RelawanContohSeeder::class])
             ->assertExitCode(0);

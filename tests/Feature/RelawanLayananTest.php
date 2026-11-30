@@ -62,21 +62,23 @@ class RelawanLayananTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_bendahara_mendaftarkan_relawan_nomor_berurutan(): void
+    public function test_pengelola_mendaftarkan_relawan_lewat_draf_dan_verifikasi(): void
     {
         $layanan = app(RelawanLayanan::class);
 
-        $pertama = $layanan->daftar($this->jamaahSatu, $this->bendahara);
-        $kedua = $layanan->daftar($this->jamaahDua, $this->bendahara);
+        $pertama = $this->daftarkanRelawan($this->jamaahSatu);
+        $kedua = $this->daftarkanRelawan($this->jamaahDua);
 
         $this->assertSame(1, $pertama->nomor);
         $this->assertSame('001', $pertama->kode());
         $this->assertTrue($pertama->aktif);
+        $this->assertFalse($pertama->isDraf());
         $this->assertSame($this->jamaahSatu->id, $pertama->user_id);
 
         $this->assertSame(2, $kedua->nomor);
         $this->assertSame('002', $kedua->kode());
         $this->assertTrue($kedua->aktif);
+        $this->assertFalse($kedua->isDraf());
         $this->assertSame($this->jamaahDua->id, $kedua->user_id);
     }
 
@@ -84,70 +86,76 @@ class RelawanLayananTest extends TestCase
     {
         $layanan = app(RelawanLayanan::class);
 
-        $pertama = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $pertama = $this->daftarkanRelawan($this->jamaahSatu);
         $layanan->aturAktif($pertama, false, $this->bendahara);
 
         $this->assertFalse($pertama->fresh()->aktif);
+        $this->assertSame(2, $layanan->saranNomor());
 
-        $kedua = $layanan->daftar($this->jamaahDua, $this->bendahara);
+        $kedua = $this->daftarkanRelawan($this->jamaahDua);
 
         $this->assertSame(2, $kedua->nomor);
         $this->assertSame('002', $kedua->kode());
     }
 
-    public function test_bukan_bendahara_tidak_bisa_mendaftar(): void
+    public function test_bukan_pengelola_tidak_bisa_mengelola(): void
     {
         $layanan = app(RelawanLayanan::class);
+        $sekretariat = User::factory()->withRoles(Role::Sekretariat)->create(['name' => 'Sekretariat Uji']);
 
         foreach ([$this->stafKeuangan, $this->pimpinan, $this->jamaahSatu] as $pelaku) {
             try {
-                $layanan->daftar($this->jamaahDua, $pelaku);
-                $this->fail('Bukan Bendahara seharusnya ditolak saat mendaftarkan relawan.');
+                $layanan->simpanDraf([['user_id' => $this->jamaahDua->id, 'nomor' => 1]], $pelaku);
+                $this->fail('Bukan pengelola seharusnya ditolak saat mendaftarkan relawan.');
             } catch (AuthorizationException) {
             }
         }
 
-        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawan = $this->daftarkanRelawan($this->jamaahSatu);
 
         foreach ([$this->stafKeuangan, $this->jamaahDua] as $pelaku) {
             try {
                 $layanan->aturAktif($relawan, false, $pelaku);
-                $this->fail('Bukan Bendahara seharusnya ditolak saat mengubah status aktif relawan.');
+                $this->fail('Bukan pengelola seharusnya ditolak saat mengubah status aktif relawan.');
             } catch (AuthorizationException) {
             }
         }
 
         $this->assertTrue($relawan->fresh()->aktif);
+
+        $layanan->aturAktif($relawan, false, $sekretariat);
+        $this->assertFalse($relawan->fresh()->aktif);
     }
 
-    public function test_nomor_habis_di_999(): void
+    public function test_nomor_di_atas_999_ditolak(): void
     {
         Relawan::create([
             'nomor' => 999,
             'user_id' => $this->jamaahSatu->id,
             'aktif' => true,
+            'diverifikasi_at' => now('Asia/Jakarta'),
         ]);
 
         $layanan = app(RelawanLayanan::class);
 
         try {
-            $layanan->daftar($this->jamaahDua, $this->bendahara);
-            $this->fail('Pendaftaran ke-1000 seharusnya ditolak.');
+            $layanan->simpanDraf([['user_id' => $this->jamaahDua->id, 'nomor' => 1000]], $this->bendahara);
+            $this->fail('Nomor di atas 999 seharusnya ditolak.');
         } catch (RelawanException $e) {
-            $this->assertSame('Nomor relawan sudah habis (999).', $e->getMessage());
+            $this->assertSame('Nomor relawan harus 1 sampai 999.', $e->getMessage());
         }
     }
 
     public function test_user_sudah_relawan_ditolak(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $this->daftarkanRelawan($this->jamaahSatu);
 
         try {
-            $layanan->daftar($this->jamaahSatu, $this->bendahara);
+            $layanan->simpanDraf([['user_id' => $this->jamaahSatu->id, 'nomor' => 2]], $this->bendahara);
             $this->fail('User yang sudah relawan seharusnya ditolak.');
         } catch (RelawanException $e) {
-            $this->assertSame('Pengguna ini sudah terdaftar sebagai relawan.', $e->getMessage());
+            $this->assertSame('Jamaah ini sudah terdaftar sebagai relawan.', $e->getMessage());
         }
     }
 
@@ -157,9 +165,9 @@ class RelawanLayananTest extends TestCase
 
         $this->assertFalse($layanan->programAktif());
 
-        $layanan->daftar($this->jamaahSatu, $this->bendahara);
-        $layanan->daftar($this->jamaahDua, $this->bendahara);
-        $relawanTiga = $layanan->daftar($this->jamaahTiga, $this->bendahara);
+        $this->daftarkanRelawan($this->jamaahSatu);
+        $this->daftarkanRelawan($this->jamaahDua);
+        $relawanTiga = $this->daftarkanRelawan($this->jamaahTiga);
 
         // Program masih mati -> null.
         $this->assertNull($layanan->cocokkanEkor(100_000_003));
@@ -205,7 +213,7 @@ class RelawanLayananTest extends TestCase
         Setting::put('relawan.aktif', true);
 
         $layanan = app(RelawanLayanan::class);
-        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawan = $this->daftarkanRelawan($this->jamaahSatu);
 
         $transaksiSatu = $this->buatTransaksi('pembangunan', 100_003);
         $sumbanganSatu = $layanan->catatUntuk($transaksiSatu, $relawan, JalurSumbangan::Transfer, $this->bendahara);
@@ -257,8 +265,8 @@ class RelawanLayananTest extends TestCase
         Setting::put('relawan.aktif', true);
 
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahSatu, $this->bendahara);
-        $relawanDua = $layanan->daftar($this->jamaahDua, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahSatu);
+        $relawanDua = $this->daftarkanRelawan($this->jamaahDua);
 
         // Dana selain Pembangunan.
         $transaksiOperasional = $this->buatTransaksi('operasional', 100_001);
@@ -318,7 +326,7 @@ class RelawanLayananTest extends TestCase
     public function test_catat_ditolak_saat_program_mati_atau_relawan_nonaktif(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawan = $this->daftarkanRelawan($this->jamaahSatu);
         $transaksi = $this->buatTransaksi('pembangunan', 100_001);
 
         try {
@@ -344,7 +352,7 @@ class RelawanLayananTest extends TestCase
         Setting::put('relawan.aktif', true);
 
         $layanan = app(RelawanLayanan::class);
-        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawan = $this->daftarkanRelawan($this->jamaahSatu);
 
         $sumbanganSatu = $layanan->catatUntuk($this->buatTransaksi('pembangunan', 100_001), $relawan, JalurSumbangan::QrisWeb, null);
         $sumbanganDua = $layanan->catatUntuk($this->buatTransaksi('pembangunan', 50_001), $relawan, JalurSumbangan::Transfer, $this->bendahara);
@@ -377,8 +385,8 @@ class RelawanLayananTest extends TestCase
         Setting::put('relawan.aktif', true);
 
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahSatu, $this->bendahara);
-        $layanan->daftar($this->jamaahDua, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahSatu);
+        $this->daftarkanRelawan($this->jamaahDua);
 
         $sumbangan = $layanan->catatUntuk($this->buatTransaksi('pembangunan', 100_001), $relawanSatu, JalurSumbangan::Transfer, $this->bendahara);
 
@@ -400,9 +408,9 @@ class RelawanLayananTest extends TestCase
         Setting::put('relawan.aktif', true);
 
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahSatu, $this->bendahara);
-        $relawanDua = $layanan->daftar($this->jamaahDua, $this->bendahara);
-        $relawanNonaktif = $layanan->daftar($this->jamaahTiga, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahSatu);
+        $relawanDua = $this->daftarkanRelawan($this->jamaahDua);
+        $relawanNonaktif = $this->daftarkanRelawan($this->jamaahTiga);
         $layanan->aturAktif($relawanNonaktif, false, $this->bendahara);
 
         $sumbanganSatu = $layanan->catatUntuk($this->buatTransaksi('pembangunan', 100_001), $relawanSatu, JalurSumbangan::Transfer, $this->bendahara);
@@ -473,8 +481,8 @@ class RelawanLayananTest extends TestCase
         Setting::put('relawan.aktif', true);
 
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahSatu, $this->bendahara);
-        $relawanDua = $layanan->daftar($this->jamaahDua, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahSatu);
+        $relawanDua = $this->daftarkanRelawan($this->jamaahDua);
 
         $sumbangan = $layanan->catatUntuk(
             $this->buatTransaksi('pembangunan', 100_001),
@@ -503,7 +511,7 @@ class RelawanLayananTest extends TestCase
         Setting::put('relawan.basis_poin', 500);
 
         $layanan = app(RelawanLayanan::class);
-        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawan = $this->daftarkanRelawan($this->jamaahSatu);
 
         $pertama = $layanan->catatUntuk($this->buatTransaksi('pembangunan', 100_001), $relawan, JalurSumbangan::Transfer, $this->bendahara);
         Setting::put('relawan.basis_poin', 1000);
@@ -518,7 +526,7 @@ class RelawanLayananTest extends TestCase
         Setting::put('relawan.aktif', true);
 
         $layanan = app(RelawanLayanan::class);
-        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawan = $this->daftarkanRelawan($this->jamaahSatu);
 
         $transaksiSatu = $this->buatTransaksi('pembangunan', 100_001);
         $transaksiDua = $this->buatTransaksi('pembangunan', 50_001);
@@ -590,7 +598,7 @@ class RelawanLayananTest extends TestCase
         Setting::put('relawan.aktif', true);
 
         $layanan = app(RelawanLayanan::class);
-        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawan = $this->daftarkanRelawan($this->jamaahSatu);
 
         $pemasukanPembangunan = $this->buatTransaksi('pembangunan', 100_001);
         $this->assertTrue(RelawanLayanan::bisaDicatat($pemasukanPembangunan));
@@ -637,18 +645,21 @@ class RelawanLayananTest extends TestCase
             'nomor' => 10,
             'user_id' => $userSepuluh->id,
             'aktif' => true,
+            'diverifikasi_at' => now('Asia/Jakarta'),
         ]);
 
         $relawanNonaktif = Relawan::create([
             'nomor' => 5,
             'user_id' => $this->jamaahSatu->id,
             'aktif' => false,
+            'diverifikasi_at' => now('Asia/Jakarta'),
         ]);
 
         $relawanDua = Relawan::create([
             'nomor' => 2,
             'user_id' => $this->jamaahDua->id,
             'aktif' => true,
+            'diverifikasi_at' => now('Asia/Jakarta'),
         ]);
 
         $opsi = RelawanLayanan::opsiRelawanAktif();
@@ -658,6 +669,21 @@ class RelawanLayananTest extends TestCase
             $relawanSepuluh->id => "010 \u{2013} Relawan Sepuluh Lengkap",
         ], $opsi);
         $this->assertArrayNotHasKey($relawanNonaktif->id, $opsi);
+    }
+
+    private function daftarkanRelawan(User $user): Relawan
+    {
+        $layanan = app(RelawanLayanan::class);
+        $nomor = $layanan->saranNomor();
+        $this->assertNotNull($nomor);
+
+        $relawan = $layanan->simpanDraf([
+            ['user_id' => $user->id, 'nomor' => $nomor],
+        ], $this->bendahara)->firstOrFail();
+
+        $layanan->verifikasi([$relawan->id], $this->bendahara);
+
+        return $relawan->fresh();
     }
 
     private function buatTransaksi(

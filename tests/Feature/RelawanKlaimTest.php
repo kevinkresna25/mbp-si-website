@@ -68,7 +68,7 @@ class RelawanKlaimTest extends TestCase
     public function test_ajukan_klaim_valid(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawan = $this->daftarkanRelawan($this->jamaahSatu);
 
         $klaim = $layanan->ajukanKlaim(
             $relawan,
@@ -105,7 +105,7 @@ class RelawanKlaimTest extends TestCase
         }
 
         // Batas tepat 500 karakter catatan diterima.
-        $relawanDua = $layanan->daftar($this->jamaahDua, $this->bendahara);
+        $relawanDua = $this->daftarkanRelawan($this->jamaahDua);
         $catatanMaks = str_repeat('a', 500);
         $klaimMaks = $layanan->ajukanKlaim(
             $relawanDua,
@@ -121,8 +121,8 @@ class RelawanKlaimTest extends TestCase
     public function test_klaim_menunggu_dibatasi_lima(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahSatu, $this->bendahara);
-        $relawanDua = $layanan->daftar($this->jamaahDua, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahSatu);
+        $relawanDua = $this->daftarkanRelawan($this->jamaahDua);
 
         $klaimPertama = null;
         $klaimKedua = null;
@@ -218,7 +218,7 @@ class RelawanKlaimTest extends TestCase
     public function test_ajukan_klaim_tanggal_masa_depan_atau_bukti_salah_ditolak(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawan = $this->daftarkanRelawan($this->jamaahSatu);
 
         foreach (['2026-02-30', 'besok', '2026-11-2', '2026-11-30'] as $tanggalSalah) {
             try {
@@ -297,8 +297,8 @@ class RelawanKlaimTest extends TestCase
     public function test_ajukan_klaim_ditolak_bila_bukan_pemilik_program_mati_atau_nonaktif(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahSatu, $this->bendahara);
-        $layanan->daftar($this->jamaahDua, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahSatu);
+        $this->daftarkanRelawan($this->jamaahDua);
 
         foreach ([$this->jamaahDua, $this->bendahara, $this->stafKeuangan, $this->jamaahBiasa] as $pelaku) {
             try {
@@ -354,8 +354,8 @@ class RelawanKlaimTest extends TestCase
     public function test_kandidat_klaim(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahSatu, $this->bendahara);
-        $relawanDua = $layanan->daftar($this->jamaahDua, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahSatu);
+        $relawanDua = $this->daftarkanRelawan($this->jamaahDua);
 
         $klaim = $layanan->ajukanKlaim(
             $relawanSatu,
@@ -405,7 +405,7 @@ class RelawanKlaimTest extends TestCase
     public function test_setujui_klaim_membuat_sumbangan_diterima(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawan = $this->daftarkanRelawan($this->jamaahSatu);
 
         $klaim = $layanan->ajukanKlaim(
             $relawan,
@@ -462,8 +462,8 @@ class RelawanKlaimTest extends TestCase
     public function test_setujui_klaim_transaksi_tidak_cocok_ditolak(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahSatu, $this->bendahara);
-        $relawanDua = $layanan->daftar($this->jamaahDua, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahSatu);
+        $relawanDua = $this->daftarkanRelawan($this->jamaahDua);
 
         $klaim = $layanan->ajukanKlaim(
             $relawanSatu,
@@ -500,7 +500,7 @@ class RelawanKlaimTest extends TestCase
     public function test_setujui_klaim_ditolak_saat_program_mati_atau_relawan_nonaktif(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawan = $this->daftarkanRelawan($this->jamaahSatu);
 
         $klaim = $layanan->ajukanKlaim(
             $relawan,
@@ -542,7 +542,7 @@ class RelawanKlaimTest extends TestCase
     public function test_tolak_dan_otorisasi_keputusan_klaim(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $relawan = $layanan->daftar($this->jamaahSatu, $this->bendahara);
+        $relawan = $this->daftarkanRelawan($this->jamaahSatu);
 
         $klaim = $layanan->ajukanKlaim(
             $relawan,
@@ -612,8 +612,8 @@ class RelawanKlaimTest extends TestCase
         Storage::fake('local');
 
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahSatu, $this->bendahara);
-        $layanan->daftar($this->jamaahDua, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahSatu);
+        $this->daftarkanRelawan($this->jamaahDua);
 
         Storage::disk('local')->put('bukti-relawan/bukti01.jpg', 'isi-bukti-uji');
 
@@ -676,6 +676,21 @@ class RelawanKlaimTest extends TestCase
         $this->actingAs($this->bendahara)
             ->get(route('relawan.bukti', $klaimPathLuar))
             ->assertNotFound();
+    }
+
+    private function daftarkanRelawan(User $user): Relawan
+    {
+        $layanan = app(RelawanLayanan::class);
+        $nomor = $layanan->saranNomor();
+        $this->assertNotNull($nomor);
+
+        $relawan = $layanan->simpanDraf([
+            ['user_id' => $user->id, 'nomor' => $nomor],
+        ], $this->bendahara)->firstOrFail();
+
+        $layanan->verifikasi([$relawan->id], $this->bendahara);
+
+        return $relawan->fresh();
     }
 
     private function buatTransaksi(

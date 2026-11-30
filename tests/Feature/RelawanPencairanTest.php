@@ -140,7 +140,7 @@ class RelawanPencairanTest extends TestCase
     {
         $layanan = app(RelawanLayanan::class);
         [$relawanSatu] = $this->siapkanRelawanDenganHak($this->jamaahSatu, 100_001);
-        $layanan->daftar($this->jamaahDua, $this->bendahara);
+        $this->daftarkanRelawan($this->jamaahDua);
 
         foreach ([$this->jamaahDua, $this->bendahara, $this->stafKeuangan, $this->jamaahBiasa] as $pelaku) {
             try {
@@ -375,7 +375,7 @@ class RelawanPencairanTest extends TestCase
     private function siapkanRelawanDenganHak(User $user, int $nominalSumbangan): array
     {
         $layanan = app(RelawanLayanan::class);
-        $relawan = $layanan->daftar($user, $this->bendahara);
+        $relawan = $this->daftarkanRelawan($user);
 
         $pembangunan = Dana::query()->where('kode', 'pembangunan')->firstOrFail();
         $kategori = $this->kategori('Pemasukan Umum', JenisKategori::Pemasukan);
@@ -391,6 +391,21 @@ class RelawanPencairanTest extends TestCase
         $layanan->jawab($sumbangan, true, $user);
 
         return [$relawan, $transaksi];
+    }
+
+    private function daftarkanRelawan(User $user): Relawan
+    {
+        $layanan = app(RelawanLayanan::class);
+        $nomor = $layanan->saranNomor();
+        $this->assertNotNull($nomor);
+
+        $relawan = $layanan->simpanDraf([
+            ['user_id' => $user->id, 'nomor' => $nomor],
+        ], $this->bendahara)->firstOrFail();
+
+        $layanan->verifikasi([$relawan->id], $this->bendahara);
+
+        return $relawan->fresh();
     }
 
     private function rekeningUji(): Rekening

@@ -113,7 +113,7 @@ class PanelRelawanTest extends TestCase
         Setting::put('relawan.aktif', true);
 
         $userRelawanSatu = User::factory()->create(['name' => 'Relawan Satu Contoh']);
-        $relawanSatu = app(RelawanLayanan::class)->daftar($userRelawanSatu, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($userRelawanSatu);
 
         $keuangan = app(Keuangan::class);
         $layanan = app(RelawanLayanan::class);
@@ -259,8 +259,8 @@ class PanelRelawanTest extends TestCase
     {
         $userAktif = User::factory()->create(['name' => 'Relawan Aktif Uji']);
         $userNonaktif = User::factory()->create(['name' => 'Relawan Nonaktif Uji']);
-        $relawanAktif = app(RelawanLayanan::class)->daftar($userAktif, $this->bendahara);
-        $relawanNonaktif = app(RelawanLayanan::class)->daftar($userNonaktif, $this->bendahara);
+        $relawanAktif = $this->daftarkanRelawan($userAktif);
+        $relawanNonaktif = $this->daftarkanRelawan($userNonaktif);
         app(RelawanLayanan::class)->aturAktif($relawanNonaktif, false, $this->bendahara);
 
         foreach ([$this->stafKeuangan, $this->pimpinan] as $pengguna) {
@@ -297,7 +297,19 @@ class PanelRelawanTest extends TestCase
         $admin = User::factory()->withRoles(Role::Admin)->create();
         $sekretariat = User::factory()->withRoles(Role::Sekretariat)->create();
 
-        foreach ([$this->jamaah, $admin, $sekretariat] as $ditolak) {
+        $this->actingAs($sekretariat)
+            ->get(RelawanResource::getUrl('index'))
+            ->assertOk()
+            ->assertSee('Relawan Aktif Uji');
+
+        Livewire::actingAs($sekretariat)
+            ->test(ListRelawan::class)
+            ->assertOk()
+            ->assertActionVisible('daftar')
+            ->assertActionVisible(TestAction::make('nonaktifkan')->table($relawanAktif))
+            ->assertActionVisible(TestAction::make('aktifkan')->table($relawanNonaktif));
+
+        foreach ([$this->jamaah, $admin] as $ditolak) {
             $this->actingAs($ditolak)
                 ->get(RelawanResource::getUrl('index'))
                 ->assertForbidden();
@@ -427,10 +439,10 @@ class PanelRelawanTest extends TestCase
         $keuangan = app(Keuangan::class);
 
         $user1 = User::factory()->create(['name' => 'Relawan Satu Uji']);
-        $relawan1 = $layanan->daftar($user1, $this->bendahara);
+        $relawan1 = $this->daftarkanRelawan($user1);
 
         $user2 = User::factory()->create(['name' => 'Relawan Dua Nonaktif']);
-        $relawan2 = $layanan->daftar($user2, $this->bendahara);
+        $relawan2 = $this->daftarkanRelawan($user2);
         $layanan->aturAktif($relawan2, false, $this->bendahara);
 
         $user3 = User::factory()->tanpaDataDiri()->create(['name' => 'Google Relawan Tiga']);
@@ -438,7 +450,7 @@ class PanelRelawanTest extends TestCase
             'user_id' => $user3->id,
             'nama' => 'Relawan Tiga Lengkap',
         ]);
-        $relawan3 = $layanan->daftar($user3, $this->bendahara);
+        $relawan3 = $this->daftarkanRelawan($user3);
 
         $masukEkorCocok = $keuangan->catat([
             'tanggal' => '2026-11-28',
@@ -636,13 +648,13 @@ class PanelRelawanTest extends TestCase
             'user_id' => $user1->id,
             'nama' => 'Relawan Satu Lengkap',
         ]);
-        $relawan1 = $layanan->daftar($user1, $this->bendahara);
+        $relawan1 = $this->daftarkanRelawan($user1);
 
         $user2 = User::factory()->create(['name' => 'Relawan Dua Uji']);
-        $relawan2 = $layanan->daftar($user2, $this->bendahara);
+        $relawan2 = $this->daftarkanRelawan($user2);
 
         $user3 = User::factory()->create(['name' => 'Relawan Tiga Nonaktif']);
-        $relawanNonaktif = $layanan->daftar($user3, $this->bendahara);
+        $relawanNonaktif = $this->daftarkanRelawan($user3);
         $layanan->aturAktif($relawanNonaktif, false, $this->bendahara);
 
         $tMenunggu = $keuangan->catat([
@@ -802,7 +814,7 @@ class PanelRelawanTest extends TestCase
             'user_id' => $user1->id,
             'nama' => 'Relawan Klaim Satu',
         ]);
-        $relawan1 = $layanan->daftar($user1, $this->bendahara);
+        $relawan1 = $this->daftarkanRelawan($user1);
 
         Storage::disk('local')->put('bukti-relawan/klaim01.jpg', 'bukti-satu');
         Storage::disk('local')->put('bukti-relawan/klaim02.pdf', 'bukti-dua');
@@ -964,7 +976,7 @@ class PanelRelawanTest extends TestCase
             'user_id' => $user1->id,
             'nama' => 'Relawan Pencairan Uji',
         ]);
-        $relawan1 = $layanan->daftar($user1, $this->bendahara);
+        $relawan1 = $this->daftarkanRelawan($user1);
 
         $transaksiMasuk = $keuangan->catat([
             'tanggal' => '2026-11-28',
@@ -1097,7 +1109,7 @@ class PanelRelawanTest extends TestCase
         $keuangan = app(Keuangan::class);
 
         $user1 = User::factory()->create(['name' => 'Relawan Pantau Uji']);
-        $relawan1 = $layanan->daftar($user1, $this->bendahara);
+        $relawan1 = $this->daftarkanRelawan($user1);
 
         $tMasuk = $keuangan->catat([
             'tanggal' => '2026-11-28',
@@ -1225,5 +1237,20 @@ class PanelRelawanTest extends TestCase
                     ->assertForbidden();
             }
         }
+    }
+
+    private function daftarkanRelawan(User $user): Relawan
+    {
+        $layanan = app(RelawanLayanan::class);
+        $nomor = $layanan->saranNomor();
+        $this->assertNotNull($nomor);
+
+        $relawan = $layanan->simpanDraf([
+            ['user_id' => $user->id, 'nomor' => $nomor],
+        ], $this->bendahara)->firstOrFail();
+
+        $layanan->verifikasi([$relawan->id], $this->bendahara);
+
+        return $relawan->fresh();
     }
 }

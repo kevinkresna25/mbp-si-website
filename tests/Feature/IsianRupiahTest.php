@@ -148,7 +148,11 @@ class IsianRupiahTest extends TestCase
     public function test_relawan_pencairan_dan_klaim_menampilkan_mask_dan_terbilang(): void
     {
         $bendahara = User::factory()->withRoles(Role::Bendahara)->create(['name' => 'Bendahara Contoh']);
-        app(RelawanLayanan::class)->daftar($this->jamaah, $bendahara);
+        $layanan = app(RelawanLayanan::class);
+        $relawan = $layanan->simpanDraf([
+            ['user_id' => $this->jamaah->id, 'nomor' => 1],
+        ], $bendahara)->firstOrFail();
+        $layanan->verifikasi([$relawan->id], $bendahara);
 
         $halaman = $this->actingAs($this->jamaah)
             ->get(Relawan::getUrl())

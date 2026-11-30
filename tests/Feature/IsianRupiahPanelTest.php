@@ -214,6 +214,7 @@ class IsianRupiahPanelTest extends TestCase
             'nomor' => 3,
             'user_id' => $userRelawan->id,
             'aktif' => true,
+            'diverifikasi_at' => now('Asia/Jakarta'),
         ]);
 
         $undoRepeaterFake = Repeater::fake();

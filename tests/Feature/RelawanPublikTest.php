@@ -85,10 +85,15 @@ class RelawanPublikTest extends TestCase
         $this->assertSame('Relawan', HalamanRelawan::getNavigationLabel());
 
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahRelawanSatu, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahRelawanSatu);
 
         $userTanpaDataDiri = User::factory()->tanpaDataDiri()->create(['name' => 'Relawan Tanpa Data Diri']);
-        $layanan->daftar($userTanpaDataDiri, $this->bendahara);
+        Relawan::create([
+            'nomor' => 2,
+            'user_id' => $userTanpaDataDiri->id,
+            'aktif' => true,
+            'diverifikasi_at' => now('Asia/Jakarta'),
+        ]);
 
         $this->assertFalse(HalamanRelawan::canAccess());
 
@@ -134,7 +139,7 @@ class RelawanPublikTest extends TestCase
     public function test_bukan_relawan_tidak_melihat_menu_dan_403(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $layanan->daftar($this->jamaahRelawanSatu, $this->bendahara);
+        $this->daftarkanRelawan($this->jamaahRelawanSatu);
 
         $this->assertFalse(HalamanRelawan::canAccess());
 
@@ -181,7 +186,7 @@ class RelawanPublikTest extends TestCase
 
     public function test_rute_relawan_lama_hilang(): void
     {
-        app(RelawanLayanan::class)->daftar($this->jamaahRelawanSatu, $this->bendahara);
+        $this->daftarkanRelawan($this->jamaahRelawanSatu);
 
         $this->get('/relawan')->assertNotFound();
         $this->actingAs($this->jamaahRelawanSatu)->get('/relawan')->assertNotFound();
@@ -191,7 +196,7 @@ class RelawanPublikTest extends TestCase
     public function test_menu_relawan_dan_jumlah_menunggu(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahRelawanSatu, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahRelawanSatu);
 
         $navTamu = $this->ambilNavigasi($this->get('/')->assertOk()->getContent());
         $this->assertStringNotContainsString('Relawan', $navTamu);
@@ -264,8 +269,8 @@ class RelawanPublikTest extends TestCase
     public function test_relawan_menerima_dan_menolak_dari_halaman(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahRelawanSatu, $this->bendahara);
-        $layanan->daftar($this->jamaahRelawanDua, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahRelawanSatu);
+        $this->daftarkanRelawan($this->jamaahRelawanDua);
 
         $s1 = $this->catatSumbangan($relawanSatu, 100_001, JalurSumbangan::QrisWeb);
         $s2 = $this->catatSumbangan($relawanSatu, 200_001, JalurSumbangan::Transfer);
@@ -322,7 +327,7 @@ class RelawanPublikTest extends TestCase
     public function test_riwayat_sumbangan_paginasi_dua_puluh_per_halaman(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahRelawanSatu, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahRelawanSatu);
 
         for ($i = 1; $i <= 22; $i++) {
             Carbon::setTestNow(Carbon::parse('2026-11-29 08:00:00')->addMinutes($i));
@@ -360,7 +365,7 @@ class RelawanPublikTest extends TestCase
     public function test_ajukan_pencairan_dari_halaman(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahRelawanSatu, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahRelawanSatu);
 
         $sumbangan = $this->catatSumbangan($relawanSatu, 1_000_001, JalurSumbangan::Transfer);
         $layanan->jawab($sumbangan, true, $this->jamaahRelawanSatu);
@@ -422,7 +427,7 @@ class RelawanPublikTest extends TestCase
         Storage::fake('local');
 
         $layanan = app(RelawanLayanan::class);
-        $layanan->daftar($this->jamaahRelawanSatu, $this->bendahara);
+        $this->daftarkanRelawan($this->jamaahRelawanSatu);
 
         $this->actingAs($this->jamaahRelawanSatu)
             ->get(HalamanRelawan::getUrl())
@@ -504,7 +509,7 @@ class RelawanPublikTest extends TestCase
         Storage::fake('local');
 
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahRelawanSatu, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahRelawanSatu);
 
         for ($i = 1; $i <= 5; $i++) {
             $layanan->ajukanKlaim(
@@ -562,7 +567,7 @@ class RelawanPublikTest extends TestCase
     public function test_halaman_tidak_menampilkan_nama_penyumbang(): void
     {
         $layanan = app(RelawanLayanan::class);
-        $relawanSatu = $layanan->daftar($this->jamaahRelawanSatu, $this->bendahara);
+        $relawanSatu = $this->daftarkanRelawan($this->jamaahRelawanSatu);
 
         Setting::put('qris.rekening_id', $this->bsi->id);
         Setting::put('qris.kategori_id', $this->pemasukanUmum->id);
@@ -600,6 +605,21 @@ class RelawanPublikTest extends TestCase
             ->assertOk()
             ->assertSee('Rp100.001')
             ->assertDontSee('Penyumbang Rahasia Contoh');
+    }
+
+    private function daftarkanRelawan(User $user): Relawan
+    {
+        $layanan = app(RelawanLayanan::class);
+        $nomor = $layanan->saranNomor();
+        $this->assertNotNull($nomor);
+
+        $relawan = $layanan->simpanDraf([
+            ['user_id' => $user->id, 'nomor' => $nomor],
+        ], $this->bendahara)->firstOrFail();
+
+        $layanan->verifikasi([$relawan->id], $this->bendahara);
+
+        return $relawan->fresh();
     }
 
     private function catatSumbangan(Relawan $relawan, int $nominal, JalurSumbangan $jalur): SumbanganRelawan

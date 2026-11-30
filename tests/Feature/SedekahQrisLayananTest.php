@@ -383,6 +383,7 @@ class SedekahQrisLayananTest extends TestCase
             'nomor' => 3,
             'user_id' => $userRelawan->id,
             'aktif' => true,
+            'diverifikasi_at' => now('Asia/Jakarta'),
         ]);
 
         $layanan = app(SedekahQrisLayanan::class);
@@ -414,6 +415,7 @@ class SedekahQrisLayananTest extends TestCase
             'nomor' => 3,
             'user_id' => $userRelawan->id,
             'aktif' => true,
+            'diverifikasi_at' => now('Asia/Jakarta'),
         ]);
 
         $layanan = app(SedekahQrisLayanan::class);
@@ -454,6 +456,7 @@ class SedekahQrisLayananTest extends TestCase
             'nomor' => 3,
             'user_id' => $userRelawan->id,
             'aktif' => true,
+            'diverifikasi_at' => now('Asia/Jakarta'),
         ]);
 
         $this->app->bind(RelawanLayanan::class, fn ($app): RelawanLayanan => new class($app->make(Keuangan::class)) extends RelawanLayanan
