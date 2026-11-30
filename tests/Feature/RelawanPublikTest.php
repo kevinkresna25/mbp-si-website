@@ -8,6 +8,7 @@ use App\Enums\Role;
 use App\Enums\StatusPengajuan;
 use App\Enums\StatusSumbanganRelawan;
 use App\Filament\Pages\Dasbor\Akun;
+use App\Filament\Pages\Dasbor\Relawan as HalamanRelawan;
 use App\Models\Dana;
 use App\Models\Kategori;
 use App\Models\KlaimRelawan;
@@ -79,35 +80,34 @@ class RelawanPublikTest extends TestCase
 
     public function test_halaman_relawan_hanya_untuk_relawan(): void
     {
+        $this->assertSame('/dashboard/volunteer', parse_url(HalamanRelawan::getUrl(), PHP_URL_PATH));
+        $this->assertSame(5, HalamanRelawan::getNavigationSort());
+        $this->assertSame('Relawan', HalamanRelawan::getNavigationLabel());
+
         $layanan = app(RelawanLayanan::class);
         $relawanSatu = $layanan->daftar($this->jamaahRelawanSatu, $this->bendahara);
 
         $userTanpaDataDiri = User::factory()->tanpaDataDiri()->create(['name' => 'Relawan Tanpa Data Diri']);
         $layanan->daftar($userTanpaDataDiri, $this->bendahara);
 
-        $this->get('/relawan')
-            ->assertRedirect(route('login'));
+        $this->assertFalse(HalamanRelawan::canAccess());
+
+        $this->get('/dashboard/volunteer')
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('url.intended', HalamanRelawan::getUrl());
 
         $this->actingAs($userTanpaDataDiri)
-            ->get('/relawan')
-            ->assertRedirect(Akun::getUrl());
+            ->get('/dashboard/volunteer')
+            ->assertRedirect(Akun::getUrl())
+            ->assertSessionHas('status', 'Lengkapi Data Diri dulu untuk melanjutkan.')
+            ->assertSessionHas('url.intended', HalamanRelawan::getUrl());
 
-        $this->actingAs($this->jamaahBiasa)
-            ->get('/relawan')
-            ->assertNotFound();
-
-        $this->actingAs($this->bendahara)
-            ->get('/relawan')
-            ->assertNotFound();
-
-        Livewire::actingAs($this->jamaahBiasa)
-            ->test('pages::relawan')
-            ->assertNotFound();
+        $this->actingAs($this->jamaahRelawanSatu);
+        $this->assertTrue(HalamanRelawan::canAccess());
 
         $this->actingAs($this->jamaahRelawanSatu)
-            ->get(route('relawan'))
+            ->get(HalamanRelawan::getUrl())
             ->assertOk()
-            ->assertSee('<title>Relawan 001 — Masjid Bukit Palma</title>', false)
             ->assertSee('Relawan 001')
             ->assertSee('Hak diterima')
             ->assertSee('Sudah dicairkan')
@@ -116,12 +116,76 @@ class RelawanPublikTest extends TestCase
             ->assertSee('Tidak ada sumbangan yang menunggu.')
             ->assertDontSee('Status Anda nonaktif. Sumbangan baru tidak lagi tercatat, tetapi sisa hak tetap bisa dicairkan.');
 
+        $komponen = Livewire::actingAs($this->jamaahRelawanSatu)
+            ->test(HalamanRelawan::class);
+        $this->assertSame('Relawan 001', $komponen->instance()->getTitle());
+
         $layanan->aturAktif($relawanSatu, false, $this->bendahara);
 
+        $this->actingAs($this->jamaahRelawanSatu);
+        $this->assertTrue(HalamanRelawan::canAccess());
+
         $this->actingAs($this->jamaahRelawanSatu)
-            ->get(route('relawan'))
+            ->get(HalamanRelawan::getUrl())
             ->assertOk()
             ->assertSee('Status Anda nonaktif. Sumbangan baru tidak lagi tercatat, tetapi sisa hak tetap bisa dicairkan.');
+    }
+
+    public function test_bukan_relawan_tidak_melihat_menu_dan_403(): void
+    {
+        $layanan = app(RelawanLayanan::class);
+        $layanan->daftar($this->jamaahRelawanSatu, $this->bendahara);
+
+        $this->assertFalse(HalamanRelawan::canAccess());
+
+        $this->actingAs($this->jamaahBiasa);
+        $this->assertFalse(HalamanRelawan::canAccess());
+
+        $this->actingAs($this->jamaahBiasa)
+            ->get('/dashboard/volunteer')
+            ->assertForbidden();
+
+        Livewire::actingAs($this->jamaahBiasa)
+            ->test(HalamanRelawan::class)
+            ->assertForbidden();
+
+        $this->actingAs($this->jamaahBiasa)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertDontSeeText('Relawan')
+            ->assertDontSee(HalamanRelawan::getUrl(), false);
+
+        $this->actingAs($this->jamaahBiasa)
+            ->get(Akun::getUrl())
+            ->assertOk()
+            ->assertDontSeeText('Relawan')
+            ->assertDontSee(HalamanRelawan::getUrl(), false);
+
+        $this->actingAs($this->bendahara);
+        $this->assertFalse(HalamanRelawan::canAccess());
+
+        $this->actingAs($this->bendahara)
+            ->get('/dashboard/volunteer')
+            ->assertForbidden();
+
+        $this->actingAs($this->bendahara)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertDontSee(HalamanRelawan::getUrl(), false);
+
+        $this->actingAs($this->bendahara)
+            ->get(Akun::getUrl())
+            ->assertOk()
+            ->assertDontSee(HalamanRelawan::getUrl(), false);
+    }
+
+    public function test_rute_relawan_lama_hilang(): void
+    {
+        app(RelawanLayanan::class)->daftar($this->jamaahRelawanSatu, $this->bendahara);
+
+        $this->get('/relawan')->assertNotFound();
+        $this->actingAs($this->jamaahRelawanSatu)->get('/relawan')->assertNotFound();
+        $this->actingAs($this->jamaahRelawanSatu)->get('/relawan/bukti/1')->assertNotFound();
     }
 
     public function test_menu_relawan_dan_jumlah_menunggu(): void
@@ -139,40 +203,62 @@ class RelawanPublikTest extends TestCase
         $navBendahara = $this->ambilNavigasi($this->actingAs($this->bendahara)->get('/')->assertOk()->getContent());
         $this->assertStringNotContainsString('Relawan', $navBendahara);
 
-        $navTanpaMenunggu = $this->ambilNavigasi($this->actingAs($this->jamaahRelawanSatu)->get('/')->assertOk()->getContent());
-        $this->assertStringContainsString('href="'.route('relawan').'"', $navTanpaMenunggu);
+        $navRelawanPublik = $this->ambilNavigasi($this->actingAs($this->jamaahRelawanSatu)->get('/')->assertOk()->getContent());
+        $this->assertStringNotContainsString('Relawan', $navRelawanPublik);
+        $this->assertStringNotContainsString('/relawan', $navRelawanPublik);
+
+        $this->actingAs($this->jamaahRelawanSatu);
+        $this->assertNull(HalamanRelawan::getNavigationBadge());
+
+        $dasborTanpaMenunggu = $this->actingAs($this->jamaahRelawanSatu)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('href="'.HalamanRelawan::getUrl().'"', false)
+            ->assertSee('Relawan')
+            ->getContent();
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('relawan'), '/').'")(?=[^>]*wire:navigate)[^>]*>.*?Relawan.*?<\/a>/s',
-            $navTanpaMenunggu,
+            '/<a\b[^>]*href="'.preg_quote(HalamanRelawan::getUrl(), '/').'"[^>]*>.*?Relawan.*?<\/a>/s',
+            $dasborTanpaMenunggu,
         );
-        $this->assertStringNotContainsString('sumbangan menunggu konfirmasi', $navTanpaMenunggu);
-        $posAkun = mb_strpos($navTanpaMenunggu, 'Akun Saya');
-        $posRelawan = mb_strpos($navTanpaMenunggu, 'Relawan');
-        $posKeluar = mb_strpos($navTanpaMenunggu, 'Keluar');
-        $this->assertNotFalse($posAkun);
-        $this->assertNotFalse($posRelawan);
-        $this->assertNotFalse($posKeluar);
-        $this->assertGreaterThan($posAkun, $posRelawan);
-        $this->assertLessThan($posKeluar, $posRelawan);
+
+        $akunRelawan = $this->actingAs($this->jamaahRelawanSatu)
+            ->get(Akun::getUrl())
+            ->assertOk()
+            ->getContent();
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(HalamanRelawan::getUrl(), '/').'")(?![^>]*wire:navigate)[^>]*>\s*Relawan\s*<\/a>/',
+            $akunRelawan,
+        );
 
         $s1 = $this->catatSumbangan($relawanSatu, 100_001, JalurSumbangan::QrisWeb);
         $this->catatSumbangan($relawanSatu, 200_001, JalurSumbangan::Transfer);
         $s3 = $this->catatSumbangan($relawanSatu, 300_001, JalurSumbangan::QrisPoster);
         $layanan->jawab($s3, true, $this->jamaahRelawanSatu);
 
-        $halamanRelawan = $this->actingAs($this->jamaahRelawanSatu)->get(route('relawan'))->assertOk();
-        $navDenganMenunggu = $this->ambilNavigasi($halamanRelawan->getContent());
+        $this->actingAs($this->jamaahRelawanSatu);
+        $this->assertSame('2', HalamanRelawan::getNavigationBadge());
 
-        $this->assertStringContainsString('2 sumbangan menunggu konfirmasi', $navDenganMenunggu);
+        $dasborDenganMenunggu = $this->actingAs($this->jamaahRelawanSatu)
+            ->get(HalamanRelawan::getUrl())
+            ->assertOk()
+            ->getContent();
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('relawan'), '/').'")(?=[^>]*aria-current="page")[^>]*>.*?<span\b[^>]*aria-hidden="true"[^>]*>2<\/span>.*?<span\b[^>]*class="[^"]*\bsr-only\b[^"]*"[^>]*>.*?2 sumbangan menunggu konfirmasi<\/span>.*?<\/a>/s',
-            $navDenganMenunggu,
+            '/<a\b[^>]*href="'.preg_quote(HalamanRelawan::getUrl(), '/').'"[^>]*>.*?Relawan.*?2.*?<\/a>/s',
+            $dasborDenganMenunggu,
         );
-        $this->assertSame(1, substr_count($halamanRelawan->getContent(), 'aria-current="page"'));
 
         $layanan->jawab($s1, false, $this->jamaahRelawanSatu);
-        $navSatuMenunggu = $this->ambilNavigasi($this->actingAs($this->jamaahRelawanSatu)->get('/')->assertOk()->getContent());
-        $this->assertStringContainsString('1 sumbangan menunggu konfirmasi', $navSatuMenunggu);
+        $this->actingAs($this->jamaahRelawanSatu);
+        $this->assertSame('1', HalamanRelawan::getNavigationBadge());
+
+        $dasborSatuMenunggu = $this->actingAs($this->jamaahRelawanSatu)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+        $this->assertMatchesRegularExpression(
+            '/<a\b[^>]*href="'.preg_quote(HalamanRelawan::getUrl(), '/').'"[^>]*>.*?Relawan.*?1.*?<\/a>/s',
+            $dasborSatuMenunggu,
+        );
     }
 
     public function test_relawan_menerima_dan_menolak_dari_halaman(): void
@@ -185,7 +271,7 @@ class RelawanPublikTest extends TestCase
         $s2 = $this->catatSumbangan($relawanSatu, 200_001, JalurSumbangan::Transfer);
 
         $response = $this->actingAs($this->jamaahRelawanSatu)
-            ->get(route('relawan'))
+            ->get(HalamanRelawan::getUrl())
             ->assertOk()
             ->assertSee('Menunggu konfirmasi Anda')
             ->assertSee('Periksa apakah sumbangan ini memang dari relasi Anda. Tiga digit terakhir nominal bisa saja kebetulan sama.')
@@ -203,19 +289,19 @@ class RelawanPublikTest extends TestCase
         $this->assertStringNotContainsString('Tidak ada sumbangan yang menunggu.', $response->getContent());
 
         Livewire::actingAs($this->jamaahRelawanDua)
-            ->test('pages::relawan')
+            ->test(HalamanRelawan::class)
             ->call('terima', $s1->id)
             ->assertForbidden();
 
         Livewire::actingAs($this->jamaahRelawanDua)
-            ->test('pages::relawan')
+            ->test(HalamanRelawan::class)
             ->call('tolak', $s1->id)
             ->assertForbidden();
 
         $this->assertSame(StatusSumbanganRelawan::Menunggu, $s1->fresh()->status);
 
         $komponen = Livewire::actingAs($this->jamaahRelawanSatu)
-            ->test('pages::relawan')
+            ->test(HalamanRelawan::class)
             ->call('terima', $s1->id)
             ->assertHasNoErrors();
 
@@ -245,7 +331,7 @@ class RelawanPublikTest extends TestCase
         }
 
         $halamanSatu = $this->actingAs($this->jamaahRelawanSatu)
-            ->get(route('relawan'))
+            ->get(HalamanRelawan::getUrl())
             ->assertOk()
             ->assertSee('Riwayat sumbangan')
             ->assertSee('Halaman 1 dari 2')
@@ -260,7 +346,7 @@ class RelawanPublikTest extends TestCase
         );
 
         Livewire::actingAs($this->jamaahRelawanSatu)
-            ->test('pages::relawan')
+            ->test(HalamanRelawan::class)
             ->call('nextPage')
             ->assertSee('Halaman 2 dari 2')
             ->assertSee('Rp12.001')
@@ -280,20 +366,20 @@ class RelawanPublikTest extends TestCase
         $layanan->jawab($sumbangan, true, $this->jamaahRelawanSatu);
 
         $this->actingAs($this->jamaahRelawanSatu)
-            ->get(route('relawan'))
+            ->get(HalamanRelawan::getUrl())
             ->assertOk()
             ->assertSee('Ajukan pencairan')
             ->assertSee('Paling banyak Rp50.000.')
             ->assertSee('Ajukan');
 
         Livewire::actingAs($this->jamaahRelawanSatu)
-            ->test('pages::relawan')
+            ->test(HalamanRelawan::class)
             ->set('nominal_pencairan', 'abc')
             ->call('ajukanPencairan')
             ->assertHasErrors(['nominal_pencairan']);
 
         Livewire::actingAs($this->jamaahRelawanSatu)
-            ->test('pages::relawan')
+            ->test(HalamanRelawan::class)
             ->set('nominal_pencairan', '50.001')
             ->call('ajukanPencairan')
             ->assertHasErrors(['nominal_pencairan'])
@@ -302,7 +388,7 @@ class RelawanPublikTest extends TestCase
         $this->assertSame(0, PengajuanPencairan::query()->count());
 
         Livewire::actingAs($this->jamaahRelawanSatu)
-            ->test('pages::relawan')
+            ->test(HalamanRelawan::class)
             ->set('nominal_pencairan', 'Rp 30.000')
             ->call('ajukanPencairan')
             ->assertHasNoErrors()
@@ -316,7 +402,7 @@ class RelawanPublikTest extends TestCase
         $this->assertSame(StatusPengajuan::Menunggu, $pengajuan->status);
 
         Livewire::actingAs($this->jamaahRelawanSatu)
-            ->test('pages::relawan')
+            ->test(HalamanRelawan::class)
             ->set('nominal_pencairan', '20.001')
             ->call('ajukanPencairan')
             ->assertHasErrors(['nominal_pencairan'])
@@ -325,7 +411,7 @@ class RelawanPublikTest extends TestCase
         $layanan->tolakPencairan($pengajuan, 'Nomor rekening belum jelas', $this->bendahara);
 
         $this->actingAs($this->jamaahRelawanSatu)
-            ->get(route('relawan'))
+            ->get(HalamanRelawan::getUrl())
             ->assertOk()
             ->assertSee('Ditolak')
             ->assertSee('Alasan penolakan: Nomor rekening belum jelas');
@@ -339,7 +425,7 @@ class RelawanPublikTest extends TestCase
         $layanan->daftar($this->jamaahRelawanSatu, $this->bendahara);
 
         $this->actingAs($this->jamaahRelawanSatu)
-            ->get(route('relawan'))
+            ->get(HalamanRelawan::getUrl())
             ->assertOk()
             ->assertSee('Klaim sumbangan tanpa ekor')
             ->assertSee('Kirim klaim');
@@ -348,7 +434,7 @@ class RelawanPublikTest extends TestCase
         $terlaluBesar = UploadedFile::fake()->create('besar.jpg', 5500, 'image/jpeg');
 
         Livewire::actingAs($this->jamaahRelawanSatu)
-            ->test('pages::relawan')
+            ->test(HalamanRelawan::class)
             ->set('tanggal_transfer', '2026-11-28')
             ->set('nominal_klaim', '250.000')
             ->set('bukti', $exe)
@@ -356,7 +442,7 @@ class RelawanPublikTest extends TestCase
             ->assertHasErrors(['bukti']);
 
         Livewire::actingAs($this->jamaahRelawanSatu)
-            ->test('pages::relawan')
+            ->test(HalamanRelawan::class)
             ->set('tanggal_transfer', '2026-11-28')
             ->set('nominal_klaim', '250.000')
             ->set('bukti', $terlaluBesar)
@@ -367,7 +453,7 @@ class RelawanPublikTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles('bukti-relawan'));
 
         $komponen = Livewire::actingAs($this->jamaahRelawanSatu)
-            ->test('pages::relawan')
+            ->test(HalamanRelawan::class)
             ->set('tanggal_transfer', '2026-11-28')
             ->set('nominal_klaim', 'Rp 250.000')
             ->set('bukti', UploadedFile::fake()->image('struk.jpg'))
@@ -387,12 +473,13 @@ class RelawanPublikTest extends TestCase
         $this->assertSame('Transfer tanpa ekor', $klaim->catatan);
         $this->assertStringStartsWith('bukti-relawan/', $klaim->bukti);
         Storage::disk('local')->assertExists($klaim->bukti);
+        $this->assertSame("/volunteer/attachments/{$klaim->id}", parse_url(route('relawan.bukti', $klaim), PHP_URL_PATH));
         $komponen->assertSeeHtml('href="'.route('relawan.bukti', $klaim).'"');
 
         Setting::put('relawan.aktif', false);
 
         Livewire::actingAs($this->jamaahRelawanSatu)
-            ->test('pages::relawan')
+            ->test(HalamanRelawan::class)
             ->set('tanggal_transfer', '2026-11-29')
             ->set('nominal_klaim', '150.000')
             ->set('bukti', UploadedFile::fake()->image('gagal.png'))
@@ -406,7 +493,7 @@ class RelawanPublikTest extends TestCase
         $layanan->tolakKlaim($klaim, 'Bukti buram', $this->bendahara);
 
         $this->actingAs($this->jamaahRelawanSatu)
-            ->get(route('relawan'))
+            ->get(HalamanRelawan::getUrl())
             ->assertOk()
             ->assertSee('Ditolak')
             ->assertSee('Alasan penolakan: Bukti buram');
@@ -431,7 +518,7 @@ class RelawanPublikTest extends TestCase
         }
 
         Livewire::actingAs($this->jamaahRelawanSatu)
-            ->test('pages::relawan')
+            ->test(HalamanRelawan::class)
             ->set('tanggal_transfer', '2026-11-29')
             ->set('nominal_klaim', '150.000')
             ->set('bukti', UploadedFile::fake()->image('keenam.jpg'))
@@ -458,7 +545,7 @@ class RelawanPublikTest extends TestCase
 
         try {
             Livewire::actingAs($this->jamaahRelawanSatu)
-                ->test('pages::relawan')
+                ->test(HalamanRelawan::class)
                 ->set('tanggal_transfer', '2026-11-29')
                 ->set('nominal_klaim', '200.000')
                 ->set('bukti', UploadedFile::fake()->image('gagal-sistem.jpg'))
@@ -497,7 +584,7 @@ class RelawanPublikTest extends TestCase
         $layanan->catatUntuk($transaksiManual, $relawanSatu, JalurSumbangan::Transfer, $this->bendahara);
 
         $this->actingAs($this->jamaahRelawanSatu)
-            ->get(route('relawan'))
+            ->get(HalamanRelawan::getUrl())
             ->assertOk()
             ->assertSee('Rp100.001')
             ->assertSee('Rp200.001')
@@ -509,7 +596,7 @@ class RelawanPublikTest extends TestCase
         $layanan->jawab($sumbanganQris, true, $this->jamaahRelawanSatu);
 
         $this->actingAs($this->jamaahRelawanSatu)
-            ->get(route('relawan'))
+            ->get(HalamanRelawan::getUrl())
             ->assertOk()
             ->assertSee('Rp100.001')
             ->assertDontSee('Penyumbang Rahasia Contoh');

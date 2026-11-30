@@ -9,6 +9,7 @@ use App\Enums\JenisRekening;
 use App\Enums\JenisTransaksi;
 use App\Enums\StatusPengajuan;
 use App\Enums\StatusSumbanganRelawan;
+use App\Filament\Pages\Dasbor\Relawan as HalamanRelawan;
 use App\Models\Dana;
 use App\Models\Kategori;
 use App\Models\PengajuanPencairan;
@@ -125,7 +126,7 @@ class RelawanContohSeederTest extends TestCase
         $this->assertSame($pengajuan->nominal, $ringkasan['pengajuan_menunggu']);
 
         $this->actingAs($user)
-            ->get('/relawan')
+            ->get(HalamanRelawan::getUrl())
             ->assertOk()
             ->assertSee('Relawan 001');
 
