@@ -242,15 +242,17 @@ class DataDiriTest extends TestCase
 
         $user = User::query()->where('email', 'siti.staf@gmail.com')->firstOrFail();
 
-        $this->actingAs($user)
+        $halaman = $this->actingAs($user)
             ->get(Akun::getUrl())
             ->assertOk()
             ->assertSee('Akun')
             ->assertSee('Data Diri')
             ->assertSee('Siti Catatan')
-            ->assertDontSee('Siti Google')
             ->assertSee('6281234567899')
             ->assertSee('Jl. Raya Benowo 10');
+
+        $this->assertSame(1, preg_match('/<form\b[^>]*wire:submit="simpan"[^>]*>.*?<\/form>/s', $halaman->getContent(), $cocokForm));
+        $this->assertStringNotContainsString('Siti Google', $cocokForm[0]);
 
         Livewire::actingAs($user)
             ->test(Akun::class)
@@ -405,10 +407,11 @@ class DataDiriTest extends TestCase
             ->assertOk()
             ->assertSee('Nama Lengkap')
             ->assertSee('Sesuai kartu identitas.')
-            ->assertSee('id="nama-petunjuk"', false)
-            ->assertDontSee('Nama Google Contoh');
+            ->assertSee('id="nama-petunjuk"', false);
 
         $konten = $halaman->getContent();
+        $this->assertSame(1, preg_match('/<form\b[^>]*wire:submit="simpan"[^>]*>.*?<\/form>/s', $konten, $cocokFormBaru));
+        $this->assertStringNotContainsString('Nama Google Contoh', $cocokFormBaru[0]);
         $this->assertMatchesRegularExpression(
             '/<label\b[^>]*for="nama"[^>]*>\s*Nama Lengkap\s*<\/label>/',
             $konten,
@@ -444,11 +447,13 @@ class DataDiriTest extends TestCase
             ->test(Akun::class)
             ->assertSet('nama', 'Nama Lengkap Jamaah');
 
-        $this->actingAs($userDenganJamaah)
+        $halamanDenganJamaah = $this->actingAs($userDenganJamaah)
             ->get(Akun::getUrl())
             ->assertOk()
-            ->assertSee('Nama Lengkap Jamaah')
-            ->assertDontSee('Nama Google Contoh');
+            ->assertSee('Nama Lengkap Jamaah');
+
+        $this->assertSame(1, preg_match('/<form\b[^>]*wire:submit="simpan"[^>]*>.*?<\/form>/s', $halamanDenganJamaah->getContent(), $cocokFormJamaah));
+        $this->assertStringNotContainsString('Nama Google Contoh', $cocokFormJamaah[0]);
 
         $userJamaahNamaKosong = User::factory()->tanpaDataDiri()->create([
             'name' => 'Nama Google Contoh',
@@ -611,10 +616,11 @@ class DataDiriTest extends TestCase
 
         $halaman = $this->actingAs($user)
             ->get(Akun::getUrl())
-            ->assertOk()
-            ->assertDontSee('wire:loading.attr="aria-disabled"', false);
+            ->assertOk();
 
         $konten = $halaman->getContent();
+        $this->assertSame(1, preg_match('/<form\b[^>]*wire:submit="simpan"[^>]*>.*?<\/form>/s', $konten, $cocokForm));
+        $this->assertStringNotContainsString('wire:loading.attr="aria-disabled"', $cocokForm[0]);
 
         $this->assertMatchesRegularExpression(
             '/<button\b(?=[^>]*type="submit")(?=[^>]*wire:loading\.attr="disabled")(?=[^>]*wire:target="simpan")(?=[^>]*disabled:opacity-60)(?=[^>]*disabled:cursor-wait)[^>]*>.*?<span\b(?=[^>]*wire:loading\.remove)(?=[^>]*wire:target="simpan")[^>]*>\s*Simpan\s*<\/span>.*?<span\b(?=[^>]*wire:loading)(?=[^>]*wire:target="simpan")[^>]*>\s*Menyimpan…\s*<\/span>.*?<\/button>/s',
