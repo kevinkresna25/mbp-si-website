@@ -2,16 +2,14 @@
 
 namespace App\Filament\Resources\Relawan\Pages;
 
-use App\Exceptions\RelawanException;
 use App\Filament\Resources\Relawan\RelawanResource;
 use App\Models\Relawan;
 use App\Models\User;
 use App\Support\Relawan\RelawanLayanan;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Select;
-use Filament\Notifications\Notification;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\ListRecords;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
 class ListRelawan extends ListRecords
@@ -22,114 +20,73 @@ class ListRelawan extends ListRecords
     {
         return [
             Action::make('daftar')
-                ->label('Daftarkan relawan')
+                ->label('Daftarkan Relawan')
                 ->icon('heroicon-o-plus')
-                ->modalHeading('Daftarkan relawan')
+                ->modalHeading('Daftarkan Relawan')
                 ->modalSubmitActionLabel('Daftarkan')
                 ->visible(fn (): bool => Gate::allows('daftar', Relawan::class))
                 ->authorize(fn (): bool => Gate::allows('daftar', Relawan::class))
                 ->schema([
-                    Select::make('user_id')
-                        ->label('Pengguna')
-                        ->options(fn (): array => self::kandidatPenggunaOptions())
-                        ->searchable()
-                        ->getSearchResultsUsing(fn (string $search): array => self::kandidatPenggunaOptions($search))
-                        ->getOptionLabelUsing(function (mixed $value): ?string {
-                            if (! is_numeric($value)) {
-                                return null;
-                            }
-
-                            $pengguna = User::query()
-                                ->with('jamaah')
-                                ->whereDoesntHave('relawan')
-                                ->find((int) $value);
-
-                            return $pengguna !== null ? self::labelPengguna($pengguna) : null;
-                        })
-                        ->required(),
+                    Repeater::make('baris')
+                        ->label('Calon relawan')
+                        ->addActionLabel('Tambah baris')
+                        ->defaultItems(1)
+                        ->minItems(1)
+                        ->required()
+                        ->columns(2)
+                        ->schema([
+                            RelawanResource::selectJamaah(),
+                            RelawanResource::inputNomor(fn (TextInput $component): ?int => self::saranNomorBerikutnya($component)),
+                        ]),
                 ])
                 ->action(function (array $data, Action $action): void {
-                    $oleh = auth()->user();
+                    $baris = [];
 
-                    if (! $oleh instanceof User) {
-                        $action->halt();
+                    if (is_array($data['baris'] ?? null)) {
+                        foreach ($data['baris'] as $item) {
+                            if (! is_array($item)) {
+                                continue;
+                            }
 
-                        return;
+                            $baris[] = [
+                                'user_id' => $item['user_id'] ?? null,
+                                'nomor' => $item['nomor'] ?? null,
+                            ];
+                        }
                     }
 
-                    $calon = User::query()->find((int) ($data['user_id'] ?? 0));
+                    RelawanResource::jalankan($action, function (User $oleh) use ($baris): string {
+                        $hasil = app(RelawanLayanan::class)->simpanDraf($baris, $oleh);
 
-                    if ($calon === null) {
-                        Notification::make()
-                            ->danger()
-                            ->title('Pengguna tidak ditemukan.')
-                            ->send();
-
-                        $action->halt();
-
-                        return;
-                    }
-
-                    try {
-                        $layanan = app(RelawanLayanan::class);
-                        $nomor = $layanan->saranNomor();
-                        if ($nomor === null) {
-                            throw new RelawanException('Nomor relawan sudah habis.');
+                        if ($hasil->count() === 1) {
+                            return "Draf relawan {$hasil->firstOrFail()->kode()} berhasil disimpan.";
                         }
 
-                        $relawan = $layanan->simpanDraf([
-                            ['user_id' => $calon->id, 'nomor' => $nomor],
-                        ], $oleh)->firstOrFail();
-
-                        $layanan->verifikasi([$relawan->id], $oleh);
-                        $relawan->refresh();
-                    } catch (RelawanException|AuthorizationException $e) {
-                        Notification::make()
-                            ->danger()
-                            ->title($e->getMessage())
-                            ->send();
-
-                        $action->halt();
-
-                        return;
-                    }
-
-                    Notification::make()
-                        ->success()
-                        ->title("Relawan {$relawan->kode()} berhasil didaftarkan.")
-                        ->send();
+                        return "{$hasil->count()} draf relawan berhasil disimpan.";
+                    });
                 }),
         ];
     }
 
-    /**
-     * @return array<int, string>
-     */
-    private static function kandidatPenggunaOptions(?string $search = null): array
+    private static function saranNomorBerikutnya(TextInput $component): ?int
     {
-        $query = User::query()
-            ->with('jamaah')
-            ->whereDoesntHave('relawan');
+        $dikecualikan = [];
+        $repeater = $component->getContainer()->getParentComponent();
 
-        if ($search !== null && trim($search) !== '') {
-            $query->cariNamaLengkap($search);
+        if ($repeater instanceof Repeater) {
+            $barisIni = $component->getContainer()->getStatePath(isAbsolute: false);
+
+            foreach ($repeater->getRawState() as $key => $item) {
+                if ((string) $key === (string) $barisIni || ! is_array($item)) {
+                    continue;
+                }
+
+                if (isset($item['nomor']) && $item['nomor'] !== '') {
+                    $dikecualikan[] = $item['nomor'];
+                }
+            }
         }
 
-        return $query
-            ->orderBy('name')
-            ->orderBy('id')
-            ->limit(50)
-            ->get()
-            ->mapWithKeys(fn (User $pengguna): array => [
-                $pengguna->id => self::labelPengguna($pengguna),
-            ])
-            ->all();
-    }
-
-    private static function labelPengguna(User $pengguna): string
-    {
-        return filled($pengguna->email)
-            ? "{$pengguna->nama_lengkap} ({$pengguna->email})"
-            : $pengguna->nama_lengkap;
+        return RelawanLayanan::saranNomor($dikecualikan);
     }
 }
