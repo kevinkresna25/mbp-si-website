@@ -32,7 +32,9 @@ use App\Support\Keuangan;
 use App\Support\Relawan\RelawanLayanan;
 use Carbon\Carbon;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -155,6 +157,11 @@ class PanelRelawanTest extends TestCase
         Jamaah::factory()->create([
             'user_id' => $calonDenganJamaah->id,
             'nama' => 'Nama Lengkap Calon',
+            'alamat' => 'c5/55',
+        ]);
+
+        $calonTanpaDataDiri = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Tanpa Data Lengkap',
         ]);
 
         $this->assertSame('Relawan', RelawanResource::getNavigationGroup());
@@ -176,58 +183,109 @@ class PanelRelawanTest extends TestCase
             ->assertSee('Relawan')
             ->assertSee('001')
             ->assertSee('Relawan Satu Contoh')
+            ->assertSee('Terverifikasi')
             ->assertSee('Rp3.500');
 
-        $komponen = Livewire::actingAs($this->bendahara)
-            ->test(ListRelawan::class)
-            ->assertOk()
-            ->assertCanSeeTableRecords([$relawanSatu])
-            ->assertTableColumnFormattedStateSet('nomor', '001', record: $relawanSatu)
-            ->assertTableColumnStateSet('user.nama_lengkap', 'Relawan Satu Contoh', record: $relawanSatu)
-            ->assertTableColumnFormattedStateSet('aktif', 'Aktif', record: $relawanSatu)
-            ->assertTableColumnFormattedStateSet('sisa_hak', 'Rp3.500', record: $relawanSatu)
-            ->assertTableColumnStateSet('menunggu_konfirmasi', 1, record: $relawanSatu)
-            ->assertActionVisible('daftar')
-            ->assertActionExists('daftar', fn (Action $action): bool => $action->getLabel() === 'Daftarkan relawan')
-            ->mountAction('daftar')
-            ->assertFormFieldExists('user_id', function (Select $select) use ($calonDenganJamaah, $userRelawanSatu): bool {
-                $hasilNamaLengkap = $select->getSearchResults('Lengkap Calon');
-                $hasilNamaGoogle = $select->getSearchResults('Google Calon');
-                $hasilSudahRelawan = $select->getSearchResults('Relawan Satu');
+        $undoRepeaterFake = Repeater::fake();
 
-                $this->assertArrayHasKey($calonDenganJamaah->id, $hasilNamaLengkap);
-                $this->assertArrayHasKey($calonDenganJamaah->id, $hasilNamaGoogle);
-                $this->assertArrayNotHasKey($userRelawanSatu->id, $hasilSudahRelawan);
+        try {
+            $komponen = Livewire::actingAs($this->bendahara)
+                ->test(ListRelawan::class)
+                ->assertOk()
+                ->assertCanSeeTableRecords([$relawanSatu])
+                ->assertTableColumnFormattedStateSet('nomor', '001', record: $relawanSatu)
+                ->assertTableColumnStateSet('user.nama_lengkap', 'Relawan Satu Contoh', record: $relawanSatu)
+                ->assertTableColumnStateSet('status', 'Terverifikasi', record: $relawanSatu)
+                ->assertTableColumnFormattedStateSet('aktif', 'Aktif', record: $relawanSatu)
+                ->assertTableColumnFormattedStateSet('sisa_hak', 'Rp3.500', record: $relawanSatu)
+                ->assertTableColumnStateSet('menunggu_konfirmasi', 1, record: $relawanSatu)
+                ->assertActionVisible('daftar')
+                ->assertActionExists('daftar', fn (Action $action): bool => $action->getLabel() === 'Daftarkan Relawan')
+                ->mountAction('daftar')
+                ->assertSchemaComponentExists('baris', checkComponentUsing: function (Repeater $repeater): bool {
+                    $this->assertSame('Tambah baris', $repeater->getAddActionLabel());
 
-                return true;
-            });
+                    return true;
+                })
+                ->assertFormFieldExists('baris.0.user_id', function (Select $select) use ($calonDenganJamaah, $calonTanpaDataDiri, $userRelawanSatu): bool {
+                    $this->assertSame('Jamaah', $select->getLabel());
+                    $this->assertTrue($select->isSearchable());
 
-        // Pengguna yang sudah menjadi relawan ditolak bila dikirim langsung.
-        Livewire::actingAs($this->bendahara)
-            ->test(ListRelawan::class)
-            ->callAction('daftar', data: [
-                'user_id' => $userRelawanSatu->id,
-            ])
-            ->assertHasFormErrors(['user_id'])
-            ->assertNotNotified();
+                    $hasilNamaLengkap = $select->getSearchResults('Lengkap Calon');
+                    $hasilTanpaLengkap = $select->getSearchResults('Tanpa Data');
+                    $hasilSudahRelawan = $select->getSearchResults('Relawan Satu');
 
-        $komponen
-            ->fillForm([
-                'user_id' => $calonDenganJamaah->id,
-            ])
-            ->callMountedAction()
-            ->assertHasNoFormErrors()
-            ->assertNotified();
+                    $this->assertSame('Nama Lengkap Calon — Bukit Palma Blok C5 No. 55', $hasilNamaLengkap[$calonDenganJamaah->id] ?? null);
+                    $this->assertArrayNotHasKey($calonTanpaDataDiri->id, $hasilTanpaLengkap);
+                    $this->assertArrayNotHasKey($userRelawanSatu->id, $hasilSudahRelawan);
+
+                    return true;
+                })
+                ->assertSchemaStateSet([
+                    'baris' => [
+                        ['nomor' => 2],
+                    ],
+                ])
+                ->callAction(TestAction::make('add')->schemaComponent('baris'))
+                ->assertSchemaStateSet([
+                    'baris' => [
+                        ['nomor' => 2],
+                        ['nomor' => 3],
+                    ],
+                ]);
+
+            // Pengguna yang sudah menjadi relawan ditolak bila dikirim langsung.
+            Livewire::actingAs($this->bendahara)
+                ->test(ListRelawan::class)
+                ->callAction('daftar', data: [
+                    'baris' => [
+                        ['user_id' => $userRelawanSatu->id, 'nomor' => 2],
+                    ],
+                ])
+                ->assertHasFormErrors(['baris.0.user_id'])
+                ->assertNotNotified();
+
+            $komponen
+                ->fillForm([
+                    'baris' => [
+                        ['user_id' => $calonDenganJamaah->id, 'nomor' => 2],
+                    ],
+                ])
+                ->callMountedAction()
+                ->assertHasNoFormErrors()
+                ->assertNotified();
+        } finally {
+            $undoRepeaterFake();
+        }
 
         $relawanBaru = Relawan::query()->where('user_id', $calonDenganJamaah->id)->firstOrFail();
         $this->assertSame(2, $relawanBaru->nomor);
-        $this->assertTrue($relawanBaru->aktif);
+        $this->assertTrue($relawanBaru->isDraf());
+        $this->assertFalse($relawanBaru->aktif);
 
         $komponen
             ->assertCanSeeTableRecords([$relawanSatu, $relawanBaru])
             ->assertTableColumnFormattedStateSet('nomor', '002', record: $relawanBaru)
             ->assertTableColumnStateSet('user.nama_lengkap', 'Nama Lengkap Calon', record: $relawanBaru)
+            ->assertTableColumnStateSet('status', 'Draf', record: $relawanBaru)
+            ->assertActionVisible(TestAction::make('ubah')->table($relawanBaru))
+            ->assertActionVisible(TestAction::make('hapus')->table($relawanBaru))
+            ->assertActionVisible(TestAction::make('verifikasi')->table($relawanBaru))
+            ->assertActionHidden(TestAction::make('nonaktifkan')->table($relawanBaru))
+            ->assertActionHidden(TestAction::make('aktifkan')->table($relawanBaru))
+            ->callAction(TestAction::make('verifikasi')->table($relawanBaru))
+            ->assertNotified();
+
+        $relawanBaru->refresh();
+        $this->assertFalse($relawanBaru->isDraf());
+        $this->assertTrue($relawanBaru->aktif);
+
+        $komponen
+            ->assertTableColumnStateSet('status', 'Terverifikasi', record: $relawanBaru)
             ->assertTableColumnFormattedStateSet('aktif', 'Aktif', record: $relawanBaru)
+            ->assertActionHidden(TestAction::make('ubah')->table($relawanBaru))
+            ->assertActionHidden(TestAction::make('hapus')->table($relawanBaru))
+            ->assertActionHidden(TestAction::make('verifikasi')->table($relawanBaru))
             ->assertActionVisible(TestAction::make('nonaktifkan')->table($relawanBaru))
             ->assertActionHidden(TestAction::make('aktifkan')->table($relawanBaru))
             ->assertActionExists(
@@ -255,13 +313,264 @@ class PanelRelawanTest extends TestCase
         $this->assertTrue($relawanBaru->aktif);
     }
 
+    public function test_sekretariat_mendaftar_massal_draf_mengubah_menghapus_dan_memverifikasi(): void
+    {
+        $sekretariat = User::factory()->withRoles(Role::Sekretariat)->create(['name' => 'Sekretariat Uji']);
+
+        $calon1 = User::factory()->tanpaDataDiri()->create();
+        Jamaah::factory()->create([
+            'user_id' => $calon1->id,
+            'nama' => 'Calon Satu Massal',
+            'alamat' => 'c5/11',
+        ]);
+
+        $calon2 = User::factory()->tanpaDataDiri()->create();
+        Jamaah::factory()->create([
+            'user_id' => $calon2->id,
+            'nama' => 'Calon Dua Massal',
+            'alamat' => 'c5/12',
+        ]);
+
+        $calon3 = User::factory()->tanpaDataDiri()->create();
+        Jamaah::factory()->create([
+            'user_id' => $calon3->id,
+            'nama' => 'Calon Tiga Ubah',
+            'alamat' => 'c5/13',
+        ]);
+
+        $calon4 = User::factory()->tanpaDataDiri()->create();
+        Jamaah::factory()->create([
+            'user_id' => $calon4->id,
+            'nama' => 'Calon Empat Massal',
+            'alamat' => 'c5/14',
+        ]);
+
+        $this->actingAs($sekretariat)
+            ->get('/dashboard/volunteers')
+            ->assertOk()
+            ->assertSee('Relawan');
+
+        $undoRepeaterFake = Repeater::fake();
+
+        try {
+            $komponen = Livewire::actingAs($sekretariat)
+                ->test(ListRelawan::class)
+                ->assertOk()
+                ->mountAction('daftar')
+                ->fillForm([
+                    'baris' => [
+                        ['user_id' => $calon1->id, 'nomor' => 6],
+                        ['user_id' => $calon2->id, 'nomor' => 7],
+                    ],
+                ])
+                ->callMountedAction()
+                ->assertHasNoFormErrors()
+                ->assertNotified();
+        } finally {
+            $undoRepeaterFake();
+        }
+
+        $draf1 = Relawan::query()->where('user_id', $calon1->id)->firstOrFail();
+        $draf2 = Relawan::query()->where('user_id', $calon2->id)->firstOrFail();
+        $this->assertSame(6, $draf1->nomor);
+        $this->assertSame(7, $draf2->nomor);
+        $this->assertTrue($draf1->isDraf());
+        $this->assertTrue($draf2->isDraf());
+        $this->assertFalse($draf1->aktif);
+        $this->assertFalse($draf2->aktif);
+
+        $komponen
+            ->assertCanSeeTableRecords([$draf1, $draf2])
+            ->assertTableColumnStateSet('status', 'Draf', record: $draf1)
+            ->assertTableColumnStateSet('status', 'Draf', record: $draf2)
+            ->assertActionVisible(TestAction::make('ubah')->table($draf1))
+            ->assertActionVisible(TestAction::make('hapus')->table($draf1))
+            ->assertActionVisible(TestAction::make('verifikasi')->table($draf1))
+            ->assertActionHidden(TestAction::make('aktifkan')->table($draf1))
+            ->assertActionHidden(TestAction::make('nonaktifkan')->table($draf1));
+
+        // Ubah Draf pertama: ganti calon ke calon3 dan nomor ke 8.
+        $komponen
+            ->mountAction(TestAction::make('ubah')->table($draf1))
+            ->assertSchemaStateSet([
+                'user_id' => $calon1->id,
+                'nomor' => 6,
+            ])
+            ->fillForm([
+                'user_id' => $calon3->id,
+                'nomor' => 8,
+            ])
+            ->callMountedAction()
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $draf1->refresh();
+        $this->assertSame($calon3->id, $draf1->user_id);
+        $this->assertSame(8, $draf1->nomor);
+
+        // Hapus Draf kedua: baris terhapus, calon2 dan nomor 7 bebas lagi.
+        $komponen
+            ->callAction(TestAction::make('hapus')->table($draf2))
+            ->assertNotified()
+            ->assertCanNotSeeTableRecords([$draf2]);
+
+        $this->assertNull(Relawan::query()->find($draf2->id));
+
+        // Daftarkan 2 Draf lagi untuk menguji verifikasi massal, lalu verifikasi Draf pertama per baris.
+        $undoRepeaterFake = Repeater::fake();
+
+        try {
+            $komponen
+                ->callAction('daftar', data: [
+                    'baris' => [
+                        ['user_id' => $calon1->id, 'nomor' => 6],
+                        ['user_id' => $calon4->id, 'nomor' => 7],
+                    ],
+                ])
+                ->assertHasNoFormErrors()
+                ->assertNotified();
+        } finally {
+            $undoRepeaterFake();
+        }
+
+        $drafEnam = Relawan::query()->where('user_id', $calon1->id)->firstOrFail();
+        $drafTujuh = Relawan::query()->where('user_id', $calon4->id)->firstOrFail();
+
+        // Konfirmasi aksi baris Verifikasi.
+        $komponen
+            ->mountAction(TestAction::make('verifikasi')->table($drafEnam))
+            ->assertMountedActionModalSee('Verifikasi relawan')
+            ->assertMountedActionModalSee('Sesudah diverifikasi, nomor tidak bisa diubah lagi. Periksa daftar ini:')
+            ->assertMountedActionModalSee("006 \u{2192} Calon Satu Massal")
+            ->callMountedAction()
+            ->assertNotified();
+
+        $drafEnam->refresh();
+        $this->assertFalse($drafEnam->isDraf());
+        $this->assertTrue($drafEnam->aktif);
+        $this->assertSame($sekretariat->id, $drafEnam->diverifikasi_oleh);
+
+        $komponen
+            ->assertTableColumnStateSet('status', 'Terverifikasi', record: $drafEnam)
+            ->assertActionHidden(TestAction::make('ubah')->table($drafEnam))
+            ->assertActionHidden(TestAction::make('hapus')->table($drafEnam))
+            ->assertActionHidden(TestAction::make('verifikasi')->table($drafEnam))
+            ->assertActionVisible(TestAction::make('nonaktifkan')->table($drafEnam));
+
+        // Aksi massal Verifikasi terpilih untuk sisa Draf (007 dan 008).
+        $komponen
+            ->assertTableBulkActionExists('verifikasiTerpilih', fn (BulkAction $action): bool => $action->getLabel() === 'Verifikasi terpilih')
+            ->mountTableBulkAction('verifikasiTerpilih', [$drafTujuh, $draf1])
+            ->assertMountedActionModalSee('Verifikasi relawan')
+            ->assertMountedActionModalSee('Sesudah diverifikasi, nomor tidak bisa diubah lagi. Periksa daftar ini:')
+            ->assertMountedActionModalSee("007 \u{2192} Calon Empat Massal")
+            ->assertMountedActionModalSee("008 \u{2192} Calon Tiga Ubah")
+            ->callMountedTableBulkAction()
+            ->assertNotified();
+
+        $drafTujuh->refresh();
+        $draf1->refresh();
+        $this->assertFalse($drafTujuh->isDraf());
+        $this->assertFalse($draf1->isDraf());
+        $this->assertTrue($drafTujuh->aktif);
+        $this->assertTrue($draf1->aktif);
+
+        $komponen
+            ->assertTableColumnStateSet('status', 'Terverifikasi', record: $drafTujuh)
+            ->assertTableColumnStateSet('status', 'Terverifikasi', record: $draf1);
+    }
+
+    public function test_galat_layanan_relawan_tampil_sebagai_notifikasi(): void
+    {
+        $sekretariat = User::factory()->withRoles(Role::Sekretariat)->create(['name' => 'Sekretariat Galat']);
+        $sudahAda = User::factory()->create(['name' => 'Relawan Nomor Satu']);
+        $this->daftarkanRelawan($sudahAda);
+
+        $calon1 = User::factory()->create(['name' => 'Calon Galat Satu']);
+        $calon2 = User::factory()->create(['name' => 'Calon Galat Dua']);
+
+        $undoRepeaterFake = Repeater::fake();
+
+        try {
+            $komponen = Livewire::actingAs($sekretariat)
+                ->test(ListRelawan::class)
+                ->mountAction('daftar');
+
+            foreach ([
+                [
+                    [['user_id' => $calon1->id, 'nomor' => 0]],
+                    'Nomor relawan harus 1 sampai 999.',
+                ],
+                [
+                    [['user_id' => $calon1->id, 'nomor' => 50]],
+                    'Nomor berakhiran 00 atau 50 tidak dipakai.',
+                ],
+                [
+                    [['user_id' => $calon1->id, 'nomor' => 1]],
+                    'Nomor 001 sudah dipakai.',
+                ],
+                [
+                    [
+                        ['user_id' => $calon1->id, 'nomor' => 6],
+                        ['user_id' => $calon2->id, 'nomor' => 6],
+                    ],
+                    'Nomor 006 dipilih lebih dari sekali.',
+                ],
+                [
+                    [
+                        ['user_id' => $calon1->id, 'nomor' => 6],
+                        ['user_id' => $calon1->id, 'nomor' => 7],
+                    ],
+                    'Jamaah ini sudah terdaftar sebagai relawan.',
+                ],
+            ] as [$baris, $pesan]) {
+                $komponen
+                    ->fillForm(['baris' => $baris])
+                    ->callMountedAction()
+                    ->assertActionHalted('daftar')
+                    ->assertNotified($pesan);
+
+                $this->assertSame(1, Relawan::query()->count());
+            }
+
+            $komponen->unmountAction();
+        } finally {
+            $undoRepeaterFake();
+        }
+
+        // Bila Draf keburu diverifikasi sebelum Ubah atau Hapus dikirim, galat layanan tampil sebagai notifikasi.
+        $layanan = app(RelawanLayanan::class);
+        $draf = $layanan->simpanDraf([
+            ['user_id' => $calon1->id, 'nomor' => 6],
+        ], $sekretariat)->firstOrFail();
+
+        $komponen = Livewire::actingAs($sekretariat)
+            ->test(ListRelawan::class)
+            ->mountAction(TestAction::make('ubah')->table($draf));
+
+        $layanan->verifikasi([$draf->id], $this->bendahara);
+
+        $komponen
+            ->fillForm(['user_id' => $calon2->id, 'nomor' => 8])
+            ->callMountedAction()
+            ->assertActionHalted(TestAction::make('ubah')->table($draf))
+            ->assertNotified('Relawan yang sudah diverifikasi tidak bisa diubah atau dihapus.');
+
+        $this->assertSame(6, $draf->fresh()->nomor);
+    }
+
     public function test_staf_dan_pimpinan_tidak_melihat_aksi_bendahara(): void
     {
         $userAktif = User::factory()->create(['name' => 'Relawan Aktif Uji']);
         $userNonaktif = User::factory()->create(['name' => 'Relawan Nonaktif Uji']);
+        $userDraf = User::factory()->create(['name' => 'Relawan Draf Uji']);
         $relawanAktif = $this->daftarkanRelawan($userAktif);
         $relawanNonaktif = $this->daftarkanRelawan($userNonaktif);
-        app(RelawanLayanan::class)->aturAktif($relawanNonaktif, false, $this->bendahara);
+        $layanan = app(RelawanLayanan::class);
+        $layanan->aturAktif($relawanNonaktif, false, $this->bendahara);
+        $draf = $layanan->simpanDraf([
+            ['user_id' => $userDraf->id, 'nomor' => 6],
+        ], $this->bendahara)->firstOrFail();
 
         foreach ([$this->stafKeuangan, $this->pimpinan] as $pengguna) {
             $this->actingAs($pengguna)
@@ -272,8 +581,12 @@ class PanelRelawanTest extends TestCase
             $komponen = Livewire::actingAs($pengguna)
                 ->test(ListRelawan::class)
                 ->assertOk()
-                ->assertCanSeeTableRecords([$relawanAktif, $relawanNonaktif])
+                ->assertCanSeeTableRecords([$relawanAktif, $relawanNonaktif, $draf])
                 ->assertActionHidden('daftar')
+                ->assertTableBulkActionHidden('verifikasiTerpilih')
+                ->assertActionHidden(TestAction::make('ubah')->table($draf))
+                ->assertActionHidden(TestAction::make('hapus')->table($draf))
+                ->assertActionHidden(TestAction::make('verifikasi')->table($draf))
                 ->assertActionHidden(TestAction::make('nonaktifkan')->table($relawanAktif))
                 ->assertActionHidden(TestAction::make('aktifkan')->table($relawanNonaktif));
 
@@ -284,9 +597,22 @@ class PanelRelawanTest extends TestCase
 
             $this->assertSame([], $komponen->get('mountedActions'));
 
+            foreach (['ubah', 'hapus', 'verifikasi'] as $aksiDraf) {
+                try {
+                    $komponen->call('mountAction', $aksiDraf, [], [
+                        'table' => true,
+                        'recordKey' => (string) $draf->getKey(),
+                    ]);
+                } catch (AuthorizationException) {
+                }
+
+                $this->assertSame([], $komponen->get('mountedActions'));
+            }
+
             try {
                 $komponen->call('mountAction', 'nonaktifkan', [], [
-                    'record' => $relawanAktif->getKey(),
+                    'table' => true,
+                    'recordKey' => (string) $relawanAktif->getKey(),
                 ]);
             } catch (AuthorizationException) {
             }
@@ -306,6 +632,12 @@ class PanelRelawanTest extends TestCase
             ->test(ListRelawan::class)
             ->assertOk()
             ->assertActionVisible('daftar')
+            ->assertTableBulkActionVisible('verifikasiTerpilih')
+            ->assertActionVisible(TestAction::make('ubah')->table($draf))
+            ->assertActionVisible(TestAction::make('hapus')->table($draf))
+            ->assertActionVisible(TestAction::make('verifikasi')->table($draf))
+            ->assertActionHidden(TestAction::make('nonaktifkan')->table($draf))
+            ->assertActionHidden(TestAction::make('aktifkan')->table($draf))
             ->assertActionVisible(TestAction::make('nonaktifkan')->table($relawanAktif))
             ->assertActionVisible(TestAction::make('aktifkan')->table($relawanNonaktif));
 
