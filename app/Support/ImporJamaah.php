@@ -17,8 +17,6 @@ class ImporJamaah
 
     private const int MAKS_NAMA = 100;
 
-    private const int MAKS_ALAMAT = 255;
-
     private const string UTF8_BOM = "\xEF\xBB\xBF";
 
     /** @var array<string, string> */
@@ -377,10 +375,10 @@ class ImporJamaah
                 $galat[] = 'Nama paling banyak 100 karakter.';
             }
 
-            if ($alamat === '') {
-                $galat[] = 'Alamat wajib diisi.';
-            } elseif (mb_strlen($alamat, 'UTF-8') > self::MAKS_ALAMAT) {
-                $galat[] = 'Alamat paling banyak 255 karakter.';
+            try {
+                $dataJamaah->validasiAlamat($alamat);
+            } catch (DonasiException $e) {
+                $galat[] = $e->getMessage();
             }
 
             $noWa = null;

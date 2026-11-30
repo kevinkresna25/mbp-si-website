@@ -43,13 +43,7 @@ class JamaahForm
                         }
                     })
                     ->rules([
-                        fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                            try {
-                                app(DataJamaah::class)->normalisasiWa(is_string($value) ? $value : null);
-                            } catch (DonasiException $e) {
-                                $fail($e->getMessage());
-                            }
-                        },
+                        self::aturanDataJamaah(static fn (DataJamaah $dj, ?string $nilai): ?string => $dj->normalisasiWa($nilai)),
                     ]),
                 Radio::make('jenis_kelamin')
                     ->label('Jenis kelamin')
@@ -66,7 +60,9 @@ class JamaahForm
                     ->label('Alamat')
                     ->required()
                     ->trim()
-                    ->maxLength(255)
+                    ->rules([
+                        self::aturanDataJamaah(static fn (DataJamaah $dj, ?string $nilai): string => $dj->validasiAlamat($nilai)),
+                    ])
                     ->helperText('Contoh: Bukit Palma Blok C5/55'),
                 TextInput::make('email')
                     ->label('Email')
@@ -87,5 +83,19 @@ class JamaahForm
                     ->nullable()
                     ->helperText('Hanya terlihat pengurus.'),
             ]);
+    }
+
+    /**
+     * @param  Closure(DataJamaah, ?string): mixed  $validasi
+     */
+    private static function aturanDataJamaah(Closure $validasi): Closure
+    {
+        return static fn (): Closure => function (string $attribute, mixed $value, Closure $fail) use ($validasi): void {
+            try {
+                $validasi(app(DataJamaah::class), is_string($value) ? $value : null);
+            } catch (DonasiException $e) {
+                $fail($e->getMessage());
+            }
+        };
     }
 }

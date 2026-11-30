@@ -93,6 +93,22 @@ class DataJamaah
     }
 
     /**
+     * Merapikan alamat dan memastikan wajib diisi serta tidak melebihi 255 karakter sesudah dirapikan.
+     */
+    public function validasiAlamat(?string $input): string
+    {
+        $alamat = Rapikan::alamat($input ?? '');
+        if ($alamat === '') {
+            throw new DonasiException('Alamat wajib diisi.');
+        }
+        if (mb_strlen($alamat, 'UTF-8') > self::MAX_ALAMAT) {
+            throw new DonasiException('Alamat paling banyak 255 karakter.');
+        }
+
+        return $alamat;
+    }
+
+    /**
      * Membuat atau memperbarui Data Diri Jamaah milik pengguna tanpa mengubah email maupun catatan pengurus.
      *
      * @param  array{nama?: ?string, no_wa?: ?string, jenis_kelamin?: JenisKelamin|string|null, alamat?: ?string}  $data
@@ -114,13 +130,7 @@ class DataJamaah
 
         $jenisKelamin = $this->parseJenisKelamin($data['jenis_kelamin'] ?? null);
 
-        $alamat = trim((string) ($data['alamat'] ?? ''));
-        if ($alamat === '') {
-            throw new DonasiException('Alamat wajib diisi.');
-        }
-        if (mb_strlen($alamat) > self::MAX_ALAMAT) {
-            throw new DonasiException('Alamat paling banyak 255 karakter.');
-        }
+        $alamat = $this->validasiAlamat(isset($data['alamat']) ? (string) $data['alamat'] : null);
 
         $jamaah = DB::transaction(function () use ($oleh, $nama, $noWa, $jenisKelamin, $alamat): Jamaah {
             User::query()->whereKey($oleh->id)->lockForUpdate()->firstOrFail();
