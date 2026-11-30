@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\JenisRekening;
 use App\Enums\Role;
 use App\Enums\StatusKonfirmasi;
+use App\Filament\Pages\Dasbor\Akun;
 use App\Models\Dana;
 use App\Models\Kampanye;
 use App\Models\KanalDonasi;
@@ -421,7 +422,7 @@ class DonasiPublikTest extends TestCase
 
         $response = $this->actingAs($user)->get($url);
 
-        $response->assertRedirect(route('akun'))
+        $response->assertRedirect(Akun::getUrl())
             ->assertSessionHas('status', 'Lengkapi Data Diri dulu untuk melanjutkan.')
             ->assertSessionHas('url.intended', $url);
     }
@@ -474,7 +475,7 @@ class DonasiPublikTest extends TestCase
             ->set('catatan', 'Infaq dari keluarga')
             ->call('simpan')
             ->assertHasNoErrors()
-            ->assertRedirect(route('akun'))
+            ->assertRedirect(Akun::getUrl())
             ->assertSessionHas('status', 'Konfirmasi terkirim. Bendahara akan memeriksanya.');
 
         $konfirmasi = KonfirmasiDonasi::query()->firstOrFail();
@@ -504,7 +505,7 @@ class DonasiPublikTest extends TestCase
             ->set('kanal_donasi_id', (string) $kanalSatu->id)
             ->call('simpan')
             ->assertHasNoErrors()
-            ->assertRedirect(route('akun'));
+            ->assertRedirect(Akun::getUrl());
 
         $konfirmasiPdf = KonfirmasiDonasi::query()->latest('id')->firstOrFail();
         $this->assertStringEndsWith('.pdf', $konfirmasiPdf->bukti);
@@ -635,7 +636,7 @@ class DonasiPublikTest extends TestCase
             ->set('bukti', UploadedFile::fake()->image('struk-1.jpg'))
             ->call('simpan')
             ->assertHasNoErrors()
-            ->assertRedirect(route('akun'));
+            ->assertRedirect(Akun::getUrl());
 
         $this->assertSame(50_000, KonfirmasiDonasi::query()->latest('id')->firstOrFail()->nominal);
 
@@ -647,7 +648,7 @@ class DonasiPublikTest extends TestCase
             ->set('bukti', UploadedFile::fake()->image('struk-2.jpg'))
             ->call('simpan')
             ->assertHasNoErrors()
-            ->assertRedirect(route('akun'));
+            ->assertRedirect(Akun::getUrl());
 
         $this->assertSame(1_250_000, KonfirmasiDonasi::query()->latest('id')->firstOrFail()->nominal);
 
@@ -659,7 +660,7 @@ class DonasiPublikTest extends TestCase
             ->set('bukti', UploadedFile::fake()->image('struk-3.jpg'))
             ->call('simpan')
             ->assertHasNoErrors()
-            ->assertRedirect(route('akun'));
+            ->assertRedirect(Akun::getUrl());
 
         $this->assertSame(50_000, KonfirmasiDonasi::query()->latest('id')->firstOrFail()->nominal);
 
@@ -707,7 +708,7 @@ class DonasiPublikTest extends TestCase
             ->set('bukti', UploadedFile::fake()->image('struk-desimal-nol.jpg'))
             ->call('simpan')
             ->assertHasNoErrors()
-            ->assertRedirect(route('akun'));
+            ->assertRedirect(Akun::getUrl());
 
         $this->assertSame(1, KonfirmasiDonasi::query()->count());
         $this->assertSame(50_000, KonfirmasiDonasi::query()->latest('id')->firstOrFail()->nominal);

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Dasbor\Akun;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -15,7 +16,7 @@ class PrivasiTest extends TestCase
         $this->assertSame(url('/privacy'), route('privasi'));
         $this->assertTrue(Route::has('privasi'));
         $this->assertTrue(Route::has('kontak'));
-        $this->assertTrue(Route::has('akun'));
+        $this->assertTrue(Route::has(Akun::getRouteName()));
 
         $response = $this->get(route('privasi'));
 
@@ -78,7 +79,7 @@ class PrivasiTest extends TestCase
         $this->assertSame(
             1,
             preg_match_all(
-                '/<a\b(?=[^>]*href="'.preg_quote(route('akun'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Akun Saya\s*<\/a>/',
+                '/<a\b(?=[^>]*href="'.preg_quote(Akun::getUrl(), '/').'")(?![^>]*wire:navigate)[^>]*>\s*Akun Saya\s*<\/a>/',
                 $mainHtml,
             ),
         );

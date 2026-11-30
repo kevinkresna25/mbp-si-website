@@ -3,15 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\JenisKelamin;
-use App\Enums\JenisRekening;
 use App\Enums\Role;
-use App\Enums\StatusKonfirmasi;
 use App\Enums\Wilayah;
-use App\Models\Dana;
+use App\Filament\Pages\Dasbor\Akun;
+use App\Filament\Pages\Dasbor\Ringkasan;
 use App\Models\Jamaah;
-use App\Models\KanalDonasi;
-use App\Models\KonfirmasiDonasi;
-use App\Models\Rekening;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -50,18 +46,17 @@ class DataDiriTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('akun'));
+        $response->assertRedirect(Akun::getUrl());
 
         $user = User::query()->where('email', 'baru@gmail.com')->firstOrFail();
         $this->assertNull($user->jamaah);
 
         $this->actingAs($user)
-            ->get(route('akun'))
+            ->get(Akun::getUrl())
             ->assertOk()
-            ->assertSee('<title>Lengkapi Data Diri — Masjid Bukit Palma</title>', false)
-            ->assertSee('Lengkapi Data Diri')
-            ->assertSee('Isi sekali saja. Data ini dipakai pengurus untuk mengenal dan menghubungi jamaah.')
-            ->assertDontSee('Riwayat Donasi');
+            ->assertSee('Akun')
+            ->assertSee('Data Diri')
+            ->assertSee('Isi sekali saja. Data ini dipakai pengurus untuk mengenal dan menghubungi jamaah.');
     }
 
     public function test_panel_dikunci_sampai_data_diri_terisi(): void
@@ -76,23 +71,23 @@ class DataDiriTest extends TestCase
 
         $this->actingAs($jamaahBiasa)
             ->get('/dashboard')
-            ->assertRedirect(route('akun'));
+            ->assertRedirect(Akun::getUrl());
 
         $terkunci = $this->actingAs($pengurus)->get('/dashboard');
 
-        $terkunci->assertRedirect(route('akun'));
+        $terkunci->assertRedirect(Akun::getUrl());
         $terkunci->assertSessionHas('status', 'Lengkapi Data Diri dulu untuk melanjutkan.');
         $terkunci->assertSessionHas('url.intended', url('/dashboard'));
 
         $this->actingAs($pengurus)
             ->get('/dashboard/transactions')
-            ->assertRedirect(route('akun'))
+            ->assertRedirect(Akun::getUrl())
             ->assertSessionHas('url.intended', url('/dashboard/transactions'));
 
         session()->put('url.intended', url('/dashboard'));
 
         Livewire::actingAs($pengurus)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('nama', 'Bendahara Baru')
             ->set('no_wa', '081234567890')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
@@ -134,23 +129,23 @@ class DataDiriTest extends TestCase
         ]));
 
         $this->get(route('auth.google.callback'))
-            ->assertRedirect(route('akun'));
+            ->assertRedirect(Akun::getUrl());
 
         $this->actingAs($pengurus)
             ->get('/dashboard')
-            ->assertRedirect(route('akun'))
+            ->assertRedirect(Akun::getUrl())
             ->assertSessionHas('status', 'Lengkapi Data Diri dulu untuk melanjutkan.')
             ->assertSessionHas('url.intended', url('/dashboard'));
 
         $this->actingAs($pengurus)
             ->get('/dashboard/transactions')
-            ->assertRedirect(route('akun'))
+            ->assertRedirect(Akun::getUrl())
             ->assertSessionHas('url.intended', url('/dashboard/transactions'));
 
         session()->put('url.intended', url('/dashboard'));
 
         Livewire::actingAs($pengurus)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('no_wa', '081234567890')
             ->call('simpan')
             ->assertHasNoErrors()
@@ -168,7 +163,6 @@ class DataDiriTest extends TestCase
 
     public function test_akun_lama_tanpa_wa_diminta_melengkapi(): void
     {
-        $kanal = $this->buatKanal();
         $user = User::factory()->tanpaDataDiri()->create([
             'name' => 'Jamaah Lama',
             'email' => 'lama@gmail.com',
@@ -183,37 +177,27 @@ class DataDiriTest extends TestCase
             'email' => 'lama@gmail.com',
         ]);
 
-        KonfirmasiDonasi::create([
-            'user_id' => $user->id,
-            'kanal_donasi_id' => $kanal->id,
-            'nominal' => 150_000,
-            'tanggal_transfer' => '2026-11-20',
-            'bukti' => 'bukti-donasi/lama150.jpg',
-            'status' => StatusKonfirmasi::Menunggu,
-        ]);
-
         // Pastikan pengecekan memakai query segar meskipun relasi jamaah sudah ter-cache.
         $user->load('jamaah');
         $this->assertFalse($user->dataDiriLengkap());
 
         $this->actingAs($user)
             ->get(route('donasi.konfirmasi'))
-            ->assertRedirect(route('akun'))
+            ->assertRedirect(Akun::getUrl())
             ->assertSessionHas('status', 'Lengkapi Data Diri dulu untuk melanjutkan.')
             ->assertSessionHas('url.intended', route('donasi.konfirmasi'));
 
         $this->actingAs($user)
-            ->get(route('akun'))
+            ->get(Akun::getUrl())
             ->assertOk()
-            ->assertSee('<title>Lengkapi Data Diri — Masjid Bukit Palma</title>', false)
-            ->assertSee('Lengkapi Data Diri')
-            ->assertDontSee('Riwayat Donasi')
-            ->assertDontSee('150.000');
+            ->assertSee('Akun')
+            ->assertSee('Data Diri')
+            ->assertSee('Lengkapi data yang masih kosong, lalu periksa data yang sudah terisi.');
 
         session()->put('url.intended', route('donasi.konfirmasi'));
 
         Livewire::actingAs($user)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->assertSet('nama', 'Jamaah Lama')
             ->assertSet('no_wa', '')
             ->assertSet('jenis_kelamin', JenisKelamin::LakiLaki->value)
@@ -228,12 +212,10 @@ class DataDiriTest extends TestCase
         $this->assertTrue($user->dataDiriLengkap());
 
         $this->actingAs($user)
-            ->get(route('akun'))
+            ->get(Akun::getUrl())
             ->assertOk()
-            ->assertSee('<title>Akun Saya — Masjid Bukit Palma</title>', false)
-            ->assertSee('Akun Saya')
-            ->assertSee('Riwayat Donasi')
-            ->assertSee('Rp150.000');
+            ->assertSee('Akun')
+            ->assertSee('Data Diri');
     }
 
     public function test_catatan_tanpa_jenis_kelamin_membuka_akun(): void
@@ -256,23 +238,22 @@ class DataDiriTest extends TestCase
         ]));
 
         $this->get(route('auth.google.callback'))
-            ->assertRedirect(route('akun'));
+            ->assertRedirect(Akun::getUrl());
 
         $user = User::query()->where('email', 'siti.staf@gmail.com')->firstOrFail();
 
         $this->actingAs($user)
-            ->get(route('akun'))
+            ->get(Akun::getUrl())
             ->assertOk()
-            ->assertSee('<title>Lengkapi Data Diri — Masjid Bukit Palma</title>', false)
-            ->assertSee('Lengkapi Data Diri')
+            ->assertSee('Akun')
+            ->assertSee('Data Diri')
             ->assertSee('Siti Catatan')
             ->assertDontSee('Siti Google')
             ->assertSee('6281234567899')
-            ->assertSee('Jl. Raya Benowo 10')
-            ->assertDontSee('Riwayat Donasi');
+            ->assertSee('Jl. Raya Benowo 10');
 
         Livewire::actingAs($user)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->assertSet('nama', 'Siti Catatan')
             ->assertSet('no_wa', '6281234567899')
             ->assertSet('jenis_kelamin', '')
@@ -282,7 +263,7 @@ class DataDiriTest extends TestCase
             ->set('jenis_kelamin', JenisKelamin::Perempuan->value)
             ->call('simpan')
             ->assertHasNoErrors()
-            ->assertRedirect(route('akun'));
+            ->assertRedirect(Ringkasan::getUrl());
 
         $this->assertSame(1, Jamaah::query()->count());
         $catatanStaf->refresh();
@@ -296,9 +277,10 @@ class DataDiriTest extends TestCase
         $tanpaCatatan = User::factory()->tanpaDataDiri()->create();
 
         $this->actingAs($tanpaCatatan)
-            ->get(route('akun'))
+            ->get(Akun::getUrl())
             ->assertOk()
-            ->assertSee('Lengkapi Data Diri')
+            ->assertSee('Akun')
+            ->assertSee('Data Diri')
             ->assertSee('Isi sekali saja. Data ini dipakai pengurus untuk mengenal dan menghubungi jamaah.')
             ->assertDontSee('Lengkapi data yang masih kosong, lalu periksa data yang sudah terisi.');
 
@@ -312,9 +294,10 @@ class DataDiriTest extends TestCase
         ]);
 
         $this->actingAs($denganCatatan)
-            ->get(route('akun'))
+            ->get(Akun::getUrl())
             ->assertOk()
-            ->assertSee('Lengkapi Data Diri')
+            ->assertSee('Akun')
+            ->assertSee('Data Diri')
             ->assertSee('Lengkapi data yang masih kosong, lalu periksa data yang sudah terisi.')
             ->assertDontSee('Isi sekali saja. Data ini dipakai pengurus untuk mengenal dan menghubungi jamaah.');
     }
@@ -365,14 +348,14 @@ class DataDiriTest extends TestCase
         ]);
 
         Livewire::actingAs($user)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('nama', 'Ahmad Fauzi')
             ->set('no_wa', '0812-3456-7890')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
             ->set('alamat', 'Bukit Palma Blok C5/55')
             ->call('simpan')
             ->assertHasNoErrors()
-            ->assertRedirect(route('akun'));
+            ->assertRedirect(Ringkasan::getUrl());
 
         $jamaah = Jamaah::query()->where('user_id', $user->id)->firstOrFail();
 
@@ -385,17 +368,14 @@ class DataDiriTest extends TestCase
         $this->assertSame('ahmad@gmail.com', $jamaah->email);
 
         $this->actingAs($user->fresh())
-            ->get(route('akun'))
+            ->get(Akun::getUrl())
             ->assertOk()
-            ->assertSee('<title>Akun Saya — Masjid Bukit Palma</title>', false)
-            ->assertSee('Akun Saya')
+            ->assertSee('Akun')
             ->assertSee('Data Diri')
-            ->assertSee('Riwayat Donasi')
-            ->assertSee('Simpan')
-            ->assertSee('Belum ada konfirmasi donasi.');
+            ->assertSee('Simpan');
 
         Livewire::actingAs($user->fresh())
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('nama', 'Ahmad Fauzi S.')
             ->set('alamat', 'Jl. Raya Menganti No. 10')
             ->call('simpan')
@@ -417,11 +397,11 @@ class DataDiriTest extends TestCase
         ]);
 
         Livewire::actingAs($userBaru)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->assertSet('nama', '');
 
         $halaman = $this->actingAs($userBaru)
-            ->get(route('akun'))
+            ->get(Akun::getUrl())
             ->assertOk()
             ->assertSee('Nama Lengkap')
             ->assertSee('Sesuai kartu identitas.')
@@ -443,7 +423,7 @@ class DataDiriTest extends TestCase
         );
 
         $galatNama = Livewire::actingAs($userBaru)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('nama', '')
             ->call('simpan')
             ->assertHasErrors(['nama']);
@@ -461,11 +441,11 @@ class DataDiriTest extends TestCase
         ]);
 
         Livewire::actingAs($userDenganJamaah)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->assertSet('nama', 'Nama Lengkap Jamaah');
 
         $this->actingAs($userDenganJamaah)
-            ->get(route('akun'))
+            ->get(Akun::getUrl())
             ->assertOk()
             ->assertSee('Nama Lengkap Jamaah')
             ->assertDontSee('Nama Google Contoh');
@@ -479,7 +459,7 @@ class DataDiriTest extends TestCase
         ]);
 
         Livewire::actingAs($userJamaahNamaKosong)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->assertSet('nama', '');
     }
 
@@ -490,7 +470,7 @@ class DataDiriTest extends TestCase
         ]);
 
         Livewire::actingAs($user)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('nama', 'Siti Aisyah')
             ->set('no_wa', '12345')
             ->set('jenis_kelamin', JenisKelamin::Perempuan->value)
@@ -510,10 +490,10 @@ class DataDiriTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('donasi.konfirmasi'))
-            ->assertRedirect(route('akun'));
+            ->assertRedirect(Akun::getUrl());
 
         Livewire::actingAs($user)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('nama', 'Jamaah Singapura')
             ->set('no_wa', '+65 8123 4567')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
@@ -530,13 +510,13 @@ class DataDiriTest extends TestCase
             ->assertOk();
 
         $this->actingAs($user->fresh())
-            ->get(route('akun'))
+            ->get(Akun::getUrl())
             ->assertOk()
-            ->assertSee('Akun Saya')
+            ->assertSee('Akun')
             ->assertSee('+6581234567');
 
         Livewire::actingAs($user->fresh())
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->assertSet('no_wa', '+6581234567')
             ->call('simpan')
             ->assertHasNoErrors()
@@ -553,7 +533,7 @@ class DataDiriTest extends TestCase
         ]);
 
         Livewire::actingAs($user)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('nama', '   ')
             ->set('no_wa', '081234567890')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
@@ -563,7 +543,7 @@ class DataDiriTest extends TestCase
             ->assertSee('Nama wajib diisi.');
 
         Livewire::actingAs($user)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('nama', 'Ahmad Fauzi')
             ->set('no_wa', '   ')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
@@ -573,7 +553,7 @@ class DataDiriTest extends TestCase
             ->assertSee('Nomor WhatsApp wajib diisi.');
 
         Livewire::actingAs($user)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('nama', 'Ahmad Fauzi')
             ->set('no_wa', '081234567890')
             ->set('jenis_kelamin', '')
@@ -583,7 +563,7 @@ class DataDiriTest extends TestCase
             ->assertSee('Jenis kelamin wajib dipilih.');
 
         Livewire::actingAs($user)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('nama', 'Ahmad Fauzi')
             ->set('no_wa', '081234567890')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
@@ -595,118 +575,12 @@ class DataDiriTest extends TestCase
         $this->assertSame(0, Jamaah::query()->count());
     }
 
-    public function test_riwayat_hanya_milik_sendiri(): void
-    {
-        $kanal = $this->buatKanal();
-        $userA = User::factory()->create();
-        $userB = User::factory()->create();
-
-        Carbon::setTestNow('2026-11-23 09:00:00');
-        KonfirmasiDonasi::create([
-            'user_id' => $userA->id,
-            'kanal_donasi_id' => $kanal->id,
-            'nominal' => 150_000,
-            'tanggal_transfer' => '2026-11-20',
-            'bukti' => 'bukti-donasi/lama123.jpg',
-            'status' => StatusKonfirmasi::Diterima,
-        ]);
-
-        Carbon::setTestNow('2026-11-24 09:00:00');
-        KonfirmasiDonasi::create([
-            'user_id' => $userA->id,
-            'kanal_donasi_id' => $kanal->id,
-            'nominal' => 75_000,
-            'tanggal_transfer' => '2026-11-22',
-            'bukti' => 'bukti-donasi/baru123.jpg',
-            'status' => StatusKonfirmasi::Ditolak,
-            'alasan_tolak' => 'Foto bukti buram',
-        ]);
-
-        KonfirmasiDonasi::create([
-            'user_id' => $userB->id,
-            'kanal_donasi_id' => $kanal->id,
-            'nominal' => 999_000,
-            'tanggal_transfer' => '2026-11-23',
-            'bukti' => 'bukti-donasi/milikb123.jpg',
-            'status' => StatusKonfirmasi::Menunggu,
-        ]);
-
-        $response = $this->actingAs($userA)->get(route('akun'));
-
-        $response->assertOk()
-            ->assertSee('Infaq Pembangunan')
-            ->assertSeeInOrder(['Rp75.000', 'Ditolak', 'Foto bukti buram', 'Rp150.000', 'Diterima'])
-            ->assertDontSee('999.000')
-            ->assertDontSee('Belum ada konfirmasi donasi.');
-    }
-
-    public function test_batalkan_dari_riwayat(): void
-    {
-        $kanal = $this->buatKanal();
-        $userA = User::factory()->create();
-        $userB = User::factory()->create();
-
-        $menunggu = KonfirmasiDonasi::create([
-            'user_id' => $userA->id,
-            'kanal_donasi_id' => $kanal->id,
-            'nominal' => 100_000,
-            'tanggal_transfer' => '2026-11-24',
-            'bukti' => 'bukti-donasi/menunggu1.jpg',
-            'status' => StatusKonfirmasi::Menunggu,
-        ]);
-
-        $diterima = KonfirmasiDonasi::create([
-            'user_id' => $userA->id,
-            'kanal_donasi_id' => $kanal->id,
-            'nominal' => 200_000,
-            'tanggal_transfer' => '2026-11-21',
-            'bukti' => 'bukti-donasi/diterima1.jpg',
-            'status' => StatusKonfirmasi::Diterima,
-        ]);
-
-        $milikB = KonfirmasiDonasi::create([
-            'user_id' => $userB->id,
-            'kanal_donasi_id' => $kanal->id,
-            'nominal' => 300_000,
-            'tanggal_transfer' => '2026-11-24',
-            'bukti' => 'bukti-donasi/milikb1.jpg',
-            'status' => StatusKonfirmasi::Menunggu,
-        ]);
-
-        $this->actingAs($userA)
-            ->get(route('akun'))
-            ->assertOk()
-            ->assertSee('Batalkan')
-            ->assertSee('wire:confirm', false);
-
-        Livewire::actingAs($userA)
-            ->test('pages::akun')
-            ->call('batalkan', $menunggu->id)
-            ->assertHasNoErrors();
-
-        $this->assertSame(StatusKonfirmasi::Dibatalkan, $menunggu->fresh()->status);
-
-        Livewire::actingAs($userA)
-            ->test('pages::akun')
-            ->call('batalkan', $milikB->id)
-            ->assertForbidden();
-
-        $this->assertSame(StatusKonfirmasi::Menunggu, $milikB->fresh()->status);
-
-        Livewire::actingAs($userA)
-            ->test('pages::akun')
-            ->call('batalkan', $diterima->id)
-            ->assertSee('Konfirmasi ini sudah diperiksa atau dibatalkan.');
-
-        $this->assertSame(StatusKonfirmasi::Diterima, $diterima->fresh()->status);
-    }
-
     public function test_kop_menampilkan_akun_saya(): void
     {
         $tamu = $this->get(route('beranda'));
         $tamu->assertOk();
         $tamu->assertSee('href="'.route('login').'"', false);
-        $tamu->assertDontSee('href="'.route('akun').'"', false);
+        $tamu->assertDontSee('href="'.Akun::getUrl().'"', false);
         $tamu->assertDontSee('Akun Saya');
         $tamu->assertDontSee('Keluar');
 
@@ -718,22 +592,14 @@ class DataDiriTest extends TestCase
         $beranda->assertDontSee('Siti Aminah');
         $beranda->assertDontSee('href="'.route('login').'"', false);
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('akun'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Akun Saya\s*<\/a>/',
+            '/<a\b(?=[^>]*href="'.preg_quote(Akun::getUrl(), '/').'")(?![^>]*wire:navigate)[^>]*>\s*Akun Saya\s*<\/a>/',
             $beranda->getContent(),
-        );
-
-        $akun = $this->actingAs($user)->get(route('akun'));
-        $akun->assertOk();
-        $this->assertSame(1, substr_count($akun->getContent(), 'aria-current="page"'));
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('akun'), '/').'")(?=[^>]*aria-current="page")[^>]*>\s*Akun Saya\s*<\/a>/',
-            $akun->getContent(),
         );
     }
 
     public function test_tamu_ke_akun_diarahkan_ke_masuk(): void
     {
-        $this->get(route('akun'))
+        $this->get(Akun::getUrl())
             ->assertRedirect(route('login'));
     }
 
@@ -744,7 +610,7 @@ class DataDiriTest extends TestCase
         ]);
 
         $halaman = $this->actingAs($user)
-            ->get(route('akun'))
+            ->get(Akun::getUrl())
             ->assertOk()
             ->assertDontSee('wire:loading.attr="aria-disabled"', false);
 
@@ -761,7 +627,7 @@ class DataDiriTest extends TestCase
         );
 
         $komponen = Livewire::actingAs($user)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('nama', 'Ahmad Fauzi')
             ->set('no_wa', '12345')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
@@ -789,7 +655,7 @@ class DataDiriTest extends TestCase
         ]);
 
         $halaman = $this->actingAs($user)
-            ->get(route('akun'))
+            ->get(Akun::getUrl())
             ->assertOk()
             ->assertSee('id="no_wa-help"', false)
             ->assertSee('Dipakai pengurus untuk menghubungi Anda. Contoh: 0812xxxxxxxx')
@@ -827,7 +693,7 @@ class DataDiriTest extends TestCase
         );
 
         $galatNama = Livewire::actingAs($user)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('nama', '')
             ->call('simpan')
             ->assertHasErrors(['nama']);
@@ -837,7 +703,7 @@ class DataDiriTest extends TestCase
         );
 
         $galatWa = Livewire::actingAs($user)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('nama', 'Ahmad Fauzi')
             ->set('no_wa', '12345')
             ->call('simpan')
@@ -848,7 +714,7 @@ class DataDiriTest extends TestCase
         );
 
         $galatJenisKelamin = Livewire::actingAs($user)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('nama', 'Ahmad Fauzi')
             ->set('no_wa', '081234567890')
             ->set('jenis_kelamin', '')
@@ -860,7 +726,7 @@ class DataDiriTest extends TestCase
         );
 
         $galatAlamat = Livewire::actingAs($user)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->set('nama', 'Ahmad Fauzi')
             ->set('no_wa', '081234567890')
             ->set('jenis_kelamin', JenisKelamin::LakiLaki->value)
@@ -875,95 +741,5 @@ class DataDiriTest extends TestCase
             '/<p\b(?=[^>]*id="alamat-error")(?=[^>]*\btext-base\b)(?![^>]*\btext-sm\b)[^>]*>/',
             $galatAlamat->html(),
         );
-    }
-
-    public function test_aksesibilitas_batalkan_dan_fokus_status_akun(): void
-    {
-        $kanal = $this->buatKanal();
-        $user = User::factory()->create();
-
-        $pertama = KonfirmasiDonasi::create([
-            'user_id' => $user->id,
-            'kanal_donasi_id' => $kanal->id,
-            'nominal' => 125_000,
-            'tanggal_transfer' => '2026-11-24',
-            'bukti' => 'bukti-donasi/batal1.jpg',
-            'status' => StatusKonfirmasi::Menunggu,
-        ]);
-
-        KonfirmasiDonasi::create([
-            'user_id' => $user->id,
-            'kanal_donasi_id' => $kanal->id,
-            'nominal' => 50_000,
-            'tanggal_transfer' => '2026-11-20',
-            'bukti' => 'bukti-donasi/batal2.jpg',
-            'status' => StatusKonfirmasi::Menunggu,
-        ]);
-
-        $diterima = KonfirmasiDonasi::create([
-            'user_id' => $user->id,
-            'kanal_donasi_id' => $kanal->id,
-            'nominal' => 200_000,
-            'tanggal_transfer' => '2026-11-19',
-            'bukti' => 'bukti-donasi/diterima2.jpg',
-            'status' => StatusKonfirmasi::Diterima,
-        ]);
-
-        $halaman = $this->actingAs($user)
-            ->get(route('akun'))
-            ->assertOk();
-
-        $konten = $halaman->getContent();
-
-        $this->assertMatchesRegularExpression(
-            '/<div\b(?=[^>]*id="status-akun")(?=[^>]*tabindex="-1")(?=[^>]*role="status")[^>]*>(?:\s|<!--.*?-->)*<\/div>/s',
-            $konten,
-        );
-
-        $this->assertMatchesRegularExpression(
-            '/<button\b(?=[^>]*wire:click="batalkan\('.$pertama->id.'\)")(?=[^>]*wire:confirm="Batalkan konfirmasi donasi ini\?")(?=[^>]*aria-label="Batalkan konfirmasi donasi Rp125\.000, 24 November 2026")[^>]*>\s*Batalkan\s*<\/button>/s',
-            $konten,
-        );
-
-        $this->assertMatchesRegularExpression(
-            '/<button\b(?=[^>]*wire:confirm="Batalkan konfirmasi donasi ini\?")(?=[^>]*aria-label="Batalkan konfirmasi donasi Rp50\.000, 20 November 2026")[^>]*>\s*Batalkan\s*<\/button>/s',
-            $konten,
-        );
-
-        $batalBerhasil = Livewire::actingAs($user)
-            ->test('pages::akun')
-            ->call('batalkan', $pertama->id)
-            ->assertHasNoErrors()
-            ->assertJs("document.getElementById('status-akun')?.focus()");
-
-        $this->assertMatchesRegularExpression(
-            '/<div\b(?=[^>]*id="status-akun")(?=[^>]*tabindex="-1")(?=[^>]*role="status")[^>]*>.*?Konfirmasi donasi dibatalkan\..*?<\/div>/s',
-            $batalBerhasil->html(),
-        );
-
-        Livewire::actingAs($user)
-            ->test('pages::akun')
-            ->call('batalkan', $diterima->id)
-            ->assertNoJs()
-            ->assertSee('Konfirmasi ini sudah diperiksa atau dibatalkan.');
-    }
-
-    private function buatKanal(): KanalDonasi
-    {
-        $dana = Dana::query()->where('kode', 'pembangunan')->firstOrFail();
-        $rekening = Rekening::create([
-            'nama' => 'BSI Masjid',
-            'jenis' => JenisRekening::Bank,
-            'bank' => 'BSI',
-            'nomor' => '7001234567',
-            'atas_nama' => 'Masjid Bukit Palma',
-        ]);
-
-        return KanalDonasi::create([
-            'nama' => 'Infaq Pembangunan',
-            'dana_id' => $dana->id,
-            'rekening_id' => $rekening->id,
-            'aktif' => true,
-        ]);
     }
 }

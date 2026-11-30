@@ -6,6 +6,8 @@ use App\Enums\JenisKelamin;
 use App\Enums\Role;
 use App\Enums\Wilayah;
 use App\Exceptions\DonasiException;
+use App\Filament\Pages\Dasbor\Akun;
+use App\Filament\Pages\Dasbor\Ringkasan;
 use App\Models\Jamaah;
 use App\Models\User;
 use App\Support\DataJamaah;
@@ -320,23 +322,22 @@ class DataJamaahTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('akun'));
+        $response->assertRedirect(Akun::getUrl());
 
         $user = User::query()->where('email', 'ahmad@gmail.com')->firstOrFail();
         $this->assertAuthenticatedAs($user);
         $this->assertFalse($user->dataDiriLengkap());
 
         $this->actingAs($user)
-            ->get(route('akun'))
+            ->get(Akun::getUrl())
             ->assertOk()
-            ->assertSee('<title>Lengkapi Data Diri — Masjid Bukit Palma</title>', false)
-            ->assertSee('Lengkapi Data Diri')
+            ->assertSee('Akun')
+            ->assertSee('Data Diri')
             ->assertSee('Ahmad Staf')
-            ->assertDontSee('Ahmad Google')
-            ->assertDontSee('Riwayat Donasi');
+            ->assertDontSee('Ahmad Google');
 
         Livewire::actingAs($user)
-            ->test('pages::akun')
+            ->test(Akun::class)
             ->assertSet('nama', 'Ahmad Staf')
             ->assertSet('no_wa', '')
             ->assertSet('jenis_kelamin', JenisKelamin::LakiLaki->value)
@@ -344,7 +345,7 @@ class DataJamaahTest extends TestCase
             ->set('no_wa', '0812-3456-7890')
             ->call('simpan')
             ->assertHasNoErrors()
-            ->assertRedirect(route('akun'));
+            ->assertRedirect(Ringkasan::getUrl());
 
         $this->assertSame(1, Jamaah::query()->count());
         $catatanStaf->refresh();
@@ -382,7 +383,7 @@ class DataJamaahTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('akun'));
+        $response->assertRedirect(Akun::getUrl());
 
         $user = User::query()->where('email', 'ahmad.baru@gmail.com')->firstOrFail();
         $this->assertNull($user->jamaah);
@@ -410,7 +411,7 @@ class DataJamaahTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('akun'));
+        $response->assertRedirect(Akun::getUrl());
 
         $userBaru = User::query()->where('email', 'target@gmail.com')->firstOrFail();
         $this->assertNull($userBaru->jamaah);

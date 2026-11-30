@@ -8,6 +8,7 @@ use App\Enums\JenisRekening;
 use App\Enums\JenisTransaksi;
 use App\Enums\Role;
 use App\Enums\StatusKonfirmasi;
+use App\Filament\Pages\Dasbor\Akun;
 use App\Filament\Resources\KonfirmasiDonasi\KonfirmasiDonasiResource;
 use App\Filament\Resources\KonfirmasiDonasi\Pages\ListKonfirmasiDonasi;
 use App\Models\Dana;
@@ -598,7 +599,7 @@ class KonfirmasiDonasiResourceTest extends TestCase
         $tanpaDataDiri = User::factory()->withRoles(Role::Bendahara)->tanpaDataDiri()->create();
         $this->actingAs($tanpaDataDiri)
             ->get(route('donasi.bukti', $konfirmasi))
-            ->assertRedirect(route('akun'));
+            ->assertRedirect(Akun::getUrl());
     }
 
     public function test_bukti_tamu_ke_masuk(): void

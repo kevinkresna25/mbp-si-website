@@ -211,20 +211,9 @@ class QrisSkemaTest extends TestCase
         ]);
     }
 
-    public function test_user_punya_setelan_sembunyikan_nama(): void
+    public function test_konfigurasi_qris_bawaan(): void
     {
-        $this->assertTrue(Schema::hasColumn('users', 'sembunyikan_nama'));
-
-        $user = User::factory()->create();
-
-        $this->assertIsBool($user->sembunyikan_nama);
-        $this->assertFalse($user->sembunyikan_nama);
-        $this->assertFalse($user->fresh()->sembunyikan_nama);
-
-        $user->update(['sembunyikan_nama' => true]);
-
-        $this->assertIsBool($user->fresh()->sembunyikan_nama);
-        $this->assertTrue($user->fresh()->sembunyikan_nama);
+        $this->assertFalse(Schema::hasColumn('users', 'sembunyikan_nama'));
 
         $this->assertSame('tiruan', config('qris.gerbang'));
         $this->assertIsBool(config('qris.simulasi'));

@@ -163,7 +163,7 @@ class SedekahQrisPublikTest extends TestCase
         $this->assertStringNotContainsString($this->zakatMal->nama, $cocokSelect[1]);
         $this->assertStringNotContainsString($danaNonaktif->nama, $cocokSelect[1]);
 
-        $jamaahSembunyi = User::factory()->create(['sembunyikan_nama' => true]);
+        $jamaahKedua = User::factory()->create();
 
         Livewire::actingAs($this->jamaah)
             ->test('pages::donasi')
@@ -181,9 +181,10 @@ class SedekahQrisPublikTest extends TestCase
         $this->assertSame(StatusSedekahQris::Menunggu, $sedekahPertama->status);
         $this->assertSame(url("/sedekah/{$sedekahPertama->referensi}"), route('sedekah.qris', $sedekahPertama));
 
-        $komponen = Livewire::actingAs($jamaahSembunyi)
+        $komponen = Livewire::actingAs($jamaahKedua)
             ->test('pages::donasi')
-            ->assertSet('sembunyikan_nama', true)
+            ->assertSet('sembunyikan_nama', false)
+            ->set('sembunyikan_nama', true)
             ->set('dana_id', (string) $this->pembangunan->id)
             ->set('nominal', '75000')
             ->call('buatQris')

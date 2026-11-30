@@ -7,6 +7,7 @@ use App\Enums\JenisRekening;
 use App\Enums\Role;
 use App\Enums\StatusPengajuan;
 use App\Enums\StatusSumbanganRelawan;
+use App\Filament\Pages\Dasbor\Akun;
 use App\Models\Dana;
 use App\Models\Kategori;
 use App\Models\KlaimRelawan;
@@ -89,7 +90,7 @@ class RelawanPublikTest extends TestCase
 
         $this->actingAs($userTanpaDataDiri)
             ->get('/relawan')
-            ->assertRedirect(route('akun'));
+            ->assertRedirect(Akun::getUrl());
 
         $this->actingAs($this->jamaahBiasa)
             ->get('/relawan')
