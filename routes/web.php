@@ -12,7 +12,7 @@ Route::livewire('/about', 'pages::profil')->name('profil');
 Route::livewire('/prayer-times', 'pages::jadwal-sholat')->name('jadwal-sholat');
 Route::livewire('/finance', 'pages::keuangan')->name('keuangan');
 Route::livewire('/donate', 'pages::donasi')->name('donasi');
-Route::livewire('/donors', 'pages::papan-sedekah')->name('papan-sedekah');
+Route::livewire('/donors', 'pages::donatur')->name('donatur');
 
 Route::get('/donate/qris/{kanal}', [DonasiController::class, 'qris'])
     ->middleware('auth')

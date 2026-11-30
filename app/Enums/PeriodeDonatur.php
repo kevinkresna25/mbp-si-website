@@ -6,9 +6,9 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
- * Rentang waktu penyaringan peringkat Papan Sedekah pada zona waktu WIB.
+ * Rentang waktu penyaringan daftar Donatur pada zona waktu WIB.
  */
-enum PeriodePapan: string
+enum PeriodeDonatur: string
 {
     case Pekan = 'pekan';
     case Bulan = 'bulan';
