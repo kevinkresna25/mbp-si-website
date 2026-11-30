@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\JenisKelamin;
 use App\Enums\Role;
+use App\Filament\Pages\Dasbor\Akun;
+use App\Filament\Pages\Dasbor\Ringkasan;
 use App\Models\Jamaah;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -55,7 +57,7 @@ class GoogleLoginTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('akun'));
+        $response->assertRedirect(Akun::getUrl());
 
         $user = User::query()->where('email', 'ahmad@gmail.com')->first();
 
@@ -87,7 +89,7 @@ class GoogleLoginTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('beranda'));
+        $response->assertRedirect(Ringkasan::getUrl());
         $this->assertSame(1, User::query()->count());
 
         $existing->refresh();
@@ -117,7 +119,7 @@ class GoogleLoginTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect('/dashboard');
+        $response->assertRedirect(Ringkasan::getUrl());
         $this->assertSame(1, User::query()->count());
 
         $existing->refresh();
@@ -178,7 +180,7 @@ class GoogleLoginTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect('/dashboard');
+        $response->assertRedirect(Ringkasan::getUrl());
         $this->assertAuthenticatedAs($pengurus);
         $this->assertTrue($pengurus->fresh()->hasRole(Role::Bendahara));
     }
@@ -194,10 +196,10 @@ class GoogleLoginTest extends TestCase
             'email' => 'intended@gmail.com',
         ]));
 
-        $response = $this->withSession(['url.intended' => route('profil')])
+        $response = $this->withSession(['url.intended' => url('/dashboard/donate')])
             ->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('profil'));
+        $response->assertRedirect(url('/dashboard/donate'));
         $this->assertAuthenticated();
     }
 
@@ -211,7 +213,7 @@ class GoogleLoginTest extends TestCase
         $response = $this->withSession(['url.intended' => route('profil')])
             ->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('akun'));
+        $response->assertRedirect(Akun::getUrl());
         $response->assertSessionHas('url.intended', route('profil'));
         $this->assertAuthenticated();
     }
@@ -235,7 +237,7 @@ class GoogleLoginTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('beranda'));
+        $response->assertRedirect(Ringkasan::getUrl());
 
         $user = User::query()->where('email', 'siti.lengkap@gmail.com')->firstOrFail();
         $this->assertAuthenticatedAs($user);
@@ -346,7 +348,7 @@ class GoogleLoginTest extends TestCase
 
         $authenticated->assertOk();
         $authenticated->assertSee('Akun Saya');
-        $authenticated->assertSee('href="'.route('akun').'"', false);
+        $authenticated->assertSee('href="'.Akun::getUrl().'"', false);
         $authenticated->assertDontSee('Budi Santoso');
         $authenticated->assertSee('Keluar');
         $authenticated->assertSee('action="'.route('logout').'"', false);
