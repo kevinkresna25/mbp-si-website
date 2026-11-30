@@ -415,11 +415,11 @@ Aturan:
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
 - R3 (Kecil, reviewer Task 5): `DonasiController::qris()` hanya memeriksa `$kanal->aktif`, tidak `$kanal->rekening?->aktif` seperti
-  `TransferManual::daftarKanal()` → samakan syaratnya (404 bila Rekening nonaktif) + tes | status: terbuka
+  `TransferManual::daftarKanal()` → samakan syaratnya (404 bila Rekening nonaktif) + tes | status: selesai (5278249)
 - R2 (Kecil, reviewer Task 4): teks bantuan nominal di Sedekah masih menyebut rekening di bawah → dikerjakan di Task 5 (jawaban
   BLOCKED butir 2) | status: selesai (Task 5)
 - R1 (Penting, reviewer Task 2): `Dockerfile` tahap `assets` menjalankan `npm run build` tanpa `vendor/`, padahal tema Dasbor mengimpor
-  `vendor/filament/.../theme.css` → tahap `vendor` baru dipakai `assets` dan `app` | status: selesai (Claude)
+  `vendor/filament/.../theme.css` → tahap `vendor` baru dipakai `assets` dan `app` | status: selesai (ebc4956; build tahap assets lulus di VM)
 - R4 (Penting, review spek; spek 18 "bukan nama Google"): Filament menampilkan `users.name` (nama Google) di `AccountWidget` dan menu
   pengguna → `User` mengimplementasikan `Filament\Models\Contracts\HasName` dengan `getFilamentName(): string` = `$this->nama_lengkap`
   (accessor `namaLengkap` yang ada); hapus `AccountWidget` dari `->widgets([...])` di `PengurusPanelProvider` (Ringkasan sudah punya
