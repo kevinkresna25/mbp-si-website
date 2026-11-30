@@ -4,6 +4,7 @@ namespace App\Filament\Resources\KonfirmasiDonasi\Tables;
 
 use App\Enums\JenisKategori;
 use App\Enums\StatusKonfirmasi;
+use App\Filament\Support\IsianRupiah;
 use App\Models\KanalDonasi;
 use App\Models\Kategori;
 use App\Models\KonfirmasiDonasi;
@@ -19,7 +20,6 @@ use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
@@ -136,12 +136,11 @@ class KonfirmasiDonasiTable
                             ->label('Tanggal')
                             ->maxDate(fn (): string => now()->format('Y-m-d'))
                             ->required(),
-                        TextInput::make('nominal')
+                        IsianRupiah::make('nominal')
                             ->label('Nominal')
                             ->integer()
                             ->minValue(1)
                             ->maxValue(self::MAX_NOMINAL_TRANSAKSI)
-                            ->prefix('Rp')
                             ->required(),
                         Select::make('kategori_id')
                             ->label('Kategori')

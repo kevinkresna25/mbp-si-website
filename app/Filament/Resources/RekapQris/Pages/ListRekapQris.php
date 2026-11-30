@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\RekapQris\Pages;
 
 use App\Filament\Resources\RekapQris\RekapQrisResource;
+use App\Filament\Support\IsianRupiah;
 use App\Models\RekapQris;
 use App\Models\Setting;
 use App\Models\User;
@@ -14,7 +15,6 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
@@ -77,14 +77,12 @@ class ListRekapQris extends ListRecords
                         ->afterOrEqual('mulai')
                         ->required()
                         ->live(),
-                    TextInput::make('total_aplikasi')
+                    IsianRupiah::make('total_aplikasi')
                         ->label('Total QRIS di aplikasi BYOND Merchant')
                         ->integer()
                         ->minValue(0)
                         ->maxValue(self::MAX_NOMINAL)
-                        ->prefix('Rp')
-                        ->required()
-                        ->live(debounce: 300),
+                        ->required(),
                     TextEntry::make('sudah_tercatat_web')
                         ->label('Sudah tercatat dari web')
                         ->state(fn (Get $get): string => self::formatTotalWeb($get)),
@@ -97,14 +95,12 @@ class ListRekapQris extends ListRecords
                         ->columns(2)
                         ->live()
                         ->schema([
-                            TextInput::make('nominal')
+                            IsianRupiah::make('nominal')
                                 ->label('Nominal')
                                 ->integer()
                                 ->minValue(1)
                                 ->maxValue(self::MAX_NOMINAL)
-                                ->prefix('Rp')
                                 ->required()
-                                ->live(debounce: 300)
                                 ->afterStateUpdated(function (mixed $state, mixed $old, Get $get, Set $set): void {
                                     if (! is_numeric($state)) {
                                         return;
@@ -265,9 +261,9 @@ class ListRekapQris extends ListRecords
                 continue;
             }
 
-            $nominal = $item['nominal'] ?? null;
-            if (is_numeric($nominal) && (int) $nominal > 0) {
-                $total += (int) $nominal;
+            $nominal = IsianRupiah::parseState($item['nominal'] ?? null);
+            if (is_int($nominal) && $nominal > 0) {
+                $total += $nominal;
             }
         }
 

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Transaksi\Schemas;
 use App\Enums\Arah;
 use App\Enums\JenisKategori;
 use App\Exceptions\KeuanganException;
+use App\Filament\Support\IsianRupiah;
 use App\Models\Dana;
 use App\Models\Kategori;
 use App\Models\Rekening;
@@ -300,12 +301,11 @@ class TransaksiForm
 
     private static function nominalField(): TextInput
     {
-        return TextInput::make('nominal')
+        return IsianRupiah::make('nominal')
             ->label('Nominal')
             ->integer()
             ->minValue(1)
             ->maxValue(self::MAX_NOMINAL)
-            ->prefix('Rp')
             ->required();
     }
 

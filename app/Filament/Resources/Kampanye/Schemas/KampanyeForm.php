@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Kampanye\Schemas;
 
+use App\Filament\Support\IsianRupiah;
 use App\Models\Dana;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -35,19 +36,16 @@ class KampanyeForm
                         ->all())
                     ->searchable()
                     ->required(),
-                TextInput::make('target')
+                IsianRupiah::make('target')
                     ->label('Target')
                     ->integer()
                     ->minValue(1)
-                    ->prefix('Rp')
                     ->required(),
-                TextInput::make('terkumpul_awal')
+                IsianRupiah::make('terkumpul_awal', 'Uang kampanye ini yang sudah masuk sebelum pencatatan di website.')
                     ->label('Terkumpul sebelum website')
-                    ->helperText('Uang kampanye ini yang sudah masuk sebelum pencatatan di website.')
                     ->integer()
                     ->minValue(0)
                     ->default(0)
-                    ->prefix('Rp')
                     ->required(),
                 DatePicker::make('mulai')
                     ->label('Mulai')
