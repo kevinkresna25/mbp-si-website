@@ -103,7 +103,13 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   `~/backups/mbp-*-pre-tambal-symfony-20261129-231927.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik.
-- **▶ Berikutnya:** menunggu pemilik untuk pembayaran (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
+- **▶ Berikutnya (sedang jalan):** grilling 2026-11-30 disetujui pemilik → autopilot. Spek
+  `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md`, ADR 0006–0007, branch `struktur-publik-dasbor`.
+  (1) Tahap struktur: tulis rencana AG (rute Inggris, Dasbor untuk semua akun, fitur login pindah ke Dasbor, Donatur
+  pengganti Papan Sedekah, gerbang Data Diri di seluruh Dasbor, Hamba Allah per transaksi), lalu AG → review → merge → deploy
+  uji. (2) Redesain visual total lewat `impeccable` (undian arah, HP dulu; referensi PDF ASC di luar repo, lihat memori
+  camofox-vmtest). Penilaian tampilan lewat Camoufox di vmtest (MCP `camofox`, scope local).
+- **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):
   - **QRIS BSI langsung:** pemilik mengurus ke BSI awal Desember 2026 (API SNAP, biaya, nego bila berbayar; juga QRIS kedua untuk
     infaq umum, bila tidak ada tujuan QRIS web dibatasi ke Pembangunan). Sesudah kredensial keluar: rencana gerbang BSI asli
