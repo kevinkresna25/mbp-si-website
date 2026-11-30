@@ -6,7 +6,7 @@ use App\Enums\Wilayah;
 
 class DeteksiWilayah
 {
-    public const string POLA_BLOK_RUMAH = '\b(?:(?:blok|blk)\s+)?(?!rt|rw|no|gg|jl)([a-z]{1,2}[-\s]?[0-9]{1,3})(?:\s*[\/-]\s*|\s+(?:nomor|no\.?)\s*|\s+)([0-9]{1,4}[a-z]?)\b';
+    public const string POLA_BLOK_RUMAH = '\b(?:(?:blok|blk)\s+)?(?!rt|rw|no|gg|jl|kp|ds|km|kav|kel|kec|dsn)([a-z]{1,2}[-\s]?[0-9]{1,3})(?:\s*[\/-]\s*|\s+(?:nomor|no\.?)\s*|\s+)([0-9]{1,4}[a-z]?)\b';
 
     private const string POLA_BUKIT_PALMA = '\bbukit\s+palma\b';
 
