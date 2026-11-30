@@ -254,6 +254,23 @@ Aturan:
 - R1 (Kecil, reviewer Task 2): `theme.css` Dasbor tidak memindai `resources/views/components`, kelas fokus `<x-isian-rupiah>` tidak
   terbangun → tambah `@source` | status: selesai (Claude)
 - R2 (Kecil, reviewer Task 5): `simpanDraf`/`ubahDraf` bisa gagal deadlock (QueryException) saat dua pengelola memilih nomor yang sama →
-  `DB::transaction(..., attempts: 3)` | status: selesai (Claude)
+  `DB::transaction(..., attempts: 3)` | status: selesai (44dce43; tanpa tes karena deadlock tidak bisa direproduksi andal di tes, pengecualian "Tes dulu" yang disengaja)
 - Catatan (Kecil, dibiarkan): token alamat huruf-angka umum seperti `ke-2` menjadi `KE-2`; kueri Jamaah ganda di `Kontak::kirim`;
   `orderBy` berlebih sebelum `chunkById` di migrasi 000013; fallback `?? []` di `saranNomorBerikutnya`. | status: terbuka (perapian nanti)
+- R3 (Penting, review keamanan + spek; D6 "Pencairan, klaim ... tetap hanya Bendahara"): Sekretariat kini bisa membuka daftar Relawan
+  dan melihat kolom uang (`sisa_hak`, jumlah hak diterima/dicairkan, hitungan menunggu) di `RelawanTable` → kolom dan ringkasan uang
+  hanya `visible` bila `auth()->user()->bisaLihatKeuangan()`. Tes di `PanelRelawanTest`: Sekretariat tidak melihat teks `Sisa hak`,
+  Bendahara melihatnya. `Role::description()` Sekretariat menjadi persis
+  `Mengurus Kegiatan, Kabar, Profil Masjid, Struktur, Pesan Kontak, dan pendaftaran Relawan.` (sesuaikan tes yang memeriksa teks lama)
+  | status: terbuka
+- R4 (Kecil, review): `Rapikan::nama` membuat `abdul-rahman` → `Abdul-rahman` → huruf sesudah tanda hubung juga kapital
+  (`Abdul-Rahman`, `Al-Hafiz`); bila hasil perapian (nama atau alamat) kosong padahal input tidak kosong (mis. UTF-8 rusak membuat
+  `preg_replace` null), kembalikan `trim($input)`; migrasi 000013 melewati baris yang hasilnya kosong. Tes di `RapikanTest` (data provider
+  `abdul-rahman` → `Abdul-Rahman`, `AL-HAFIZ` → `Al-Hafiz`, `"Ã(abc"` → tidak kosong) | status: terbuka
+- R5 (Kecil, review spek D2): batas 255 karakter alamat dicek sebelum dirapikan, padahal bentuk baku lebih panjang (`c5/55` → 27 karakter)
+  → `DataJamaah::simpanDataDiri`, `ImporJamaah`, dan form Jamaah pengurus memeriksa panjang **sesudah** `Rapikan::alamat` dengan pesan yang
+  sama. Tes: alamat 250 karakter berawalan `c5/55 ` ditolak dengan pesan batas, bukan galat database | status: terbuka
+- R6 (Kecil, review spek D2 "susunan tidak ditebak"): `DeteksiWilayah` menganggap alamat utuh seperti `Kp 12 3` atau `Ds 2 10` sebagai
+  blok rumah, lalu `Rapikan` menulisnya ulang menjadi `Bukit Palma Blok KP12 No. 3` → tambahkan `kp|ds|km|kav|kel|kec|dsn` ke daftar
+  kata yang dikecualikan di `POLA_BLOK_RUMAH`. Tes: `Kp 12 3` dan `Ds 2 10` tidak ditulis ulang dan Wilayah bukan Dalam perum; contoh
+  perum di Task 1 tetap lulus | status: terbuka
