@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\JenisKelamin;
 use App\Enums\Wilayah;
 use App\Support\DeteksiWilayah;
+use App\Support\Rapikan;
 use Database\Factories\JamaahFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -61,6 +62,24 @@ class Jamaah extends Model
             'wilayah' => Wilayah::class,
             'wilayah_manual' => 'boolean',
         ];
+    }
+
+    protected function nama(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value): ?string => $value !== null
+                ? Rapikan::nama($value)
+                : null,
+        );
+    }
+
+    protected function alamat(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value): ?string => $value !== null
+                ? Rapikan::alamat($value)
+                : null,
+        );
     }
 
     protected function email(): Attribute

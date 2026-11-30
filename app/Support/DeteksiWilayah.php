@@ -6,11 +6,11 @@ use App\Enums\Wilayah;
 
 class DeteksiWilayah
 {
-    private const string POLA_BLOK_RUMAH = '\b(?:(?:blok|blk)\s+)?(?!rt|rw|no|gg|jl)[a-z]{1,2}[-\s]?[0-9]{1,3}(?:\s*[\/-]\s*|\s+(?:nomor|no\.?)\s*|\s+)[0-9]{1,4}[a-z]?\b';
+    public const string POLA_BLOK_RUMAH = '\b(?:(?:blok|blk)\s+)?(?!rt|rw|no|gg|jl)([a-z]{1,2}[-\s]?[0-9]{1,3})(?:\s*[\/-]\s*|\s+(?:nomor|no\.?)\s*|\s+)([0-9]{1,4}[a-z]?)\b';
 
     private const string POLA_BUKIT_PALMA = '\bbukit\s+palma\b';
 
-    private const string POLA_BUKIT_PALMA_BLOK = '\bbukit\s+palma(?:\s*,\s*|\s+)'.self::POLA_BLOK_RUMAH;
+    public const string POLA_BUKIT_PALMA_BLOK = '\bbukit\s+palma(?:\s*,\s*|\s+)'.self::POLA_BLOK_RUMAH;
 
     private const string POLA_KATA_LUAR = '\b(?:jl|jln|jalan|gg|gang|perum|perumahan|apartemen|rusun|desa|dusun|kelurahan|kecamatan|kota|kabupaten)\b';
 
