@@ -382,6 +382,7 @@ Aturan:
   lanjutkan dari perubahan itu (jangan dibuang), dan jalankan semua perintah `ssh vmtest` secara sinkron.
 - Di luar cakupan terlihat: menghapus `route('akun')` dan `users.sembunyikan_nama` di Task 3 sebelum Task 4–8 juga memengaruhi `resources/views/pages/⚡donasi.blade.php:33` (`Auth::user()->sembunyikan_nama`) serta tes `QrisSkemaTest:214-228`, `PapanSedekahTest:866-982`, `SedekahQrisPublikTest:166`, `PrivasiTest:18,81`, `DataJamaahTest:301-413`, `DonasiPublikTest:415-710`, `KonfirmasiDonasiResourceTest:601`, `RelawanPublikTest:92`, `PublicPagesTest:121` (tidak disentuh)
 - Task 3: SELESAI | commit 427ba60 | `sh scripts/vm-test.sh --filter "DasborDataDiriTest|DataDiriTest|GoogleLoginTest|DasborAksesTest"` → Tests: 69 passed (451 assertions); `sh scripts/vm-test.sh` → Tests: 840 passed (11888 assertions), Pint PASS (319 files) | merah dulu (74135b3, lanjutan 3e6dce8): 26 failed, 14 passed (101 assertions) — Class "App\Filament\Pages\Dasbor\Akun" not found; implementasi di d9a9319; tes terdampak disesuaikan di 74135b3, d4bf3fa, 427ba60
+- Task 4: SELESAI | commit 04d6a2c | `sh scripts/vm-test.sh --filter "DasborSedekahTest|SedekahQrisLayananTest|BsiTiruanTest|QrisStatisMasjidTest"` → Tests: 28 passed (319 assertions); `sh scripts/vm-test.sh` → Tests: 843 passed (11960 assertions), Pint PASS (321 files) | merah dulu (f81822e): 13 failed, 15 passed (114 assertions) — Class "App\Filament\Pages\Dasbor\Sedekah" dan "Riwayat" not found; implementasi di 9330858; tes disesuaikan di f81822e, 85df688, 04d6a2c
 
 ## Review
 
