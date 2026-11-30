@@ -85,6 +85,7 @@ class RapikanJamaahTest extends TestCase
             ->assertHasNoFormErrors();
 
         $jamaah = Jamaah::query()->where('nama', 'H. Ahmad')->firstOrFail();
+        $this->assertSame('H. Ahmad', $jamaah->nama);
         $this->assertSame('Bukit Palma Blok AA-12 No. 7B', $jamaah->alamat);
         $this->assertSame(Wilayah::DalamPerum, $jamaah->wilayah);
 

@@ -242,7 +242,7 @@ class ImporJamaahPageTest extends TestCase
         $this->assertSame($jumlahAwal + 2, Jamaah::query()->count());
 
         $reza = Jamaah::query()->where('nama', 'Café Réza')->firstOrFail();
-        $this->assertSame('Bukit Palma Blok C5/10 – Lapangan', $reza->alamat);
+        $this->assertSame('Bukit Palma Blok C5 No. 10 – Lapangan', $reza->alamat);
         $this->assertSame('6281200000011', $reza->no_wa);
         $this->assertSame(JenisKelamin::LakiLaki, $reza->jenis_kelamin);
         $this->assertSame(Wilayah::DalamPerum, $reza->wilayah);

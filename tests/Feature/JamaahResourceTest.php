@@ -79,7 +79,7 @@ class JamaahResourceTest extends TestCase
         $this->assertNull($ahmad->user_id);
         $this->assertNull($ahmad->no_wa);
         $this->assertSame(JenisKelamin::LakiLaki, $ahmad->jenis_kelamin);
-        $this->assertSame('Bukit Palma Blok C5/55', $ahmad->alamat);
+        $this->assertSame('Bukit Palma Blok C5 No. 55', $ahmad->alamat);
         $this->assertSame(Wilayah::DalamPerum, $ahmad->wilayah);
         $this->assertFalse($ahmad->wilayah_manual);
         $this->assertSame('ahmad.fauzi@gmail.com', $ahmad->email);
@@ -128,7 +128,7 @@ class JamaahResourceTest extends TestCase
             ->assertNotified();
 
         $ahmad->refresh();
-        $this->assertSame('Jl. CitraLand Utama 8', $ahmad->alamat);
+        $this->assertSame('Jl. Citraland Utama 8', $ahmad->alamat);
         $this->assertSame(Wilayah::LuarPerum, $ahmad->wilayah);
         $this->assertSame('ahmad.baru@gmail.com', $ahmad->email);
 
@@ -137,7 +137,7 @@ class JamaahResourceTest extends TestCase
             ->test(ListJamaah::class)
             ->assertOk()
             ->assertCanSeeTableRecords([$this->petugas->jamaah, $ahmad, $siti])
-            ->assertSee('Jl. CitraLand Utama 8')
+            ->assertSee('Jl. Citraland Utama 8')
             ->assertSee('Jl. Raya Menganti No. 12')
             ->assertSee('6281355556666')
             ->assertCanNotRenderTableColumn('jenis_kelamin')
@@ -377,7 +377,7 @@ class JamaahResourceTest extends TestCase
         $jamaah = Jamaah::query()->where('nama', 'Warga Panel Minimal')->firstOrFail();
         $this->assertNull($jamaah->no_wa);
         $this->assertNull($jamaah->jenis_kelamin);
-        $this->assertSame('Bukit Palma Blok C5/55', $jamaah->alamat);
+        $this->assertSame('Bukit Palma Blok C5 No. 55', $jamaah->alamat);
         $this->assertSame(Wilayah::DalamPerum, $jamaah->wilayah);
         $this->assertFalse($jamaah->wilayah_manual);
 

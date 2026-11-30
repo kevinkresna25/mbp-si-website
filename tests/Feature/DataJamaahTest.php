@@ -182,7 +182,7 @@ class DataJamaahTest extends TestCase
         $this->assertSame('Ahmad Fauzi', $jamaah->nama);
         $this->assertSame('6281234567890', $jamaah->no_wa);
         $this->assertSame(JenisKelamin::LakiLaki, $jamaah->jenis_kelamin);
-        $this->assertSame('Bukit Palma Blok C5/55', $jamaah->alamat);
+        $this->assertSame('Bukit Palma Blok C5 No. 55', $jamaah->alamat);
         $this->assertSame(Wilayah::DalamPerum, $jamaah->wilayah);
         $this->assertFalse($jamaah->wilayah_manual);
         $this->assertSame('ahmad.fauzi@gmail.com', $jamaah->email);
@@ -343,7 +343,7 @@ class DataJamaahTest extends TestCase
             ->assertSet('nama', 'Ahmad Staf')
             ->assertSet('no_wa', '')
             ->assertSet('jenis_kelamin', JenisKelamin::LakiLaki->value)
-            ->assertSet('alamat', 'Bukit Palma Blok D12/1')
+            ->assertSet('alamat', 'Bukit Palma Blok D12 No. 1')
             ->set('no_wa', '0812-3456-7890')
             ->call('simpan')
             ->assertHasNoErrors()
@@ -354,7 +354,7 @@ class DataJamaahTest extends TestCase
         $this->assertSame($user->id, $catatanStaf->user_id);
         $this->assertSame('6281234567890', $catatanStaf->no_wa);
         $this->assertSame('Ahmad Staf', $catatanStaf->nama);
-        $this->assertSame('Bukit Palma Blok D12/1', $catatanStaf->alamat);
+        $this->assertSame('Bukit Palma Blok D12 No. 1', $catatanStaf->alamat);
         $this->assertSame(Wilayah::DalamPerum, $catatanStaf->wilayah);
         $this->assertTrue($catatanStaf->wilayah_manual);
         $this->assertSame('Dicatat pengurus di posko', $catatanStaf->catatan);
@@ -470,7 +470,7 @@ class DataJamaahTest extends TestCase
         $this->assertSame($userAkun->id, $hasil->user_id);
         $this->assertSame('Budi Santoso', $hasil->nama);
         $this->assertSame(JenisKelamin::LakiLaki, $hasil->jenis_kelamin);
-        $this->assertSame('Bukit Palma Blok B2/2', $hasil->alamat);
+        $this->assertSame('Bukit Palma Blok B2 No. 2', $hasil->alamat);
         $this->assertSame(Wilayah::DalamPerum, $hasil->wilayah);
         $this->assertSame('6281234567890', $hasil->no_wa);
         $this->assertSame('budi@gmail.com', $hasil->email);

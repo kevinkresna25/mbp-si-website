@@ -202,7 +202,7 @@ class DataDiriTest extends TestCase
             ->assertSet('nama', 'Jamaah Lama')
             ->assertSet('no_wa', '')
             ->assertSet('jenis_kelamin', JenisKelamin::LakiLaki->value)
-            ->assertSet('alamat', 'Bukit Palma Blok C5/10')
+            ->assertSet('alamat', 'Bukit Palma Blok C5 No. 10')
             ->set('no_wa', '081234567891')
             ->call('simpan')
             ->assertHasNoErrors()
@@ -365,7 +365,7 @@ class DataDiriTest extends TestCase
         $this->assertSame('Ahmad Fauzi', $jamaah->nama);
         $this->assertSame('6281234567890', $jamaah->no_wa);
         $this->assertSame(JenisKelamin::LakiLaki, $jamaah->jenis_kelamin);
-        $this->assertSame('Bukit Palma Blok C5/55', $jamaah->alamat);
+        $this->assertSame('Bukit Palma Blok C5 No. 55', $jamaah->alamat);
         $this->assertSame(Wilayah::DalamPerum, $jamaah->wilayah);
         $this->assertFalse($jamaah->wilayah_manual);
         $this->assertSame('ahmad@gmail.com', $jamaah->email);

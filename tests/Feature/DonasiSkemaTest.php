@@ -359,7 +359,7 @@ class DonasiSkemaTest extends TestCase
         $this->assertNotNull($jamaah);
         $this->assertTrue($jamaah->dataDiriLengkap());
         $this->assertMatchesRegularExpression('/^62\d{8,13}$/', (string) $jamaah->no_wa);
-        $this->assertStringStartsWith('Bukit Palma Blok C5/', (string) $jamaah->alamat);
+        $this->assertStringStartsWith('Bukit Palma Blok C5 No. ', (string) $jamaah->alamat);
         $this->assertSame(Wilayah::DalamPerum, $jamaah->wilayah);
 
         $tanpaWa = Jamaah::factory()->create(['no_wa' => null]);
