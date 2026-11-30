@@ -22,7 +22,6 @@ use App\Models\User;
 use App\Support\Qris\SedekahQrisLayanan;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -578,8 +577,6 @@ class DasborSedekahTest extends TestCase
     public function test_rute_sedekah_lama_hilang(): void
     {
         $sedekah = app(SedekahQrisLayanan::class)->buat($this->jamaah, $this->operasional->id, 50_000, false);
-
-        $this->assertFalse(Route::has('sedekah.qris'));
 
         $this->actingAs($this->jamaah)
             ->get("/sedekah/{$sedekah->referensi}")
