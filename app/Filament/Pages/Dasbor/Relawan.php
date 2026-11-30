@@ -73,7 +73,7 @@ class Relawan extends Page
         $user = auth()->user();
 
         return $user instanceof User
-            && RelawanModel::query()->where('user_id', $user->id)->exists();
+            && RelawanModel::query()->terverifikasi()->where('user_id', $user->id)->exists();
     }
 
     public static function getNavigationBadge(): ?string
@@ -83,7 +83,7 @@ class Relawan extends Page
             return null;
         }
 
-        $relawan = RelawanModel::query()->where('user_id', $user->id)->first();
+        $relawan = RelawanModel::query()->terverifikasi()->where('user_id', $user->id)->first();
         if ($relawan === null) {
             return null;
         }
@@ -125,6 +125,7 @@ class Relawan extends Page
     public function relawan(): RelawanModel
     {
         $relawan = RelawanModel::query()
+            ->terverifikasi()
             ->where('user_id', Auth::id())
             ->first();
 

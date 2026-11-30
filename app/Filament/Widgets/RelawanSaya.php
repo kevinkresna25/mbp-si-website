@@ -33,7 +33,7 @@ class RelawanSaya extends Widget
     {
         $user = Auth::user();
         $relawan = $user instanceof User
-            ? Relawan::query()->where('user_id', $user->id)->first()
+            ? Relawan::query()->terverifikasi()->where('user_id', $user->id)->first()
             : null;
 
         return [

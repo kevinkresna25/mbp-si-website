@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -11,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'nomor',
     'user_id',
     'aktif',
+    'diverifikasi_at',
+    'diverifikasi_oleh',
 ])]
 class Relawan extends Model
 {
@@ -31,7 +35,22 @@ class Relawan extends Model
         return [
             'nomor' => 'integer',
             'aktif' => 'boolean',
+            'diverifikasi_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function terverifikasi(Builder $query): void
+    {
+        $query->whereNotNull('diverifikasi_at');
+    }
+
+    public function isDraf(): bool
+    {
+        return $this->diverifikasi_at === null;
     }
 
     public function kode(): string
@@ -45,6 +64,14 @@ class Relawan extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function verifikator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'diverifikasi_oleh');
     }
 
     /**

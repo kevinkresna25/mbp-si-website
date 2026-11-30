@@ -71,7 +71,18 @@ class ListRelawan extends ListRecords
                     }
 
                     try {
-                        $relawan = app(RelawanLayanan::class)->daftar($calon, $oleh);
+                        $layanan = app(RelawanLayanan::class);
+                        $nomor = $layanan->saranNomor();
+                        if ($nomor === null) {
+                            throw new RelawanException('Nomor relawan sudah habis.');
+                        }
+
+                        $relawan = $layanan->simpanDraf([
+                            ['user_id' => $calon->id, 'nomor' => $nomor],
+                        ], $oleh)->firstOrFail();
+
+                        $layanan->verifikasi([$relawan->id], $oleh);
+                        $relawan->refresh();
                     } catch (RelawanException|AuthorizationException $e) {
                         Notification::make()
                             ->danger()

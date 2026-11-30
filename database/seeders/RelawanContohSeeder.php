@@ -57,6 +57,13 @@ class RelawanContohSeeder extends Seeder
         $keuangan = app(Keuangan::class);
         $relawanLayanan = app(RelawanLayanan::class);
 
+        $nomorRelawan = $relawanLayanan->saranNomor();
+        if ($nomorRelawan === null) {
+            $this->command?->warn('Nomor relawan sudah habis. Seeder contoh relawan dilewati tanpa perubahan.');
+
+            return;
+        }
+
         DB::transaction(function () use (
             $pembangunan,
             $rekening,
@@ -65,6 +72,7 @@ class RelawanContohSeeder extends Seeder
             $dataJamaah,
             $keuangan,
             $relawanLayanan,
+            $nomorRelawan,
         ): void {
             $kategoriHak = Kategori::query()->firstOrCreate(
                 [
@@ -99,7 +107,11 @@ class RelawanContohSeeder extends Seeder
                 ]);
             }
 
-            $relawan = $relawanLayanan->daftar($user, $bendahara);
+            $relawan = $relawanLayanan->simpanDraf([
+                ['user_id' => $user->id, 'nomor' => $nomorRelawan],
+            ], $bendahara)->firstOrFail();
+            $relawanLayanan->verifikasi([$relawan->id], $bendahara);
+            $relawan->refresh();
 
             $hariIni = now(self::TIMEZONE)->toImmutable();
             $awalBulan = $hariIni->startOfMonth();

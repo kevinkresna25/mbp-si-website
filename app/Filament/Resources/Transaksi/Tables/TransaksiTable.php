@@ -60,6 +60,7 @@ class TransaksiTable
             }
 
             $relawanAktifByNomor ??= Relawan::query()
+                ->terverifikasi()
                 ->where('aktif', true)
                 ->get()
                 ->keyBy('nomor');

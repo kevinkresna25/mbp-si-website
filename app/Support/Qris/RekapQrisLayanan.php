@@ -261,6 +261,10 @@ class RekapQrisLayanan
                 throw new RelawanException('Relawan tidak ditemukan.');
             }
 
+            if ($relawan->isDraf()) {
+                throw new RelawanException('Relawan ini belum diverifikasi.');
+            }
+
             if (! $relawan->aktif) {
                 throw new RelawanException('Relawan ini sudah nonaktif.');
             }

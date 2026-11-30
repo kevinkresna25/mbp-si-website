@@ -11,6 +11,7 @@ use App\Enums\StatusPengajuan;
 use App\Enums\StatusSumbanganRelawan;
 use App\Exceptions\RelawanException;
 use App\Models\Dana;
+use App\Models\Jamaah;
 use App\Models\Kategori;
 use App\Models\KlaimRelawan;
 use App\Models\PengajuanPencairan;
@@ -25,8 +26,10 @@ use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use ValueError;
 
 class RelawanLayanan
@@ -36,6 +39,8 @@ class RelawanLayanan
     private const string TIMEZONE = 'Asia/Jakarta';
 
     private const int MAX_NOMOR = 999;
+
+    private const int MAX_PILIHAN_JAMAAH = 50;
 
     private const int DEFAULT_BASIS_POIN = 500;
 
@@ -51,44 +56,348 @@ class RelawanLayanan
 
     public function __construct(private readonly Keuangan $keuangan) {}
 
-    public function daftar(User $user, User $oleh): Relawan
+    public static function adalahPengelola(User $user): bool
     {
-        $this->pastikanBendahara($oleh);
+        return $user->hasRole(Role::Bendahara) || $user->hasRole(Role::Sekretariat);
+    }
 
-        return DB::transaction(function () use ($user): Relawan {
-            // Mengunci baris User dan baris nomor terakhir agar pendaftaran bersamaan tidak bentrok.
-            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+    public static function nomorSah(int $nomor): bool
+    {
+        if ($nomor < 1 || $nomor > self::MAX_NOMOR) {
+            return false;
+        }
 
-            if (Relawan::query()->where('user_id', $user->id)->lockForUpdate()->exists()) {
-                throw new RelawanException('Pengguna ini sudah terdaftar sebagai relawan.');
+        $duaDigit = $nomor % 100;
+
+        return $duaDigit !== 0 && $duaDigit !== 50;
+    }
+
+    /**
+     * Mengembalikan nomor sah terkecil yang belum terpakai oleh baris relawan atau daftar pengecualian.
+     *
+     * @param  array<array-key, mixed>  $dikecualikan
+     */
+    public static function saranNomor(array $dikecualikan = []): ?int
+    {
+        $terpakai = [];
+        foreach (Relawan::query()->pluck('nomor') as $nomor) {
+            $terpakai[(int) $nomor] = true;
+        }
+
+        foreach ($dikecualikan as $nomor) {
+            $parsed = self::parseNomor($nomor);
+            if ($parsed !== null) {
+                $terpakai[$parsed] = true;
+            }
+        }
+
+        for ($nomor = 1; $nomor <= self::MAX_NOMOR; $nomor++) {
+            if (self::nomorSah($nomor) && ! isset($terpakai[$nomor])) {
+                return $nomor;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Mengambil pilihan Jamaah berakun dengan Data Diri lengkap yang belum terdaftar sebagai relawan.
+     *
+     * @return array<int, string>
+     */
+    public static function pilihanJamaah(string $cari = ''): array
+    {
+        $cariBersih = trim($cari);
+        $pola = $cariBersih !== ''
+            ? '%'.addcslashes(Str::lower($cariBersih), '\\%_').'%'
+            : null;
+
+        return User::query()
+            ->with('jamaah')
+            ->whereDoesntHave('relawan')
+            ->whereHas('jamaah', function (Builder $jamaahQuery) use ($pola): void {
+                $jamaahQuery
+                    ->whereNotNull('nama')
+                    ->whereRaw("TRIM(nama) != ''")
+                    ->whereNotNull('no_wa')
+                    ->whereRaw("TRIM(no_wa) != ''")
+                    ->whereNotNull('jenis_kelamin')
+                    ->whereRaw("TRIM(jenis_kelamin) != ''")
+                    ->whereNotNull('alamat')
+                    ->whereRaw("TRIM(alamat) != ''");
+
+                if ($pola !== null) {
+                    $jamaahQuery->whereRaw('LOWER(nama) LIKE ?', [$pola]);
+                }
+            })
+            ->orderBy(
+                Jamaah::query()
+                    ->select('nama')
+                    ->whereColumn('jamaah.user_id', 'users.id')
+                    ->limit(1),
+            )
+            ->orderBy('id')
+            ->limit(self::MAX_PILIHAN_JAMAAH)
+            ->get()
+            ->mapWithKeys(fn (User $user): array => [
+                $user->id => "{$user->nama_lengkap} \u{2014} {$user->jamaah?->alamat}",
+            ])
+            ->all();
+    }
+
+    /**
+     * Menyimpan pendaftaran massal relawan berstatus Draf dalam satu transaksi DB.
+     *
+     * @param  array<array-key, mixed>  $baris
+     * @return Collection<int, Relawan>
+     */
+    public function simpanDraf(array $baris, User $oleh): Collection
+    {
+        $this->pastikanPengelola($oleh);
+
+        if ($baris === []) {
+            return collect();
+        }
+
+        $terurai = [];
+        $nomorDipilih = [];
+        $userDipilih = [];
+
+        foreach ($baris as $item) {
+            if (! is_array($item)) {
+                throw new RelawanException('Nomor relawan harus 1 sampai 999.');
             }
 
-            $terakhir = Relawan::query()
-                ->orderByDesc('nomor')
+            $nomor = self::parseNomor($item['nomor'] ?? null);
+            if ($nomor === null) {
+                throw new RelawanException('Nomor relawan harus 1 sampai 999.');
+            }
+
+            self::validasiNomor($nomor);
+
+            $userId = self::parseId($item['user_id'] ?? null);
+            if ($userId === null) {
+                throw new RelawanException('Data Diri jamaah ini belum lengkap.');
+            }
+
+            if (isset($nomorDipilih[$nomor])) {
+                $kode = self::formatKode($nomor);
+
+                throw new RelawanException("Nomor {$kode} dipilih lebih dari sekali.");
+            }
+
+            if (isset($userDipilih[$userId])) {
+                throw new RelawanException('Jamaah ini sudah terdaftar sebagai relawan.');
+            }
+
+            $nomorDipilih[$nomor] = true;
+            $userDipilih[$userId] = true;
+            $terurai[] = ['user_id' => $userId, 'nomor' => $nomor];
+        }
+
+        return DB::transaction(function () use ($terurai, $userDipilih, $nomorDipilih): Collection {
+            $sortedUserIds = array_keys($userDipilih);
+            sort($sortedUserIds);
+
+            $sortedNomors = array_keys($nomorDipilih);
+            sort($sortedNomors);
+
+            // Mengunci baris User dan Relawan terkait dalam urutan ID yang konsisten untuk mencegah deadlock dan bentrok nomor.
+            $users = User::query()
+                ->with('jamaah')
+                ->whereKey($sortedUserIds)
+                ->orderBy('id')
                 ->lockForUpdate()
-                ->first();
+                ->get()
+                ->keyBy('id');
 
-            $nomorBaru = ($terakhir?->nomor ?? 0) + 1;
-            if ($nomorBaru > self::MAX_NOMOR) {
-                throw new RelawanException('Nomor relawan sudah habis (999).');
+            $relawanAda = Relawan::query()
+                ->where(function (Builder $query) use ($sortedUserIds, $sortedNomors): void {
+                    $query->whereIn('user_id', $sortedUserIds)
+                        ->orWhereIn('nomor', $sortedNomors);
+                })
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $sudahRelawanByUser = $relawanAda->keyBy('user_id');
+            $sudahPakaiByNomor = $relawanAda->keyBy('nomor');
+
+            foreach ($terurai as $item) {
+                if ($sudahRelawanByUser->has($item['user_id'])) {
+                    throw new RelawanException('Jamaah ini sudah terdaftar sebagai relawan.');
+                }
+
+                $user = $users->get($item['user_id']);
+                if (! $user instanceof User || ! $user->dataDiriLengkap()) {
+                    throw new RelawanException('Data Diri jamaah ini belum lengkap.');
+                }
+
+                if ($sudahPakaiByNomor->has($item['nomor'])) {
+                    $kode = self::formatKode($item['nomor']);
+
+                    throw new RelawanException("Nomor {$kode} sudah dipakai.");
+                }
             }
 
-            return Relawan::create([
-                'nomor' => $nomorBaru,
-                'user_id' => $user->id,
-                'aktif' => true,
-            ]);
+            $hasil = [];
+            foreach ($terurai as $item) {
+                try {
+                    $hasil[] = Relawan::create([
+                        'nomor' => $item['nomor'],
+                        'user_id' => $item['user_id'],
+                        'aktif' => false,
+                        'diverifikasi_at' => null,
+                        'diverifikasi_oleh' => null,
+                    ]);
+                } catch (QueryException $e) {
+                    $this->tanganiKonflikUnik($e, $item['nomor']);
+                }
+            }
+
+            return collect($hasil);
+        });
+    }
+
+    /**
+     * Mengubah calon jamaah dan nomor relawan pada baris yang masih berstatus Draf.
+     */
+    public function ubahDraf(Relawan $r, int $userId, int $nomor, User $oleh): Relawan
+    {
+        $this->pastikanPengelola($oleh);
+
+        $relawan = DB::transaction(function () use ($r, $userId, $nomor): Relawan {
+            $relawan = Relawan::query()
+                ->lockForUpdate()
+                ->findOrFail($r->id);
+
+            if (! $relawan->isDraf()) {
+                throw new RelawanException('Relawan yang sudah diverifikasi tidak bisa diubah atau dihapus.');
+            }
+
+            self::validasiNomor($nomor);
+
+            $user = User::query()
+                ->with('jamaah')
+                ->lockForUpdate()
+                ->find($userId);
+
+            if (Relawan::query()
+                ->where('user_id', $userId)
+                ->whereKeyNot($relawan->id)
+                ->lockForUpdate()
+                ->exists()) {
+                throw new RelawanException('Jamaah ini sudah terdaftar sebagai relawan.');
+            }
+
+            if (! $user instanceof User || ! $user->dataDiriLengkap()) {
+                throw new RelawanException('Data Diri jamaah ini belum lengkap.');
+            }
+
+            if (Relawan::query()
+                ->where('nomor', $nomor)
+                ->whereKeyNot($relawan->id)
+                ->lockForUpdate()
+                ->exists()) {
+                $kode = self::formatKode($nomor);
+
+                throw new RelawanException("Nomor {$kode} sudah dipakai.");
+            }
+
+            try {
+                $relawan->update([
+                    'user_id' => $userId,
+                    'nomor' => $nomor,
+                ]);
+            } catch (QueryException $e) {
+                $this->tanganiKonflikUnik($e, $nomor);
+            }
+
+            return $relawan->refresh();
+        });
+
+        $r->refresh();
+
+        return $relawan;
+    }
+
+    /**
+     * Menghapus baris relawan yang masih berstatus Draf.
+     */
+    public function hapusDraf(Relawan $r, User $oleh): void
+    {
+        $this->pastikanPengelola($oleh);
+
+        DB::transaction(function () use ($r): void {
+            $relawan = Relawan::query()
+                ->lockForUpdate()
+                ->findOrFail($r->id);
+
+            if (! $relawan->isDraf()) {
+                throw new RelawanException('Relawan yang sudah diverifikasi tidak bisa diubah atau dihapus.');
+            }
+
+            $relawan->delete();
+        });
+    }
+
+    /**
+     * Memverifikasi dan mengaktifkan baris relawan Draf, serta mengembalikan jumlah yang baru diverifikasi.
+     *
+     * @param  array<array-key, mixed>  $relawanIds
+     */
+    public function verifikasi(array $relawanIds, User $oleh): int
+    {
+        $this->pastikanPengelola($oleh);
+
+        $ids = array_values(array_unique(array_filter(
+            array_map(self::parseId(...), $relawanIds),
+            fn (?int $id): bool => $id !== null,
+        )));
+
+        if ($ids === []) {
+            return 0;
+        }
+
+        sort($ids);
+
+        return DB::transaction(function () use ($ids, $oleh): int {
+            $sekarang = now(self::TIMEZONE);
+            $jumlah = 0;
+
+            $daftar = Relawan::query()
+                ->whereKey($ids)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($daftar as $relawan) {
+                if (! $relawan->isDraf()) {
+                    continue;
+                }
+
+                $relawan->update([
+                    'diverifikasi_at' => $sekarang,
+                    'diverifikasi_oleh' => $oleh->id,
+                    'aktif' => true,
+                ]);
+                $jumlah++;
+            }
+
+            return $jumlah;
         });
     }
 
     public function aturAktif(Relawan $r, bool $aktif, User $oleh): void
     {
-        $this->pastikanBendahara($oleh);
+        $this->pastikanPengelola($oleh);
 
         DB::transaction(function () use ($r, $aktif): void {
             $relawan = Relawan::query()
                 ->lockForUpdate()
                 ->findOrFail($r->id);
+
+            $this->pastikanRelawanTerverifikasi($relawan);
 
             $relawan->update([
                 'aktif' => $aktif,
@@ -146,6 +455,7 @@ class RelawanLayanan
         }
 
         return Relawan::query()
+            ->terverifikasi()
             ->where('nomor', $nomor)
             ->where('aktif', true)
             ->first();
@@ -181,6 +491,7 @@ class RelawanLayanan
     public static function opsiRelawanAktif(): array
     {
         return Relawan::query()
+            ->terverifikasi()
             ->with('user.jamaah')
             ->where('aktif', true)
             ->orderBy('nomor')
@@ -211,6 +522,7 @@ class RelawanLayanan
                 ->lockForUpdate()
                 ->findOrFail($r->id);
 
+            $this->pastikanRelawanTerverifikasi($relawan);
             $this->pastikanRelawanAktif($relawan);
 
             $transaksi = Transaksi::query()
@@ -282,6 +594,7 @@ class RelawanLayanan
                 ->lockForUpdate()
                 ->findOrFail($baru->id);
 
+            $this->pastikanRelawanTerverifikasi($relawanBaru);
             $this->pastikanRelawanAktif($relawanBaru);
 
             $sumbangan->update([
@@ -370,6 +683,8 @@ class RelawanLayanan
             if ($relawan->user_id !== $oleh->id) {
                 throw new AuthorizationException('Anda tidak berhak mengajukan pencairan untuk relawan ini.');
             }
+
+            $this->pastikanRelawanTerverifikasi($relawan);
 
             $ringkasan = $this->ringkasan($relawan);
             $batas = max(0, $ringkasan['sisa'] - $ringkasan['pengajuan_menunggu']);
@@ -497,6 +812,7 @@ class RelawanLayanan
                 throw new AuthorizationException('Anda tidak berhak mengajukan klaim untuk relawan ini.');
             }
 
+            $this->pastikanRelawanTerverifikasi($relawan);
             $this->pastikanRelawanAktif($relawan);
 
             $jumlahMenunggu = KlaimRelawan::query()
@@ -568,6 +884,7 @@ class RelawanLayanan
                 ->findOrFail($awal->relawan_id);
 
             $klaim = $this->kunciKlaimMenunggu($awal->id);
+            $this->pastikanRelawanTerverifikasi($relawan);
             $this->pastikanRelawanAktif($relawan);
 
             $transaksi = Transaksi::query()
@@ -649,6 +966,13 @@ class RelawanLayanan
             ->firstOrFail();
     }
 
+    private function pastikanPengelola(User $oleh): void
+    {
+        if (! self::adalahPengelola($oleh)) {
+            throw new AuthorizationException('Hanya Sekretariat atau Bendahara yang bisa mengelola relawan.');
+        }
+    }
+
     private function pastikanBendahara(User $oleh): void
     {
         if (! $oleh->hasRole(Role::Bendahara)) {
@@ -663,11 +987,73 @@ class RelawanLayanan
         }
     }
 
+    private function pastikanRelawanTerverifikasi(Relawan $relawan): void
+    {
+        if ($relawan->isDraf()) {
+            throw new RelawanException('Relawan ini belum diverifikasi.');
+        }
+    }
+
     private function pastikanRelawanAktif(Relawan $relawan): void
     {
         if (! $relawan->aktif) {
             throw new RelawanException('Relawan ini sudah nonaktif.');
         }
+    }
+
+    private static function validasiNomor(int $nomor): void
+    {
+        if ($nomor < 1 || $nomor > self::MAX_NOMOR) {
+            throw new RelawanException('Nomor relawan harus 1 sampai 999.');
+        }
+
+        if (! self::nomorSah($nomor)) {
+            throw new RelawanException('Nomor berakhiran 00 atau 50 tidak dipakai.');
+        }
+    }
+
+    private static function formatKode(int $nomor): string
+    {
+        return str_pad((string) $nomor, 3, '0', STR_PAD_LEFT);
+    }
+
+    private static function parseNomor(mixed $nilai): ?int
+    {
+        if (is_int($nilai)) {
+            return $nilai;
+        }
+
+        if (is_string($nilai)) {
+            $bersih = trim($nilai);
+            if (preg_match('/^-?\d+$/', $bersih) === 1) {
+                return (int) $bersih;
+            }
+        }
+
+        return null;
+    }
+
+    private static function parseId(mixed $nilai): ?int
+    {
+        $angka = self::parseNomor($nilai);
+
+        return $angka !== null && $angka > 0 ? $angka : null;
+    }
+
+    private function tanganiKonflikUnik(QueryException $e, int $nomor): never
+    {
+        $sqlState = $e->errorInfo[0] ?? $e->getCode();
+        if ($sqlState === '23000') {
+            if (str_contains($e->getMessage(), 'user_id')) {
+                throw new RelawanException('Jamaah ini sudah terdaftar sebagai relawan.', previous: $e);
+            }
+
+            $kode = self::formatKode($nomor);
+
+            throw new RelawanException("Nomor {$kode} sudah dipakai.", previous: $e);
+        }
+
+        throw $e;
     }
 
     private function kunciSumbanganBelumDiterima(int $sumbanganId): SumbanganRelawan
