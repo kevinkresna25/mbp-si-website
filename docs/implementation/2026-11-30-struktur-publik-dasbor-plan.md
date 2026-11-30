@@ -365,6 +365,7 @@ Aturan:
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
 - Task 1: SELESAI | commit 810dba8 | `sh scripts/vm-test.sh --filter "RuteInggrisTest|PublicPagesTest|KontenPublikTest|KeuanganPublikTest|PanelAccessTest"` → Tests: 48 passed (438 assertions); `sh scripts/vm-test.sh` → Tests: 811 passed (11866 assertions), Pint PASS (314 files) | merah dulu (26727be): RuteInggrisTest 21 failed (21 assertions) — path masih Bahasa Indonesia
+- Task 2: SELESAI | commit defb866 | `sh scripts/vm-test.sh --filter "DasborAksesTest|PanelAccessTest|DasborTest|GoogleLoginTest"` → Tests: 55 passed (313 assertions); `sh scripts/vm-test.sh` → Tests: 840 passed (11930 assertions), Pint PASS (316 files) | merah dulu (871ebfa): DasborAksesTest & PanelAccessTest 34 failed, 2 passed (69 assertions) — `/dashboard` belum ada dan slug masih Bahasa Indonesia; `Ringkasan` pakai `$slug = 'dashboard'` agar nama rute `filament.panel.pages.dashboard` tetap ada sampai Task 8
 
 ## Review
 
