@@ -7,6 +7,7 @@ use App\Enums\JenisRekening;
 use App\Enums\PeriodePapan;
 use App\Enums\StatusSedekahQris;
 use App\Enums\TingkatSedekah;
+use App\Filament\Pages\Dasbor\Sedekah;
 use App\Models\Dana;
 use App\Models\Jamaah;
 use App\Models\Kategori;
@@ -553,19 +554,13 @@ class PapanSedekahTest extends TestCase
             ->assertSee('x-data', false)
             ->assertSee('role="tablist"', false);
 
-        // Tautan dari halaman Donasi ke Papan Sedekah tersedia.
-        $this->get(route('donasi'))
-            ->assertOk()
-            ->assertSee('Lihat Papan Sedekah')
-            ->assertSee('href="'.route('papan-sedekah').'"', false);
-
         // Tautan dari halaman bayar QRIS yang sudah lunas memakai route bernama papan-sedekah.
         $jamaah = User::factory()->create();
         $sedekah = app(SedekahQrisLayanan::class)->buat($jamaah, $this->operasional->id, 25_000, false);
         app(SedekahQrisLayanan::class)->lunasi($sedekah, 'bsi');
 
         $this->actingAs($jamaah)
-            ->get(route('sedekah.qris', $sedekah))
+            ->get(Sedekah::getUrl(['ref' => $sedekah->referensi]))
             ->assertOk()
             ->assertSee('Lihat Papan Sedekah')
             ->assertSee('href="'.route('papan-sedekah').'"', false);

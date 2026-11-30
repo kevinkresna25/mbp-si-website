@@ -6,6 +6,7 @@ use App\Enums\JenisKategori;
 use App\Enums\JenisRekening;
 use App\Enums\StatusSedekahQris;
 use App\Exceptions\QrisException;
+use App\Filament\Pages\Dasbor\Sedekah;
 use App\Models\Dana;
 use App\Models\Kategori;
 use App\Models\Rekening;
@@ -137,7 +138,7 @@ class QrisStatisMasjidTest extends TestCase
         $sedekah = $layanan->buat($this->jamaah, $this->operasional->id, 50_000, false);
 
         $this->actingAs($this->jamaah)
-            ->get(route('sedekah.qris', $sedekah))
+            ->get(Sedekah::getUrl(['ref' => $sedekah->referensi]))
             ->assertOk()
             ->assertDontSee('Simulasikan pembayaran (demo)');
 
@@ -151,13 +152,13 @@ class QrisStatisMasjidTest extends TestCase
         config(['qris.simulasi' => true, 'qris.gerbang' => 'statis']);
 
         $this->actingAs($this->jamaah)
-            ->get(route('sedekah.qris', $sedekah))
+            ->get(Sedekah::getUrl(['ref' => $sedekah->referensi]))
             ->assertOk()
             ->assertSee('Simulasikan pembayaran (demo)')
             ->assertSee('Hanya di situs uji: menandai QR ini sudah dibayar tanpa uang sungguhan.');
 
         Livewire::actingAs($this->jamaah)
-            ->test('pages::sedekah-qris', ['sedekah' => $sedekah])
+            ->test(Sedekah::class, ['ref' => $sedekah->referensi])
             ->call('simulasikan')
             ->assertHasNoErrors()
             ->assertSee('Jazakallah khair, sedekah Anda sudah tercatat.');
