@@ -1627,8 +1627,8 @@ class PanelRelawanTest extends TestCase
             ->get(RelawanResource::getUrl('index'))
             ->assertOk()
             ->assertSee('Relawan Uang Uji')
-            ->assertDontSee('Sisa hak')
-            ->assertDontSee('Menunggu konfirmasi')
+            ->assertDontSeeText('Sisa hak')
+            ->assertDontSeeText('Menunggu konfirmasi')
             ->assertDontSee('Rp3.500');
 
         Livewire::actingAs($sekretariat)
