@@ -13,7 +13,7 @@ class DonasiController extends Controller
 {
     public function qris(KanalDonasi $kanal): StreamedResponse
     {
-        if (! $kanal->aktif) {
+        if (! $kanal->aktif || ! $kanal->rekening?->aktif) {
             abort(404);
         }
 
