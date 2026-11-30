@@ -104,8 +104,8 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik.
 - **▶ Berikutnya:** pemilik bertanya ke BSI: QRIS lain untuk infaq umum (bila tidak ada, tujuan QRIS web dibatasi ke
   Pembangunan) dan Virtual Account BSI (grilling VA selesai 2026-11-27, keputusan di spek bagian "Donasi lewat Virtual Account
-  BSI"; dibangun sesudah jawaban BSI). Pemilik memilih payment gateway dan memeriksa syaratnya (spek "Penyedia
-  pembayaran"; dibangun sesudah dipilih). Lalu pilih dari antrean: lencana permanen dan papan per Wilayah (dari grilling
+  BSI"; dibangun sesudah jawaban BSI). Pemilik mengurus QRIS BSI langsung (awal Desember 2026) dan memilih payment gateway
+  untuk VA (riset `docs/riset/2026-11-30-payment-gateway.md`; jalur per bank di spek "Penyedia pembayaran"). Lalu pilih dari antrean: lencana permanen dan papan per Wilayah (dari grilling
   Papan v2), Inventaris/Mustahik/Zakat. BSI
   asli sesudah akses API keluar (perhatikan R2 rencana QRIS). Pengajuan API BSI ke cabang = **Butuh pemilik**.
 - **Antrean:** Inventaris, Mustahik, modul Zakat (ditunda pemilik 2026-11-26; Zakat butuh foto buku zakat); go-live (Saldo
