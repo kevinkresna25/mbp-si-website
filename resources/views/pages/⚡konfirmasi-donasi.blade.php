@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Pages\Dasbor\Akun;
 use App\Models\KanalDonasi;
 use App\Support\Donasi;
 use App\Support\Rupiah;
@@ -130,7 +131,7 @@ new #[Title('Konfirmasi Donasi')] class extends Component
         }
 
         session()->flash('status', 'Konfirmasi terkirim. Bendahara akan memeriksanya.');
-        $this->redirect(route('akun'));
+        $this->redirect(Akun::getUrl());
     }
 
     private function kolomUntukGalat(string $pesan): string

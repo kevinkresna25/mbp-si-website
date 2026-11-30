@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Filament\Pages\Dasbor\Akun;
+use App\Filament\Pages\Dasbor\Ringkasan;
 use App\Models\User;
 use App\Support\DataJamaah;
 use Illuminate\Http\RedirectResponse;
@@ -55,14 +57,10 @@ class GoogleAuthController extends Controller
         $request->session()->regenerate();
 
         if (! $user->dataDiriLengkap()) {
-            return redirect()->route('akun');
+            return redirect()->to(Akun::getUrl());
         }
 
-        $defaultRedirect = $user->isPengurus()
-            ? '/dashboard'
-            : route('beranda');
-
-        return redirect()->intended($defaultRedirect);
+        return redirect()->intended(Ringkasan::getUrl());
     }
 
     public function logout(Request $request): RedirectResponse

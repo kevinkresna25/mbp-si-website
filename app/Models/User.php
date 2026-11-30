@@ -19,7 +19,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'google_id', 'avatar', 'roles', 'sembunyikan_nama'])]
+#[Fillable(['name', 'email', 'google_id', 'avatar', 'roles'])]
 #[Hidden(['remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -33,7 +33,6 @@ class User extends Authenticatable implements FilamentUser
      */
     protected $attributes = [
         'roles' => '[]',
-        'sembunyikan_nama' => false,
     ];
 
     /**
@@ -45,7 +44,6 @@ class User extends Authenticatable implements FilamentUser
     {
         return [
             'roles' => AsEnumCollection::of(Role::class),
-            'sembunyikan_nama' => 'boolean',
         ];
     }
 

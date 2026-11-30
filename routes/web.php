@@ -35,10 +35,6 @@ Route::get('/relawan/bukti/{klaim}', [RelawanController::class, 'bukti'])
     ->middleware('auth')
     ->name('relawan.bukti');
 
-Route::livewire('/akun', 'pages::akun')
-    ->middleware('auth')
-    ->name('akun');
-
 Route::middleware('guest')->group(function (): void {
     Route::livewire('/login', 'pages::masuk')->name('login');
     Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');

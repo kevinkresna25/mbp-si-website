@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Pages\Dasbor\Akun;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -84,7 +85,7 @@ new #[Title('Kebijakan Privasi')] class extends Component
                 {!! $lengkung !!}Hak Anda
             </h2>
             <p class="leading-relaxed text-neutral-700 [overflow-wrap:anywhere]">
-                Anda bisa melihat dan mengubah Data Diri di halaman <a href="{{ route('akun') }}" wire:navigate class="{{ $tautanInline }}">Akun Saya</a>. Untuk meminta data dihapus, hubungi kami lewat <a href="{{ route('kontak') }}" wire:navigate class="{{ $tautanInline }}">halaman Kontak</a>.
+                Anda bisa melihat dan mengubah Data Diri di halaman <a href="{{ Akun::getUrl() }}" class="{{ $tautanInline }}">Akun Saya</a>. Untuk meminta data dihapus, hubungi kami lewat <a href="{{ route('kontak') }}" wire:navigate class="{{ $tautanInline }}">halaman Kontak</a>.
             </p>
         </section>
     </div>

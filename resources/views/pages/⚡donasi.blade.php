@@ -29,8 +29,6 @@ new #[Title('Infaq dan Donasi')] class extends Component
 
             return;
         }
-
-        $this->sembunyikan_nama = (bool) Auth::user()->sembunyikan_nama;
     }
 
     #[Computed]

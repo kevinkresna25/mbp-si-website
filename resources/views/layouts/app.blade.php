@@ -98,11 +98,9 @@
                                 </li>
                             @endif
 
-                            @if (Route::has('akun'))
-                                <li>
-                                    <a href="{{ route('akun') }}" wire:navigate @if (request()->routeIs('akun')) aria-current="page" @endif class="{{ $tautan }}">Akun Saya</a>
-                                </li>
-                            @endif
+                            <li>
+                                <a href="{{ \App\Filament\Pages\Dasbor\Akun::getUrl() }}" class="{{ $tautan }}">Akun Saya</a>
+                            </li>
 
                             @php
                                 $relawanMenu = auth()->user()->relawan()->first();
