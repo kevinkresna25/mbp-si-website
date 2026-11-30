@@ -11,14 +11,14 @@ web
 - **Jamaah, semua usia** (dikonfirmasi pemilik 2026-11-24): warga Perumahan Bukit Palma dan sekitarnya, dari
   remaja dan keluarga muda sampai orang tua. Kebanyakan membuka lewat HP. Pekerjaan utama: cek jadwal sholat,
   lihat kegiatan dan kajian, lihat laporan keuangan, berdonasi.
-- **Pengurus (takmir)**: Bendahara, Sekretariat, Publikasi, dan Peran lain bekerja di panel `/panel` untuk
-  mencatat keuangan, mengisi konten, dan mengelola data jamaah.
+- **Pengurus (takmir)**: Bendahara, Sekretariat, Publikasi, dan Peran lain bekerja di Dasbor `/dashboard` untuk
+  mencatat keuangan, mengisi konten, dan mengelola data jamaah. Dasbor juga dipakai jamaah yang login (Sedekah,
+  Riwayat, Transfer Manual, Akun, Relawan); semua yang butuh login ada di sana, halaman publik tanpa login (ADR 0006).
 
 ## Product Purpose
 
-Website publik dan panel pengurus Masjid Bukit Palma Surabaya yang menggantikan masjidku.net. Berhasil bila
-jamaah memakai website ini sebagai sumber resmi informasi masjid, dan pengurus mengelola masjid sepenuhnya
-dari panel.
+Website publik dan Dasbor Masjid Bukit Palma Surabaya yang menggantikan masjidku.net. Berhasil bila jamaah
+memakai website ini sebagai sumber resmi informasi masjid, dan pengurus mengelola masjid sepenuhnya dari Dasbor.
 
 ## Positioning
 
@@ -31,15 +31,15 @@ putih bergelombang berkisi horizontal, dinding grafit berkaligrafi emas, garis l
 
 - Alamat: Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197. Berdiri 2008.
 - Jadwal sholat dihitung di server dari koordinat masjid (parameter Kemenag).
-- Donasi lewat transfer rekening dan QRIS ke Kanal Donasi; jamaah mengunggah Konfirmasi Donasi, Bendahara
-  memverifikasi.
+- Donasi di website wajib login: Sedekah lewat QRIS dinamis (jalur utama, tercatat otomatis), VA menyusul; transfer
+  manual + Konfirmasi Donasi sebagai jalur kecil. Nomor rekening dan QRIS statis tidak tampil di halaman publik.
 - Pamflet masjid biasanya menampilkan rekening BSI.
 - Ada kampanye donasi pembangunan (lantai 3, atap, dan menara) dengan target dan rekening BSI khusus
   pembangunan; dibahas di grilling tahap 3 Donasi.
 
 ## Capabilities and Constraints
 
-- Laravel 13 + Livewire 4 (halaman publik, `wire:navigate`) + Filament 5 (panel) + Tailwind 4. Hosting
+- Laravel 13 + Livewire 4 (halaman publik, `wire:navigate`) + Filament 5 (Dasbor, tema kustom) + Tailwind 4. Hosting
   Hostinger Premium: PHP saja, tanpa Node di server.
 - Pemilik ingin rasa aplikasi yang mulus: tanpa reload penuh, tanpa lag.
 - Bahasa antarmuka: Indonesia. Istilah domain mengikuti `CONTEXT.md`.
@@ -52,20 +52,27 @@ putih bergelombang berkisi horizontal, dinding grafit berkaligrafi emas, garis l
   #006838. Logo selalu tampil dengan warna aslinya (versi putih hanya di latar gelap).
 - Warna halaman diambil dari bangunan baru (grafit, putih hangat, lampu emas), bukan dari hijau logo;
   disetujui pemilik 2026-11-24.
-- Permintaan pemilik: modern dan terkini, tapi tidak ribet untuk orang tua.
+- Permintaan pemilik: modern dan terkini, tapi tidak ribet untuk orang tua; profesional (tanpa kesan lomba atau
+  gamifikasi) dan terasa seperti aplikasi di HP (bilah navigasi bawah).
+- 2026-11-30: pemilik meminta identitas visual **diganti total** (spek `2026-11-30-publik-dasbor-redesain-design.md` bagian C).
+  Komitmen warna dari bangunan di atas perlu dikonfirmasi ulang di ronde pilihan arah; logo tetap warna aslinya.
 
 ## Evidence on Hand
 
 - Data keuangan contoh (`KeuanganContohSeeder`), bukan data asli.
 - Logo resmi (di luar repo, folder `IMG/Logo`). Render bangunan baru dan poster progres pembangunan
-  (`IMG/Referensi`).
+  (`IMG/Referensi`, termasuk `desain_masjid_tanpak_belakang.png`).
+- Dokumen desain arsitek ASC `PDF/Desain Masjid Grand Bukit Palma.pdf` (35 halaman, di luar repo): konsep "Kopiah & Sarung"
+  (mahkota gelap, garis sarung dengan celah cahaya emas, atap gelombang seperti orang sujud), tampak depan siang/malam, interior.
+  Pemilik (2026-11-30): render boleh dipakai sebagai gambar di website, tanpa label.
 - Belum ada foto asli masjid, foto kegiatan, atau teks profil resmi. Foto stok dan klaim yang dikarang tidak
   dipakai.
 
 ## Product Principles
 
 1. Satu sumber resmi: informasi masjid yang tampil di website adalah yang berlaku.
-2. Terbuka tanpa membuka privasi: angka keuangan tampil, nama donatur dan rincian tidak.
+2. Terbuka tanpa membuka privasi: angka keuangan tampil tanpa rincian; nama hanya di daftar Donatur sedekah website, dan
+   penyumbang bisa memilih tampil sebagai Hamba Allah per transaksi.
 3. Bisa dipakai semua umur tanpa diajari.
 4. Pengurus bekerja cepat; panel mengutamakan rapi dan konsisten.
 

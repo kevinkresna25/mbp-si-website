@@ -107,7 +107,9 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   new-work dengan undian arah (`concept-seed --replace-world` bila perlu), pemilik memilih; HP dulu lalu tablet/desktop/TV; bilah
   bawah publik dan Dasbor; tema Dasbor (Filament, `resources/css/filament/panel/theme.css`) dan halaman Dasbor jamaah dibangun ulang;
   render ASC boleh dipakai tanpa label (PDF di luar repo, memori camofox-vmtest). Penilaian tampilan lewat Camoufox (MCP `camofox`,
-  scope local; halaman Dasbor butuh login Google pemilik).
+  scope local; halaman Dasbor butuh login Google pemilik). Bahan: temuan UX HP di spek bagian C; `PRODUCT.md` (diperbarui
+  2026-11-30; komitmen warna lama perlu dikonfirmasi ulang di ronde arah); arah lama "Shaf" (`DESIGN.md`,
+  `.impeccable/surfaces/resources-views-pages-beranda-blade-php.md`) menjadi bukti dan anti-referensi, bukan acuan.
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):
   - **QRIS BSI langsung:** pemilik mengurus ke BSI awal Desember 2026 (API SNAP, biaya, nego bila berbayar; juga QRIS kedua untuk

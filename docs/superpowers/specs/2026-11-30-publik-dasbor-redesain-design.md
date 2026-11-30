@@ -55,6 +55,18 @@ Disetujui pemilik ("okee sipp udah oke si dari aku"). Istilah mengikuti `CONTEXT
 | 16 | Dasbor tetap Filament dengan tampilan dibangun dari nol (ADR 0006). |
 | 17 | Urutan: (1) tahap struktur: fungsi, rute, Donatur, gerbang Data Diri, Hamba Allah per transaksi, tampilan memakai gaya yang ada; (2) tahap redesain visual publik + tema Dasbor. |
 
+### Temuan UX di HP sebelum redesain (Camoufox 390×844, 2026-11-30, versi `26574bb`)
+
+Bahan untuk tahap redesain; tangkapan diambil sebelum tahap struktur, jadi URL dan isi Donasi/Donatur sudah berubah sejak itu.
+
+- Hanya Beranda yang tampil sebagai satu sistem; halaman lain (Donasi, Keuangan, Kegiatan, Papan) memakai kartu bergaris, tabel polos,
+  dan pil yang bertumpuk.
+- Keuangan sangat panjang di HP (sekitar 4.900 px): ringkasan per Dana diulang sebagai tabel per Dana; tabel tahunan terpotong di kanan
+  ("Belum Tutup Buk", "Pengeluara"); grafik memakai hijau (melanggar `DESIGN.md` "hijau hanya di logo").
+- Navigasi hanya tombol Menu (dua ketukan untuk pindah halaman); bilah bawah sudah diputuskan (C12–C13).
+- Pil filter dan tab (Papan, Keuangan) turun ke baris kedua di 390 px; podium makan satu layar (Papan sudah diganti Donatur).
+- Kegiatan: tanggal, judul bergaris bawah, waktu, dan meta bertumpuk tanpa hierarki yang jelas di HP.
+
 ## D. Perapian data, nominal, Kontak, dan pendaftaran Relawan (grilling 2026-11-30 ronde 2)
 
 Disetujui pemilik ("okee ya aku udah oke"). Dikerjakan sebelum redesain (bagian C).
