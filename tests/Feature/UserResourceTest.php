@@ -200,7 +200,7 @@ class UserResourceTest extends TestCase
             Role::Bendahara->value => 'Mengurus Keuangan dan Donasi: Transaksi, Dana, Rekening, Kategori, Kanal Donasi, Kampanye, Konfirmasi Donasi, Tutup Buku.',
             Role::StafKeuangan->value => 'Mencatat Transaksi dan Transfer, serta mengoreksi atau membatalkan catatannya sendiri.',
             Role::PanitiaZakat->value => 'Belum dipakai: modul Zakat belum ada.',
-            Role::Sekretariat->value => 'Mengurus Kegiatan, Kabar, Profil Masjid, Struktur, dan Pesan Kontak.',
+            Role::Sekretariat->value => 'Mengurus Kegiatan, Kabar, Profil Masjid, Struktur, Pesan Kontak, dan pendaftaran Relawan.',
             Role::Publikasi->value => 'Menulis Kabar dan Kegiatan.',
             Role::DataJamaah->value => 'Mengurus data Jamaah dan impor.',
             Role::Inventaris->value => 'Belum dipakai: modul Inventaris belum ada.',
@@ -234,7 +234,7 @@ class UserResourceTest extends TestCase
             ->assertSee('Mengurus Keuangan dan Donasi: Transaksi, Dana, Rekening, Kategori, Kanal Donasi, Kampanye, Konfirmasi Donasi, Tutup Buku.')
             ->assertSee('Mencatat Transaksi dan Transfer, serta mengoreksi atau membatalkan catatannya sendiri.')
             ->assertSee('Belum dipakai: modul Zakat belum ada.')
-            ->assertSee('Mengurus Kegiatan, Kabar, Profil Masjid, Struktur, dan Pesan Kontak.')
+            ->assertSee('Mengurus Kegiatan, Kabar, Profil Masjid, Struktur, Pesan Kontak, dan pendaftaran Relawan.')
             ->assertSee('Menulis Kabar dan Kegiatan.')
             ->assertSee('Mengurus data Jamaah dan impor.')
             ->assertSee('Belum dipakai: modul Inventaris belum ada.');

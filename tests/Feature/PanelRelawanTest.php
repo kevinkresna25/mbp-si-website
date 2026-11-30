@@ -1580,6 +1580,90 @@ class PanelRelawanTest extends TestCase
         }
     }
 
+    public function test_kolom_uang_relawan_hanya_terlihat_oleh_keuangan(): void
+    {
+        Setting::put('relawan.aktif', true);
+
+        $userRelawan = User::factory()->create(['name' => 'Relawan Uang Uji']);
+        $relawan = $this->daftarkanRelawan($userRelawan);
+
+        $keuangan = app(Keuangan::class);
+        $layanan = app(RelawanLayanan::class);
+
+        $tDiterima = $keuangan->catat([
+            'tanggal' => '2026-11-28',
+            'kategori_id' => $this->pemasukanUmum->id,
+            'dana_id' => $this->pembangunan->id,
+            'rekening_id' => $this->bsi->id,
+            'nominal' => 100_001,
+            'keterangan' => 'Transfer relawan uang uji',
+            'bukti' => null,
+        ], $this->bendahara);
+        $sDiterima = $layanan->catatUntuk($tDiterima, $relawan, JalurSumbangan::Transfer, $this->bendahara);
+        $layanan->jawab($sDiterima, true, $userRelawan);
+
+        $tMenunggu = $keuangan->catat([
+            'tanggal' => '2026-11-29',
+            'kategori_id' => $this->pemasukanUmum->id,
+            'dana_id' => $this->pembangunan->id,
+            'rekening_id' => $this->bsi->id,
+            'nominal' => 40_001,
+            'keterangan' => 'Transfer menunggu uang uji',
+            'bukti' => null,
+        ], $this->bendahara);
+        $layanan->catatUntuk($tMenunggu, $relawan, JalurSumbangan::Transfer, $this->bendahara);
+
+        PengajuanPencairan::create([
+            'relawan_id' => $relawan->id,
+            'nominal' => 1_500,
+            'status' => StatusPengajuan::Disetujui,
+            'diputuskan_oleh' => $this->bendahara->id,
+            'diputuskan_at' => now('Asia/Jakarta'),
+        ]);
+
+        $sekretariat = User::factory()->withRoles(Role::Sekretariat)->create();
+
+        $this->actingAs($sekretariat)
+            ->get(RelawanResource::getUrl('index'))
+            ->assertOk()
+            ->assertSee('Relawan Uang Uji')
+            ->assertDontSee('Sisa hak')
+            ->assertDontSee('Menunggu konfirmasi')
+            ->assertDontSee('Rp3.500');
+
+        Livewire::actingAs($sekretariat)
+            ->test(ListRelawan::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$relawan])
+            ->assertTableColumnHidden('sisa_hak')
+            ->assertTableColumnHidden('menunggu_konfirmasi')
+            ->assertCanNotRenderTableColumn('sisa_hak')
+            ->assertCanNotRenderTableColumn('menunggu_konfirmasi')
+            ->assertDontSee('Sisa hak')
+            ->assertDontSee('Menunggu konfirmasi')
+            ->assertDontSee('Rp3.500');
+
+        foreach ([$this->bendahara, $this->stafKeuangan, $this->pimpinan] as $penggunaKeuangan) {
+            $this->actingAs($penggunaKeuangan)
+                ->get(RelawanResource::getUrl('index'))
+                ->assertOk()
+                ->assertSee('Sisa hak')
+                ->assertSee('Menunggu konfirmasi')
+                ->assertSee('Rp3.500');
+
+            Livewire::actingAs($penggunaKeuangan)
+                ->test(ListRelawan::class)
+                ->assertOk()
+                ->assertCanSeeTableRecords([$relawan])
+                ->assertTableColumnVisible('sisa_hak')
+                ->assertTableColumnVisible('menunggu_konfirmasi')
+                ->assertTableColumnFormattedStateSet('sisa_hak', 'Rp3.500', record: $relawan)
+                ->assertTableColumnStateSet('menunggu_konfirmasi', 1, record: $relawan)
+                ->assertSee('Sisa hak')
+                ->assertSee('Menunggu konfirmasi');
+        }
+    }
+
     private function daftarkanRelawan(User $user): Relawan
     {
         $layanan = app(RelawanLayanan::class);
