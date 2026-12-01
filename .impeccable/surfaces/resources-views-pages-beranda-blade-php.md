@@ -5,18 +5,26 @@ primary_target: "resources/views/pages/⚡beranda.blade.php"
 related_targets: []
 ---
 
-MODE: persuade (beranda publik; tugas utama tetap cepat: cek jadwal sholat, kas, lalu donasi saat tahap 3)
+MODE: persuade (beranda publik; tugas utama tetap cepat: cek waktu sholat berikutnya, kegiatan, kas, lalu Sedekah)
+
+Audiens: jamaah semua usia, kebanyakan di HP. Aksi utama: Sedekah lewat QRIS (wajib login). Bukti: jadwal sholat dari server, kas per bulan dengan status Tutup Buku, kegiatan dan kabar asli, daftar Donatur. Batasan: tanpa foto stok atau klaim karangan; hijau hanya di logo; mode terang dan gelap ikut perangkat.
 
 ## Direction contract
 
-THESIS: Halaman disusun seperti shaf: tiap lengkung satu waktu sholat, tiap baris satu urusan. Warnanya dari bangunan baru Masjid Bukit Palma: fasad putih hangat berkisi, dinding grafit, dan satu garis lampu emas untuk hal yang sedang berlaku. Menolak susunan baku website masjid (foto besar + sapaan + kartu menu ikon).
+THESIS: Satu garis atap sujud (konsep ASC "Ibadah kepada Allah": abu-abu naik menjadi putih) membelah layar; lima waktu sholat menempel di garis itu sebagai celah lampu fasad, yang berikutnya menyala. Menolak susunan baku website masjid (foto besar + sapaan + kartu menu ikon) dan gelombang hiasan di tiap bagian: hanya satu garis atap, di Beranda.
 
-OWN-WORLD: Render bangunan baru (IMG/Referensi, poster progres pembangunan November 2026): fasad putih bergelombang dengan kisi horizontal, dinding grafit berkaligrafi emas, garis lampu emas, menara ramping, tanpa kubah. Token: putih hangat #f6f3ee, grafit #1f2126, emas lampu #d7aa58 (garis, isian dengan teks grafit, atau teks di atas grafit; tidak pernah teks emas di atas terang), redup #5e6066, kisi #e4dfd6. Hijau logo (#009840) hanya di logo, warna asli, di atas alas terang. Skala neutral Tailwind dipetakan ke skala hangat dan dibalik di mode gelap.
+OWN-WORLD: Langit di atas garis mengikuti waktu sekarang (subuh nila, siang biru, asar kekuningan, maghrib ungu-jingga, isya gelap; dasar senja `#46536f`→`#6c7390`), teks di langit gading `#f4f1ea`. Di bawah garis satu permukaan batu hangat `#e9e5de` (gelap: `#14151c`), tanpa kartu; bagian dipisah jarak dan garis tipis `#c9c2b6`. Lampu emas pasir `#d9b98c`/`#f0d3a0` hanya untuk yang berlaku. Aksi utama grafit `#23252b` (gelap: emas). Huruf Schibsted Grotesk (judul, angka tabular) + Atkinson Hyperlegible Next (teks), root 18px.
 
-STORY: Jamaah membuka HP, langsung melihat sholat berikutnya dan sisa waktunya, lima waktu hari ini berjajar sebagai lengkung, lalu saldo kas yang menyebut tanggal akhir bulan dan status Tutup Buku. Kajian dan tombol Infaq menyusul saat modulnya ada (tahap 3); tidak ada isi karangan.
+STORY: Jamaah membuka HP, langsung tahu sholat apa berikutnya, jam berapa, dan sisa waktunya; melihat posisi hari ini di garis atap; menggulir ke kegiatan pekan ini, kabar, lalu Sedekah (nominal siap pilih, lanjut ke QRIS), kas bertanggal dengan status Tutup Buku, dan Donatur terbaru.
 
-FIRST VIEWPORT: Kop putih berlogo dan tombol Menu (popover; baris biasa di layar lebar); panel grafit bertepi atas melengkung (atap gelombang) dengan garis kisi tipis, berisi nama waktu, jam sangat besar (angka tabular), dan sisa waktu dalam emas; shaf lima lengkung (yang lewat redup, berikutnya terisi grafit) di atas garis ambang; tombol "Lihat jadwal bulan ini" (aksi utama). Desktop: panel kiri, shaf dan kas kanan.
+FIRST VIEWPORT: HP: kop (logo, nama, Masuk) di langit; nama waktu berikutnya lalu jam raksasa (±9rem), sisa waktu, tanggal, tautan Jadwal bulan ini; garis atap selebar layar naik dari kiri bawah ke kanan atas dengan lima titik bernama + jam; awal Kegiatan di batu; bilah bawah Beranda · Jadwal · Kegiatan · Donasi · Lainnya. Desktop: menu atas; garis atap naik di sisi kanan jam; isi dua kolom, Sedekah + Kas + Donatur di kolom kanan yang menempel.
 
-FORM: seed:e057125a27879da0. Bentuk: arah undian "Shaf" (urutan pertama) dengan palet dari arah "Fasad Gelombang" atas permintaan pemilik. Interaksi khas: lampu emas di garis ambang menyala dari tengah saat halaman dibuka, lalu bergeser ke lengkung berikutnya saat waktu sholat lewat (hitung ulang tiap 20 detik, tanpa reload). Tata gerak: satu gerakan saja, translate/scale ease-out eksponensial 0,6–0,8 detik, dibungkus prefers-reduced-motion; menu popover memudar 0,18 detik. Mode mengikuti prefers-color-scheme, tombol ganti di menu, pilihan disimpan di perangkat; versi cetak laporan selalu terang. Huruf Plus Jakarta Sans (dipilih pemilik 2026-11-24), di-host sendiri, root 112,5% (18px). Prinsip: hierarki lewat ukuran; hanya satu yang menyala (emas) per layar; tiap angka keuangan menyebut bulan dan status Tutup Buku; tiap bagian dibuka penanda lengkung kecil yang sama.
+FORM: Atap Sujud, urutan ke-6 dari daftar undian ulang 2 (hasil undian), diperhalus atas permintaan pemilik dengan referensi Mobbin (Tide Guide, Apple/Not Boring Weather, GoFundMe/Meetup, Circle) dan `ui-ux-pro-max`. seed:cc7323eed82a8ac3. Interaksi khas: jam hidup tanpa muat ulang, celah lampu pindah saat waktu lewat, Zuhur menjadi Jumat di hari Jumat. Tata gerak: satu momen pembuka (garis atap tergambar kiri ke kanan, lampu menyala berurutan), ease-out eksponensial, hanya bila `prefers-reduced-motion: no-preference`; selebihnya diam. Siluet menara di ujung kanan atap: percobaan, menunggu penilaian pemilik. Raise: bingkai tetap (kop dan bilah tidak berpindah); hanya Sedekah bertombol penuh; angka berposisi digit tetap; satu permukaan tanpa kartu; pilihan terpilih bergaris utuh, lainnya putus-putus; satu urusan per layar di HP.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Belum diputuskan
+
+- Siluet menara (menunggu pemilik melihat).
+- Referensi animasi dari pemilik: https://designed-to-scale.vercel.app/#/request-lifecycle/6 (pemilik mungkin mencari skill animasi; belum dibahas cakupannya).
+- Prototipe: `.impeccable/mocks/decision/atap-sujud-v2.html` (lokal).
