@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Enums\JenisKegiatan;
 use App\Enums\Role;
+use App\Enums\StatusSedekahQris;
+use App\Filament\Pages\Dasbor\Sedekah;
 use App\Models\Dana;
 use App\Models\Kabar;
 use App\Models\Kampanye;
 use App\Models\Kegiatan;
 use App\Models\KegiatanLibur;
 use App\Models\Rekening;
+use App\Models\SedekahQris;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\JadwalSholat;
@@ -183,12 +186,135 @@ class BerandaTest extends TestCase
 
         $response = $this->get('/');
 
-        $response->assertOk();
-        $response->assertSeeInOrder(['Kas Masjid', 'Infaq dan Donasi', 'Infaq sekarang']);
+        $response->assertOk()
+            ->assertSeeInOrder(['Sedekah', 'Sedekah lewat QRIS'])
+            ->assertDontSee('Infaq sekarang')
+            ->assertDontSee('Kas Masjid');
+
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('donasi'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Infaq sekarang\s*<\/a>/',
+            '/<a\b(?=[^>]*href="'.preg_quote(Sedekah::getUrl(), '/').'")(?![^>]*wire:navigate)[^>]*>\s*Sedekah lewat QRIS\s*<\/a>/',
             $response->getContent(),
         );
+    }
+
+    public function test_pita_sedekah_berisi_bukti_kas_dan_tombol_qris(): void
+    {
+        Carbon::setTestNow('2026-11-24 10:00:00');
+        $this->artisan('db:seed', ['--class' => KeuanganContohSeeder::class])->assertExitCode(0);
+
+        $total = array_sum(array_column(LaporanBulanan::buat(2026, 10)['dana'], 'saldo_akhir_bulan'));
+
+        $response = $this->get('/');
+
+        $response->assertOk()
+            ->assertSeeInOrder([
+                'Sedekah',
+                '31 Oktober 2026',
+                'sudah Tutup Buku',
+                Rupiah::format($total),
+                'Laporan',
+                'Sedekah lewat QRIS',
+            ])
+            ->assertDontSee('Pilih nominal')
+            ->assertDontSee('Lanjut ke QRIS');
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('keuangan'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Laporan\s*<\/a>/',
+            $response->getContent(),
+        );
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(Sedekah::getUrl(), '/').'")(?![^>]*wire:navigate)[^>]*>\s*Sedekah lewat QRIS\s*<\/a>/',
+            $response->getContent(),
+        );
+    }
+
+    public function test_tamu_melihat_catatan_masuk_google(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Perlu masuk dengan akun Google.');
+
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertDontSee('Perlu masuk dengan akun Google.');
+    }
+
+    public function test_beranda_menampilkan_tiga_donatur_terbaru(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        $operasional = Dana::query()->where('kode', 'operasional')->firstOrFail();
+        $pertama = User::factory()->create(['name' => 'Donatur Pertama']);
+        $rahasia = User::factory()->create(['name' => 'Donatur Rahasia']);
+        $ketiga = User::factory()->create(['name' => 'Donatur Ketiga']);
+        $tertua = User::factory()->create(['name' => 'Donatur Tertua']);
+        $menunggu = User::factory()->create(['name' => 'Donatur Menunggu']);
+
+        $this->buatSedekahLunas($tertua, $operasional, 15_000, CarbonImmutable::parse('2026-11-20 09:00:00', 'Asia/Jakarta'));
+        $this->buatSedekahLunas($ketiga, $operasional, 25_000, CarbonImmutable::parse('2026-11-22 10:00:00', 'Asia/Jakarta'));
+        $this->buatSedekahLunas($rahasia, $operasional, 50_000, CarbonImmutable::parse('2026-11-23 11:00:00', 'Asia/Jakarta'), true);
+        $this->buatSedekahLunas($pertama, $operasional, 100_000, CarbonImmutable::parse('2026-11-24 09:00:00', 'Asia/Jakarta'));
+
+        SedekahQris::create([
+            'referensi' => 'SQ-01BRDMNG01',
+            'user_id' => $menunggu->id,
+            'dana_id' => $operasional->id,
+            'nominal' => 200_000,
+            'qr_content' => '000201',
+            'status' => StatusSedekahQris::Menunggu,
+            'sembunyikan_nama' => false,
+            'kedaluwarsa_at' => CarbonImmutable::parse('2026-11-25 10:15:00', 'Asia/Jakarta'),
+        ]);
+
+        $response = $this->get('/');
+
+        $response->assertOk()
+            ->assertSeeInOrder([
+                'Donatur terbaru',
+                'Semua',
+                'Donatur Pertama',
+                'Rp100.000',
+                'Hamba Allah',
+                'Rp50.000',
+                'Donatur Ketiga',
+                'Rp25.000',
+            ])
+            ->assertDontSee('Donatur Tertua')
+            ->assertDontSee('Rp15.000')
+            ->assertDontSee('Donatur Rahasia')
+            ->assertDontSee('Donatur Menunggu');
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('donatur'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Semua\s*<\/a>/',
+            $response->getContent(),
+        );
+    }
+
+    public function test_donatur_kosong_tidak_tampil(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        $operasional = Dana::query()->where('kode', 'operasional')->firstOrFail();
+        $menunggu = User::factory()->create(['name' => 'Jamaah Menunggu']);
+
+        SedekahQris::create([
+            'referensi' => 'SQ-01BRDMNG02',
+            'user_id' => $menunggu->id,
+            'dana_id' => $operasional->id,
+            'nominal' => 50_000,
+            'qr_content' => '000201',
+            'status' => StatusSedekahQris::Menunggu,
+            'sembunyikan_nama' => false,
+            'kedaluwarsa_at' => CarbonImmutable::parse('2026-11-25 10:15:00', 'Asia/Jakarta'),
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSee('Donatur terbaru')
+            ->assertDontSee('aria-labelledby="donatur-terbaru"', false);
     }
 
     public function test_beranda_menampilkan_kampanye_teratas(): void
@@ -234,20 +360,21 @@ class BerandaTest extends TestCase
 
         $response->assertOk()
             ->assertSeeInOrder([
-                'Kas Masjid',
-                'Infaq dan Donasi',
+                'Sedekah',
                 'Atap dan Menara',
+                'Donasi',
                 'Rp150.000.000',
-                'terkumpul dari target',
+                'dari',
                 'Rp450.000.000',
-                'Infaq sekarang',
+                'Sedekah lewat QRIS',
             ])
             ->assertSee('role="progressbar"', false)
             ->assertSee('aria-valuenow="33"', false)
-            ->assertSee('aria-valuetext="Rp150.000.000 terkumpul dari target Rp450.000.000"', false)
-            ->assertSee('<span class="font-semibold text-neutral-900">Rp150.000.000</span> terkumpul dari target <span class="font-semibold text-neutral-900">Rp450.000.000</span>', false)
-            ->assertSee('bg-emas', false)
-            ->assertSee('tabular-nums', false)
+            ->assertSee('aria-valuetext="Rp150.000.000 dari Rp450.000.000"', false)
+            ->assertSee('<b>Rp150.000.000</b> dari <b>Rp450.000.000</b>', false)
+            ->assertSee('href="'.route('donasi').'"', false)
+            ->assertSee('progres-isi', false)
+            ->assertSee('angka', false)
             ->assertDontSee('Target tercapai')
             ->assertDontSee('Renovasi Tempat Wudhu')
             ->assertDontSee('Mutasi Hamba Allah');
@@ -264,8 +391,8 @@ class BerandaTest extends TestCase
 
         $tercapai->assertOk()
             ->assertSee('aria-valuenow="100"', false)
-            ->assertSee('aria-valuetext="Rp480.000.000 terkumpul dari target Rp450.000.000"', false)
-            ->assertSee('<span class="font-semibold text-neutral-900">Rp480.000.000</span> terkumpul dari target <span class="font-semibold text-neutral-900">Rp450.000.000</span> · Target tercapai', false);
+            ->assertSee('aria-valuetext="Rp480.000.000 dari Rp450.000.000 · Target tercapai"', false)
+            ->assertSee('<b>Rp480.000.000</b> dari <b>Rp450.000.000</b> · Target tercapai', false);
     }
 
     public function test_beranda_tanpa_kampanye_hanya_tombol(): void
@@ -295,9 +422,9 @@ class BerandaTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk()
-            ->assertSee('Infaq dan Donasi')
-            ->assertSee('Infaq sekarang')
-            ->assertSee('href="'.route('donasi').'"', false)
+            ->assertSee('Sedekah')
+            ->assertSee('Sedekah lewat QRIS')
+            ->assertSee('href="'.Sedekah::getUrl().'"', false)
             ->assertDontSee('role="progressbar"', false)
             ->assertDontSee('Target tercapai')
             ->assertDontSee('Kampanye Tidak Aktif')
@@ -324,13 +451,15 @@ class BerandaTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk()
-            ->assertDontSee('Kegiatan Terdekat')
-            ->assertDontSee('Lihat semua kegiatan')
-            ->assertDontSee('Lihat semua kabar')
+            ->assertDontSee('Kegiatan terdekat')
+            ->assertDontSee('Kabar terbaru')
+            ->assertDontSee('Semua kegiatan')
+            ->assertDontSee('Semua kabar')
             ->assertDontSee('Kegiatan Tersembunyi Beranda')
             ->assertDontSee('Kabar Tersembunyi Beranda');
 
-        $this->assertDoesNotMatchRegularExpression('/<h2\b[^>]*>.*?Kabar\s*<\/h2>/s', $response->getContent());
+        $this->assertDoesNotMatchRegularExpression('/<h2\b[^>]*>.*?Kegiatan terdekat\s*<\/h2>/s', $response->getContent());
+        $this->assertDoesNotMatchRegularExpression('/<h2\b[^>]*>.*?Kabar terbaru\s*<\/h2>/s', $response->getContent());
     }
 
     public function test_kegiatan_terdekat_tampil_sebelum_kas_masjid_dengan_hari_ini_besok_libur_dan_batas_5(): void
@@ -374,6 +503,8 @@ class BerandaTest extends TestCase
 
         $jumat = Kegiatan::factory()->create([
             'judul' => 'Kajian Jumat Pagi',
+            'tempat' => null,
+            'pemateri' => 'Ustadz Fulan',
             'mulai' => '2026-11-27',
             'jam' => '08:00',
             'tampil' => true,
@@ -425,23 +556,34 @@ class BerandaTest extends TestCase
         $response->assertOk()
             ->assertSeeInOrder([
                 'Lima waktu sholat hari ini',
-                'Kegiatan Terdekat',
+                'Kegiatan terdekat',
+                '25',
+                'Rab',
                 $hariIni->judul,
                 'Hari ini',
                 '18.30',
+                'Masjid Bukit Palma',
+                '26',
+                'Kam',
                 $besok->judul,
                 'Besok',
                 '09.00',
+                'Halaman Masjid',
+                '27',
+                'Jum',
                 $jumat->judul,
-                'Jumat, 27 November 2026',
+                '08.00',
+                'Ustadz Fulan',
+                '28',
+                'Sab',
                 $sabtu->judul,
-                'Sabtu, 28 November 2026',
+                '29',
+                'Min',
                 $ahadLibur->judul,
-                'Ahad, 29 November 2026',
                 'Libur',
-                'Pemateri berhalangan',
-                'Lihat semua kegiatan',
-                'Kas Masjid',
+                'Ruang Utama',
+                'Alasan Libur: Pemateri berhalangan',
+                'Sedekah',
             ])
             ->assertDontSee("ba'da Subuh")
             ->assertDontSee($keenam->judul)
@@ -457,7 +599,7 @@ class BerandaTest extends TestCase
             $response->getContent(),
         );
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('kegiatan'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Lihat semua kegiatan\b/',
+            '/<a\b(?=[^>]*href="'.preg_quote(route('kegiatan'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Semua\s*<\/a>/',
             $response->getContent(),
         );
     }
@@ -525,19 +667,20 @@ class BerandaTest extends TestCase
         $response->assertOk()
             ->assertSeeInOrder([
                 'Lima waktu sholat hari ini',
-                'Kegiatan Terdekat',
-                'Lihat semua kegiatan',
-                'Kabar',
+                'Kegiatan terdekat',
+                'Kabar terbaru',
+                '20',
+                'Nov',
                 $sematHariIni->judul,
-                '20 November 2026',
+                '10',
+                'Nov',
                 $sematLama->judul,
-                '10 November 2026',
+                '25',
+                'Nov',
                 $sematLewatTerbaru->judul,
-                '25 November 2026',
-                'Lihat semua kabar',
-                'Kas Masjid',
-                'Infaq dan Donasi',
+                'Sedekah',
             ])
+            ->assertSee('<time datetime="2026-11-20T09:00:00+07:00">', false)
             ->assertDontSee($biasaKeempat->judul)
             ->assertDontSee($biasaLama->judul)
             ->assertDontSee($tersembunyi->judul);
@@ -547,7 +690,7 @@ class BerandaTest extends TestCase
             $response->getContent(),
         );
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('kabar'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Lihat semua kabar\b/',
+            '/<a\b(?=[^>]*href="'.preg_quote(route('kabar'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Semua\s*<\/a>/',
             $response->getContent(),
         );
 
@@ -590,10 +733,35 @@ class BerandaTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSeeInOrder([
-                'Kegiatan Terdekat',
+                'Kegiatan terdekat',
+                '24',
+                'Sel',
                 'Qiyamul Lail Kemarin',
-                'Selasa, 24 November 2026',
                 '23.30',
             ]);
+    }
+
+    private function buatSedekahLunas(
+        User $user,
+        Dana $dana,
+        int $nominal,
+        CarbonImmutable $lunasAt,
+        bool $sembunyikanNama = false,
+    ): SedekahQris {
+        static $urutan = 0;
+        $urutan++;
+
+        return SedekahQris::create([
+            'referensi' => sprintf('SQ-01BRDLNS%04d', $urutan),
+            'user_id' => $user->id,
+            'dana_id' => $dana->id,
+            'nominal' => $nominal,
+            'qr_content' => '000201',
+            'status' => StatusSedekahQris::Lunas,
+            'sembunyikan_nama' => $sembunyikanNama,
+            'kedaluwarsa_at' => $lunasAt->addMinutes(15),
+            'lunas_at' => $lunasAt,
+            'sumber_lunas' => 'simulasi',
+        ]);
     }
 }
