@@ -1,0 +1,319 @@
+# Redesain 1: Beranda Atap Sujud + kerangka publik — rencana
+
+- **Branch:** `redesain-1-beranda` (dibuat Claude dari `main` `0fa1fc2`)
+- **Status:** siap dikerjakan AG
+- **Keputusan sumber:** spek `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` bagian C (#12)
+  dan E9–E11 (grilling 2026-12-01, disetujui pemilik); kontrak arah
+  `.impeccable/surfaces/resources-views-pages-beranda-blade-php.md`.
+
+## Konteks untuk AG
+
+Website Masjid Bukit Palma (Laravel 13, Livewire 4 dengan `wire:navigate`, Tailwind 4, Alpine bawaan Livewire)
+mendapat identitas visual baru bernama **Atap Sujud**. Tahap ini membangun (a) **kerangka bersama semua halaman
+publik**: kop, menu atas desktop, bilah bawah HP, lembar "Lainnya", penutup, token warna batu, dua huruf baru,
+mode terang/gelap; dan (b) **Beranda baru penuh**. Halaman publik lain hanya ikut token (warna dan huruf) tanpa
+ditata ulang; Dasbor (Filament) tidak diubah.
+
+**Sumber visual = prototipe yang disetujui pemilik:** `.impeccable/mocks/decision/atap-sujud-v10.html` (berkas
+lokal, tidak di git; buka dan baca seluruhnya sebelum task UI). CSS dan JS di prototipe itu adalah acuan yang
+dipindahkan ke aplikasi, bukan dirancang ulang: nilai warna, ukuran, kurva garis atap, menara, jarak lampu,
+mesin langit, dan animasi pembuka disalin apa adanya kecuali rencana ini menyebut lain. Yang **tidak** disalin
+dari prototipe: pilihan nominal Sedekah (`.nominal`, diganti satu tombol), tautan demo di penutup, paragraf
+"Prototipe — ... data contoh", parameter `?menara=` dan `?tema=`, logo palsu (`.logo` lingkaran CSS; pakai
+`public/images/logo-mbp.webp` seperti layout sekarang), Google Fonts (huruf sudah di-host sendiri).
+
+Isi kontrak arah yang mengikat (ringkas): satu garis atap membelah layar Beranda; di atasnya langit yang
+warnanya mengikuti ketinggian matahari menurut jadwal sholat; lima waktu sholat menempel di garis sebagai lampu,
+yang berikutnya menyala emas dan jamnya lebih besar, yang lewat redup; di bawah garis satu permukaan batu tanpa
+kartu, bagian dipisah jarak dan garis tipis; satu-satunya bidang gelap di bawah atap adalah pita Sedekah grafit;
+hijau hanya di logo; tanpa foto stok, tanpa matahari/bulan, tanpa gelombang hiasan di bagian lain.
+
+**Berkas wajib dibaca dulu:** prototipe di atas, `resources/views/layouts/app.blade.php`,
+`resources/views/pages/⚡beranda.blade.php`, `resources/css/app.css`, `resources/js/app.js`,
+`tests/Feature/BerandaTest.php`, `tests/Feature/PublicPagesTest.php`.
+
+**Aturan repo:**
+
+- Git: hanya `git add` + `git commit` di branch `redesain-1-beranda`; conventional commits; tanpa
+  `Co-Authored-By`/`Generated with`/atribusi AI. Tanpa push, merge, rebase, reset, amend.
+- Tes, lint, dan build hanya di VM lewat `scripts/vm-test.sh` (skill `ag-execute`, "Tes di VM"). `--js`
+  menjalankan tes JS (`node --test resources/js/*.test.js`, Node 22, tanpa dependensi npm baru). Suite penuh
+  (tanpa argumen) = tes JS + `php artisan test` + Pint.
+- Satu cara per hal: Tailwind 4 yang sudah ada, tanpa dependensi baru (npm maupun composer). CSS khusus
+  ditulis di `resources/css/app.css` memakai token `@theme`; JS di `resources/js/`.
+- Teks antarmuka bahasa Indonesia. Waktu selalu WIB (`Asia/Jakarta`), juga di JS (`Intl.DateTimeFormat` dengan
+  `timeZone: 'Asia/Jakarta'`), karena perangkat jamaah bisa salah zona.
+- Aksesibilitas: target sentuh ≥ 44px, fokus terlihat (`outline` emas 3px seperti prototipe), kontras teks
+  ≥ 4.5:1, gerak hanya dalam `@media (prefers-reduced-motion: no-preference)`, jam yang berdetak **tanpa**
+  `aria-live`.
+- Nama waktu di Beranda mengikuti prototipe: **Subuh, Zuhur, Asar, Maghrib, Isya**; Zuhur menjadi **Jumat** pada
+  hari Jumat. Kunci data `JadwalSholat::hari()` tetap `subuh, terbit, dzuhur, ashar, maghrib, isya`.
+- `modern-web-guidance` dilewati (menggantung di sesi AG); review UI oleh Claude. Skill UI AG yang dipakai:
+  `antislop-ui`, `better-accessibility`.
+- Alpine: komponen didaftarkan di `resources/js/app.js` lewat `document.addEventListener('alpine:init', () =>
+  window.Alpine.data(...))`. Cek urutan muat dengan MCP `context7` (Livewire 4, "Alpine.data with
+  livewire:init/alpine:init"); bila dokumentasi meminta cara lain, ikuti dokumentasi dan catat di log.
+  Interval dan `ResizeObserver` dihentikan di `destroy()` (penting untuk `wire:navigate`).
+
+## Task
+
+### Task 1: Token warna batu dan dua huruf
+
+- **Tujuan:** semua halaman publik memakai permukaan batu, teks tinta, emas pasir, dan huruf Schibsted Grotesk
+  (judul, angka) + Atkinson Hyperlegible Next (teks).
+- **Berkas:** `resources/css/app.css` (ubah), `tests/Feature/PublicPagesTest.php` (tes). Berkas huruf sudah ada
+  di `resources/fonts/` (`schibsted-grotesk-latin{,-ext}.woff2`, `atkinson-hyperlegible-next-latin{,-ext}.woff2`,
+  keduanya huruf variabel: satu berkas per subset untuk semua ketebalan).
+- **Langkah:**
+  1. Tulis tes `test_halaman_publik_memuat_huruf_atap_sujud`. Container tes tidak membangun aset, jadi tes
+     membaca `resources/css/app.css` langsung dan memeriksa ada
+     `font-family: 'Schibsted Grotesk'`, `font-family: 'Atkinson Hyperlegible Next'`, `--color-batu:` dan tidak
+     ada lagi `'Plus Jakarta Sans'`. Harus GAGAL (huruf lama masih dipakai).
+  2. Di `app.css`: ganti dua `@font-face` Plus Jakarta Sans dengan empat `@font-face` (dua keluarga × subset
+     latin/latin-ext, `font-weight: 400 800` untuk Schibsted, `200 800` untuk Atkinson, `font-display: swap`,
+     `unicode-range` sama dengan blok lama untuk subset yang sama). Berkas `plus-jakarta-sans-*.woff2` **tidak
+     dihapus** (dipakai panel Filament lewat `resources/css/panel-font.css`).
+  3. `@theme`: `--font-sans: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif;`,
+     `--font-judul: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;`. Tambah token (nilai
+     `light-dark(terang, gelap)`): `--color-batu: light-dark(#e9e5de, #14151c)`,
+     `--color-batu-2: light-dark(#dcd6cc, #1d1f28)`, `--color-garis: light-dark(#c9c2b6, #30333f)`,
+     `--color-teks: light-dark(#23252b, #ece6dc)`, `--color-redup: light-dark(#5a5650, #a8a8b4)`,
+     `--color-gading: #f4f1ea`, `--color-emas: #d9b98c` (mengganti `#d7aa58`), `--color-emas-terang: #f0d3a0`,
+     `--color-emas-teks: light-dark(#6e4f2a, #d9b98c)`, `--color-aksi: light-dark(#23252b, #d9b98c)`,
+     `--color-aksi-teks: light-dark(#f4f1ea, #1a1612)`, `--color-grafit: #23252b`,
+     `--color-menara: light-dark(#f7f5f0, #cfd2dc)`.
+  4. Petakan ulang skala neutral (agar halaman lain ikut tanpa diubah):
+     `white #f4f1ea/#1d1f28`, `50 #e9e5de/#14151c`, `100 #dcd6cc/#1d1f28`, `200 #c9c2b6/#30333f`,
+     `300 #b5ad9f/#454857`, `400 #8f897f/#6c6e7a`, `500 #6b675f/#8d8e99`, `600 #5a5650/#a8a8b4`,
+     `700 #44423d/#c9c5bd`, `800 #2f3036/#ddd8cf`, `900 #23252b/#ece6dc`, `950 #16171b/#f7f3ec`
+     (format `light-dark(terang, gelap)`).
+  5. `@layer base`: `h1, h2, h3, .angka { font-family: var(--font-judul); }`, `.angka { font-variant-numeric:
+     tabular-nums; }`, `:focus-visible { outline: 3px solid var(--color-emas); outline-offset: 3px; }`,
+     `::selection` memakai emas dengan teks `#1a1612`.
+  6. Token lama `--color-grafit-garis`, `--color-ambang`, `--color-aktif`, `--color-aktif-teks`,
+     `--color-gelombang-garis` dibiarkan di task ini (dihapus di Task 3 bersama CSS Shaf).
+  7. Tes LULUS.
+- **Kriteria selesai:** tes baru lulus; `--filter PublicPagesTest` dan `--filter BerandaTest` tetap lulus.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter PublicPagesTest` lalu `--filter BerandaTest`.
+- **Di luar cakupan:** tata letak apa pun; panel Filament.
+
+### Task 2: Kerangka publik (kop, menu atas, bilah bawah, Lainnya, penutup)
+
+- **Tujuan:** layout publik baru sesuai prototipe dan spek C#12, dipakai semua halaman publik.
+- **Berkas:** `resources/views/layouts/app.blade.php` (ubah), `resources/views/components/kop.blade.php` (baru),
+  `resources/css/app.css` (ubah), `tests/Feature/PublicPagesTest.php` dan `tests/Feature/BerandaTest.php`
+  (sesuaikan tes yang memeriksa menu lama).
+- **Struktur yang dibangun:**
+  - **Kop** (`<x-kop />`): tautan logo (`images/logo-mbp.webp` di alas bulat terang, seperti sekarang) + nama
+    masjid (`config('masjid.nama')`) ke Beranda; menu atas (hanya ≥1080px): Beranda · Jadwal · Kegiatan ·
+    Donasi · Keuangan · Lainnya (tombol); di kanan: tamu → tautan **Masuk** (`route('login')`, gaya `.masuk`
+    prototipe); login → tautan **Dasbor** (inisial nama di lingkaran + "Dasbor",
+    `\App\Filament\Pages\Dasbor\Ringkasan::getUrl()`, tanpa `wire:navigate`). Warna kop memakai
+    `var(--teks-langit, var(--color-teks))` sehingga di Beranda (di dalam langit) ia ikut warna langit dan di
+    halaman lain memakai teks biasa di atas batu.
+  - **Layout:** pada rute `beranda` layout **tidak** merender kop dan tidak membungkus `$slot` (Beranda
+    merender `<x-kop />` sendiri di dalam langit dan mengatur lebarnya sendiri). Rute lain: kop di atas, lalu
+    `<main id="isi">` dengan pembungkus lama (`mx-auto w-full max-w-5xl px-4 py-8 sm:px-6`). Tautan "Langsung ke
+    isi" tetap; Beranda memberi `id="isi"` pada `<main>` miliknya.
+  - **Bilah bawah HP** (`<nav class="bilah" aria-label="Navigasi utama">`, tampil <1080px, fixed bawah, tinggi
+    72px, ikon SVG dari prototipe): Beranda (`beranda`), Jadwal (`jadwal-sholat`), Kegiatan (`kegiatan`, juga
+    aktif di `kegiatan.detail`), Donasi (`donasi*`), Lainnya (tombol `popovertarget="lainnya"`). Tautan pakai
+    `wire:navigate`; yang aktif `aria-current="page"` (detail: `aria-current="true"`). `body` diberi
+    `padding-bottom` setinggi bilah di <1080px.
+  - **Lembar Lainnya** (`<div id="lainnya" popover>`; satu elemen, dibuka dari bilah dan dari menu atas):
+    Keuangan, Kabar, Donatur, Galeri, Profil, Struktur, Kontak, Privasi (masing-masing hanya bila
+    `Route::has(...)`), pemisah, tombol tema (`data-ganti-tema`, markup `.tema-ke-gelap`/`.tema-ke-terang` yang
+    ada sekarang, perilaku di `resources/js/app.js` tidak diubah), lalu untuk akun login tombol **Keluar** (form
+    POST `logout` seperti sekarang). Posisi: <1080px lembar menempel di atas bilah selebar layar (sudut atas
+    membulat); ≥1080px menggantung di bawah kop di kanan, lebar 20rem. Permukaan `--color-batu`, garis
+    `--color-garis`, tautan min-height 44px. Transisi buka/tutup memakai pola `@starting-style` yang sudah ada
+    untuk `.menu-utama` (pindahkan, lalu hapus CSS `.menu-utama`/`.menu-tombol`).
+  - **Penutup** (`<footer class="kaki">`): logo kecil + nama, alamat (`ProfilMasjid::ambil()['alamat']`, hanya
+    bila terisi), `<nav aria-label="Tautan penutup">` Kontak · Struktur · Profil · Privasi (masing-masing bila
+    rute ada). Gaya `.kaki` prototipe.
+- **Langkah:**
+  1. Sesuaikan tes lama dan tulis tes baru di `PublicPagesTest`:
+     `test_bilah_bawah_berisi_lima_tujuan_berurutan` (urutan teks Beranda, Jadwal, Kegiatan, Donasi, Lainnya di
+     dalam `nav.bilah`), `test_lainnya_berisi_tautan_dan_tombol_tema` (Keuangan sebelum Kabar sebelum Donatur
+     ... Privasi; ada `data-ganti-tema`), `test_tamu_melihat_masuk_akun_melihat_dasbor`,
+     `test_keluar_hanya_untuk_akun_login`, `test_penutup_berisi_alamat_dan_tautan`. Tes lama yang memeriksa
+     `aria-controls="menu-utama"`, urutan menu lama, atau tautan penutup lama (Donatur, Galeri di penutup)
+     diubah ke struktur baru dengan maksud yang sama (`wire:navigate`, `aria-current`, alamat dari Profil).
+     Jalankan; harus GAGAL karena markup belum ada.
+  2. Implementasi sesuai struktur di atas. Beranda sementara (sebelum Task 3) harus tetap jalan: di task ini
+     tambahkan `<x-kop />` dan `<main id="isi">` di Beranda lama agar halamannya tidak kehilangan kop.
+  3. Tes LULUS.
+- **Kriteria selesai:** semua tes `PublicPagesTest` lulus; `BerandaTest` lulus (tes menu disesuaikan);
+  `KontenPublikTest`, `KeuanganPublikTest`, `DonasiPublikTest`, `JadwalSholatPageTest`, `PrivasiTest`,
+  `StrukturTest`, `KontakTest`, `DonaturTest` lulus.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "PublicPagesTest|BerandaTest|KontenPublikTest|KeuanganPublikTest|DonasiPublikTest|JadwalSholatPageTest|PrivasiTest|StrukturTest|KontakTest|DonaturTest"`
+- **Di luar cakupan:** isi halaman selain Beranda; Dasbor.
+
+### Task 3: Beranda bagian atas (server): langit, jam, "Menuju …", lima waktu
+
+- **Tujuan:** HTML Beranda bagian atas lengkap dan benar tanpa JS; JS (Task 5) hanya menghidupkannya.
+- **Berkas:** `resources/views/pages/⚡beranda.blade.php` (tulis ulang bagian atas), `resources/css/app.css`
+  (hapus CSS Shaf lama: `.panel-jam`, `.shaf`, `.ambang`, `.lengkung`, `.lampu`, token lama Task 1 langkah 6
+  bila tidak dipakai di tempat lain — cek dengan grep di `resources/` dan `app/`), `tests/Feature/BerandaTest.php`.
+- **Markup** (kelas dari prototipe):
+  ```
+  <div class="langit" data-waktu="…" x-data="atapSujud(@js($this->dataLangit))">
+    <x-kop />
+    <div class="wadah"><section class="jam" aria-labelledby="menuju">
+      <p class="besar angka"><span class="sr-only">Jam sekarang </span><time x-ref="jam">HH:MM</time><small x-ref="detik" aria-hidden="true"></small></p>
+      <h1 class="menuju" id="menuju"><span class="waktu-nama" x-ref="nama">Menuju Asar</span> <span class="sisa" x-ref="sisa">1 jam 12 menit lagi</span></h1>
+      <p class="tanggal">Senin, 23 November 2026 · Surabaya</p>
+    </section></div>
+    <div class="atap buka" x-ref="atap"><ol class="lima-waktu" aria-label="Lima waktu sholat hari ini"> 5 × <li class="titik [lewat|berikut]" [aria-current="time"]>Asar<b>14:46</b></li> </ol></div>
+  </div>
+  <main id="isi"> … (Task 6) </main>
+  ```
+  `data-waktu` = fallback langit tanpa JS (`subuh|siang|asar|maghrib|isya`, aturan sama dengan fungsi `keadaan`
+  prototipe; warna fallback `.langit[data-waktu=…]` dari prototipe baris 21–25). Kota di tanggal: "Surabaya".
+- **Data (Livewire computed):** `dataLangit()` mengembalikan `{ jadwal: {subuh, terbit, zuhur, asar, maghrib,
+  isya} (HH:MM hari ini), subuhBesok: 'HH:MM', jumat: bool, tanggal: 'Y-m-d' }` dari
+  `JadwalSholat::hari()` hari ini dan besok (WIB). Pertahankan logika server yang ada untuk indeks berikutnya,
+  "Subuh besok", dan teks sisa (`sisaWaktu`), dengan nama baru (Zuhur/Jumat, Asar) dan label "Menuju {nama}"
+  (sesudah Isya: "Menuju Subuh besok").
+- **Tanpa JS:** `.lima-waktu` tampil sebagai baris lima kolom rata di bawah garis datar (CSS sederhana: grid 5
+  kolom, nama kecil + jam tebal, berikut emas). Task 5 menambah kelas `digambar` pada `.atap` sesudah SVG
+  terpasang; CSS posisi absolut titik di sepanjang garis hanya berlaku pada `.atap.digambar`.
+- **Langkah:**
+  1. Ubah/tulis tes di `BerandaTest`: `test_menampilkan_sholat_berikutnya_dan_sisa_waktunya` (kini
+     "Menuju Asar", `1 jam 12 menit lagi`, tepat satu `aria-current="time"` pada `<li>` berisi Asar dan jamnya),
+     `test_sesudah_isya_menampilkan_subuh_besok` ("Menuju Subuh besok" + jam subuh besok),
+     `test_hari_jumat_zuhur_menjadi_jumat` (Jumat 2026-11-27: ada "Jumat", tidak ada "Zuhur" di daftar),
+     `test_waktu_yang_lewat_ditandai` (pada jam 15:00: Subuh dan Zuhur ber-kelas `lewat`),
+     `test_data_langit_untuk_js` (atribut `x-data` memuat jam terbit dan subuh besok dari `JadwalSholat`),
+     `test_jam_sekarang_dirender_server` (`<time` berisi HH:MM waktu tes). Harus GAGAL.
+  2. Implementasi. CSS bagian atas (`.langit`, `.jam`, `.atap`, `.titik`, media query 719/720/1080px) disalin
+     dari prototipe ke `app.css`, memakai token Task 1 (mis. `var(--color-batu)` untuk `--batu`). Variabel
+     langit `--l1/--l2/--l3` tetap memakai `@property` seperti prototipe (transisi 1,6 detik).
+  3. Tes LULUS.
+- **Kriteria selesai:** tes di atas lulus; tidak ada lagi kelas `shaf`/`lengkung`/`ambang`/`panel-jam` di
+  `resources/`.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter BerandaTest`
+- **Di luar cakupan:** SVG garis atap, menara, jam berdetak (Task 5); bagian bawah (Task 6).
+
+### Task 4: Mesin langit (JS murni) + tes node
+
+- **Tujuan:** logika langit dan keadaan lima waktu dari prototipe menjadi modul JS murni yang teruji.
+- **Berkas:** `resources/js/langit.js` (baru), `resources/js/langit.test.js` (baru).
+- **Isi `langit.js`** (ESM, tanpa DOM; salin dari prototipe baris 239–293 lalu jadikan fungsi murni yang
+  menerima jadwal sebagai argumen, bukan konstanta global): `menit('HH:MM')`, `tinggiMatahari(n, jadwal)`,
+  `warnaLangit(alt, pagi)`, `pilihTeks(bg)` (gading `#f4f1ea` atau tinta `#10213a`), `keadaan(menitWib,
+  jadwal, jumat)` → `{ lima, berikut, besok, sisa, langit }` (nama Subuh, Zuhur/Jumat, Asar, Maghrib, Isya),
+  `teksSisa(m)` (format sama dengan server: "kurang dari 1 menit lagi", "N menit lagi", "N jam lagi",
+  "N jam M menit lagi" — samakan dengan `sisaWaktu` di Beranda, bukan "Sebentar lagi" prototipe), dan
+  `menitWib(date)` (jam:menit `Asia/Jakarta` lewat `Intl.DateTimeFormat`). Tabel warna `PAGI`/`PETANG` dan
+  `PUNCAK = 75` disalin persis.
+- **Langkah:**
+  1. Tulis `langit.test.js` (`node:test` + `node:assert/strict`) dengan jadwal contoh prototipe
+     (`subuh 03:52, terbit 05:10, zuhur 11:21, asar 14:46, maghrib 17:49, isya 19:03`):
+     `tinggiMatahari` = -20 di subuh, -1 di terbit dan maghrib, 75 di zuhur, -18 di isya (toleransi 0,01);
+     `pilihTeks` memberi gading untuk `#03050f` dan tinta untuk `#f5cf9c`; `keadaan` pada 13:30 → berikut
+     Asar, sisa 76, `teksSisa(76)` = "1 jam 16 menit lagi"; pada 20:00 → `besok` true dan berikut Subuh; dengan
+     `jumat` true nama kedua "Jumat"; `menitWib(new Date('2026-12-01T06:30:00Z'))` = 810.
+     Jalankan `--js`; harus GAGAL (modul belum ada).
+  2. Implementasi `langit.js`.
+  3. Tes LULUS.
+- **Kriteria selesai:** `sh scripts/vm-test.sh --js` → semua lulus, 0 fail.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --js`
+- **Di luar cakupan:** DOM, SVG, Alpine.
+
+### Task 5: Komponen Alpine `atapSujud`: garis atap, menara, lampu, jam berdetak, gerak pembuka
+
+- **Tujuan:** Beranda hidup seperti prototipe: jam berdetak, langit dan lampu berpindah saat waktu lewat,
+  garis atap dan menara tergambar, satu momen pembuka.
+- **Berkas:** `resources/js/atap-sujud.js` (baru), `resources/js/app.js` (impor + daftar komponen),
+  `resources/css/app.css` (CSS `.atap.digambar`, `.titik`, `.buka`/`.ganti`, animasi dari prototipe).
+- **Perilaku** (port dari prototipe baris 295–356, memakai `langit.js`):
+  - `init()`: hitung keadaan dari `menitWib(new Date())`, terapkan langit (`--l1/--l2/--l3`, `--teks-langit`,
+    `--teks-label`, `--aksen-langit` di elemen `.langit`), gambar SVG garis atap + menara di `x-ref="atap"`,
+    pindahkan lima `<li>` yang sudah ada ke posisi di sepanjang garis (`left/top/--miring/--urut`, kelas
+    `lewat`/`berikut`, `aria-current="time"` pada berikutnya) lalu tambah kelas `digambar`. Elemen `<li>`
+    dipakai ulang, tidak dibuat ulang dari string HTML.
+  - Tiap detik: perbarui `HH:MM` dan `:SS` (detik hanya tampil ≥720px lewat CSS). Tiap pergantian menit:
+    perbarui sisa, "Menuju …", langit; bila waktu berikutnya berubah, gambar ulang dan beri kelas `ganti`
+    1,6 detik. Bila tanggal WIB berganti: `Livewire.navigate(location.href)` (jadwal hari baru dari server).
+  - `ResizeObserver` pada `.atap` → gambar ulang. Kelas `buka` dilepas 3,2 detik sesudah init.
+  - Parameter uji di URL (hanya sisi klien, untuk pemeriksaan visual): `?jam=HH:MM` membekukan jam;
+    `?demo=N` berganti waktu tiap N detik melalui daftar `DEMO` prototipe dan menampilkan label "Demo · jam …".
+  - `destroy()`: hentikan semua interval, timeout, dan `ResizeObserver`.
+  - Gerak hanya di `@media (prefers-reduced-motion: no-preference)` (prototipe baris 155–166).
+- **Langkah:**
+  1. Task tanpa tes otomatis baru (perilaku DOM/visual; diperiksa Claude di browser). Pastikan `--js` dan
+     `BerandaTest` tetap lulus dan build Vite berhasil.
+  2. Implementasi.
+- **Kriteria selesai:** `--js` lulus; `--filter BerandaTest` lulus; build berhasil (lihat Verifikasi).
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --js`, `sh scripts/vm-test.sh --filter BerandaTest`, dan build:
+  `ssh -p 22222 vmtest 'cd ~/test/mbp && docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/app -w /app node:22-alpine sh -c "npm ci --no-audit --no-fund -q && npm run build"'`
+  — **perintah ini ditolak izin untuk AG (docker langsung)**; jangan jalankan, tulis di log "build: diperiksa
+  Claude".
+- **Di luar cakupan:** bagian bawah Beranda.
+
+### Task 6: Beranda bagian bawah: Kegiatan, pita Sedekah, Kabar, Donatur
+
+- **Tujuan:** isi di bawah garis atap sesuai prototipe dan E10–E11.
+- **Berkas:** `resources/views/pages/⚡beranda.blade.php`, `resources/css/app.css`, `tests/Feature/BerandaTest.php`.
+- **Susunan:** `<main id="isi" class="wadah"><div class="isi"><div class="kolom-utama">` Kegiatan, Kabar
+  `</div><aside class="kolom-samping">` Sedekah, Donatur `</aside></div></main>`. HP (<720px): urutan tampil
+  Kegiatan → Sedekah → Kabar → Donatur (`display: contents` + `order`, seperti prototipe); ≥720px dua kolom;
+  ≥1080px kolom samping `position: sticky`. Penutup datang dari layout (Task 2).
+  - **Kegiatan terdekat** (`JadwalKegiatan::terdekat()` seperti sekarang; judul bagian "Kegiatan terdekat" +
+    tautan "Semua" ke `kegiatan`): tiap baris `<a class="baris">` ke `kegiatan.detail` dengan blok tanggal
+    (angka tanggal + hari singkat, mis. `03` / `Rab`) dan isi: judul (h3), lalu baris kecil
+    `[Hari ini · |Besok · ]{waktu} · {tempat atau pemateri}`; libur: lencana "Libur" menggantikan waktu dan
+    "Alasan Libur: …" bila ada. Bagian tidak tampil bila kosong.
+  - **Pita Sedekah** (`<section class="sedekah" aria-labelledby="judul-sedekah">`, grafit `#23252b` di terang,
+    `#1f2129` di gelap, teks gading): judul "Sedekah"; bukti kas: "Kas masjid per {31 Oktober 2026}, sudah Tutup
+    Buku: **{Rp…}** · Laporan" (tautan `keuangan`), atau bila belum ada Tutup Buku "Laporan keuangan tampil
+    sesudah Tutup Buku pertama."; bila ada kampanye: satu baris progres (judul kampanye, `progressbar` emas di
+    atas jalur gading 20%, "{Rp terkumpul} dari {Rp target}" dan " · Target tercapai" bila tercapai, tautan
+    "Donasi" ke `donasi`); tombol penuh emas **"Sedekah lewat QRIS"** ke
+    `\App\Filament\Pages\Dasbor\Sedekah::getUrl()` (tanpa `wire:navigate`); untuk tamu catatan kecil "Perlu
+    masuk dengan akun Google." Tanpa pilihan nominal.
+  - **Kabar terbaru** (`Kabar::untukBeranda()`; tautan "Semua" ke `kabar`): baris dengan blok tanggal (angka +
+    bulan singkat dari `created_at` WIB) dan judul; `<time datetime>` tetap ada. Tidak tampil bila kosong.
+  - **Donatur terbaru**: `DaftarDonatur::terbaru(PeriodeDonatur::Semua, now('Asia/Jakarta')->toImmutable(), 3)`;
+    daftar nama (sudah "Hamba Allah" bila disembunyikan) + `Rupiah::format(nominal)`; tautan "Semua" ke
+    `donatur`. Tidak tampil bila kosong.
+- **Langkah:**
+  1. Ubah tes lama yang memeriksa susunan lama (`Kas Masjid`, `Infaq dan Donasi`, `Infaq sekarang`,
+     `Kegiatan Terdekat` sebelum `Kas Masjid`) ke susunan baru dengan maksud yang sama, dan tulis:
+     `test_pita_sedekah_berisi_bukti_kas_dan_tombol_qris` (urutan "Sedekah", tanggal kas, "sudah Tutup Buku",
+     "Sedekah lewat QRIS"; `href` = `Sedekah::getUrl()`), `test_tamu_melihat_catatan_masuk_google`,
+     `test_beranda_menampilkan_tiga_donatur_terbaru` (4 sedekah QRIS lunas → 3 terbaru tampil, yang tertua
+     tidak; satu disembunyikan → "Hamba Allah"; pakai factory/seeder yang dipakai `DonaturTest`),
+     `test_donatur_kosong_tidak_tampil`. Tes kegiatan/kabar/kampanye lama tetap memeriksa perilaku yang sama
+     (Hari ini, Besok, Libur, batas 5, kabar sematkan, batas 3, kampanye teratas). Harus GAGAL.
+  2. Implementasi; CSS dari prototipe (`.isi`, `.bagian`, `.baris`, `.tgl`, `.sedekah`, `.tombol`, `.donatur`,
+     `.status`) memakai token Task 1. Hapus computed/fungsi Beranda yang tidak dipakai lagi.
+  3. Tes LULUS.
+- **Kriteria selesai:** `BerandaTest` lulus seluruhnya; `DonaturTest` lulus.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "BerandaTest|DonaturTest"`
+- **Di luar cakupan:** halaman Donasi, Donatur, Kegiatan, Kabar (tidak ditata ulang).
+
+### Task 7: suite penuh
+
+- **Verifikasi (VM):** `sh scripts/vm-test.sh` (tes JS + suite penuh + Pint).
+- **Kriteria selesai:** 0 failed, Pint bersih; angka passed/skipped PHP dan pass JS dicatat di log.
+
+### Langkah Claude sesudah AG (bukan untuk AG)
+
+- Build Vite di VM, render Camoufox 360×760, 390×844, 820×1180, 1440×900, terang/gelap, `?jam=` beberapa
+  waktu dan hari Jumat; bandingkan dengan prototipe v10; `better-interface`, `better-accessibility`,
+  `antislop-ui`; finish review impeccable (`impeccable-finish-reviewer`) lalu `DESIGN.md` ditulis ulang oleh
+  `impeccable-documenter` (mengganti arah lama "Shaf").
+
+## Log eksekusi
+
+<!-- Diisi AG, satu baris per task, ditambah di bawah (jangan menyunting baris lama):
+- Task N: SELESAI | commit <sha7> | `<perintah tes>` → <ringkasan tes> | <catatan singkat>
+- Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
+- Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
+
+## Review
+
+<!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
+- R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
