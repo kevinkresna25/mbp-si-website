@@ -82,3 +82,17 @@ Disetujui pemilik ("okee ya aku udah oke"). Dikerjakan sebelum redesain (bagian 
 | D7 | Pendaftaran Relawan bertahap: banyak baris sekaligus berstatus Draf (bebas diubah/dihapus, belum dihitung relawan, ekor tidak dicatat untuknya); Verifikasi menampilkan ringkasan "006 → nama" lalu mengunci (nomor permanen, relawan aktif; sesudahnya hanya aktif/nonaktif). Yang memverifikasi boleh orang yang sama. |
 | D8 | Nomor dipilih sendiri dari 001–999 kecuali berakhiran 00 atau 50; tidak bentrok dengan relawan terverifikasi (aktif/nonaktif) atau draf lain; isian menyarankan nomor kosong terkecil; nomor terverifikasi tidak pernah dipakai ulang. Biaya penyedia tidak menggeser ekor (donasi dicatat sebesar yang dibayar penyumbang); ekor kebetulan ditangani terima/tolak relawan. Nomor relawan contoh yang sudah ada tidak diubah. |
 | D9 | Yang bisa didaftarkan hanya Jamaah dengan akun dan Data Diri lengkap; satu orang satu nomor; pilihan bisa dicari nama dan menampilkan nama + alamat. |
+
+## E. Ronde arah visual (2026-12-01, belum dikunci)
+
+Disimpan atas permintaan pemilik sebelum melihat gaya lain; belum menjadi kontrak arah.
+
+| # | Catatan |
+|---|---|
+| E1 | Batasan dari pemilik (dikonfirmasi): warna bersumber dari bangunan ASC tapi dipakai dengan cara baru (bukan salinan Shaf); huruf boleh diganti; hindari kesan template dan ramai, tetap profesional dan rapi. Hijau hanya di logo. |
+| E2 | Undian 1 (`impeccable concept-seed`, seed:cc7323eed82a8ac3): Roster (hasil undian), Sarung (pilihan Claude). Pemilik minta pilihan lain. |
+| E3 | Undian ulang 1: **Panel Mihrab** (relung berukir bercahaya hangat dari interior ASC, lampu garis sebagai pembatas, satu relung per layar) — pemilik "oke", tapi tidak suka putih polos. Alternatif ronde ini: Langit Lima Waktu, Kopiah dan Benang Emas, Aplikasi Hangat. |
+| E4 | Warna kandidat Panel Mihrab, diambil dari piksel render ASC (kontras teks lolos WCAG AA): terang **Batu Mihrab** — batu `#d6cdc2`, panel `#b4a89c`, emas pasir `#d9b98c`/`#b4906c`, cokelat bingkai mihrab `#483c30` (tombol, bilah bawah), teks `#2b241d`, teks redup `#5a4e42`; gelap **Malam Bukit Palma** — `#14151c`, panel `#262833`, teks `#ece6dc`, redup `#a8a8b4`, emas `#c9a77c`. Pembanding: Marmer Greige, Mihrab Malam, Biru Kajian (`#1d2843`). Pemilik belum memilih. |
+| E5 | Huruf kandidat: Schibsted Grotesk (judul, angka) + Atkinson Hyperlegible Next (teks); saran `ui-ux-pro-max` (Outfit, Poppins) ditolak karena huruf bawaan yang terlalu umum. |
+| E6 | Pola dari Mobbin untuk dipakai saat membangun: jam besar + hitung mundur (Lapse, Structured), kurva hari (Lumy), nominal siap pilih + isian sendiri + QR berbatas waktu (Polarsteps, Jobber, Shopee QRIS), baris acara dengan blok tanggal (Nextdoor). |
+| E7 | Sketsa HP tiap kartu (lokal, tidak di git): `.impeccable/mocks/decision/` (`mihrab*.html`, `roster.html`, `langit.html`, `kopiah.html`, `aplikasi-hangat.html`, payload `payload-2026-12-01*.json`). |
