@@ -248,6 +248,17 @@ class PublicPagesTest extends TestCase
         $this->assertStringNotContainsString('Jl. Bukit Palma Blok E9 No. 1, Surabaya', $headerKosong);
     }
 
+    public function test_halaman_publik_memuat_huruf_atap_sujud(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        $this->assertIsString($css);
+        $this->assertStringContainsString("font-family: 'Schibsted Grotesk'", $css);
+        $this->assertStringContainsString("font-family: 'Atkinson Hyperlegible Next'", $css);
+        $this->assertStringContainsString('--color-batu:', $css);
+        $this->assertStringNotContainsString("'Plus Jakarta Sans'", $css);
+    }
+
     private function ambilBagian(string $html, string $tag): string
     {
         $cocok = [];
