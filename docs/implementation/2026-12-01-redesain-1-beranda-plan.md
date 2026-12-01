@@ -52,7 +52,9 @@ hijau hanya di logo; tanpa foto stok, tanpa matahari/bulan, tanpa gelombang hias
   di sesi AG; `antislop` memeriksa berkas pengaturan dengan perintah yang ditolak izin); review UI oleh Claude.
   Untuk Task 2, 3, 5, 6 baca hanya
   `C:\Users\Kevin Kresna\.gemini\config\skills\better-accessibility\SKILL.md`. Task 1 dan 4 tanpa skill UI.
-  Folder `~/.gemini/skills/` dan perintah yang memuat `$env:` tidak diizinkan; jangan dipakai.
+  Folder `~/.gemini/skills/` dan perintah yang memuat `$` (mis. `$env:`, `-CaseSensitive:$false`) ditolak
+  izin dan menghentikan run; untuk mencari teks pakai `rg "pola" <path>` atau `git grep -n "pola"`.
+- Review Task 1 dikerjakan Claude (reviewer AG terhenti oleh perintah yang ditolak izin).
 - Alpine: komponen didaftarkan di `resources/js/app.js` lewat `document.addEventListener('alpine:init', () =>
   window.Alpine.data(...))`. Cek urutan muat dengan MCP `context7` (Livewire 4, "Alpine.data with
   livewire:init/alpine:init"); bila dokumentasi meminta cara lain, ikuti dokumentasi dan catat di log.
