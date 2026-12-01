@@ -320,6 +320,7 @@ hijau hanya di logo; tanpa foto stok, tanpa matahari/bulan, tanpa gelombang hias
 - Di luar cakupan terlihat: scripts/vm-test.sh:22 selalu menjalankan `docker build` tanpa `--pull=false` sehingga gagal `dial tcp ...:443: i/o timeout` ke `registry-1.docker.io` (tidak disentuh)
 - Task 1: BLOCKED | `git status` menunjukkan perubahan belum di-commit yang bukan milik sesi ini pada `.impeccable/config.json` (penambahan pengecualian `schibsted grotesk` dan `atkinson hyperlegible next` pada `2026-12-01T13:56:25Z`), sehingga tertahan di langkah 2 `ag-execute` sebelum verifikasi VM atas `7abd3ce`/`611965e`: pilih (A) Claude commit atau bersihkan `.impeccable/config.json` dulu sebelum menjalankan ulang Task 1, atau (B) izinkan AG melanjutkan verifikasi Task 1 meski `.impeccable/config.json` masih modified di working tree?
   - Jawaban Claude: (A) `.impeccable/config.json` sudah di-commit Claude; tree bersih. Lanjutkan verifikasi Task 1.
+- Task 1: SELESAI | commit 611965e | `sh scripts/vm-test.sh --filter PublicPagesTest` → Tests: 10 passed (116 assertions); `sh scripts/vm-test.sh --filter BerandaTest` → Tests: 12 passed (75 assertions) | tes merah di 7abd3ce; verifikasi VM pada HEAD 0f0d7974 (memakai fallback image mbp-test:php84)
 
 ## Review
 
