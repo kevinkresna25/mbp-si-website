@@ -1,0 +1,151 @@
+// Puncak matahari Desember di Surabaya hampir tegak lurus.
+export const PUNCAK = 75;
+
+// Warna [atas, tengah, bawah] per ketinggian matahari. Pagi lebih jernih; petang lebih merah (syafaq ahmar).
+export const PAGI = [
+    [-60, '#03050f', '#070b1f', '#0f1733'],
+    [-20, '#060a1c', '#111a3d', '#2a3366'],
+    [-12, '#0d1636', '#283066', '#5d568a'],
+    [-6, '#1b2a5c', '#4a4f8a', '#b07a9e'],
+    [-1, '#2c4a85', '#7f86b8', '#f2a37e'],
+    [6, '#3f73b0', '#8db4dc', '#f5cf9c'],
+    [20, '#2f78c0', '#5d9fd6', '#a9cfee'],
+    [40, '#1f6fbd', '#4a98d8', '#94c7ef'],
+    [75, '#1767b8', '#3f92d6', '#86c1ee'],
+];
+
+export const PETANG = [
+    [-60, '#03050f', '#070b1f', '#0f1733'],
+    [-18, '#050816', '#0e1430', '#1d2246'],
+    [-12, '#0a0f26', '#241d40', '#4a2a3a'],
+    [-6, '#1a2050', '#4a2f5c', '#a8483a'],
+    [-1, '#2a3a72', '#7a5378', '#e86a3a'],
+    [6, '#3d6aa6', '#b08a86', '#f2a65a'],
+    [20, '#2f78c0', '#5d9fd6', '#a9cfee'],
+    [40, '#1f6fbd', '#4a98d8', '#94c7ef'],
+    [75, '#1767b8', '#3f92d6', '#86c1ee'],
+];
+
+const FORMAT_WIB = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+});
+
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const keHex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+const lerp = (a, b, f) => a + (b - a) * f;
+
+const lum = (h) => {
+    const c = hex(h).map((v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+
+const kontras = (a, b) => {
+    const x = lum(a);
+    const y = lum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+
+/** Konversi string 'HH:MM' menjadi jumlah menit sejak 00:00. */
+export function menit(jam) {
+    const [h, m] = jam.split(':').map(Number);
+    return h * 60 + m;
+}
+
+/** Menit sejak 00:00 WIB (Asia/Jakarta), terlepas dari zona perangkat. */
+export function menitWib(date = new Date()) {
+    const bagian = FORMAT_WIB.formatToParts(date);
+    const jam = Number(bagian.find((p) => p.type === 'hour').value);
+    const sisa = Number(bagian.find((p) => p.type === 'minute').value);
+    return jam * 60 + sisa;
+}
+
+/** Perkiraan ketinggian matahari (derajat) dari jadwal sholat hari ini. */
+export function tinggiMatahari(n, jadwal) {
+    const S = menit(jadwal.subuh);
+    const T = menit(jadwal.terbit);
+    const Z = menit(jadwal.zuhur);
+    const M = menit(jadwal.maghrib);
+    const I = menit(jadwal.isya);
+    const tengahMalam = (I + S + 1440) / 2;
+
+    if (n < S) {
+        const m = n + 1440;
+        return m < tengahMalam
+            ? lerp(-18, -60, (m - I) / (tengahMalam - I))
+            : lerp(-60, -20, (m - tengahMalam) / (S + 1440 - tengahMalam));
+    }
+    if (n < T) return lerp(-20, -1, (n - S) / (T - S));
+    if (n < Z) return -1 + (PUNCAK + 1) * Math.sin(((n - T) / (Z - T)) * (Math.PI / 2));
+    if (n < M) return -1 + (PUNCAK + 1) * Math.cos(((n - Z) / (M - Z)) * (Math.PI / 2));
+    if (n < I) return lerp(-1, -18, (n - M) / (I - M));
+
+    return n < tengahMalam ? lerp(-18, -60, (n - I) / (tengahMalam - I)) : -60;
+}
+
+/** Gradien langit [atas, tengah, bawah] berdasarkan ketinggian matahari dan fase pagi/petang. */
+export function warnaLangit(alt, pagi) {
+    const tabel = pagi ? PAGI : PETANG;
+    const i = tabel.findIndex((r) => r[0] >= alt);
+    if (i <= 0) return tabel[Math.max(i, 0)].slice(1);
+
+    const a = tabel[i - 1];
+    const b = tabel[i];
+    const f = (alt - a[0]) / (b[0] - a[0]);
+
+    return [1, 2, 3].map((k) => {
+        const x = hex(a[k]);
+        const y = hex(b[k]);
+        return keHex(x.map((v, j) => v + (y[j] - v) * f));
+    });
+}
+
+/** Pilih warna teks gading atau tinta dengan rasio kontras lebih tinggi terhadap latar. */
+export function pilihTeks(bg) {
+    return kontras('#f4f1ea', bg) >= kontras('#10213a', bg) ? '#f4f1ea' : '#10213a';
+}
+
+/** Hitung daftar lima waktu, indeks sholat berikutnya, sisa menit, dan fallback fase langit. */
+export function keadaan(n, jadwal, jumat = false) {
+    const lima = [
+        ['Subuh', jadwal.subuh],
+        [jumat ? 'Jumat' : 'Zuhur', jadwal.zuhur],
+        ['Asar', jadwal.asar],
+        ['Maghrib', jadwal.maghrib],
+        ['Isya', jadwal.isya],
+    ];
+    let berikut = lima.findIndex(([, j]) => menit(j) > n);
+    const besok = berikut < 0;
+    if (besok) berikut = 0;
+
+    const sisa = Math.ceil(menit(lima[berikut][1]) + (besok ? 1440 : 0) - n);
+    const langit =
+        n < menit(jadwal.subuh) || n >= menit(jadwal.isya)
+            ? 'isya'
+            : n < menit(jadwal.terbit)
+              ? 'subuh'
+              : n < menit(jadwal.asar)
+                ? 'siang'
+                : n < menit(jadwal.maghrib)
+                  ? 'asar'
+                  : 'maghrib';
+
+    return { lima, berikut, besok, sisa, langit };
+}
+
+/** Format sisa menit menuju sholat berikutnya agar identik dengan sisaWaktu di server. */
+export function teksSisa(m) {
+    if (m < 1) return 'kurang dari 1 menit lagi';
+    const total = Math.floor(m);
+    const jam = Math.floor(total / 60);
+    const sisa = total % 60;
+
+    if (jam === 0) return `${sisa} menit lagi`;
+    if (sisa === 0) return `${jam} jam lagi`;
+    return `${jam} jam ${sisa} menit lagi`;
+}
