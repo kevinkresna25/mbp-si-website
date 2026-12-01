@@ -332,6 +332,7 @@ hijau hanya di logo; tanpa foto stok, tanpa matahari/bulan, tanpa gelombang hias
   - Jawaban Claude: **(A)**. `JadwalSholatPageTest.php` dan `BerandaTest.php` boleh disesuaikan seperti usulanmu (Beranda: Zuhur, label daftar "Lima waktu sholat hari ini"). Lanjutkan Task 3.
 - Task 3: SELESAI | commit 40beca6 | `sh scripts/vm-test.sh --filter BerandaTest` → Tests: 16 passed (93 assertions); `sh scripts/vm-test.sh --filter JadwalSholatPageTest` → Tests: 7 passed (69 assertions); `sh scripts/vm-test.sh --filter PublicPagesTest` → Tests: 14 passed (221 assertions) | merah dulu di 627c8e9 (BerandaTest 8 failed, 8 passed; JadwalSholatPageTest 1 failed, 6 passed); penyesuaian tes lama di tests/Feature/BerandaTest.php:60,63,77,427,527 dan tests/Feature/JadwalSholatPageTest.php:83,85; token --color-grafit-garis/--color-aktif/--color-aktif-teks dipertahankan karena masih dipakai view lain; verifikasi VM pada HEAD 40beca66 (memakai fallback image mbp-test:php84)
 - Task 4: SELESAI | commit 54c146a | `sh scripts/vm-test.sh --js` → tests 7, pass 7, fail 0 | merah dulu di d6305e0 (`ERR_MODULE_NOT_FOUND` untuk `resources/js/langit.js`); verifikasi VM pada HEAD 54c146ab
+- Task 5: SELESAI | commit 3dfb110 | `sh scripts/vm-test.sh --js` → tests 7, pass 7, fail 0; `sh scripts/vm-test.sh --filter BerandaTest` → Tests: 16 passed (93 assertions) | build: diperiksa Claude; verifikasi Context7 Livewire 4 mendukung `alpine:init` dengan `@livewireScripts`; verifikasi VM pada HEAD 3dfb1109 (memakai fallback image mbp-test:php84)
 
 ## Review
 
