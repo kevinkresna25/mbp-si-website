@@ -57,10 +57,10 @@ class BerandaTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk();
-        $response->assertSee('Sholat berikutnya');
+        $response->assertSee('Menuju Asar');
         $response->assertSee('1 jam 12 menit lagi');
         $this->assertMatchesRegularExpression(
-            '/<li\b[^>]*aria-current="time"[^>]*>.*?Ashar.*?'.preg_quote($ashar, '/').'.*?<\/li>/s',
+            '/<li\b[^>]*aria-current="time"[^>]*>.*?Asar.*?'.preg_quote($ashar, '/').'.*?<\/li>/s',
             $response->getContent(),
         );
         $this->assertSame(1, substr_count($response->getContent(), 'aria-current="time"'));
@@ -74,8 +74,70 @@ class BerandaTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk();
-        $response->assertSee('Subuh besok');
+        $response->assertSee('Menuju Subuh besok');
         $response->assertSee(JadwalSholat::hari($besok)['subuh']);
+    }
+
+    public function test_hari_jumat_zuhur_menjadi_jumat(): void
+    {
+        $hari = CarbonImmutable::parse('2026-11-27', 'Asia/Jakarta');
+        $zuhur = JadwalSholat::hari($hari)['dzuhur'];
+        Carbon::setTestNow(CarbonImmutable::parse('2026-11-27 10:00', 'Asia/Jakarta'));
+
+        $response = $this->get('/');
+
+        $response->assertOk();
+        $response->assertSee('Menuju Jumat');
+        $this->assertSame(
+            1,
+            preg_match('/<ol\b[^>]*class="[^"]*\blima-waktu\b[^"]*"[^>]*>(.*?)<\/ol>/s', $response->getContent(), $daftar),
+        );
+        $this->assertStringContainsString('Jumat', $daftar[1]);
+        $this->assertStringContainsString($zuhur, $daftar[1]);
+        $this->assertStringNotContainsString('Zuhur', $daftar[1]);
+    }
+
+    public function test_waktu_yang_lewat_ditandai(): void
+    {
+        Carbon::setTestNow(CarbonImmutable::parse('2026-11-23 15:00', 'Asia/Jakarta'));
+
+        $response = $this->get('/');
+
+        $response->assertOk();
+        $html = $response->getContent();
+        $this->assertMatchesRegularExpression('/<li\b[^>]*class="[^"]*\blewat\b[^"]*"[^>]*>\s*Subuh\b/s', $html);
+        $this->assertMatchesRegularExpression('/<li\b[^>]*class="[^"]*\blewat\b[^"]*"[^>]*>\s*Zuhur\b/s', $html);
+    }
+
+    public function test_data_langit_untuk_js(): void
+    {
+        $hari = CarbonImmutable::parse('2026-11-23', 'Asia/Jakarta');
+        $jadwal = JadwalSholat::hari($hari);
+        $subuhBesok = JadwalSholat::hari($hari->addDay())['subuh'];
+        Carbon::setTestNow(CarbonImmutable::parse('2026-11-23 13:30', 'Asia/Jakarta'));
+
+        $response = $this->get('/');
+
+        $response->assertOk();
+        $this->assertSame(
+            1,
+            preg_match('/<div\b[^>]*class="[^"]*\blangit\b[^"]*"[^>]*\bx-data="([^"]*)"/s', $response->getContent(), $cocok),
+        );
+        $atribut = html_entity_decode($cocok[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $this->assertStringStartsWith('atapSujud(', $atribut);
+        $this->assertStringContainsString($jadwal['terbit'], $atribut);
+        $this->assertStringContainsString($subuhBesok, $atribut);
+        $this->assertStringContainsString('2026-11-23', $atribut);
+    }
+
+    public function test_jam_sekarang_dirender_server(): void
+    {
+        Carbon::setTestNow(CarbonImmutable::parse('2026-11-23 13:30', 'Asia/Jakarta'));
+
+        $response = $this->get('/');
+
+        $response->assertOk();
+        $this->assertMatchesRegularExpression('/<time\b[^>]*>13:30<\/time>/', $response->getContent());
     }
 
     public function test_saldo_kas_menyebut_bulan_dan_status_tutup_buku(): void
@@ -362,7 +424,7 @@ class BerandaTest extends TestCase
 
         $response->assertOk()
             ->assertSeeInOrder([
-                'Jadwal Sholat Hari Ini',
+                'Lima waktu sholat hari ini',
                 'Kegiatan Terdekat',
                 $hariIni->judul,
                 'Hari ini',
@@ -462,7 +524,7 @@ class BerandaTest extends TestCase
 
         $response->assertOk()
             ->assertSeeInOrder([
-                'Jadwal Sholat Hari Ini',
+                'Lima waktu sholat hari ini',
                 'Kegiatan Terdekat',
                 'Lihat semua kegiatan',
                 'Kabar',

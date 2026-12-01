@@ -80,9 +80,9 @@ class JadwalSholatPageTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk();
-        $response->assertSee('Jadwal Sholat Hari Ini');
+        $response->assertSee('Lima waktu sholat hari ini');
         $response->assertSee('Subuh');
-        $response->assertSee('Dzuhur');
+        $response->assertSee('Zuhur');
         $response->assertSee('href="'.route('jadwal-sholat').'"', false);
 
         $content = $response->getContent();
