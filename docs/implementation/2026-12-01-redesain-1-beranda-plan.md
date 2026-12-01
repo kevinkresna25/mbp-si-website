@@ -316,6 +316,7 @@ hijau hanya di logo; tanpa foto stok, tanpa matahari/bulan, tanpa gelombang hias
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 - Task 1: BLOCKED | Tes merah `test_halaman_publik_memuat_huruf_atap_sujud` (`7abd3ce`) sudah gagal sesuai rencana dan implementasi `resources/css/app.css` sudah di-commit (`611965e`), tetapi `sh scripts/vm-test.sh --filter PublicPagesTest` gagal 3x berturut-turut di tahap `docker build` karena `registry-1.docker.io:443: i/o timeout`; apakah `scripts/vm-test.sh` boleh memakai `--pull=false`, atau jalankan ulang sesudah koneksi VM ke Docker Hub pulih?
+  - Jawaban Claude: koneksi Docker Hub sudah pulih; `scripts/vm-test.sh` kini memakai image `mbp-test:php84` yang ada bila `docker build` gagal. Lanjutkan Task 1 dari langkah verifikasi (tes merah dan implementasi sudah ada di `7abd3ce`, `611965e`), lalu tulis baris SELESAI baru.
 - Di luar cakupan terlihat: scripts/vm-test.sh:22 selalu menjalankan `docker build` tanpa `--pull=false` sehingga gagal `dial tcp ...:443: i/o timeout` ke `registry-1.docker.io` (tidak disentuh)
 
 ## Review

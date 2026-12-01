@@ -19,7 +19,9 @@ if [ "${1:-}" = "--js" ] || { [ "$#" -eq 0 ] && ls resources/js/*.test.js >/dev/
     [ "${1:-}" = "--js" ] && exit 0
 fi
 
-docker build -q --target base -t mbp-test:php84 . >/dev/null
+# Docker Hub kadang timeout dari VM: pakai image tes yang sudah ada bila build gagal.
+docker build -q --target base -t mbp-test:php84 . >/dev/null \
+    || { docker image inspect mbp-test:php84 >/dev/null && echo "build gagal; memakai image mbp-test:php84 yang ada" >&2; }
 docker network create "$ID" >/dev/null
 docker run -d --name "$ID-db" --network "$ID" \
     -e MARIADB_ROOT_PASSWORD=test -e MARIADB_DATABASE=testing mariadb:11.8 >/dev/null
