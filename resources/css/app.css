@@ -78,12 +78,28 @@
     --color-neutral-900: light-dark(#23252b, #ece6dc);
     --color-neutral-950: light-dark(#16171b, #f7f3ec);
 
-    /* Token lama Shaf: dibiarkan sampai Task 3. */
+    /* Token sementara untuk halaman lain yang belum ditata ulang ke Atap Sujud. */
     --color-grafit-garis: light-dark(#1f2126, #3a3d44);
-    --color-ambang: light-dark(#1f2126, #5a5d64);
     --color-aktif: light-dark(#1f2126, #f2efe9);
     --color-aktif-teks: light-dark(#f6f3ee, #1f2126);
-    --color-gelombang-garis: light-dark(transparent, #5a5d64);
+}
+
+@property --l1 {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #46536f;
+}
+
+@property --l2 {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #5e6782;
+}
+
+@property --l3 {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #616985;
 }
 
 :root {
@@ -92,6 +108,10 @@
     --tepi: 16px;
     --maks: 1200px;
     --tinggi-bilah: 72px;
+    --keluar: cubic-bezier(0.16, 1, 0.3, 1);
+    --l1: #46536f;
+    --l2: #5e6782;
+    --l3: #616985;
 
     &:has(> head > meta[name='color-scheme'][content='dark']) {
         color-scheme: dark;
@@ -486,104 +506,256 @@
     }
 }
 
-/* Beranda: panel jam berkisi, shaf lima lengkung, garis ambang dengan satu lampu emas. */
-.panel-jam {
-    background-image: repeating-linear-gradient(180deg, transparent 0 17px, rgb(255 255 255 / 0.05) 17px 18px);
+/* Beranda Atap Sujud bagian atas: langit, jam, atap, dan lima titik waktu sholat. */
+.langit {
+    background: linear-gradient(180deg, var(--l1), var(--l2) 60%, var(--l3));
+    color: var(--teks-langit);
+    position: relative;
+    overflow: hidden;
+    --teks-langit: #f4f1ea;
+    --teks-label: #f4f1ea;
+    --aksen-langit: #f0d3a0;
+    transition:
+        --l1 1.6s var(--keluar),
+        --l2 1.6s var(--keluar),
+        --l3 1.6s var(--keluar),
+        color 1.6s;
 }
 
-.shaf,
-.ambang {
-    --celah: 0.375rem;
+/* Langit fallback tanpa JS; stop bawah dijaga kontras teks gading >= 4.5. */
+.langit[data-waktu='subuh'] {
+    --l1: #1d2550;
+    --l2: #3f4577;
+    --l3: #6f6186;
 }
 
-.lengkung {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 0.125rem 0.75rem;
-    padding: 0.75rem 0.875rem;
-    min-inline-size: 0;
-    border: 1.5px solid var(--color-neutral-400);
-    border-radius: 0.75rem;
-    background: var(--color-white);
+.langit[data-waktu='siang'] {
+    --l1: #2a5a8a;
+    --l2: #3f6f9e;
+    --l3: #436d97;
+}
 
-    .nama {
-        font-size: 1rem;
+.langit[data-waktu='asar'] {
+    --l1: #46506f;
+    --l2: #6a6378;
+    --l3: #86684f;
+}
+
+.langit[data-waktu='maghrib'] {
+    --l1: #35305e;
+    --l2: #61456f;
+    --l3: #9a523a;
+}
+
+.langit[data-waktu='isya'] {
+    --l1: #0f1424;
+    --l2: #1c2340;
+    --l3: #2e3656;
+}
+
+.jam {
+    padding-block: 16px 8px;
+    position: relative;
+    z-index: 2;
+}
+
+.jam .menuju {
+    font: 700 1.2rem / 1.3 var(--font-judul);
+    margin-top: 8px;
+    text-wrap: balance;
+}
+
+.jam .waktu-nama {
+    color: var(--aksen-langit);
+    font-size: 1.35rem;
+    font-weight: 800;
+}
+
+.jam .sisa {
+    white-space: nowrap;
+}
+
+.jam .sisa::before {
+    content: '· ';
+}
+
+.jam .besar {
+    display: block;
+    font-family: var(--font-judul);
+    font-weight: 800;
+    font-size: clamp(5.5rem, 27vw, 9rem);
+    line-height: 0.95;
+    letter-spacing: -0.035em;
+    margin-top: 2px;
+}
+
+.jam .besar small {
+    font-size: 0.3em;
+    font-weight: 700;
+    letter-spacing: 0;
+    opacity: 0.7;
+    margin-left: 0.06em;
+}
+
+.jam .besar .segera {
+    font-size: 0.42em;
+    letter-spacing: -0.01em;
+}
+
+.jam .tanggal {
+    color: color-mix(in srgb, currentColor 85%, transparent);
+    font-size: 0.85rem;
+    margin-top: 4px;
+}
+
+.atap {
+    position: relative;
+    margin-top: 4px;
+    z-index: 1;
+    background: var(--color-batu);
+    border-top: 2.5px solid #f7f5f0;
+}
+
+.lima-waktu {
+    list-style: none;
+    margin: 0 auto;
+    max-width: var(--maks);
+    padding: 0 var(--tepi) 16px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.atap.digambar {
+    height: 200px;
+    background: transparent;
+    border-top: 0;
+}
+
+.atap.digambar .lima-waktu {
+    display: block;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+
+.atap svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.titik {
+    position: relative;
+    text-align: center;
+    padding-top: 12px;
+    font: 700 0.72rem / 1.15 var(--font-judul);
+    color: var(--color-redup);
+    white-space: nowrap;
+}
+
+.atap.digambar .titik {
+    position: absolute;
+    transform: translateX(-50%) rotate(var(--miring, 0deg));
+    transform-origin: 50% 0;
+}
+
+.titik b {
+    display: block;
+    font-size: 0.98rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-teks);
+}
+
+.titik::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 22px;
+    height: 5px;
+    border-radius: 3px;
+    transform: translate(-50%, -50%);
+    background: color-mix(in srgb, var(--teks-label) 40%, transparent);
+}
+
+.titik.lewat {
+    opacity: 0.6;
+}
+
+.titik.lewat::before {
+    background: var(--color-emas);
+    opacity: 0.8;
+}
+
+.titik.berikut {
+    color: var(--color-emas-teks);
+}
+
+.titik.berikut b {
+    font-size: 1.12rem;
+}
+
+.titik.berikut::before {
+    width: 34px;
+    height: 7px;
+    background: var(--color-emas-terang);
+    box-shadow: 0 2px 16px 3px #f0d3a080;
+}
+
+@media (max-width: 719px) {
+    .jam .besar small {
+        display: none;
+    }
+
+    .jam .sisa {
+        display: block;
+    }
+
+    .jam .sisa::before {
+        content: none;
+    }
+
+    .titik {
+        font-size: 0.6rem;
+        padding-top: 10px;
+    }
+
+    .titik b {
+        font-size: 0.8rem;
+    }
+
+    .titik.berikut {
+        font-size: 0.74rem;
+    }
+
+    .titik.berikut b {
+        font-size: 1.1rem;
+    }
+}
+
+@media (min-width: 720px) {
+    .atap.digambar {
+        height: 240px;
+    }
+
+    .lima-waktu {
+        gap: 8px;
+    }
+}
+
+@media (min-width: 1080px) {
+    .atap.digambar {
+        height: 320px;
+        margin-top: -215px;
     }
 
     .jam {
-        font-size: 1.15rem;
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
-    }
-
-    &[data-lewat] {
-        background: transparent;
-        border-color: var(--color-neutral-300);
-        color: var(--color-neutral-600);
-    }
-
-    &[aria-current='time'] {
-        background: var(--color-aktif);
-        border-color: var(--color-aktif);
-        color: var(--color-aktif-teks);
-    }
-}
-
-.ambang {
-    display: none;
-}
-
-@media (width >= 340px) {
-    .lengkung {
-        flex-direction: column-reverse;
-        align-items: center;
-        gap: 0.125rem;
-        padding: 1.75rem 0 0.75rem;
-        border-block-end: 0;
-        border-radius: 999px 999px 0 0;
-
-        .nama {
-            font-size: clamp(0.75rem, 3.6vw, 0.95rem);
-        }
-
-        .jam {
-            font-size: clamp(0.95rem, 5vw, 1.3rem);
-        }
-    }
-
-    .ambang {
-        display: block;
         position: relative;
-        height: 4px;
-        background: var(--color-ambang);
-    }
-
-    .lampu {
-        position: absolute;
-        inset-block: 0;
-        inset-inline-start: 0;
-        inline-size: calc((100% - 4 * var(--celah)) / 5);
-        background: var(--color-emas);
-        translate: calc(var(--i) * (100% + var(--celah))) 0;
-
-        &[hidden] {
-            display: none;
-        }
-    }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    /* Lampu menyala dari tengah saat halaman dibuka, lalu bergeser ke waktu berikutnya. */
-    .lampu {
-        transition:
-            translate 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-            scale 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-
-        @starting-style {
-            scale: 0 1;
-        }
+        z-index: 1;
     }
 }
 
