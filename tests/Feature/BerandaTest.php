@@ -111,7 +111,8 @@ class BerandaTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('<meta name="color-scheme" content="light dark">', false);
-        $response->assertSee('aria-controls="menu-utama"', false);
+        $response->assertSee('popovertarget="lainnya"', false);
+        $response->assertSee('data-ganti-tema', false);
     }
 
     public function test_beranda_memuat_tombol_infaq(): void

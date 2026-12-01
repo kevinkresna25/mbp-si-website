@@ -96,11 +96,11 @@ class PrivasiTest extends TestCase
             $footer = $cocok[1];
 
             $this->assertMatchesRegularExpression(
-                '/<a\b(?=[^>]*href="'.preg_quote(route('struktur'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Struktur Organisasi\s*<\/a>/',
+                '/<a\b(?=[^>]*href="'.preg_quote(route('struktur'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Struktur\s*<\/a>/',
                 $footer,
             );
             $this->assertMatchesRegularExpression(
-                '/<a\b(?=[^>]*href="'.preg_quote(route('privasi'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Kebijakan Privasi\s*<\/a>/',
+                '/<a\b(?=[^>]*href="'.preg_quote(route('privasi'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Privasi\s*<\/a>/',
                 $footer,
             );
         }

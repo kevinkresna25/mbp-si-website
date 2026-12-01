@@ -15,6 +15,8 @@ use App\Models\User;
 use App\Support\Donasi;
 use App\Support\Keuangan;
 use Carbon\Carbon;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -201,16 +203,40 @@ class DonasiPublikTest extends TestCase
         $beranda = $this->get(route('beranda'));
         $beranda->assertOk();
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('donasi'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Donasi\s*<\/a>/',
+            '/<a\b(?=[^>]*href="'.preg_quote(route('donasi'), '/').'")(?=[^>]*wire:navigate)[^>]*>(?:(?!<\/a>).)*?\bDonasi\b(?:(?!<\/a>).)*?<\/a>/s',
             $beranda->getContent(),
         );
 
         $halamanDonasi = $this->get(route('donasi'));
         $halamanDonasi->assertOk();
-        $this->assertSame(1, substr_count($halamanDonasi->getContent(), 'aria-current="page"'));
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('donasi'), '/').'")(?=[^>]*aria-current="page")[^>]*>\s*Donasi\s*<\/a>/',
-            $halamanDonasi->getContent(),
+
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$halamanDonasi->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($dom);
+
+        $aktif = $xpath->query(
+            "//header[contains(concat(' ', normalize-space(@class), ' '), ' kop ')]//*[@aria-current]"
+            ." | //nav[contains(concat(' ', normalize-space(@class), ' '), ' bilah ')]//*[@aria-current]"
+            ." | //*[@id='lainnya']//*[@aria-current]"
+            .' | //footer//*[@aria-current]'
+            .' | //a[@aria-current and not(ancestor::main)]',
+        );
+        $this->assertNotFalse($aktif);
+        $this->assertSame(2, $aktif->length);
+
+        foreach ($aktif as $simpul) {
+            $this->assertSame('a', $simpul->nodeName);
+            $this->assertSame(route('donasi'), $simpul->attributes?->getNamedItem('href')?->nodeValue);
+            $this->assertSame('page', $simpul->attributes?->getNamedItem('aria-current')?->nodeValue);
+        }
+
+        $this->assertSame(
+            1,
+            $xpath->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' menu-atas ')]//a[@href='".route('donasi')."' and @aria-current='page']")->length,
+        );
+        $this->assertSame(
+            1,
+            $xpath->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' bilah ')]//a[@href='".route('donasi')."' and @aria-current='page']")->length,
         );
     }
 

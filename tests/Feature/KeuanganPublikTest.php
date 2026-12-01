@@ -10,6 +10,8 @@ use App\Models\Rekening;
 use App\Models\User;
 use App\Support\Keuangan;
 use Carbon\Carbon;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -259,10 +261,33 @@ class KeuanganPublikTest extends TestCase
         $keuangan = $this->get('/finance');
         $keuangan->assertOk();
 
-        $this->assertSame(1, substr_count($keuangan->getContent(), 'aria-current="page"'));
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('keuangan'), '/').'")(?=[^>]*aria-current="page")[^>]*>/',
-            $keuangan->getContent(),
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$keuangan->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($dom);
+
+        $aktif = $xpath->query(
+            "//header[contains(concat(' ', normalize-space(@class), ' '), ' kop ')]//*[@aria-current]"
+            ." | //nav[contains(concat(' ', normalize-space(@class), ' '), ' bilah ')]//*[@aria-current]"
+            ." | //*[@id='lainnya']//*[@aria-current]"
+            .' | //footer//*[@aria-current]'
+            .' | //a[@aria-current and not(ancestor::main)]',
+        );
+        $this->assertNotFalse($aktif);
+        $this->assertSame(2, $aktif->length);
+
+        foreach ($aktif as $simpul) {
+            $this->assertSame('a', $simpul->nodeName);
+            $this->assertSame(route('keuangan'), $simpul->attributes?->getNamedItem('href')?->nodeValue);
+            $this->assertSame('page', $simpul->attributes?->getNamedItem('aria-current')?->nodeValue);
+        }
+
+        $this->assertSame(
+            1,
+            $xpath->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' menu-atas ')]//a[@href='".route('keuangan')."' and @aria-current='page']")->length,
+        );
+        $this->assertSame(
+            1,
+            $xpath->query("//*[@id='lainnya']//a[@href='".route('keuangan')."' and @aria-current='page']")->length,
         );
     }
 

@@ -3,12 +3,14 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Filament\Pages\Dasbor\Ringkasan;
 use App\Models\Kabar;
 use App\Models\Kegiatan;
 use App\Models\Setting;
 use App\Models\User;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class PublicPagesTest extends TestCase
@@ -55,18 +57,20 @@ class PublicPagesTest extends TestCase
     {
         $beranda = $this->get('/');
         $beranda->assertOk();
-        $this->assertSame(1, substr_count($beranda->getContent(), 'aria-current="page"'));
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('beranda'), '/').'")(?=[^>]*aria-current="page")[^>]*>/',
+        $this->assertAriaCurrentHanyaUntukRute(
             $beranda->getContent(),
+            route('beranda'),
+            'page',
+            ['menu-atas', 'bilah'],
         );
 
         $profil = $this->get('/about');
         $profil->assertOk();
-        $this->assertSame(1, substr_count($profil->getContent(), 'aria-current="page"'));
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('profil'), '/').'")(?=[^>]*aria-current="page")[^>]*>/',
+        $this->assertAriaCurrentHanyaUntukRute(
             $profil->getContent(),
+            route('profil'),
+            'page',
+            ['lainnya'],
         );
     }
 
@@ -75,55 +79,207 @@ class PublicPagesTest extends TestCase
         $tamu = $this->get('/');
         $tamu->assertOk();
 
-        $navTamu = $this->ambilBagian($tamu->getContent(), 'nav');
-        $this->assertUrutanTeks($navTamu, [
+        $htmlTamu = $tamu->getContent();
+        $this->assertStringNotContainsString('menu-tombol', $htmlTamu);
+        $this->assertStringNotContainsString('aria-controls="menu-utama"', $htmlTamu);
+
+        $menuAtas = $this->ambilBagian($htmlTamu, 'menu-atas');
+        $this->assertUrutanTeks($menuAtas, [
             'Beranda',
+            'Jadwal',
             'Kegiatan',
-            'Kabar',
-            'Jadwal Sholat',
-            'Keuangan',
             'Donasi',
-            'Profil',
-            'Kontak',
-            'Masuk',
-            'Mode gelap',
+            'Keuangan',
+            'Lainnya',
         ]);
-        $this->assertMatchesRegularExpression('/<button\b[^>]*class="[^"]*\bmenu-tombol\b[^"]*\blg:hidden\b[^"]*"[^>]*>.*?Menu/s', $navTamu);
-        $this->assertMatchesRegularExpression('/<nav\b[^>]*aria-label="Navigasi utama"[^>]*class="[^"]*\blg:w-full\b/', $navTamu);
+
+        foreach ([
+            'Beranda' => route('beranda'),
+            'Jadwal' => route('jadwal-sholat'),
+            'Kegiatan' => route('kegiatan'),
+            'Donasi' => route('donasi'),
+            'Keuangan' => route('keuangan'),
+        ] as $label => $url) {
+            $this->assertMatchesRegularExpression(
+                '/<a\b(?=[^>]*href="'.preg_quote($url, '/').'")(?=[^>]*wire:navigate)[^>]*>\s*'.preg_quote($label, '/').'\s*<\/a>/',
+                $menuAtas,
+            );
+        }
+
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('kegiatan'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Kegiatan\s*<\/a>/',
-            $navTamu,
-        );
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('kabar'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Kabar\s*<\/a>/',
-            $navTamu,
-        );
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('kontak'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Kontak\s*<\/a>/',
-            $navTamu,
+            '/<button\b(?=[^>]*type="button")(?=[^>]*popovertarget="lainnya")[^>]*>\s*Lainnya\s*<\/button>/',
+            $menuAtas,
         );
 
         $pengurus = User::factory()->withRoles(Role::Sekretariat)->create();
         $halamanPengurus = $this->actingAs($pengurus)->get('/');
         $halamanPengurus->assertOk();
 
-        $navPengurus = $this->ambilBagian($halamanPengurus->getContent(), 'nav');
-        $this->assertUrutanTeks($navPengurus, [
+        $htmlPengurus = $halamanPengurus->getContent();
+        $kopPengurus = $this->ambilBagian($htmlPengurus, 'header');
+        $lainnyaPengurus = $this->ambilBagian($htmlPengurus, 'lainnya');
+
+        $this->assertStringNotContainsString('Panel', $kopPengurus.$lainnyaPengurus);
+        $this->assertStringNotContainsString('Akun Saya', $kopPengurus.$lainnyaPengurus);
+        $this->assertStringNotContainsString('Relawan', $kopPengurus.$lainnyaPengurus);
+    }
+
+    public function test_bilah_bawah_berisi_lima_tujuan_berurutan(): void
+    {
+        $response = $this->get('/');
+        $response->assertOk();
+
+        $bilah = $this->ambilBagian($response->getContent(), 'bilah');
+        $this->assertUrutanTeks($bilah, [
             'Beranda',
+            'Jadwal',
             'Kegiatan',
-            'Kabar',
-            'Jadwal Sholat',
-            'Keuangan',
             'Donasi',
+            'Lainnya',
+        ]);
+
+        foreach ([
+            'Beranda' => route('beranda'),
+            'Jadwal' => route('jadwal-sholat'),
+            'Kegiatan' => route('kegiatan'),
+            'Donasi' => route('donasi'),
+        ] as $label => $url) {
+            $this->assertMatchesRegularExpression(
+                '/<a\b(?=[^>]*href="'.preg_quote($url, '/').'")(?=[^>]*wire:navigate)[^>]*>.*?'.preg_quote($label, '/').'\s*<\/a>/s',
+                $bilah,
+            );
+        }
+
+        $this->assertMatchesRegularExpression(
+            '/<button\b(?=[^>]*type="button")(?=[^>]*popovertarget="lainnya")[^>]*>.*?Lainnya\s*<\/button>/s',
+            $bilah,
+        );
+    }
+
+    public function test_lainnya_berisi_tautan_dan_tombol_tema(): void
+    {
+        $response = $this->get('/');
+        $response->assertOk();
+
+        $lainnya = $this->ambilBagian($response->getContent(), 'lainnya');
+        $this->assertUrutanTeks($lainnya, [
+            'Keuangan',
+            'Kabar',
+            'Donatur',
+            'Galeri',
             'Profil',
+            'Struktur',
             'Kontak',
-            'Dasbor',
-            'Keluar',
+            'Privasi',
             'Mode gelap',
         ]);
-        $this->assertStringNotContainsString('Panel', $navPengurus);
-        $this->assertStringNotContainsString('Akun Saya', $navPengurus);
-        $this->assertStringNotContainsString('Relawan', $navPengurus);
+
+        foreach ([
+            'Keuangan' => route('keuangan'),
+            'Kabar' => route('kabar'),
+            'Donatur' => route('donatur'),
+            'Galeri' => route('galeri'),
+            'Profil' => route('profil'),
+            'Struktur' => route('struktur'),
+            'Kontak' => route('kontak'),
+            'Privasi' => route('privasi'),
+        ] as $label => $url) {
+            $this->assertMatchesRegularExpression(
+                '/<a\b(?=[^>]*href="'.preg_quote($url, '/').'")(?=[^>]*wire:navigate)[^>]*>\s*'.preg_quote($label, '/').'\s*<\/a>/',
+                $lainnya,
+            );
+        }
+
+        $this->assertMatchesRegularExpression(
+            '/<button\b(?=[^>]*type="button")(?=[^>]*data-ganti-tema)[^>]*>.*?Mode gelap.*?Mode terang.*?<\/button>/s',
+            $lainnya,
+        );
+    }
+
+    public function test_tamu_melihat_masuk_akun_melihat_dasbor(): void
+    {
+        $tamu = $this->get('/');
+        $tamu->assertOk();
+
+        $kopTamu = $this->ambilBagian($tamu->getContent(), 'header');
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('login'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Masuk\s*<\/a>/',
+            $kopTamu,
+        );
+        $this->assertStringNotContainsString('Dasbor', $kopTamu);
+        $this->assertStringNotContainsString(Ringkasan::getUrl(), $kopTamu);
+
+        $akun = User::factory()->create(['name' => 'Budi Santoso']);
+        $login = $this->actingAs($akun)->get('/');
+        $login->assertOk();
+
+        $kopLogin = $this->ambilBagian($login->getContent(), 'header');
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(Ringkasan::getUrl(), '/').'")(?![^>]*wire:navigate)[^>]*>\s*<span\b[^>]*aria-hidden="true"[^>]*>\s*B\s*<\/span>\s*<span>\s*Dasbor\s*<\/span>\s*<\/a>/s',
+            $kopLogin,
+        );
+        $this->assertStringNotContainsString('Masuk', $kopLogin);
+        $this->assertStringNotContainsString(route('login'), $kopLogin);
+    }
+
+    public function test_keluar_hanya_untuk_akun_login(): void
+    {
+        $tamu = $this->get('/');
+        $tamu->assertOk();
+        $tamu->assertDontSee('Keluar');
+        $tamu->assertDontSee('action="'.route('logout').'"', false);
+
+        $akun = User::factory()->create(['name' => 'Siti Aminah']);
+        $login = $this->actingAs($akun)->get('/');
+        $login->assertOk();
+
+        $lainnya = $this->ambilBagian($login->getContent(), 'lainnya');
+        $this->assertMatchesRegularExpression(
+            '/<form\b(?=[^>]*method="POST")(?=[^>]*action="'.preg_quote(route('logout'), '/').'")[^>]*>.*?<button\b[^>]*type="submit"[^>]*>\s*Keluar\s*<\/button>.*?<\/form>/is',
+            $lainnya,
+        );
+    }
+
+    public function test_penutup_berisi_alamat_dan_tautan(): void
+    {
+        $response = $this->get('/');
+        $response->assertOk();
+
+        $footer = $this->ambilBagian($response->getContent(), 'footer');
+        $this->assertStringContainsString(config('masjid.nama'), $footer);
+        $this->assertStringContainsString('Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197', $footer);
+        $this->assertStringNotContainsString('aria-current', $footer);
+        $this->assertStringNotContainsString('Donatur', $footer);
+        $this->assertStringNotContainsString('Galeri', $footer);
+        $this->assertMatchesRegularExpression('/<nav\b[^>]*aria-label="Tautan penutup"[^>]*>/', $footer);
+
+        $this->assertUrutanTeks($footer, [
+            'Kontak',
+            'Struktur',
+            'Profil',
+            'Privasi',
+        ]);
+
+        foreach ([
+            'Kontak' => route('kontak'),
+            'Struktur' => route('struktur'),
+            'Profil' => route('profil'),
+            'Privasi' => route('privasi'),
+        ] as $label => $url) {
+            $this->assertMatchesRegularExpression(
+                '/<a\b(?=[^>]*href="'.preg_quote($url, '/').'")(?=[^>]*wire:navigate)[^>]*>\s*'.preg_quote($label, '/').'\s*<\/a>/',
+                $footer,
+            );
+        }
+
+        Setting::put('profil', [
+            'alamat' => null,
+        ]);
+
+        $tanpaAlamat = $this->get('/');
+        $tanpaAlamat->assertOk();
+        $footerTanpaAlamat = $this->ambilBagian($tanpaAlamat->getContent(), 'footer');
+        $this->assertStringNotContainsString('Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197', $footerTanpaAlamat);
     }
 
     public function test_aria_current_aktif_untuk_halaman_kegiatan_kabar_dan_detail(): void
@@ -132,21 +288,19 @@ class PublicPagesTest extends TestCase
         $kabar = Kabar::factory()->create(['tampil' => true]);
 
         foreach ([
-            [route('kegiatan'), route('kegiatan'), 'Kegiatan', 'page'],
-            [route('kegiatan.detail', $kegiatan), route('kegiatan'), 'Kegiatan', 'true'],
-            [route('kabar'), route('kabar'), 'Kabar', 'page'],
-            [route('kabar.detail', $kabar), route('kabar'), 'Kabar', 'true'],
-            [route('kontak'), route('kontak'), 'Kontak', 'page'],
-        ] as [$url, $hrefAktif, $labelAktif, $nilaiAria]) {
+            [route('kegiatan'), route('kegiatan'), 'Kegiatan', 'page', ['menu-atas', 'bilah']],
+            [route('kegiatan.detail', $kegiatan), route('kegiatan'), 'Kegiatan', 'true', ['menu-atas', 'bilah']],
+            [route('kabar'), route('kabar'), 'Kabar', 'page', ['lainnya']],
+            [route('kabar.detail', $kabar), route('kabar'), 'Kabar', 'true', ['lainnya']],
+            [route('kontak'), route('kontak'), 'Kontak', 'page', ['lainnya']],
+        ] as [$url, $hrefAktif, $labelAktif, $nilaiAria, $wadahWajib]) {
             $response = $this->get($url);
             $response->assertOk();
 
             $html = $response->getContent();
-            $nilaiLain = $nilaiAria === 'page' ? 'true' : 'page';
-            $this->assertSame(1, substr_count($html, 'aria-current="'.$nilaiAria.'"'), "URL {$url} harus memiliki tepat satu aria-current={$nilaiAria}.");
-            $this->assertSame(0, substr_count($html, 'aria-current="'.$nilaiLain.'"'), "URL {$url} tidak boleh memiliki aria-current={$nilaiLain}.");
+            $this->assertAriaCurrentHanyaUntukRute($html, $hrefAktif, $nilaiAria, $wadahWajib);
             $this->assertMatchesRegularExpression(
-                '/<a\b(?=[^>]*href="'.preg_quote($hrefAktif, '/').'")(?=[^>]*aria-current="'.$nilaiAria.'")[^>]*>\s*'.preg_quote($labelAktif, '/').'\s*<\/a>/',
+                '/<a\b(?=[^>]*href="'.preg_quote($hrefAktif, '/').'")(?=[^>]*aria-current="'.$nilaiAria.'")[^>]*>(?:(?!<\/a>).)*?\b'.preg_quote($labelAktif, '/').'\b(?:(?!<\/a>).)*?<\/a>/s',
                 $html,
             );
         }
@@ -158,39 +312,19 @@ class PublicPagesTest extends TestCase
         $response->assertOk();
 
         $footer = $this->ambilBagian($response->getContent(), 'footer');
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('profil'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Profil\s*<\/a>/',
-            $footer,
-        );
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('galeri'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Galeri\s*<\/a>/',
-            $footer,
-        );
-        $this->assertStringNotContainsString('aria-current="page"', $footer);
-
-        Route::get('/__uji-struktur', fn (): string => 'ok')->name('struktur');
-        Route::get('/__uji-kontak', fn (): string => 'ok')->name('kontak');
-        Route::get('/__uji-privasi', fn (): string => 'ok')->name('privasi');
-        app('router')->getRoutes()->refreshNameLookups();
-
-        $denganRoute = $this->get('/');
-        $denganRoute->assertOk();
-
-        $footerLengkap = $this->ambilBagian($denganRoute->getContent(), 'footer');
-        $this->assertUrutanTeks($footerLengkap, [
-            'Profil',
-            'Donatur',
-            'Galeri',
-            'Struktur Organisasi',
+        $this->assertUrutanTeks($footer, [
             'Kontak',
-            'Kebijakan Privasi',
+            'Struktur',
+            'Profil',
+            'Privasi',
         ]);
-        foreach (['profil', 'donatur', 'galeri', 'struktur', 'kontak', 'privasi'] as $namaRoute) {
+        foreach (['kontak', 'struktur', 'profil', 'privasi'] as $namaRoute) {
             $this->assertMatchesRegularExpression(
                 '/<a\b(?=[^>]*href="'.preg_quote(route($namaRoute), '/').'")(?=[^>]*wire:navigate)[^>]*>/',
-                $footerLengkap,
+                $footer,
             );
         }
+        $this->assertStringNotContainsString('aria-current="page"', $footer);
     }
 
     public function test_kaki_halaman_menggunakan_alamat_dari_profil_masjid(): void
@@ -205,47 +339,10 @@ class PublicPagesTest extends TestCase
         $footer = $this->ambilBagian($response->getContent(), 'footer');
         $this->assertStringContainsString('Jl. Bukit Palma Blok E9 No. 1, Surabaya', $footer);
         $this->assertStringNotContainsString('Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197', $footer);
-    }
-
-    public function test_subjudul_header_menggunakan_alamat_dari_profil_masjid(): void
-    {
-        $bawaan = $this->get('/');
-        $bawaan->assertOk();
-
-        $headerBawaan = $this->ambilBagian($bawaan->getContent(), 'header');
-        $this->assertStringContainsString('Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197', $headerBawaan);
-
-        Setting::put('profil', [
-            'alamat' => 'Jl. Bukit Palma Blok E9 No. 1, Surabaya',
-        ]);
-
-        $diubah = $this->get('/');
-        $diubah->assertOk();
-
-        $headerDiubah = $this->ambilBagian($diubah->getContent(), 'header');
-        $this->assertStringContainsString('Jl. Bukit Palma Blok E9 No. 1, Surabaya', $headerDiubah);
-        $this->assertStringNotContainsString('Citraland Utara, Surabaya', $headerDiubah);
-        $this->assertMatchesRegularExpression(
-            '/<span\b(?=[^>]*class="[^"]*\btruncate\b[^"]*")(?![^>]*\[overflow-wrap:anywhere\])[^>]*>\s*Jl\. Bukit Palma Blok E9 No\. 1, Surabaya\s*<\/span>/s',
-            $headerDiubah,
-        );
-
-        $footerDiubah = $this->ambilBagian($diubah->getContent(), 'footer');
         $this->assertMatchesRegularExpression(
             '/<p\b(?![^>]*\btruncate\b)[^>]*>\s*Jl\. Bukit Palma Blok E9 No\. 1, Surabaya\s*<\/p>/s',
-            $footerDiubah,
+            $footer,
         );
-
-        Setting::put('profil', [
-            'alamat' => null,
-        ]);
-
-        $kosong = $this->get('/');
-        $kosong->assertOk();
-
-        $headerKosong = $this->ambilBagian($kosong->getContent(), 'header');
-        $this->assertStringNotContainsString('Citraland Utara, Surabaya', $headerKosong);
-        $this->assertStringNotContainsString('Jl. Bukit Palma Blok E9 No. 1, Surabaya', $headerKosong);
     }
 
     public function test_halaman_publik_memuat_huruf_atap_sujud(): void
@@ -259,18 +356,66 @@ class PublicPagesTest extends TestCase
         $this->assertStringNotContainsString("'Plus Jakarta Sans'", $css);
     }
 
-    private function ambilBagian(string $html, string $tag): string
+    /**
+     * @param  list<string>  $wadahWajib
+     */
+    private function assertAriaCurrentHanyaUntukRute(
+        string $html,
+        string $hrefAktif,
+        string $nilaiAria,
+        array $wadahWajib,
+    ): void {
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($dom);
+
+        $aktif = $xpath->query(
+            "//header[contains(concat(' ', normalize-space(@class), ' '), ' kop ')]//*[@aria-current]"
+            ." | //nav[contains(concat(' ', normalize-space(@class), ' '), ' bilah ')]//*[@aria-current]"
+            ." | //*[@id='lainnya']//*[@aria-current]"
+            .' | //footer//*[@aria-current]'
+            .' | //a[@aria-current and not(ancestor::main)]',
+        );
+        $this->assertNotFalse($aktif);
+        $this->assertSame(count($wadahWajib), $aktif->length, "Jumlah aria-current untuk {$hrefAktif} harus ".count($wadahWajib).'.');
+
+        foreach ($aktif as $simpul) {
+            $this->assertSame('a', $simpul->nodeName);
+            $this->assertSame($hrefAktif, $simpul->attributes?->getNamedItem('href')?->nodeValue);
+            $this->assertSame($nilaiAria, $simpul->attributes?->getNamedItem('aria-current')?->nodeValue);
+        }
+
+        foreach (['menu-atas', 'bilah', 'lainnya'] as $wadah) {
+            $kueriWadah = $wadah === 'lainnya'
+                ? "//*[@id='lainnya']//a[@href='{$hrefAktif}' and @aria-current='{$nilaiAria}']"
+                : "//nav[contains(concat(' ', normalize-space(@class), ' '), ' {$wadah} ')]//a[@href='{$hrefAktif}' and @aria-current='{$nilaiAria}']";
+
+            $jumlahDiharapkan = in_array($wadah, $wadahWajib, true) ? 1 : 0;
+            $this->assertSame($jumlahDiharapkan, $xpath->query($kueriWadah)->length, "Wadah {$wadah} tidak sesuai untuk {$hrefAktif}.");
+        }
+
+        $this->assertSame(0, $xpath->query('//footer//*[@aria-current]')->length);
+    }
+
+    private function ambilBagian(string $html, string $bagian): string
     {
-        $cocok = [];
-        $pola = match ($tag) {
-            'header' => '/<header\b[^>]*>.*?<\/header>/s',
-            'nav' => '/<nav\b[^>]*aria-label="Navigasi utama"[^>]*>.*?<\/nav>/s',
-            default => '/<footer\b[^>]*>.*?<\/footer>/s',
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($dom);
+
+        $kueri = match ($bagian) {
+            'header' => "//header[contains(concat(' ', normalize-space(@class), ' '), ' kop ')]",
+            'menu-atas' => "//nav[contains(concat(' ', normalize-space(@class), ' '), ' menu-atas ')]",
+            'bilah' => "//nav[contains(concat(' ', normalize-space(@class), ' '), ' bilah ')]",
+            'lainnya' => "//*[@id='lainnya']",
+            default => '//footer',
         };
 
-        $this->assertSame(1, preg_match($pola, $html, $cocok), "Elemen {$tag} tidak ditemukan.");
+        $hasil = $xpath->query($kueri);
+        $this->assertNotFalse($hasil);
+        $this->assertGreaterThan(0, $hasil->length, "Elemen {$bagian} tidak ditemukan.");
 
-        return $cocok[0];
+        return (string) $dom->saveHTML($hasil->item(0));
     }
 
     /**

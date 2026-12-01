@@ -212,7 +212,7 @@ class DasborRingkasanTest extends TestCase
             ->assertDontSeeText('Panel');
 
         $this->assertMatchesRegularExpression(
-            '/<footer\b[^>]*>.*?<a\b(?=[^>]*href="'.preg_quote(route('donatur'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Donatur\s*<\/a>.*?<\/footer>/s',
+            '/<div\b[^>]*id="lainnya"[^>]*>.*?<a\b(?=[^>]*href="'.preg_quote(route('donatur'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Donatur\s*<\/a>.*?<\/div>/s',
             $tamu->getContent(),
         );
 
