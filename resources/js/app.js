@@ -1,3 +1,9 @@
+import atapSujud from './atap-sujud.js';
+
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('atapSujud', atapSujud);
+});
+
 // Tema: tanpa nilai tersimpan = ikut perangkat; 'light' / 'dark' = pilihan jamaah di perangkat ini.
 const KUNCI_TEMA = 'color-scheme';
 const sistemGelap = window.matchMedia('(prefers-color-scheme: dark)');
