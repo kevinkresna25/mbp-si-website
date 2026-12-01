@@ -334,6 +334,7 @@ hijau hanya di logo; tanpa foto stok, tanpa matahari/bulan, tanpa gelombang hias
 - Task 4: SELESAI | commit 54c146a | `sh scripts/vm-test.sh --js` → tests 7, pass 7, fail 0 | merah dulu di d6305e0 (`ERR_MODULE_NOT_FOUND` untuk `resources/js/langit.js`); verifikasi VM pada HEAD 54c146ab
 - Task 5: SELESAI | commit 3dfb110 | `sh scripts/vm-test.sh --js` → tests 7, pass 7, fail 0; `sh scripts/vm-test.sh --filter BerandaTest` → Tests: 16 passed (93 assertions) | build: diperiksa Claude; verifikasi Context7 Livewire 4 mendukung `alpine:init` dengan `@livewireScripts`; verifikasi VM pada HEAD 3dfb1109 (memakai fallback image mbp-test:php84)
 - Task 6: SELESAI | commit 0c4efcb | `sh scripts/vm-test.sh --filter "BerandaTest|DonaturTest"` → Tests: 33 passed (296 assertions); `sh scripts/vm-test.sh --filter "PublicPagesTest|KontenContohSeederTest|JadwalSholatPageTest|DataDiriTest|GoogleLoginTest"` → Tests: 69 passed (821 assertions) | merah dulu di a28233a (BerandaTest 9 failed, 11 passed); penyesuaian tes susunan lama di tests/Feature/BerandaTest.php:183-198,320-432,453-462,556-604,667-695,733-741; verifikasi VM pada HEAD 0c4efcb (memakai fallback image mbp-test:php84)
+- Task 7: SELESAI | commit 76bcc72 | `sh scripts/vm-test.sh` → JS: tests 7, pass 7, fail 0; PHP: Tests: 967 passed (13146 assertions), 0 skipped, 0 failed; Pint: PASS 337 files | verifikasi VM pada HEAD 76bcc72 (memakai fallback image mbp-test:php84)
 
 ## Review
 
