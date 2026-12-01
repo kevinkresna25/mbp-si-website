@@ -4,52 +4,82 @@
 @source '../../storage/framework/views/*.php';
 
 @font-face {
-    font-family: 'Plus Jakarta Sans';
+    font-family: 'Schibsted Grotesk';
     font-style: normal;
-    font-weight: 200 800;
+    font-weight: 400 800;
     font-display: swap;
-    src: url('../fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+    src: url('../fonts/schibsted-grotesk-latin.woff2') format('woff2');
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
         U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
-    font-family: 'Plus Jakarta Sans';
+    font-family: 'Schibsted Grotesk';
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url('../fonts/schibsted-grotesk-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Atkinson Hyperlegible Next';
     font-style: normal;
     font-weight: 200 800;
     font-display: swap;
-    src: url('../fonts/plus-jakarta-sans-latin-ext.woff2') format('woff2');
+    src: url('../fonts/atkinson-hyperlegible-next-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Atkinson Hyperlegible Next';
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url('../fonts/atkinson-hyperlegible-next-latin-ext.woff2') format('woff2');
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
         U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 /*
- * Warna dari bangunan baru: fasad putih hangat berkisi, dinding grafit, satu garis lampu emas.
- * Skala neutral dipetakan ulang ke skala hangat dan dibalik di mode gelap, jadi semua halaman yang
- * memakai neutral-* ikut tema tanpa diubah satu per satu.
+ * Atap Sujud: permukaan batu hangat, teks tinta, emas pasir, dan huruf Schibsted Grotesk + Atkinson Hyperlegible Next.
+ * Skala neutral dipetakan ulang ke warna batu agar halaman publik lain ikut tema tanpa diubah satu per satu.
  */
 @theme {
-    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif;
+    --font-judul: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
 
-    --color-white: light-dark(#ffffff, #1a1b1f);
-    --color-neutral-50: light-dark(#f6f3ee, #202227);
-    --color-neutral-100: light-dark(#ece8e1, #282a30);
-    --color-neutral-200: light-dark(#e4dfd6, #33363c);
-    --color-neutral-300: light-dark(#cdc7bc, #4a4d54);
-    --color-neutral-400: light-dark(#9a968e, #7d7f85);
-    --color-neutral-500: light-dark(#686660, #a3a39f);
-    --color-neutral-600: light-dark(#5e6066, #b9b6b0);
-    --color-neutral-700: light-dark(#44464c, #d3cfc8);
-    --color-neutral-800: light-dark(#2b2d33, #e4dfd6);
-    --color-neutral-900: light-dark(#1f2126, #f2efe9);
-    --color-neutral-950: light-dark(#15161a, #faf8f4);
+    --color-batu: light-dark(#e9e5de, #14151c);
+    --color-batu-2: light-dark(#dcd6cc, #1d1f28);
+    --color-garis: light-dark(#c9c2b6, #30333f);
+    --color-teks: light-dark(#23252b, #ece6dc);
+    --color-redup: light-dark(#5a5650, #a8a8b4);
+    --color-gading: #f4f1ea;
+    --color-emas: #d9b98c;
+    --color-emas-terang: #f0d3a0;
+    --color-emas-teks: light-dark(#6e4f2a, #d9b98c);
+    --color-aksi: light-dark(#23252b, #d9b98c);
+    --color-aksi-teks: light-dark(#f4f1ea, #1a1612);
+    --color-grafit: #23252b;
+    --color-menara: light-dark(#f7f5f0, #cfd2dc);
 
-    /* Panel jam: grafit di kedua mode; di mode gelap sedikit lebih dalam dari latar. */
-    --color-grafit: light-dark(#1f2126, #111215);
+    --color-white: light-dark(#f4f1ea, #1d1f28);
+    --color-neutral-50: light-dark(#e9e5de, #14151c);
+    --color-neutral-100: light-dark(#dcd6cc, #1d1f28);
+    --color-neutral-200: light-dark(#c9c2b6, #30333f);
+    --color-neutral-300: light-dark(#b5ad9f, #454857);
+    --color-neutral-400: light-dark(#8f897f, #6c6e7a);
+    --color-neutral-500: light-dark(#6b675f, #8d8e99);
+    --color-neutral-600: light-dark(#5a5650, #a8a8b4);
+    --color-neutral-700: light-dark(#44423d, #c9c5bd);
+    --color-neutral-800: light-dark(#2f3036, #ddd8cf);
+    --color-neutral-900: light-dark(#23252b, #ece6dc);
+    --color-neutral-950: light-dark(#16171b, #f7f3ec);
+
+    /* Token lama Shaf: dibiarkan sampai Task 3. */
     --color-grafit-garis: light-dark(#1f2126, #3a3d44);
-    --color-emas: #d7aa58;
-
-    /* Shaf: garis ambang dan lengkung yang sedang berlaku; di mode gelap lengkung aktif menjadi yang paling terang. */
     --color-ambang: light-dark(#1f2126, #5a5d64);
     --color-aktif: light-dark(#1f2126, #f2efe9);
     --color-aktif-teks: light-dark(#f6f3ee, #1f2126);
@@ -78,9 +108,25 @@
         caret-color: var(--color-emas);
     }
 
+    h1,
+    h2,
+    h3,
+    .angka {
+        font-family: var(--font-judul);
+    }
+
+    .angka {
+        font-variant-numeric: tabular-nums;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--color-emas);
+        outline-offset: 3px;
+    }
+
     ::selection {
         background-color: var(--color-emas);
-        color: #1f2126;
+        color: #1a1612;
     }
 }
 
