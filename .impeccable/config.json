@@ -8,6 +8,18 @@
         "value": "plus jakarta sans",
         "createdAt": "2026-11-24T19:28:34.164Z",
         "reason": "DESIGN.md: approved visual direction 2026-11-24 sets Plus Jakarta Sans 18px for the site; panel follows it"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "schibsted grotesk",
+        "createdAt": "2026-12-01T13:56:25.759Z",
+        "reason": "pemilik: spek 2026-11-30-publik-dasbor-redesain-design.md E11 + kontrak arah Atap Sujud; DESIGN.md lama (Shaf) ditulis ulang di akhir tahap redesain 1"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "atkinson hyperlegible next",
+        "createdAt": "2026-12-01T13:56:26.034Z",
+        "reason": "pemilik: spek 2026-11-30-publik-dasbor-redesain-design.md E11 + kontrak arah Atap Sujud; DESIGN.md lama (Shaf) ditulis ulang di akhir tahap redesain 1"
       }
     ]
   }
