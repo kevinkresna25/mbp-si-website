@@ -55,7 +55,8 @@ putih bergelombang berkisi horizontal, dinding grafit berkaligrafi emas, garis l
 - Permintaan pemilik: modern dan terkini, tapi tidak ribet untuk orang tua; profesional (tanpa kesan lomba atau
   gamifikasi) dan terasa seperti aplikasi di HP (bilah navigasi bawah).
 - 2026-11-30: pemilik meminta identitas visual **diganti total** (spek `2026-11-30-publik-dasbor-redesain-design.md` bagian C).
-  Komitmen warna dari bangunan di atas perlu dikonfirmasi ulang di ronde pilihan arah; logo tetap warna aslinya.
+  2026-12-01: dikonfirmasi warna tetap bersumber dari bangunan ASC tetapi dipakai dengan cara baru; huruf boleh diganti; hindari
+  kesan template dan ramai, tetap profesional dan rapi. Arah terpilih: **Atap Sujud** (spek bagian E). Logo tetap warna aslinya.
 
 ## Evidence on Hand
 

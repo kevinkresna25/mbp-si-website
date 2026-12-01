@@ -109,7 +109,8 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   gitignored) `.impeccable/mocks/decision/atap-sujud-v10.html` (`?demo=3` berganti waktu tiap 3 detik). Kode yang disentuh:
   `resources/views/layouts/app.blade.php`, `resources/views/pages/⚡beranda.blade.php` (punya kas, kampanye, kegiatan, kabar),
   `resources/css/app.css`, `App\Support\JadwalSholat` (sudah ada terbit). Huruf di-host sendiri (`impeccable font-fetch`).
-  Sesudah build: finish review impeccable + `DESIGN.md` baru oleh documenter (menggantikan "Shaf"). Berikutnya lagi: halaman
+  **Sumber visual tahap ini = kontrak arah + prototipe**, juga di "Konteks untuk AG" rencana; `DESIGN.md` masih arah lama "Shaf"
+  (anti-referensi) sampai documenter impeccable menulis ulang di akhir tahap (sesudah finish review). Berikutnya lagi: halaman
   publik lain per halaman, lalu tema Dasbor.
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):
