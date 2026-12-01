@@ -1,6 +1,7 @@
 #!/bin/sh
 # Tes mbp-si-website di container sekali pakai: PHP 8.4 + MariaDB 11.8 (sama dengan Hostinger).
-# Tanpa argumen: suite penuh + Pint. Dengan argumen: diteruskan ke `php artisan test` (mis. --filter X).
+# Tanpa argumen: suite penuh + Pint (+ tes JS bila ada). `--js`: tes JS saja.
+# Argumen lain diteruskan ke `php artisan test` (mis. --filter X).
 set -eu
 cd "$(dirname "$0")/.."
 ID="mbp-test-$$"
@@ -10,6 +11,13 @@ cleanup() {
     docker network rm "$ID" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT INT TERM
+
+# Tes JS (node:test, tanpa dependensi): `--js` saja, atau ikut suite penuh bila ada berkas *.test.js.
+if [ "${1:-}" = "--js" ] || { [ "$#" -eq 0 ] && ls resources/js/*.test.js >/dev/null 2>&1; }; then
+    docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/app -w /app node:22-alpine \
+        sh -c 'node --test resources/js/*.test.js'
+    [ "${1:-}" = "--js" ] && exit 0
+fi
 
 docker build -q --target base -t mbp-test:php84 . >/dev/null
 docker network create "$ID" >/dev/null
