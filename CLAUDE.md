@@ -103,13 +103,14 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   tanpa `down`); cadangan `~/backups/mbp-*-pre-perapian-data-relawan-20261130-125614.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik.
-- **▶ Berikutnya:** tahap redesain visual total (spek `2026-11-30-publik-dasbor-redesain-design.md` bagian C): `impeccable`
-  new-work dengan undian arah (`concept-seed --replace-world` bila perlu), pemilik memilih; HP dulu lalu tablet/desktop/TV; bilah
-  bawah publik dan Dasbor; tema Dasbor (Filament, `resources/css/filament/panel/theme.css`) dan halaman Dasbor jamaah dibangun ulang;
-  render ASC boleh dipakai tanpa label (PDF di luar repo, memori camofox-vmtest). Penilaian tampilan lewat Camoufox (MCP `camofox`,
-  scope local; halaman Dasbor butuh login Google pemilik). Bahan: temuan UX HP di spek bagian C; `PRODUCT.md` (diperbarui
-  2026-11-30; komitmen warna lama perlu dikonfirmasi ulang di ronde arah); arah lama "Shaf" (`DESIGN.md`,
-  `.impeccable/surfaces/resources-views-pages-beranda-blade-php.md`) menjadi bukti dan anti-referensi, bukan acuan.
+- **▶ Berikutnya:** tahap **redesain 1: Beranda Atap Sujud + kerangka publik** (grilling selesai 2026-12-01, autopilot berjalan;
+  mulai di sesi baru dari `ag-delegate` langkah 1–2: branch, rencana). Keputusan: spek `2026-11-30-publik-dasbor-redesain-design.md`
+  bagian E (E1–E11); kontrak arah `.impeccable/surfaces/resources-views-pages-beranda-blade-php.md`; prototipe acuan (lokal,
+  gitignored) `.impeccable/mocks/decision/atap-sujud-v10.html` (`?demo=3` berganti waktu tiap 3 detik). Kode yang disentuh:
+  `resources/views/layouts/app.blade.php`, `resources/views/pages/⚡beranda.blade.php` (punya kas, kampanye, kegiatan, kabar),
+  `resources/css/app.css`, `App\Support\JadwalSholat` (sudah ada terbit). Huruf di-host sendiri (`impeccable font-fetch`).
+  Sesudah build: finish review impeccable + `DESIGN.md` baru oleh documenter (menggantikan "Shaf"). Berikutnya lagi: halaman
+  publik lain per halaman, lalu tema Dasbor.
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):
   - **QRIS BSI langsung:** pemilik mengurus ke BSI awal Desember 2026 (API SNAP, biaya, nego bila berbayar; juga QRIS kedua untuk
