@@ -1,6 +1,4 @@
 @php
-    $tautan = 'block rounded-lg px-3 py-2.5 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
-    $tautanKaki = 'inline-flex min-h-11 items-center text-neutral-700 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:text-neutral-900 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
     $alamatMasjid = \App\Support\ProfilMasjid::ambil()['alamat'];
 @endphp
 <!DOCTYPE html>
@@ -18,186 +16,183 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
     </head>
-    <body class="flex min-h-screen flex-col bg-neutral-50 text-neutral-900 antialiased">
-        <a href="#isi" class="sr-only rounded-lg bg-white px-4 py-3 font-semibold focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50">
+    <body class="flex min-h-screen flex-col bg-batu text-teks antialiased">
+        <a href="#isi" class="sr-only rounded-lg bg-white px-4 py-3 font-semibold text-teks focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50">
             Langsung ke isi
         </a>
 
-        <header class="bg-white">
-            <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
-                <a
-                    href="{{ route('beranda') }}"
-                    wire:navigate
-                    class="flex min-w-32 flex-1 basis-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
-                >
-                    {{-- Logo selalu warna aslinya; di mode gelap diberi alas terang. --}}
-                    <span class="grid size-11 shrink-0 place-items-center rounded-full bg-[#fbfaf7]">
-                        <img src="{{ asset('images/logo-mbp.webp') }}" alt="" width="40" height="40" class="size-10">
-                    </span>
-                    <span class="min-w-0">
-                        <span class="block text-[1.05rem] leading-tight font-bold">{{ config('masjid.nama') }}</span>
-                        @if (filled($alamatMasjid))
-                            <span class="hidden truncate text-sm text-neutral-600 min-[400px]:block">{{ $alamatMasjid }}</span>
-                        @endif
-                    </span>
-                </a>
-
-                <nav aria-label="Navigasi utama" class="ml-auto shrink-0 lg:ml-0 lg:w-full lg:min-w-0">
-                    <button
-                        type="button"
-                        popovertarget="menu-utama"
-                        aria-controls="menu-utama"
-                        class="menu-tombol flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-neutral-900 px-3.5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 lg:hidden"
-                    >
-                        <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
-                        <span>Menu</span>
-                    </button>
-
-                    <ul id="menu-utama" popover="auto" class="menu-utama">
-                        <li>
-                            <a href="{{ route('beranda') }}" wire:navigate @if (request()->routeIs('beranda')) aria-current="page" @endif class="{{ $tautan }}">Beranda</a>
-                        </li>
-                        @if (Route::has('kegiatan'))
-                            <li>
-                                <a href="{{ route('kegiatan') }}" wire:navigate @if (request()->routeIs('kegiatan')) aria-current="page" @elseif (request()->routeIs('kegiatan.detail')) aria-current="true" @endif class="{{ $tautan }}">Kegiatan</a>
-                            </li>
-                        @endif
-                        @if (Route::has('kabar'))
-                            <li>
-                                <a href="{{ route('kabar') }}" wire:navigate @if (request()->routeIs('kabar')) aria-current="page" @elseif (request()->routeIs('kabar.detail')) aria-current="true" @endif class="{{ $tautan }}">Kabar</a>
-                            </li>
-                        @endif
-                        @if (Route::has('jadwal-sholat'))
-                            <li>
-                                <a href="{{ route('jadwal-sholat') }}" wire:navigate @if (request()->routeIs('jadwal-sholat')) aria-current="page" @endif class="{{ $tautan }}">Jadwal Sholat</a>
-                            </li>
-                        @endif
-                        @if (Route::has('keuangan'))
-                            <li>
-                                <a href="{{ route('keuangan') }}" wire:navigate @if (request()->routeIs('keuangan')) aria-current="page" @endif class="{{ $tautan }}">Keuangan</a>
-                            </li>
-                        @endif
-                        @if (Route::has('donasi'))
-                            <li>
-                                <a href="{{ route('donasi') }}" wire:navigate @if (request()->routeIs('donasi*')) aria-current="page" @endif class="{{ $tautan }}">Donasi</a>
-                            </li>
-                        @endif
-                        <li>
-                            <a href="{{ route('profil') }}" wire:navigate @if (request()->routeIs('profil')) aria-current="page" @endif class="{{ $tautan }}">Profil</a>
-                        </li>
-                        @if (Route::has('kontak'))
-                            <li>
-                                <a href="{{ route('kontak') }}" wire:navigate @if (request()->routeIs('kontak')) aria-current="page" @endif class="{{ $tautan }}">Kontak</a>
-                            </li>
-                        @endif
-
-                        @auth
-                            @php
-                                $inisialDasbor = \Illuminate\Support\Str::upper(
-                                    \Illuminate\Support\Str::substr(trim((string) auth()->user()->nama_lengkap), 0, 1)
-                                );
-                            @endphp
-                            @if (Route::has(\App\Filament\Pages\Dasbor\Ringkasan::getRouteName()))
-                                <li>
-                                    <a
-                                        href="{{ \App\Filament\Pages\Dasbor\Ringkasan::getUrl() }}"
-                                        class="flex items-center gap-2 rounded-lg px-3 py-2.5 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-                                    >
-                                        @if ($inisialDasbor !== '')
-                                            <span
-                                                aria-hidden="true"
-                                                class="grid size-6 shrink-0 place-items-center rounded-full bg-neutral-900 text-xs font-bold text-white"
-                                            >{{ $inisialDasbor }}</span>
-                                        @endif
-                                        <span>Dasbor</span>
-                                    </a>
-                                </li>
-                            @endif
-
-                            @if (Route::has('logout'))
-                                <li>
-                                    <form method="POST" action="{{ route('logout') }}">
-                                        @csrf
-                                        <button type="submit" class="{{ $tautan }} w-full cursor-pointer text-left">
-                                            Keluar
-                                        </button>
-                                    </form>
-                                </li>
-                            @endif
-                        @else
-                            @if (Route::has('login'))
-                                <li>
-                                    <a href="{{ route('login') }}" wire:navigate @if (request()->routeIs('login')) aria-current="page" @endif class="{{ $tautan }}">Masuk</a>
-                                </li>
-                            @endif
-                        @endauth
-
-                        <li class="menu-pemisah">
-                            <button type="button" data-ganti-tema class="{{ $tautan }} flex w-full cursor-pointer items-center gap-2 text-left">
-                                <span class="tema-ke-gelap inline-flex items-center gap-2">
-                                    <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M16 12.5A6.5 6.5 0 0 1 7.5 4a6.5 6.5 0 1 0 8.5 8.5Z"/></svg>
-                                    Mode gelap
-                                </span>
-                                <span class="tema-ke-terang items-center gap-2">
-                                    <svg aria-hidden="true" viewBox="0 0 20 20" class="inline size-5 align-[-0.2em]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6 16 16M4 16l1.4-1.4M14.6 5.4 16 4"/></svg>
-                                    Mode terang
-                                </span>
-                            </button>
-                        </li>
-                    </ul>
-                </nav>
-            </div>
-        </header>
-
-        <main id="isi" class="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
+        @if (request()->routeIs('beranda'))
             {{ $slot }}
-        </main>
+        @else
+            <x-kop />
 
-        <footer class="border-t border-neutral-200 bg-white">
-            <div class="mx-auto max-w-5xl px-4 py-8 text-neutral-600 sm:px-6">
-                <p class="font-bold text-neutral-900">{{ config('masjid.nama') }}</p>
+            <main id="isi" class="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
+                {{ $slot }}
+            </main>
+        @endif
+
+        <footer class="kaki">
+            <div class="wadah">
+                <p class="kaki-nama">
+                    <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-full bg-[#fbfaf7]">
+                        <img src="{{ asset('images/logo-mbp.webp') }}" alt="" width="24" height="24" class="size-6">
+                    </span>
+                    <span>{{ config('masjid.nama') }}</span>
+                </p>
                 @if (filled($alamatMasjid))
-                    <p class="mt-1">{{ $alamatMasjid }}</p>
+                    <p>{{ $alamatMasjid }}</p>
                 @endif
 
-                @if (Route::has('profil') || Route::has('donatur') || Route::has('galeri') || Route::has('struktur') || Route::has('kontak') || Route::has('privasi'))
-                    <nav aria-label="Tautan lainnya" class="mt-4">
-                        <ul class="flex flex-wrap gap-x-6 gap-y-1">
-                            @if (Route::has('profil'))
-                                <li>
-                                    <a href="{{ route('profil') }}" wire:navigate class="{{ $tautanKaki }}">Profil</a>
-                                </li>
-                            @endif
-                            @if (Route::has('donatur'))
-                                <li>
-                                    <a href="{{ route('donatur') }}" wire:navigate class="{{ $tautanKaki }}">Donatur</a>
-                                </li>
-                            @endif
-                            @if (Route::has('galeri'))
-                                <li>
-                                    <a href="{{ route('galeri') }}" wire:navigate class="{{ $tautanKaki }}">Galeri</a>
-                                </li>
-                            @endif
-                            @if (Route::has('struktur'))
-                                <li>
-                                    <a href="{{ route('struktur') }}" wire:navigate class="{{ $tautanKaki }}">Struktur Organisasi</a>
-                                </li>
-                            @endif
-                            @if (Route::has('kontak'))
-                                <li>
-                                    <a href="{{ route('kontak') }}" wire:navigate class="{{ $tautanKaki }}">Kontak</a>
-                                </li>
-                            @endif
-                            @if (Route::has('privasi'))
-                                <li>
-                                    <a href="{{ route('privasi') }}" wire:navigate class="{{ $tautanKaki }}">Kebijakan Privasi</a>
-                                </li>
-                            @endif
-                        </ul>
+                @if (Route::has('kontak') || Route::has('struktur') || Route::has('profil') || Route::has('privasi'))
+                    <nav aria-label="Tautan penutup">
+                        @if (Route::has('kontak'))
+                            <a href="{{ route('kontak') }}" wire:navigate>Kontak</a>
+                        @endif
+                        @if (Route::has('struktur'))
+                            <a href="{{ route('struktur') }}" wire:navigate>Struktur</a>
+                        @endif
+                        @if (Route::has('profil'))
+                            <a href="{{ route('profil') }}" wire:navigate>Profil</a>
+                        @endif
+                        @if (Route::has('privasi'))
+                            <a href="{{ route('privasi') }}" wire:navigate>Privasi</a>
+                        @endif
                     </nav>
                 @endif
             </div>
         </footer>
+
+        <nav class="bilah" aria-label="Navigasi utama">
+            <a
+                href="{{ route('beranda') }}"
+                wire:navigate
+                @if (request()->routeIs('beranda')) aria-current="page" @endif
+            >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M3 18c5 0 8-12 18-13"/>
+                    <path d="M3 21h18"/>
+                </svg>
+                Beranda
+            </a>
+            @if (Route::has('jadwal-sholat'))
+                <a
+                    href="{{ route('jadwal-sholat') }}"
+                    wire:navigate
+                    @if (request()->routeIs('jadwal-sholat')) aria-current="page" @endif
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="12" cy="12" r="8"/>
+                        <path d="M12 8v4l3 2"/>
+                    </svg>
+                    Jadwal
+                </a>
+            @endif
+            @if (Route::has('kegiatan'))
+                <a
+                    href="{{ route('kegiatan') }}"
+                    wire:navigate
+                    @if (request()->routeIs('kegiatan')) aria-current="page" @elseif (request()->routeIs('kegiatan.detail')) aria-current="true" @endif
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <rect x="4" y="5" width="16" height="15" rx="2"/>
+                        <path d="M4 10h16M9 3v4M15 3v4"/>
+                    </svg>
+                    Kegiatan
+                </a>
+            @endif
+            @if (Route::has('donasi'))
+                <a
+                    href="{{ route('donasi') }}"
+                    wire:navigate
+                    @if (request()->routeIs('donasi*')) aria-current="page" @endif
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>
+                    </svg>
+                    Donasi
+                </a>
+            @endif
+            <button type="button" popovertarget="lainnya">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M5 7h14M5 12h14M5 17h14"/>
+                </svg>
+                Lainnya
+            </button>
+        </nav>
+
+        <div id="lainnya" popover class="lainnya">
+            <nav aria-label="Menu lainnya">
+                <ul class="lainnya-daftar">
+                    @if (Route::has('keuangan'))
+                        <li>
+                            <a href="{{ route('keuangan') }}" wire:navigate @if (request()->routeIs('keuangan')) aria-current="page" @endif>Keuangan</a>
+                        </li>
+                    @endif
+                    @if (Route::has('kabar'))
+                        <li>
+                            <a href="{{ route('kabar') }}" wire:navigate @if (request()->routeIs('kabar')) aria-current="page" @elseif (request()->routeIs('kabar.detail')) aria-current="true" @endif>Kabar</a>
+                        </li>
+                    @endif
+                    @if (Route::has('donatur'))
+                        <li>
+                            <a href="{{ route('donatur') }}" wire:navigate @if (request()->routeIs('donatur')) aria-current="page" @endif>Donatur</a>
+                        </li>
+                    @endif
+                    @if (Route::has('galeri'))
+                        <li>
+                            <a href="{{ route('galeri') }}" wire:navigate @if (request()->routeIs('galeri')) aria-current="page" @endif>Galeri</a>
+                        </li>
+                    @endif
+                    @if (Route::has('profil'))
+                        <li>
+                            <a href="{{ route('profil') }}" wire:navigate @if (request()->routeIs('profil')) aria-current="page" @endif>Profil</a>
+                        </li>
+                    @endif
+                    @if (Route::has('struktur'))
+                        <li>
+                            <a href="{{ route('struktur') }}" wire:navigate @if (request()->routeIs('struktur')) aria-current="page" @endif>Struktur</a>
+                        </li>
+                    @endif
+                    @if (Route::has('kontak'))
+                        <li>
+                            <a href="{{ route('kontak') }}" wire:navigate @if (request()->routeIs('kontak')) aria-current="page" @endif>Kontak</a>
+                        </li>
+                    @endif
+                    @if (Route::has('privasi'))
+                        <li>
+                            <a href="{{ route('privasi') }}" wire:navigate @if (request()->routeIs('privasi')) aria-current="page" @endif>Privasi</a>
+                        </li>
+                    @endif
+                </ul>
+            </nav>
+
+            <ul class="lainnya-daftar lainnya-pemisah">
+                <li>
+                    <button type="button" data-ganti-tema class="lainnya-tombol">
+                        <span class="tema-ke-gelap inline-flex items-center gap-2">
+                            <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M16 12.5A6.5 6.5 0 0 1 7.5 4a6.5 6.5 0 1 0 8.5 8.5Z"/></svg>
+                            Mode gelap
+                        </span>
+                        <span class="tema-ke-terang items-center gap-2">
+                            <svg aria-hidden="true" viewBox="0 0 20 20" class="inline size-5 align-[-0.2em]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6 16 16M4 16l1.4-1.4M14.6 5.4 16 4"/></svg>
+                            Mode terang
+                        </span>
+                    </button>
+                </li>
+                @auth
+                    @if (Route::has('logout'))
+                        <li>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="lainnya-tombol">
+                                    Keluar
+                                </button>
+                            </form>
+                        </li>
+                    @endif
+                @endauth
+            </ul>
+        </div>
 
         @livewireScripts
     </body>

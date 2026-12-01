@@ -201,8 +201,12 @@ new class extends Component
     $lengkung = '<svg aria-hidden="true" viewBox="0 0 16 12" class="mr-2 inline size-[0.8em] align-[-0.05em]" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12V8a6 6 0 0 1 12 0v4"/></svg>';
 @endphp
 
-<div
-    class="beranda -mx-4 -mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 sm:mx-0 sm:mt-0 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-start lg:gap-x-12"
+<div class="flex-1">
+    <x-kop />
+
+    <main id="isi" class="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+        <div
+            class="beranda -mx-4 -mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 sm:mx-0 sm:mt-0 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-start lg:gap-x-12"
     x-data="{
         waktu: @js($this->waktuHariIni),
         besok: @js($this->subuhBesok),
@@ -436,4 +440,6 @@ new class extends Component
             Infaq sekarang
         </a>
     </section>
+        </div>
+    </main>
 </div>
