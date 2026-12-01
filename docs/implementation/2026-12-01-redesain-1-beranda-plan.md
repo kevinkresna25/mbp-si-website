@@ -48,9 +48,11 @@ hijau hanya di logo; tanpa foto stok, tanpa matahari/bulan, tanpa gelombang hias
   `aria-live`.
 - Nama waktu di Beranda mengikuti prototipe: **Subuh, Zuhur, Asar, Maghrib, Isya**; Zuhur menjadi **Jumat** pada
   hari Jumat. Kunci data `JadwalSholat::hari()` tetap `subuh, terbit, dzuhur, ashar, maghrib, isya`.
-- `modern-web-guidance` dilewati (menggantung di sesi AG); review UI oleh Claude. Skill UI AG yang dipakai:
-  `antislop-ui`, `better-accessibility`, dibaca dari `C:\Users\Kevin Kresna\.gemini\config\skills\<nama>\SKILL.md`
-  (folder `~/.gemini/skills/` tidak diizinkan; jangan dibaca).
+- `modern-web-guidance` dan semua skill `antislop*` **tidak dipakai** di rencana ini (yang pertama menggantung
+  di sesi AG; `antislop` memeriksa berkas pengaturan dengan perintah yang ditolak izin); review UI oleh Claude.
+  Untuk Task 2, 3, 5, 6 baca hanya
+  `C:\Users\Kevin Kresna\.gemini\config\skills\better-accessibility\SKILL.md`. Task 1 dan 4 tanpa skill UI.
+  Folder `~/.gemini/skills/` dan perintah yang memuat `$env:` tidak diizinkan; jangan dipakai.
 - Alpine: komponen didaftarkan di `resources/js/app.js` lewat `document.addEventListener('alpine:init', () =>
   window.Alpine.data(...))`. Cek urutan muat dengan MCP `context7` (Livewire 4, "Alpine.data with
   livewire:init/alpine:init"); bila dokumentasi meminta cara lain, ikuti dokumentasi dan catat di log.
