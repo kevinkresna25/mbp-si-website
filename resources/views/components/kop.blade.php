@@ -62,12 +62,16 @@
                 );
             @endphp
             @if (Route::has(\App\Filament\Pages\Dasbor\Ringkasan::getRouteName()))
-                <a href="{{ \App\Filament\Pages\Dasbor\Ringkasan::getUrl() }}" class="masuk kop-dasbor">
-                    @if ($inisialDasbor !== '')
+                @if ($inisialDasbor !== '')
+                    <a href="{{ \App\Filament\Pages\Dasbor\Ringkasan::getUrl() }}" class="masuk kop-dasbor">
                         <span aria-hidden="true" class="kop-inisial">{{ $inisialDasbor }}</span>
-                    @endif
-                    <span>Dasbor</span>
-                </a>
+                        <span>Dasbor</span>
+                    </a>
+                @else
+                    <a href="{{ \App\Filament\Pages\Dasbor\Ringkasan::getUrl() }}" class="masuk">
+                        <span>Dasbor</span>
+                    </a>
+                @endif
             @endif
         @else
             @if (Route::has('login'))
