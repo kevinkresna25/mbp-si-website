@@ -339,6 +339,7 @@ hijau hanya di logo; tanpa foto stok, tanpa matahari/bulan, tanpa gelombang hias
 - R2: SELESAI | commit c14f495 | `sh scripts/vm-test.sh --filter BerandaTest` → Tests: 21 passed (122 assertions) | merah dulu di 5850ea2 (`test_daftar_lima_waktu_mempertahankan_semantik_daftar` gagal karena `<ol class="lima-waktu">` belum punya `role="list"`, 1 failed, 20 passed); verifikasi VM pada HEAD c14f495
 - R3: SELESAI | commit 0e88867 | `sh scripts/vm-test.sh --js` → tests 11, pass 11, fail 0; `sh scripts/vm-test.sh --filter BerandaTest` → Tests: 21 passed (122 assertions) | merah dulu di 7a65170 (`atap-sujud.test.js` gagal `0 !== 1` karena `window.location.reload()` belum dipanggil saat `Livewire.navigate` tidak ada, dan `langit.test.js` gagal karena `waktuWib` belum diekspor; pass 1, fail 2); verifikasi VM pada HEAD 0e88867
 - R4: SELESAI | commit ef89d2c | `sh scripts/vm-test.sh --js` → tests 15, pass 15, fail 0 | merah dulu di cd7979e (`?hari=5` tetap `Menuju Zuhur`/`Zuhur 11:21` dan `?hari=0` tetap `Menuju Jumat`, tests 15, pass 12, fail 3); verifikasi VM pada HEAD ef89d2c
+- R5: SELESAI | commit 77747be | `sh scripts/vm-test.sh --filter PublicPagesTest` → Tests: 15 passed (226 assertions) | merah dulu di f50e6e6 (`test_cincin_fokus_memiliki_kontras_di_batu_langit_dan_sedekah` gagal karena `:focus-visible` masih memuat `outline: 3px solid var(--color-emas);`, 1 failed, 14 passed); verifikasi VM pada HEAD 77747be
 
 ## Review
 
