@@ -100,6 +100,7 @@ Berkas wajib dibaca dulu: `resources/js/langit.js`, `resources/js/langit.test.js
 - Task 1: SELESAI | commit 00fd171 | `sh scripts/vm-test.sh --js` → tests 24, pass 24, fail 0 | merah dulu (cb0bb8b): SyntaxError: The requested module './langit.js' does not provide an export named 'BATU'
 - Task 2: SELESAI | commit f2fe965 | `sh scripts/vm-test.sh --js` → tests 27, pass 27, fail 0; `sh scripts/vm-test.sh --filter BerandaTest` → Tests: 23 passed (130 assertions); `sh scripts/vm-test.sh --filter PublicPagesTest` → Tests: 15 passed (226 assertions) | merah dulu (f2a4375): AssertionError (`--lantai` undefined & `removeProperty` tidak dipanggil)
 - Di luar cakupan terlihat: resources/css/app.css:143 (transisi `--lantai` dipasang di `body` sesuai rencana; karena Tailwind `@theme` menaruh `--color-batu`/`--color-neutral-50` di `:root` tempat `var(--lantai)` disubstitusi, peralihan halus 1,6s mungkin perlu `:root` juga — tidak disentuh)
+- Task 3: SELESAI | commit 0001b0c | `sh scripts/vm-test.sh` → JS: tests 27, pass 27, fail 0; PHP: Tests: 971 passed (13161 assertions); Pint: PASS 337 files | verifikasi suite penuh pada SHA 0001b0c (cocok lokal), tanpa perubahan kode
 
 ## Review
 
