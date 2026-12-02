@@ -388,7 +388,7 @@ new class extends Component
 
                     @if ($this->kas)
                         <p class="bukti">
-                            Kas masjid per {{ $this->kas['per'] }} · sudah Tutup Buku
+                            Kas masjid per {{ $this->kas['per'] }} · <span class="whitespace-nowrap">sudah Tutup Buku</span>
                         </p>
                         <p class="kas">
                             <b class="angka">{{ $this->kas['total'] }}</b>
