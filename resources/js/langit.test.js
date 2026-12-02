@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+    jepitX,
     keadaan,
     menit,
     menitWib,
@@ -119,4 +120,13 @@ test('waktuWib mengembalikan tanggal, jam, menit, dan detik dalam Asia/Jakarta',
         menit: 0,
         detik: 5,
     });
+});
+
+test('jepitX menjaga label waktu tetap di dalam tepi kiri dan kanan atap', () => {
+    assert.equal(jepitX(28.8, 64, 320), 36);
+    assert.equal(jepitX(300, 64, 320), 284);
+    assert.equal(jepitX(160, 50, 320), 160);
+    assert.equal(jepitX(36, 64, 320), 36);
+    assert.equal(jepitX(284, 64, 320), 284);
+    assert.equal(jepitX(10, 100, 80), 40);
 });

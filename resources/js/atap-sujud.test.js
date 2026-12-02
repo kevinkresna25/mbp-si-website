@@ -156,7 +156,7 @@ function buatElemen(tag, anakAwal = []) {
     };
 }
 
-function denganDom(search, jalankan) {
+function denganDom(search, jalankan, { titikGaris = (len) => ({ x: len, y: 100 }) } = {}) {
     const windowSebelum = Object.getOwnPropertyDescriptor(globalThis, 'window');
     const documentSebelum = Object.getOwnPropertyDescriptor(globalThis, 'document');
 
@@ -180,7 +180,7 @@ function denganDom(search, jalankan) {
             createElementNS(_ns, tag) {
                 const svgEl = buatElemen(tag);
                 svgEl.getTotalLength = () => 1200;
-                svgEl.getPointAtLength = (len) => ({ x: len, y: 100 });
+                svgEl.getPointAtLength = titikGaris;
                 return svgEl;
             },
             createTextNode(teks) {
@@ -202,7 +202,15 @@ function denganDom(search, jalankan) {
     }
 }
 
-function jalankanBeranda({ search, jumat, tanggal = '2026-12-02' }) {
+function jalankanBeranda({
+    search,
+    jumat,
+    tanggal = '2026-12-02',
+    lebarAtap = 1200,
+    tinggiAtap = 320,
+    ukurLabel = null,
+    titikGaris = undefined,
+}) {
     const namaAwal = [
         ['Subuh', JADWAL.subuh],
         [jumat ? 'Jumat' : 'Zuhur', JADWAL.zuhur],
@@ -210,14 +218,21 @@ function jalankanBeranda({ search, jumat, tanggal = '2026-12-02' }) {
         ['Maghrib', JADWAL.maghrib],
         ['Isya', JADWAL.isya],
     ];
-    const daftar = namaAwal.map(([nama, jam]) => {
+    const daftar = namaAwal.map(([nama, jam], i) => {
         const b = buatElemen('b');
         b.textContent = jam;
-        return buatElemen('li', [{ nodeType: 3, textContent: `${nama} ` }, b]);
+        const item = buatElemen('li', [{ nodeType: 3, textContent: `${nama} ` }, b]);
+        if (ukurLabel) {
+            Object.defineProperty(item, 'offsetWidth', {
+                get: () => ukurLabel(item, i),
+                configurable: true,
+            });
+        }
+        return item;
     });
     const atap = buatElemen('div');
-    atap.clientWidth = 1200;
-    atap.clientHeight = 320;
+    atap.clientWidth = lebarAtap;
+    atap.clientHeight = tinggiAtap;
     atap.querySelectorAll = (selektor) => (selektor === '.lima-waktu > li' ? daftar : []);
 
     const refs = {
@@ -231,28 +246,32 @@ function jalankanBeranda({ search, jumat, tanggal = '2026-12-02' }) {
     const el = buatElemen('div');
     let hasil = null;
 
-    denganDom(search, () => {
-        const komponen = atapSujud({
-            jadwal: JADWAL,
-            subuhBesok: '03:52',
-            jumat,
-            tanggal,
-        });
-        komponen.$el = el;
-        komponen.$refs = refs;
+    denganDom(
+        search,
+        () => {
+            const komponen = atapSujud({
+                jadwal: JADWAL,
+                subuhBesok: '03:52',
+                jumat,
+                tanggal,
+            });
+            komponen.$el = el;
+            komponen.$refs = refs;
 
-        try {
-            komponen.init();
-            hasil = {
-                namaMenuju: refs.nama.textContent,
-                daftar,
-                teksKedua: daftar[1].textContent,
-                jamKedua: daftar[1].querySelector('b')?.textContent ?? null,
-            };
-        } finally {
-            komponen.destroy();
-        }
-    });
+            try {
+                komponen.init();
+                hasil = {
+                    namaMenuju: refs.nama.textContent,
+                    daftar,
+                    teksKedua: daftar[1].textContent,
+                    jamKedua: daftar[1].querySelector('b')?.textContent ?? null,
+                };
+            } finally {
+                komponen.destroy();
+            }
+        },
+        titikGaris ? { titikGaris } : undefined,
+    );
 
     return hasil;
 }
@@ -296,4 +315,43 @@ test('parameter ?hari=5 tetap berlaku pada daftar lima waktu tanpa parameter ?ja
 
     assert.equal(hasil.teksKedua, 'Jumat 11:21');
     assert.equal(hasil.jamKedua, '11:21');
+});
+
+test('gambar menjepit posisi titik pertama di layar 320px sesudah kelas berikut terpasang', () => {
+    const hasil = jalankanBeranda({
+        search: '?jam=20:00',
+        jumat: false,
+        lebarAtap: 320,
+        tinggiAtap: 200,
+        ukurLabel: (item) => (item.classList.contains('berikut') ? 64 : 44),
+        titikGaris: (len) => ({ x: len, y: 200 - len * 0.25 }),
+    });
+
+    const subuh = hasil.daftar[0];
+    assert.equal(subuh.classList.contains('berikut'), true);
+    assert.equal(subuh.getAttribute('aria-current'), 'time');
+
+    const kiri = Number.parseFloat(subuh.style.left);
+    const atas = Number.parseFloat(subuh.style.top);
+    assert.ok(Math.abs(kiri - 36) < 0.01, `left Subuh diharapkan ~36px, didapat ${subuh.style.left}`);
+    assert.ok(Math.abs(atas - 191) < 0.01, `top Subuh diharapkan mengikuti titik garis di x=36 (~191px), didapat ${subuh.style.top}`);
+});
+
+test('gambar menjepit posisi titik terakhir di tepi kanan layar sempit', () => {
+    const hasil = jalankanBeranda({
+        search: '?jam=18:30',
+        jumat: false,
+        lebarAtap: 320,
+        tinggiAtap: 200,
+        ukurLabel: (item) => (item.classList.contains('berikut') ? 110 : 44),
+        titikGaris: (len) => ({ x: len, y: 200 - len * 0.25 }),
+    });
+
+    const isya = hasil.daftar[4];
+    assert.equal(isya.classList.contains('berikut'), true);
+
+    const kiri = Number.parseFloat(isya.style.left);
+    const atas = Number.parseFloat(isya.style.top);
+    assert.ok(Math.abs(kiri - 261) < 0.01, `left Isya diharapkan ~261px, didapat ${isya.style.left}`);
+    assert.ok(Math.abs(atas - 134.75) < 0.01, `top Isya diharapkan mengikuti titik garis di x=261 (~134.75px), didapat ${isya.style.top}`);
 });
