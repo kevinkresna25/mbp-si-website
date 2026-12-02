@@ -258,3 +258,14 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   image `mbp-website:pre-redesain-1-beranda` (= `96c94e7`) dan `mbp-website:pre-redesain-1-perbaikan` (= `a19b3dd`). Rute publik 200,
   `/dashboard` 302 ke `/login`, aset https 200, log tanpa galat. Dilihat di Camoufox 320/360/390/820/1440, terang/gelap, beberapa jam
   dan Jumat. `DESIGN.md` ditulis ulang oleh documenter impeccable.
+
+## 2026-12-02 — Lantai mode terang ikut langit (Beranda)
+
+- Pemilik membandingkan mode gelap dan terang di HP (21:27): gelap sudah cocok, terang kurang cocok (lantai krem terpisah dari
+  langit). Prototipe v11 (varian 0/A/B/C, kisi `.impeccable/review/atap-v11/kisi.png`); pemilik "A dan C cukup cocok", ikut saran
+  Claude: varian C, hanya Beranda (spek E12 ejaan Zuhur/Asar, E13 lantai).
+- AG Task 1–3 (neon) approve tanpa BLOCKED. Claude R1: transisi `--lantai` dipindah dari `body` ke `:root` (token `@theme`
+  dihitung di `:root`).
+- Suite VM `c8659a2`: JS 27, PHP 971 lulus, Pint 337 berkas; build Vite lulus.
+- Merge lokal `af5b449`; deploy uji tanpa migrasi, image `mbp-website:pre-lantai-langit` (= `daecd09`). Camoufox 360 px terang
+  05:00/13:30/17:50/21:30 sama dengan kolom C prototipe; sesudah `wire:navigate` ke Keuangan lantai kembali `#e9e5de`.

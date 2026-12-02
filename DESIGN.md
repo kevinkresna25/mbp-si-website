@@ -176,7 +176,7 @@ Batu hangat dan tinta sebagai bahan dasar, langit yang dihitung, dan emas pasir 
 - **Putih Atap** (`garis-atap`, `menara`): garis atap 2,5px dan badan menara; garis tetap putih di kedua mode, menara sedikit meredup di mode gelap.
 
 ### Neutral
-- **Batu** (`batu`): satu-satunya permukaan halaman, juga bilah bawah dan lembar Lainnya.
+- **Batu** (`batu`): satu-satunya permukaan halaman, juga bilah bawah dan lembar Lainnya. Di **Beranda, mode terang**, batu ikut langit (`--lantai`, `warnaLantai` di `resources/js/langit.js`): batu siang `#ece8e1` ↔ batu malam `#cdc7be` menurut ketinggian matahari, dicampur 14% warna bawah langit, dijaga agar Tinta Redup ≥ 4,5:1, transisi 1,6 detik di `:root`. Halaman lain dan mode gelap memakai batu tetap.
 - **Batu Tua** (`batu-2`): hover dan butir aktif di Lainnya, latar lencana status.
 - **Garis Batu** (`garis`): pemisah bagian dan baris, batas atas bilah dan penutup, garis bawah tautan penutup.
 - **Tinta** (`teks`): teks utama dan label aktif.

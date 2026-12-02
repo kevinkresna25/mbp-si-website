@@ -88,7 +88,8 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** `main` = redesain 1 Beranda Atap Sujud + kerangka publik (merge `daecd09`, 2026-12-02): Beranda baru (langit dari
+- **Posisi:** `main` = lantai mode terang ikut langit di Beranda (merge `af5b449`, 2026-12-02, spek E13: varian C, mode gelap tetap)
+  di atas redesain 1 Beranda Atap Sujud + kerangka publik (`daecd09`): Beranda baru (langit dari
   ketinggian matahari menurut jadwal sholat, garis atap dengan lima lampu waktu, menara, jam berdetak, pita Sedekah satu tombol QRIS,
   3 Donatur terbaru), kerangka semua halaman publik (kop, menu atas desktop, bilah bawah HP, lembar Lainnya, penutup), token batu +
   huruf Schibsted Grotesk/Atkinson Hyperlegible Next di-host sendiri; JS `resources/js/langit.js` (+ `node:test`, `vm-test.sh --js`)
@@ -96,19 +97,19 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   token; Dasbor (Filament) belum diubah. Sebelumnya: perapian data + Relawan (`96c94e7`), struktur publik vs Dasbor (`dc709a1`),
   tahap 1–5. Perapian Kecil tertunda: rencana `2026-11-30-*`, R1–R4 `2026-11-27-papan-sedekah-v2-plan.md`, navigasi publik diulang
   di 4 tempat (kop, bilah, Lainnya, penutup) dan warna langit di JS (review standar redesain 1).
-- **Deploy uji:** `daecd09` di `https://masjid.thelol.me` (2026-12-02; redesain 1, tanpa migrasi) + data contoh
+- **Deploy uji:** `af5b449` di `https://masjid.thelol.me` (2026-12-02; redesain 1 + lantai ikut langit, tanpa migrasi) + data contoh
   `KeuanganContohSeeder`, `DonasiContohSeeder`, `KontenContohSeeder`, `SedekahQrisContohSeeder`, `RelawanContohSeeder`; `.env` deploy
   uji berisi `QRIS_SIMULASI=true` dan `QRIS_GERBANG=statis`; Setting `qris.statis` = QRIS poster Pembangunan. Login Google jalan (OAuth
   client milik pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user; redirect URI tetap `/auth/google/callback`).
-- **Rollback terbaru:** image `mbp-website:pre-redesain-1-perbaikan` (= `a19b3dd`, sebelum R5–R8) atau
+- **Rollback terbaru:** image `mbp-website:pre-lantai-langit` (= `daecd09`), `mbp-website:pre-redesain-1-perbaikan` (= `a19b3dd`, sebelum R5–R8) atau
   `mbp-website:pre-redesain-1-beranda` (= `96c94e7`, sebelum redesain); tanpa migrasi, cukup image. Cadangan
   `~/backups/mbp-*-pre-redesain-1-beranda-20261202-124837.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik.
 - **▶ Berikutnya:** grilling **halaman publik berikutnya** dengan arah Atap Sujud (`DESIGN.md`), satu halaman per tahap; usul
   Claude: **Jadwal Sholat** (tab kedua bilah bawah; masih memakai nama Dzuhur/Ashar, sedangkan Beranda Zuhur/Asar). Sesudah halaman
-  publik: tema Dasbor. Pemilik menilai langit siang baru (R8, digelapkan agar teks ≥4,5:1) di `https://masjid.thelol.me/?demo=3`;
-  bila tidak cocok, tabel `PAGI`/`PETANG` di `langit.js` dikembalikan (hex lama di log R8 rencana redesain 1).
+  publik: tema Dasbor. Ejaan waktu Zuhur/Asar di semua tempat (spek E12) dikerjakan bersama halaman Jadwal Sholat. Mode gelap
+  sudah cocok menurut pemilik; mode terang Beranda kini lantainya ikut langit (E13), dinilai pemilik di `?demo=3`.
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):
   - **QRIS BSI langsung:** pemilik mengurus ke BSI awal Desember 2026 (API SNAP, biaya, nego bila berbayar; juga QRIS kedua untuk
