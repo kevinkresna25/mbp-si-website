@@ -1,7 +1,7 @@
 # Lantai mode terang ikut langit (Beranda) — rencana
 
 - **Branch:** `lantai-langit` (dibuat Claude dari `main` `0bbe897`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai (suite VM `c8659a2`: JS 27, PHP 971, Pint bersih, build Vite; R1 oleh Claude)
 - **Keputusan sumber:** spek `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` baris **E13** (pemilik memilih
   varian C dari prototipe `.impeccable/mocks/decision/atap-sujud-v11.html`, 2026-12-02).
 
