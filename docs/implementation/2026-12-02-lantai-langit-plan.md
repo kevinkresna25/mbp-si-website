@@ -106,3 +106,4 @@ Berkas wajib dibaca dulu: `resources/js/langit.js`, `resources/js/langit.test.js
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
+- R1 (Kecil, Claude): transisi `--lantai` dipasang di `body`, padahal `--color-batu`/`--color-neutral-50` (Tailwind `@theme`) dihitung di `:root`, sehingga lantai berganti tanpa transisi → transisi dipindah ke `:root` | status: selesai (047dc1e)
