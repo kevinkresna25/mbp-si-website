@@ -1,268 +1,310 @@
 ---
 name: Masjid Bukit Palma
-description: Website jamaah dan panel pengurus Masjid Bukit Palma, Surabaya
+description: Website jamaah Masjid Bukit Palma, Surabaya — arah visual Atap Sujud
 colors:
-  emas: "#d7aa58"
-  grafit: "light-dark(#1f2126, #111215)"
-  grafit-garis: "light-dark(#1f2126, #3a3d44)"
-  grafit-hover: "#33363c"
-  teks-di-grafit: "#f6f3ee"
-  teks-di-grafit-redup: "#c9c5bd"
-  ambang: "light-dark(#1f2126, #5a5d64)"
-  aktif: "light-dark(#1f2126, #f2efe9)"
-  aktif-teks: "light-dark(#f6f3ee, #1f2126)"
-  gelombang-garis: "light-dark(transparent, #5a5d64)"
-  white: "light-dark(#ffffff, #1a1b1f)"
-  neutral-50: "light-dark(#f6f3ee, #202227)"
-  neutral-100: "light-dark(#ece8e1, #282a30)"
-  neutral-200: "light-dark(#e4dfd6, #33363c)"
-  neutral-300: "light-dark(#cdc7bc, #4a4d54)"
-  neutral-400: "light-dark(#9a968e, #7d7f85)"
-  neutral-600: "light-dark(#5e6066, #b9b6b0)"
-  neutral-700: "light-dark(#44464c, #d3cfc8)"
-  neutral-900: "light-dark(#1f2126, #f2efe9)"
+  batu: "light-dark(#e9e5de, #14151c)"
+  batu-2: "light-dark(#dcd6cc, #1d1f28)"
+  garis: "light-dark(#c9c2b6, #30333f)"
+  teks: "light-dark(#23252b, #ece6dc)"
+  redup: "light-dark(#5a5650, #a8a8b4)"
+  gading: "#f4f1ea"
+  gading-redup: "#c9c4ba"
+  emas: "#d9b98c"
+  emas-terang: "#f0d3a0"
+  emas-teks: "light-dark(#6e4f2a, #d9b98c)"
+  aksi: "light-dark(#23252b, #d9b98c)"
+  aksi-teks: "light-dark(#f4f1ea, #1a1612)"
+  tinta-di-emas: "#1a1612"
+  grafit: "#23252b"
+  pita: "light-dark(#23252b, #1f2129)"
+  menara: "light-dark(#f7f5f0, #cfd2dc)"
+  garis-atap: "#f7f5f0"
+  tinta-langit: "#10213a"
+  aksen-langit-tinta: "#6e4a12"
   alas-logo: "#fbfaf7"
 typography:
   display:
-    fontFamily: "Plus Jakarta Sans, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2.75rem, 23vw, 5.5rem)"
-    fontWeight: 700
-    lineHeight: 1
-    letterSpacing: "-0.025em"
-    fontFeature: "tnum"
-  figure:
-    fontFamily: "Plus Jakarta Sans, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(1.25rem, 10vw, 2.25rem)"
-    fontWeight: 700
-    letterSpacing: "-0.025em"
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(5.5rem, 27vw, 9rem)"
+    fontWeight: 800
+    lineHeight: 0.95
+    letterSpacing: "-0.035em"
     fontFeature: "tnum"
   headline:
-    fontFamily: "Plus Jakarta Sans, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.5rem"
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.2rem"
     fontWeight: 700
-    lineHeight: 1.333
+    lineHeight: 1.3
   title:
-    fontFamily: "Plus Jakarta Sans, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 700
-    lineHeight: 1.4
+  figure:
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.6rem"
+    fontWeight: 800
+    lineHeight: 1
+    fontFeature: "tnum"
   body:
-    fontFamily: "Plus Jakarta Sans, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Atkinson Hyperlegible Next, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.5
+  button:
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 800
   label:
-    fontFamily: "Plus Jakarta Sans, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.125rem"
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.85rem"
     fontWeight: 700
-    lineHeight: 1.556
+  label-kecil:
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.72rem"
+    fontWeight: 700
+    lineHeight: 1.15
 rounded:
-  tautan: "0.5rem"
-  kaki: "0.75rem"
+  lampu: "3px"
+  status: "6px"
+  butir: "0.625rem"
   popover: "1rem"
-  panel: "1.5rem"
-  atap: "1.75rem"
-  lengkung: "999px"
+  lembar: "1.25rem"
+  panel: "24px"
+  penuh: "999px"
 spacing:
-  celah: "0.375rem"
-  tepi: "1rem"
-  tepi-lebar: "1.5rem"
-  bagian: "2.5rem"
-  kolom: "3rem"
+  tepi: "16px"
+  tepi-lebar: "32px"
+  baris: "12px"
+  bagian: "28px"
+  kolom: "40px"
+  kolom-lebar: "64px"
+  bilah: "72px"
+  maks: "1200px"
 components:
-  button-primary:
-    backgroundColor: "{colors.grafit}"
-    textColor: "{colors.teks-di-grafit}"
+  tombol-aksi:
+    backgroundColor: "{colors.aksi}"
+    textColor: "{colors.aksi-teks}"
+    typography: "{typography.button}"
+    rounded: "{rounded.penuh}"
+    height: "52px"
+    width: "100%"
+  tombol-sedekah:
+    backgroundColor: "{colors.emas}"
+    textColor: "{colors.tinta-di-emas}"
+    typography: "{typography.button}"
+    rounded: "{rounded.penuh}"
+    height: "52px"
+    width: "100%"
+  tombol-masuk:
     typography: "{typography.label}"
-    rounded: "1.75rem 1.75rem 0.75rem 0.75rem"
-    padding: "0 1.5rem"
-    height: "3rem"
-  button-primary-hover:
-    backgroundColor: "{colors.grafit-hover}"
-  button-menu:
-    textColor: "{colors.neutral-900}"
-    rounded: "{rounded.lengkung}"
-    padding: "0 0.875rem"
-    height: "2.75rem"
-  nav-link:
-    textColor: "{colors.neutral-700}"
-    rounded: "{rounded.tautan}"
-    padding: "0.625rem 0.75rem"
-  nav-link-hover:
-    backgroundColor: "{colors.neutral-100}"
-    textColor: "{colors.neutral-900}"
-  menu-popover:
-    backgroundColor: "{colors.white}"
-    textColor: "{colors.neutral-900}"
-    rounded: "{rounded.popover}"
-    padding: "0.5rem"
-  lengkung:
-    backgroundColor: "{colors.white}"
-    textColor: "{colors.neutral-900}"
-    rounded: "999px 999px 0 0"
-    padding: "1.75rem 0 0.75rem"
-  lengkung-lewat:
-    textColor: "{colors.neutral-600}"
-  lengkung-aktif:
-    backgroundColor: "{colors.aktif}"
-    textColor: "{colors.aktif-teks}"
-  panel-jam:
-    backgroundColor: "{colors.grafit}"
-    textColor: "{colors.teks-di-grafit}"
-    rounded: "0 0 1.5rem 1.5rem"
-    padding: "4rem 2.25rem 2.25rem"
+    rounded: "{rounded.penuh}"
+    padding: "9px 16px"
+    height: "44px"
+  menu-atas-tautan:
+    typography: "{typography.label}"
+    rounded: "{rounded.penuh}"
+    padding: "10px 12px"
+    height: "44px"
+  bilah:
+    backgroundColor: "{colors.batu}"
+    textColor: "{colors.redup}"
+    height: "{spacing.bilah}"
+  bilah-aktif:
+    textColor: "{colors.teks}"
+  lainnya:
+    backgroundColor: "{colors.batu}"
+    textColor: "{colors.teks}"
+    rounded: "{rounded.lembar}"
+  lainnya-butir:
+    textColor: "{colors.teks}"
+    rounded: "{rounded.butir}"
+    padding: "0.5rem 0.75rem"
+    height: "44px"
+  lainnya-butir-aktif:
+    backgroundColor: "{colors.batu-2}"
+  pita-sedekah:
+    backgroundColor: "{colors.pita}"
+    textColor: "{colors.gading}"
+    rounded: "{rounded.panel}"
+    padding: "28px"
+  lencana-status:
+    backgroundColor: "{colors.batu-2}"
+    textColor: "{colors.teks}"
+    rounded: "{rounded.status}"
+    padding: "1px 7px"
 ---
 
 # Design System: Masjid Bukit Palma
 
 ## Overview
 
-**Creative North Star: "Shaf di Bawah Satu Lampu"**
+**Creative North Star: "Atap Sujud"**
 
-Halaman disusun seperti shaf: tiap lengkung satu waktu sholat, tiap baris satu urusan, semuanya berdiri di atas satu garis ambang. Warnanya diambil dari bangunan baru masjid, bukan dari logo: fasad putih hangat berkisi, dinding grafit, dan satu garis lampu emas yang hanya menyala untuk hal yang sedang berlaku. Hasilnya tenang dan jarang hiasan; perhatian jatuh ke angka (jam, sisa waktu, saldo) karena hampir tidak ada hal lain yang bersaing.
+Satu garis atap sujud (konsep ASC "Ibadah kepada Allah": abu-abu naik menjadi putih) membelah Beranda. Di atas garis ada langit yang warnanya mengikuti ketinggian matahari hari ini, dihitung dari jadwal sholat Kemenag; di bawahnya satu permukaan batu hangat tempat seluruh isi berdiri. Lima waktu sholat menempel di garis itu sebagai celah lampu fasad: yang berikutnya menyala emas, yang sudah lewat redup, jamnya ditulis miring mengikuti garis singgung. Menara ramping putih dengan lengkung lampu emas berdiri di ujung kanan atap.
 
-Kepadatannya rendah dan hierarkinya dibangun dengan ukuran, bukan warna atau bingkai. Satu keluarga huruf, satu warna aksen, satu bentuk khas (lengkung beratap bulat yang berdiri di atas garis), dan satu gerakan (lampu bergeser). Pembacanya semua umur, kebanyakan lansia dan keluarga di HP, jadi teks dasar 18px, target sentuh lebar, dan keadaan tidak pernah dibedakan oleh warna saja (lengkung yang lewat juga memudar, yang aktif juga terisi penuh).
+Kepadatannya rendah dan pembacanya jamaah semua usia, kebanyakan di HP: akar huruf 18px, target sentuh minimal 44px, satu urusan per layar di HP. Hierarki dibangun dengan ukuran dan bobot dua keluarga huruf, bukan dengan kartu, bingkai, atau bayangan. Bagian dipisah jarak dan garis tipis; satu-satunya bidang gelap di bawah atap adalah pita Sedekah, satu-satunya tempat bertombol penuh. Gerak hanya satu momen pembuka (garis atap tergambar, menara muncul, lampu menyala berurutan) dan pergantian waktu; selebihnya diam.
 
-Mode terang dan gelap sama-sama kelas satu. Skala `neutral-*` dan `white` dari Tailwind dipetakan ulang ke skala hangat dan dibalik di mode gelap, sehingga halaman yang hanya memakai skala itu (profil, jadwal sholat, keuangan, masuk) ikut tema tanpa diubah. Panel grafit tetap gelap di kedua mode. Laporan versi cetak (`resources/views/keuangan/cetak.blade.php`) berdiri sendiri dan selalu terang. Susunan baku website masjid (foto besar, sapaan, kartu menu berikon) ditolak.
+Mode terang dan gelap mengikuti perangkat dan bisa diganti dari lembar Lainnya. Batu dan teks berbalik lewat `light-dark()`; langit tidak berbalik, karena langit milik matahari, bukan milik tema. Yang ditolak: susunan baku website masjid (foto besar, sapaan, kartu menu berikon), gelombang hiasan di tiap bagian, gambar matahari atau bulan di langit (dicoba, ditolak pemilik), foto stok, dan hijau di luar logo. Arah lama "Shaf" (lengkung beratap bulat, panel jam grafit, Plus Jakarta Sans) sudah tidak berlaku dan tidak boleh dihidupkan lagi.
+
+**Cakupan saat ini.** Sistem ini lahir dari Beranda (`resources/views/pages/⚡beranda.blade.php`) dan kerangka publik (`layouts/app.blade.php`, `components/kop.blade.php`). Halaman publik lain baru mewarisi token dan bingkainya (kop, bilah bawah, lembar Lainnya, penutup, skala `neutral-*` yang dipetakan ulang ke batu); tampilannya masih markup lama dan akan ditata ulang satu halaman demi satu halaman. Dasbor (panel Filament) punya tema sendiri (Plus Jakarta Sans, `resources/css/panel-font.css`) dan belum tercakup dokumen ini.
 
 **Key Characteristics:**
-- Putih hangat dan grafit sebagai dua bidang; emas hanya untuk satu hal yang sedang berlaku.
-- Bentuk lengkung (atas bulat, kaki berdiri di garis) dipakai ulang di shaf, tombol utama, dan penanda judul bagian.
-- Satu keluarga huruf, Plus Jakarta Sans, dengan angka tabular untuk setiap jam dan nominal.
-- Datar: kedalaman dari bidang grafit dan garis tipis, bukan bayangan.
-- Tema mengikuti perangkat, bisa diganti dari menu, pilihan disimpan di perangkat.
+- Langit dinamis di atas, batu hangat di bawah, satu garis atap putih di antaranya.
+- Emas berarti cahaya: lampu yang berlaku, menara, dan aksi Sedekah di pita gelap.
+- Dua suara huruf: Schibsted Grotesk untuk judul, angka, dan navigasi; Atkinson Hyperlegible Next untuk teks; akar 18px.
+- Datar dan tanpa kartu; bagian dipisah jarak dan garis tipis.
+- Bingkai tetap: kop di atas, bilah lima tujuan di bawah (HP), menu atas (desktop).
 
 ## Colors
 
-Dua bidang dari bangunan (putih hangat dan grafit) dan satu lampu emas; sisanya skala abu hangat yang berbalik di mode gelap.
+Batu hangat dan tinta sebagai bahan dasar, langit yang dihitung, dan emas pasir yang hanya menyala.
 
 ### Primary
-- **Emas Lampu** (`emas`): garis lampu di bawah lengkung waktu berikutnya, teks sisa waktu di panel grafit, warna seleksi teks (dengan teks `#1f2126`), `accent-color` dan kursor ketik, garis bawah tautan saat disorot. Nilainya sama di kedua mode.
+- **Emas Pasir** (`emas`): lampu yang sudah lewat, garis aktif di bilah bawah, isian progres dan tombol "Sedekah lewat QRIS" di pita gelap, cincin fokus di pita, aksi utama di mode gelap, warna seleksi teks dan `accent-color`.
+- **Emas Lampu Menyala** (`emas-terang`): lampu waktu berikutnya beserta pendarnya, lengkung lampu menara, nama waktu di langit saat teks langit gading.
+- **Emas Tulisan** (`emas-teks`): satu-satunya bentuk emas sebagai teks di atas batu: tautan "Semua", label waktu berikutnya di bawah garis, titik lencana status, garis bawah halaman aktif di Lainnya, hover tautan penutup, dan cincin fokus bawaan. Di mode gelap ia kembali menjadi emas pasir.
 
 ### Secondary
-- **Dinding Grafit** (`grafit`): bidang panel jam dan isian tombol utama. Di mode gelap sedikit lebih dalam dari latar halaman supaya panel tetap terbaca sebagai bidang.
-- **Garis Grafit** (`grafit-garis`): tepi tipis tombol utama; di mode terang menyatu dengan grafit, di mode gelap memberi batas.
-- **Grafit Sorot** (`grafit-hover`): isian tombol utama saat disorot.
-- **Teks di Grafit** (`teks-di-grafit`) dan **Teks Redup di Grafit** (`teks-di-grafit-redup`): teks di atas grafit. Ditulis tetap (tidak berbalik) karena grafit tidak berbalik.
+- **Grafit Fasad** (`grafit`, `pita`): bidang pita Sedekah (gelap: sedikit lebih biru agar tetap terbaca sebagai bidang di atas batu gelap). Aksi utama di mode terang (`aksi`) memakai nilai yang sama.
+- **Gading** (`gading`): teks di atas pita dan di atas langit gelap; juga teks tombol aksi di mode terang (`aksi-teks`).
+- **Gading Redup** (`gading-redup`): keterangan di pita (bukti kas, angka kampanye, catatan login).
+- **Tinta di Emas** (`tinta-di-emas`): teks di atas isian emas (tombol Sedekah, seleksi, tombol aksi gelap).
+
+### Tertiary
+- **Langit**: tidak punya satu nilai. `resources/js/langit.js` memegang dua tabel warna [atas, tengah, bawah] per ketinggian matahari, `PAGI` (lebih jernih, merah muda di horizon) dan `PETANG` (lebih merah, syafaq ahmar), dari -60° sampai puncak 75°. Ketinggian diperkirakan dari jadwal: Subuh -20° (fajar shadiq), terbit dan Maghrib -1°, Isya -18° (syafaq hilang), Zuhur puncak, tengah malam -60°. Tanpa JS, `data-waktu` (subuh, siang, asar, maghrib, isya) memberi lima gradien cadangan di `app.css`. Tabel itu sumber kebenaran; jangan disalin ke tempat lain.
+- **Tinta Langit** (`tinta-langit`) dan **Aksen Langit Tinta** (`aksen-langit-tinta`): pasangan teks dan nama waktu saat langit cukup terang sehingga tinta mengalahkan gading.
+- **Putih Atap** (`garis-atap`, `menara`): garis atap 2,5px dan badan menara; garis tetap putih di kedua mode, menara sedikit meredup di mode gelap.
 
 ### Neutral
-- **Putih Permukaan** (`white`): kop, kaki, popover menu, isian lengkung. Di mode gelap justru sedikit lebih gelap dari latar.
-- **Putih Hangat** (`neutral-50`): latar halaman.
-- **Kisi** (`neutral-100`, `neutral-200`): sorot tautan menu, garis pemisah, garis atas-bawah ringkasan kas.
-- **Batu** (`neutral-300`, `neutral-400`): tepi lengkung yang lewat dan yang belum, garis bawah tautan diam, scrollbar.
-- **Redup** (`neutral-600`): teks keterangan (tanggal, "sudah Tutup Buku", alamat).
-- **Tinta** (`neutral-700`, `neutral-900`): teks tautan menu dan teks utama; `neutral-900` juga warna garis fokus umum dan penanda halaman aktif di menu.
-- **Shaf** (`ambang`, `aktif`, `aktif-teks`, `gelombang-garis`): garis ambang di bawah shaf, isian dan teks lengkung yang sedang berlaku (grafit di terang, putih hangat paling terang di gelap), dan garis tipis di tepi atap gelombang yang hanya muncul di mode gelap.
-- **Alas Logo** (`alas-logo`): lingkaran terang di belakang logo, di kedua mode.
+- **Batu** (`batu`): satu-satunya permukaan halaman, juga bilah bawah dan lembar Lainnya.
+- **Batu Tua** (`batu-2`): hover dan butir aktif di Lainnya, latar lencana status.
+- **Garis Batu** (`garis`): pemisah bagian dan baris, batas atas bilah dan penutup, garis bawah tautan penutup.
+- **Tinta** (`teks`): teks utama dan label aktif.
+- **Tinta Redup** (`redup`): keterangan, nama hari pada tanggal, label bilah tak aktif, waktu yang sudah lewat.
+- **Alas Logo** (`alas-logo`): lingkaran terang di belakang logo agar logo hijau tampil dalam warna aslinya di kedua mode.
 
-Skala `neutral-*` lengkap (50 sampai 950) didefinisikan ulang di `resources/css/app.css`; yang dicantumkan di atas adalah langkah yang dipakai berulang.
+Skala Tailwind `neutral-50…950` dan `white` dipetakan ulang ke nilai batu dan tinta di `@theme` (dan berbalik di mode gelap) supaya halaman yang belum ditata ulang ikut tema tanpa diubah. Token `grafit-garis`, `aktif`, `aktif-teks` adalah sisa sementara untuk halaman lama dan beberapa tampilan Dasbor; jangan dipakai di permukaan baru.
 
 ### Named Rules
-**Aturan Satu Lampu.** Emas menandai satu hal saja per layar: yang sedang berlaku (sekarang, waktu sholat berikutnya: lampu di ambang dan sisa waktunya). Emas bukan warna tombol, bukan hiasan, bukan latar kartu.
+**Aturan Langit Milik Matahari.** Langit hanya ada di atas garis atap Beranda, warnanya dihitung dari ketinggian matahari, dan sama di mode terang maupun gelap. Teks di langit memilih gading atau tinta yang kontras minimumnya terbesar terhadap stop atas dan tengah (label di garis: terhadap stop bawah); stop disetel agar teks tetap ≥4,5:1, termasuk stop tengah dan atas siang yang digelapkan (disetujui pemilik 2026-12-02).
 
-**Aturan Emas Tidak Menjadi Teks di Atas Terang.** Emas tampil sebagai garis, sebagai isian dengan teks grafit, atau sebagai teks di atas grafit. Teks emas di atas putih hangat hanya mencapai sekitar 1,9:1.
+**Aturan Emas Adalah Cahaya.** `emas` dan `emas-terang` hanya muncul sebagai cahaya: lampu, menara, aksen nama waktu di langit, garis aktif bilah, dan aksi serta progres di pita gelap. Di atas batu terang emas tidak pernah menjadi teks; tulisan emas di batu selalu `emas-teks` (sekitar 6:1).
 
-**Aturan Hijau Milik Logo.** Hijau logo (#009840, #006838) hanya muncul di logo, dalam warna aslinya, di atas alas terang. Hijau bukan warna halaman.
+**Aturan Satu Bidang Gelap.** Di bawah atap hanya pita Sedekah yang gelap. Bagian lain berdiri langsung di batu.
 
-**Aturan Skala yang Berbalik.** Bidang dan teks yang ikut tema memakai `neutral-*` atau `white`, bukan hex tetap. Hex tetap hanya untuk yang tidak berbalik: teks di atas grafit dan alas logo.
+**Aturan Hijau Milik Logo.** Hijau hanya ada di logo, dalam warna aslinya, di atas alas terang. Hijau bukan warna halaman.
 
 ## Typography
 
-**Display Font:** Plus Jakarta Sans (dengan ui-sans-serif, system-ui, sans-serif)
-**Body Font:** Plus Jakarta Sans (sama)
+**Display Font:** Schibsted Grotesk (dengan ui-sans-serif, system-ui, sans-serif), di-host sendiri, bobot 400–800
+**Body Font:** Atkinson Hyperlegible Next (dengan ui-sans-serif, system-ui, sans-serif), di-host sendiri, bobot 200–800
 
-**Character:** Satu sans geometris yang hangat, di-host sendiri (latin dan latin-ext, bobot 200–800), dengan `font-size-adjust: from-font`. Akar halaman 112,5% (18px), jadi `1rem` di seluruh sistem berarti 18px.
+**Character:** Schibsted Grotesk memberi angka jam yang padat dan tegas serta judul yang bersuara; Atkinson Hyperlegible Next menjaga teks berjalan tetap terbaca bagi jamaah lansia. Akar huruf `112.5%` (1rem = 18px), dengan `font-size-adjust: from-font`.
 
 ### Hierarchy
-- **Display** (700, `clamp(2.75rem, 23vw, 5.5rem)`, 1, rapat -0,025em, angka tabular): jam sholat berikutnya di panel grafit. Hanya satu per halaman.
-- **Figure** (700, `clamp(1.25rem, 10vw, 2.25rem)`, rapat, angka tabular, boleh patah di mana saja): nominal kas. Selalu didampingi keterangan bulan dan status Tutup Buku.
-- **Headline** (700, 1.5rem, 1.333): nama waktu sholat di panel.
-- **Title** (700, 1.25rem, 1.4): judul bagian, didahului penanda lengkung.
-- **Body** (400, 1rem = 18px, 1.5): teks dan keterangan.
-- **Label** (700, 1.125rem, 1.556): teks tombol utama. Sisa waktu memakai ukuran yang sama dengan bobot 600.
-- Jam di lengkung shaf: 700, `clamp(0.95rem, 5vw, 1.3rem)`, angka tabular; nama waktunya `clamp(0.75rem, 3.6vw, 0.95rem)`.
+- **Display** (800, `clamp(5.5rem, 27vw, 9rem)`, 0.95, -0.035em, tabular): jam sekarang di langit, satu per halaman. Detik tampil hanya ≥720px sebagai `0.3em` bobot 700.
+- **Headline** (700, 1.2rem, 1.3): "Menuju … · sisa waktu" di bawah jam; nama waktu di dalamnya 800, 1.35rem, warna aksen langit. Di HP sisa waktu turun ke baris kedua.
+- **Title** (700, 1.25rem): judul bagian (Kegiatan terdekat, Sedekah, Kabar terbaru, Donatur terbaru).
+- **Figure** (800, 1.6rem, 1, tabular): angka tanggal di kolom kiri baris; nama hari/bulan di bawahnya 0.72rem huruf besar, jarak 0.06em, redup.
+- **Body** (400, 1rem, 1.5): teks berjalan. Judul baris 700, 1rem, 1.3, `text-wrap: balance`; keterangan baris 0.85rem redup.
+- **Button** (800, 1rem): tombol aksi penuh.
+- **Label** (700, 0.85rem): menu atas, Masuk/Dasbor, tautan "Semua".
+- **Label kecil** (700, 0.72rem, 1.15): nama lima waktu di garis atap (jamnya 0.98rem, berikutnya 1.12rem); bilah bawah 0.7rem. Di HP nama waktu turun ke 0.6rem dan jam ke 0.8rem; waktu berikutnya 0.74rem/1.1rem. Ini batas bawah, jangan lebih kecil.
 
 ### Named Rules
-**Aturan Hierarki Lewat Ukuran.** Tingkatan dibedakan oleh ukuran dan bobot dari satu keluarga huruf. Tidak ada huruf kedua, tidak ada teks huruf besar semua sebagai label.
+**Aturan Dua Suara.** Schibsted Grotesk untuk judul, angka, navigasi, tombol, dan label; Atkinson Hyperlegible Next untuk teks berjalan. Tidak ada keluarga ketiga di halaman publik.
 
-**Aturan Angka Tabular.** Setiap jam dan nominal memakai angka tabular supaya tidak bergoyang saat berganti.
+**Aturan Digit Tetap.** Setiap jam, tanggal, dan nominal memakai kelas `angka` (Schibsted, `tabular-nums`) agar tidak bergoyang saat berganti.
 
 ## Layout
 
-Satu kolom selebar layar di HP, wadah `max-w-5xl` (64rem) di tengah, tepi 1rem (1.5rem mulai 640px). Bagian dipisah 2.5rem. Mulai 1024px beranda menjadi dua kolom (sekitar 1.05 : 1, jarak 3rem): panel jam di kiri merentang dua baris, shaf dan kas di kanan. Di HP panel jam menempel ke kop dan selebar layar; mulai 640px ia masuk ke wadah dan sudut bawahnya membulat.
+Satu kolom isi selebar `maks` dengan tepi `tepi` (16px, menjadi 32px ≥720px) di dalam `.wadah`. Beranda tersusun dari atas: langit (kop, jam), garis atap (tinggi 200px di HP, 240px ≥720px, 320px ≥1080px), lalu isi di batu.
 
-Shaf punya tiga keadaan lebar: di bawah 340px lima waktu bertumpuk sebagai baris (nama kiri, jam kanan); mulai 340px menjadi lima lengkung sejajar dengan celah 0.375rem di atas garis ambang. Menu adalah satu pohon navigasi: popover di layar sempit, baris biasa di kop mulai 1024px. Tata letak diuji sampai lebar 320px dan perbesaran 200%: angka besar menyusut dengan `clamp()`, nominal boleh patah, tidak ada gulir mendatar.
+- **HP (<720px):** satu kolom, urutan Kegiatan, pita Sedekah selebar layar (keluar dari tepi), Kabar, Donatur, penutup. Bilah bawah tetap setinggi 72px; `body` dan `scroll-padding-bottom` memberi ruang untuknya. Lima lampu berjarak rata dari 9% sampai 84% lebar atap.
+- **Tablet (≥720px):** dua kolom sama lebar, jarak kolom 40px; pita menjadi panel membulat 24px dengan padding 28px.
+- **Desktop (≥1080px):** menu atas menggantikan bilah; garis atap naik di sisi kanan jam (ditarik ke atas 215px) dan lampu tersebar dari 44% sampai 86% lebar isi; isi `1.6fr / 1fr` dengan jarak 64px, kolom kanan (Sedekah lalu Donatur) menempel saat digulir.
+- **Ritme:** bagian berjarak 28px vertikal dengan garis atas tipis (kecuali yang pertama); baris berjarak 12px dengan garis atas; kolom tanggal baris 56px, jarak 14px.
+- **Label di tepi:** posisi lampu dijepit agar labelnya tidak terpotong di tepi atap.
+
+Halaman publik lain memakai bingkai yang sama (kop di batu, `main` `max-w-5xl` dengan padding 16–24px, penutup, bilah, Lainnya) sampai ditata ulang.
+
+### Named Rules
+**Aturan Bingkai Tetap.** Kop dan bilah tidak berpindah antarhalaman; navigasi `wire:navigate` hanya mengganti isi.
 
 ## Elevation & Depth
 
-Sistem ini datar. Kedalaman datang dari bidang grafit yang berdiri di atas putih hangat, dari garis tipis (pemisah `neutral-200`, garis ambang 4px), dan dari kisi mendatar halus di panel (garis putih 5% tiap 18px). Di mode gelap urutan bidangnya: grafit paling dalam, lalu permukaan `white`, lalu latar `neutral-50`.
+Datar. Kedalaman datang dari pertemuan langit dan batu di garis atap, dari satu bidang gelap (pita Sedekah), dan dari garis tipis, bukan dari bayangan.
 
 ### Shadow Vocabulary
-- **Popover** (`box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.25)`): hanya untuk menu yang melayang di layar sempit; hilang saat menu menjadi baris.
+- **Lembar melayang** (`box-shadow: 0 -12px 32px -8px rgb(0 0 0 / 0.25)` di HP, `0 12px 32px -8px rgb(0 0 0 / 0.25)` ≥1080px): hanya lembar Lainnya. Di HP disertai tirai `rgb(0 0 0 / 0.35)`; di desktop tanpa tirai.
+- **Pendar lampu** (`box-shadow: 0 2px 16px 3px #f0d3a080`): hanya lampu waktu berikutnya di garis atap.
 
 ### Named Rules
-**Aturan Datar Kecuali yang Melayang.** Bayangan hanya untuk lapisan yang benar-benar melayang di atas halaman (popover). Kartu, tombol, dan panel tidak berbayang.
+**Aturan Datar di Bawah Atap.** Tidak ada bayangan pada bagian, baris, tombol, atau pita. Bayangan hanya untuk lapisan yang benar-benar melayang (Lainnya) dan untuk cahaya lampu yang menyala.
 
 ## Shapes
 
-Bentuk khasnya adalah lengkung: atas bulat penuh (999px), kaki tegak berdiri di garis. Lengkung shaf tidak punya tepi bawah karena garis ambang yang menjadi kakinya. Tombol utama mengulang bentuk itu dalam skala kecil: sudut atas 1.75rem, sudut bawah 0.75rem. Panel jam bertepi atas gelombang (SVG yang diisi warna permukaan di atasnya, mengikuti atap bangunan) dan bersudut bawah 1.5rem mulai 640px. Tautan menu bersudut 0.5rem, popover 1rem, tombol Menu dan alas logo bulat penuh. Tepi lengkung 1.5px; garis lain 1px, kecuali tepi tombol Menu 2px.
+Satu kurva besar dan selebihnya bentuk tenang. Garis atap adalah kurva Bézier kubik yang landai di kiri dan naik ke kanan, digambar ulang mengikuti lebar layar; batu mengisi area di bawahnya. Menara: tiang ramping dengan puncak runcing ke kiri, lengkung lampu emas, dan kisi horizontal tipis yang dipotong lengkung bawah. Lampu waktu berupa kapsul kecil (22×5px, berikutnya 34×7px, sudut 3px) yang ikut miring bersama labelnya.
+
+Komponen interaktif berbentuk pil (999px): menu atas, Masuk/Dasbor, tombol aksi, jalur progres. Bidang yang lebih besar memakai sudut lembut: pita Sedekah 24px (≥720px), lembar Lainnya 1.25rem di sisi atas (HP) atau 1rem penuh (desktop), butir Lainnya 0.625rem, lencana status 6px. Garis pemisah 1px; garis atap 2.5px; garis tepi Masuk 1.5px dari warna teks 55%.
 
 ### Named Rules
-**Aturan Lengkung.** Yang bulat adalah atap, bukan seluruh kotak. Bentuk baru yang ingin terasa satu keluarga mengambil atas bulat dengan kaki yang lebih tegas, bukan pil atau kotak membulat rata.
+**Aturan Satu Garis Atap.** Kurva atap besar hanya muncul sekali, di Beranda. Ia bukan hiasan pemisah bagian di halaman lain; siluetnya boleh hadir sebagai ikon Beranda di bilah bawah.
 
 ## Components
 
 ### Buttons
-Tegas dan berat, satu aksi utama per bagian.
-- **Shape:** atap lengkung (sudut atas 1.75rem, bawah 0.75rem).
-- **Primary:** isian grafit, teks putih hangat, Label (700, 1.125rem), tinggi minimal 3rem, padding samping 1.5rem, tepi 1px `grafit-garis`. Selebar kolom di HP, selebar isi mulai 640px.
-- **Hover / Focus:** isian `grafit-hover`; garis fokus 3px `neutral-900` berjarak 2px (emas di atas latar terang hanya sekitar 1,9:1).
-- **Tombol Menu:** bulat penuh, tepi 2px `neutral-900`, tanpa isian, tinggi 2.75rem, ikon tiga garis SVG plus kata "Menu".
+- **Shape:** pil penuh (999px), tinggi 52px, selebar wadahnya.
+- **Aksi:** grafit dengan teks gading di mode terang, emas dengan teks tinta di mode gelap; Schibsted 800 1rem.
+- **Sedekah (di pita):** selalu emas dengan teks tinta di kedua mode; satu-satunya tombol penuh di Beranda.
+- **Hover / Focus:** hover `filter: brightness(1.12)`; fokus memakai cincin global (lihat Navigation).
+- **Masuk / Dasbor:** pil bergaris 1.5px dari warna teks 55%, padding 9px 16px, tinggi 44px; hover isian warna teks 12%. Versi Dasbor membawa lingkaran inisial 1.5rem.
 
-### Navigation
-- **Kop:** permukaan `white`, logo dalam lingkaran `alas-logo` 44px, nama masjid 700 dan lokasi `neutral-600` (lokasi tampil mulai 400px).
-- **Tautan:** teks `neutral-700`, padding 0.625rem 0.75rem, sudut 0.5rem; disorot berlatar `neutral-100`. Halaman aktif: bobot 700, `neutral-900`, garis bawah grafit 2px berjarak 8px (bukan emas).
-- **Mobile:** popover 20rem (maks. 85dvw) di bawah tombol Menu lewat anchor positioning, muncul memudar dan turun 0.5rem dalam 0.18s. Tombol tema dipisah oleh garis di bagian bawah menu.
-- **Tombol tema:** dua keadaan, menampilkan aksi kebalikan dari skema yang tampil ("Mode gelap" / "Mode terang" dengan ikon bulan / matahari SVG). Pilihan disimpan di `localStorage` kunci `color-scheme` hanya bila berbeda dari perangkat, diterapkan lewat `<meta name="color-scheme">` sebelum halaman tergambar dan sesudah tiap `wire:navigate`.
-- **Kaki:** permukaan `white`, garis atas `neutral-200`, nama 700 dan alamat `neutral-600`.
+### Chips
+- **Lencana status:** latar batu tua, garis 1px `garis`, sudut 6px, teks 0.78rem 700, didahului kotak kecil 8px emas tulisan. Dipakai untuk keadaan seperti "Libur".
 
 ### Cards / Containers
-Tidak ada kartu. Ringkasan dibatasi garis atas dan bawah `neutral-200` dengan padding vertikal 1.25rem, tanpa latar dan tanpa sudut.
+- **Tanpa kartu.** Bagian berdiri langsung di batu, dipisah garis atas 1px dan padding 28px.
+- **Pita Sedekah:** satu-satunya wadah berlatar: grafit, teks gading; di HP selebar layar tanpa sudut, ≥720px panel 24px dengan padding 28px. Pemisah internal `rgb(244 241 234 / 0.16)`. Isinya bukti kas bertanggal dengan status Tutup Buku, kampanye dengan jalur progres 8px (jalur gading 20%, isian emas), tombol Sedekah, catatan login.
 
-### Panel Jam (signature)
-Bidang grafit dengan kisi mendatar halus dan atap gelombang. Isinya: nama waktu (Headline), jam (Display), sisa waktu (Label 600, emas), lalu hari dan tanggal dengan "WIB" dalam teks redup di grafit. Padding atas 4rem memberi ruang bagi gelombang.
+### Inputs / Fields
+- Belum ditata ulang ke Atap Sujud. Isian bersama `.kolom-isian` masih bentuk lama (sudut lg, garis `neutral-500`, latar `white`); dicatat, bukan acuan.
 
-### Shaf dan Lampu (signature)
-Lima lengkung (daftar berurutan) di atas garis ambang 4px.
-- **Belum:** permukaan `white`, tepi 1.5px `neutral-400`.
-- **Lewat:** tanpa isian, tepi `neutral-300`, teks `neutral-600`.
-- **Aktif** (`aria-current="time"`): isian `aktif`, teks `aktif-teks`.
-- **Lampu:** batang emas selebar satu lengkung di garis ambang, tepat di bawah lengkung aktif; disembunyikan bila semua waktu hari ini lewat. Saat halaman dibuka ia menyala dari tengah (`scale` 0→1, 0.6s), lalu bergeser ke lengkung berikutnya (`translate`, 0.8s, `cubic-bezier(0.16, 1, 0.3, 1)`) saat waktu sholat lewat; dihitung ulang tiap 20 detik tanpa reload. Kedua gerakan dibungkus `prefers-reduced-motion: no-preference`.
+### Navigation
+- **Kop:** logo dalam lingkaran alas terang 44px dan nama 700 1rem; di Beranda berdiri di langit dan mewarisi warna teks langit, di halaman lain di batu.
+- **Menu atas (≥1080px):** tautan pil 700 0.85rem, padding 10px 12px; hover isian warna teks 12%, halaman aktif 18%; tombol "Lainnya" membuka lembar.
+- **Bilah bawah (<1080px):** lima tujuan sama lebar (Beranda, Jadwal, Kegiatan, Donasi, Lainnya), ikon garis 22px dan label 0.7rem; tak aktif redup, aktif tinta dengan garis emas 3px di tepi atas.
+- **Lembar Lainnya:** popover asli; di HP lembar dari bawah tepat di atas bilah, di desktop kotak 20rem di bawah kanan kop. Butir 44px; aktif berlatar batu tua dengan garis bawah emas tulisan 2px. Bagian bawah memuat ganti tema dan Keluar.
+- **Penutup:** garis atas, nama dan alamat, tautan Kontak · Struktur · Profil · Privasi bergaris bawah `garis` yang menjadi emas tulisan saat hover.
+- **Fokus:** `outline: 3px solid` dengan offset 3px; emas tulisan di batu, warna teks langit di langit, emas di pita.
 
-### Penanda Lengkung
-Lengkung kecil SVG (garis 2px, 0.8em) di depan setiap judul bagian. Satu-satunya hiasan judul; menggantikan ikon dan label kecil di atas judul.
+### Lima Waktu di Garis Atap
+Daftar berurutan lima waktu (Zuhur menjadi Jumat di hari Jumat). Tiap waktu duduk di titik garis dengan label miring mengikuti garis singgung. Berikutnya: lampu `emas-terang` lebih besar berpendar, label emas tulisan lebih besar, `aria-current="time"`. Sudah lewat: lampu emas 80%, teks redup lewat warna (bukan opasitas). Sesudah Isya semuanya lewat dan judul berbunyi "Menuju Subuh besok". Tanpa JS, daftar tampil sebagai lima kolom rata di atas batu dengan garis atap lurus.
 
-### Ringkasan Kas
-Nominal (Figure), lalu keterangan `neutral-600` "Saldo semua Dana per [tanggal akhir bulan] · sudah Tutup Buku", lalu tautan bergaris bawah `neutral-300` 2px yang menjadi emas saat disorot, dengan panah SVG. Bila belum ada Tutup Buku, tampil kalimat keterangan di tempat nominal, bukan angka nol.
+### Jam Langit
+Jam berdetak tanpa muat ulang (waktu WIB, terlepas dari zona perangkat), "Menuju …" dan sisa waktu diperbarui tiap menit, langit dan lampu berpindah saat waktu lewat, dan halaman memuat ulang lewat `Livewire.navigate` saat tanggal berganti.
 
-### Belum dibangun
-- **Panel pengurus (Filament):** masih tampilan bawaan. Rencana: logo, warna utama emas (dengan emas lebih tua bila kontras teks putih di atas emas tidak cukup), abu hangat, terang/gelap, tata letak bawaan Filament.
-- **Daftar kajian dan tombol Infaq:** menyusul di tahap 3.
+### Gerak
+Semua gerak memakai `cubic-bezier(0.16, 1, 0.3, 1)` dan hanya berjalan bila `prefers-reduced-motion: no-preference`: garis atap tergambar kiri ke kanan 1.4s, menara naik 0.9s mulai 1.1s, lampu muncul berurutan 0.7s dengan jeda 0.16s, lampu berikutnya menyala 1.2s; saat waktu berganti lampu baru menyala 1.4s. Lembar Lainnya masuk 0.18s ease-out. Pergantian warna langit adalah transisi warna 1.6s, bukan gerak.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** pakai `neutral-*` dan `white` untuk semua bidang dan teks yang ikut tema, supaya halaman baru ikut mode gelap tanpa kerja tambahan.
-- **Do** pakai emas hanya untuk satu hal yang sedang berlaku di layar, sebagai garis, isian dengan teks grafit, atau teks di atas grafit.
-- **Do** buka setiap judul bagian dengan penanda lengkung yang sama.
-- **Do** tulis setiap jam dan nominal dengan angka tabular, dan setiap angka keuangan dengan bulan dan status Tutup Buku-nya.
-- **Do** bungkus setiap gerakan dengan `prefers-reduced-motion: no-preference`; gerakan memakai `translate`/`scale` ease-out eksponensial 0.6–0.8s, menu 0.18s.
+- **Do** pakai token `batu`, `teks`, `redup`, `garis`, atau skala `neutral-*` yang sudah dipetakan untuk setiap bidang dan teks yang ikut tema.
+- **Do** tulis emas di atas batu hanya sebagai `emas-teks`; `emas` dan `emas-terang` hanya untuk cahaya, lampu, dan isian di pita gelap.
+- **Do** pilih teks di langit lewat `pilihTeks` di `langit.js`, dan uji ulang kontras ≥4,5:1 bila tabel langit diubah.
+- **Do** pakai kelas `angka` untuk setiap jam, tanggal, dan nominal; setiap angka kas disertai tanggal dan status Tutup Buku.
+- **Do** jaga target sentuh minimal 44px dan cincin fokus 3px dengan warna yang sesuai bidangnya.
+- **Do** bungkus setiap gerak dengan `prefers-reduced-motion: no-preference` dan pakai kurva `keluar`.
+- **Do** redupkan keadaan "sudah lewat" dengan warna, bukan opasitas.
 - **Do** tampilkan logo dalam warna aslinya di atas alas terang, di kedua mode.
 
 ### Don't:
-- **Don't** susun beranda sebagai foto besar, sapaan, dan kartu menu berikon.
-- **Don't** pakai teks emas di atas latar terang, atau emas sebagai warna tombol dan hiasan.
+- **Don't** susun halaman sebagai foto besar, sapaan, dan kartu menu berikon.
+- **Don't** ulang kurva atap sebagai gelombang hiasan di bagian atau halaman lain.
+- **Don't** gambar matahari atau bulan di langit.
+- **Don't** pakai kartu atau bidang gelap kedua di bawah atap; pita Sedekah satu-satunya.
+- **Don't** pakai bayangan selain lembar Lainnya dan pendar lampu.
 - **Don't** pakai hijau logo sebagai warna halaman.
-- **Don't** pakai bayangan pada kartu, tombol, atau panel; bayangan hanya untuk popover.
-- **Don't** pakai hex tetap untuk bidang atau teks yang seharusnya berbalik di mode gelap.
-- **Don't** pakai foto stok atau gambar kubah; bangunan masjid ini tidak berkubah dan belum ada foto asli.
+- **Don't** pakai foto stok atau gambar kubah.
+- **Don't** pakai `grafit-garis`, `aktif`, atau `aktif-teks` di permukaan baru; itu sisa arah Shaf.
