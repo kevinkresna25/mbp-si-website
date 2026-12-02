@@ -1,18 +1,7 @@
-import { keadaan, menit, pilihTeks, teksSisa, tinggiMatahari, warnaLangit } from './langit.js';
+import { keadaan, menit, pilihTeks, teksSisa, tinggiMatahari, waktuWib, warnaLangit } from './langit.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DEMO = ['02:30', '04:05', '04:45', '05:12', '06:30', '09:30', '11:25', '14:50', '16:50', '17:50', '18:20', '19:05', '21:30'];
-
-const FORMAT_WAKTU_WIB = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-});
 
 const dua = (n) => String(n).padStart(2, '0');
 
@@ -22,20 +11,6 @@ function mk(tag, attrs = {}) {
         el.setAttribute(k, String(v));
     }
     return el;
-}
-
-function bagianWib(date = new Date()) {
-    const peta = {};
-    for (const part of FORMAT_WAKTU_WIB.formatToParts(date)) {
-        if (part.type !== 'literal') peta[part.type] = part.value;
-    }
-
-    return {
-        tanggal: `${peta.year}-${peta.month}-${peta.day}`,
-        jam: Number(peta.hour),
-        menit: Number(peta.minute),
-        detik: Number(peta.second),
-    };
 }
 
 function parseJam(teks) {
@@ -93,7 +68,7 @@ export default function atapSujud(data) {
 
             if (!this.modeUji) {
                 this.intervalDetik = setInterval(() => {
-                    const w = bagianWib(new Date());
+                    const w = waktuWib(new Date());
                     this.detak(w);
                     if (w.menit !== this.menitTerakhir || (this.data.tanggal && w.tanggal !== this.data.tanggal)) {
                         this.perbarui();
@@ -126,7 +101,7 @@ export default function atapSujud(data) {
         },
 
         sekarangWib() {
-            const wib = bagianWib(new Date());
+            const wib = waktuWib(new Date());
             if (this.hasDemo) {
                 const [jamStr, menitStr] = DEMO[this.demoKe].split(':');
                 return { tanggal: wib.tanggal, jam: Number(jamStr), menit: Number(menitStr), detik: 0 };
@@ -162,9 +137,13 @@ export default function atapSujud(data) {
         perbarui() {
             const w = this.sekarangWib();
             if (!this.modeUji && this.data.tanggal && w.tanggal !== this.data.tanggal) {
-                if (!this.sudahNavigasi && typeof window.Livewire?.navigate === 'function') {
+                if (!this.sudahNavigasi) {
                     this.sudahNavigasi = true;
-                    window.Livewire.navigate(window.location.href);
+                    if (typeof window.Livewire?.navigate === 'function') {
+                        window.Livewire.navigate(window.location.href);
+                    } else {
+                        window.location.reload();
+                    }
                 }
                 return;
             }
@@ -199,19 +178,22 @@ export default function atapSujud(data) {
             if (!atap) return;
 
             const kunciWaktu = `${k.berikut}|${k.besok}|${k.lima[1][0]}`;
-            const kunciUkuran = `${atap.clientWidth}x${atap.clientHeight}`;
             const pertama = this.kunciWaktuTerakhir === '';
             const belumDigambar = !atap.classList.contains('digambar');
             const waktuBerubah = !pertama && kunciWaktu !== this.kunciWaktuTerakhir;
-            const perluGambar = pertama || belumDigambar || waktuBerubah || kunciUkuran !== this.kunciUkuranTerakhir;
+            const perluGambar =
+                pertama ||
+                belumDigambar ||
+                waktuBerubah ||
+                `${atap.clientWidth}x${atap.clientHeight}` !== this.kunciUkuranTerakhir;
 
             if (!perluGambar) return;
 
-            this.gambar(k);
-            if (!atap.classList.contains('digambar')) return;
+            const ukuranDigambar = this.gambar(k);
+            if (!ukuranDigambar) return;
 
             this.kunciWaktuTerakhir = kunciWaktu;
-            this.kunciUkuranTerakhir = `${atap.clientWidth}x${atap.clientHeight}`;
+            this.kunciUkuranTerakhir = ukuranDigambar;
 
             if (waktuBerubah && !atap.classList.contains('buka')) {
                 atap.classList.add('ganti');
@@ -222,7 +204,7 @@ export default function atapSujud(data) {
 
         gambar(k) {
             const atap = this.$refs.atap;
-            if (!atap) return;
+            if (!atap) return null;
 
             // Tambah kelas digambar sebelum mengukur agar tinggi responsif (200/240/320px) ikut terhitung.
             atap.classList.add('digambar');
@@ -230,7 +212,7 @@ export default function atapSujud(data) {
             const h = atap.clientHeight;
             if (w <= 0 || h <= 0) {
                 atap.classList.remove('digambar');
-                return;
+                return null;
             }
 
             atap.querySelector(':scope > svg')?.remove();
@@ -338,6 +320,8 @@ export default function atapSujud(data) {
                 item.style.setProperty('--miring', `${Math.atan2(r.y - p.y, r.x - p.x)}rad`);
                 item.style.setProperty('--urut', String(i));
             });
+
+            return `${w}x${h}`;
         },
     };
 }

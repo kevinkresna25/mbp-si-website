@@ -28,8 +28,12 @@ export const PETANG = [
 
 const FORMAT_WIB = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
+    second: '2-digit',
     hourCycle: 'h23',
 });
 
@@ -57,12 +61,25 @@ export function menit(jam) {
     return h * 60 + m;
 }
 
+/** Bagian tanggal dan waktu WIB (Asia/Jakarta), terlepas dari zona perangkat. */
+export function waktuWib(date = new Date()) {
+    const peta = {};
+    for (const part of FORMAT_WIB.formatToParts(date)) {
+        if (part.type !== 'literal') peta[part.type] = part.value;
+    }
+
+    return {
+        tanggal: `${peta.year}-${peta.month}-${peta.day}`,
+        jam: Number(peta.hour),
+        menit: Number(peta.minute),
+        detik: Number(peta.second),
+    };
+}
+
 /** Menit sejak 00:00 WIB (Asia/Jakarta), terlepas dari zona perangkat. */
 export function menitWib(date = new Date()) {
-    const bagian = FORMAT_WIB.formatToParts(date);
-    const jam = Number(bagian.find((p) => p.type === 'hour').value);
-    const sisa = Number(bagian.find((p) => p.type === 'minute').value);
-    return jam * 60 + sisa;
+    const w = waktuWib(date);
+    return w.jam * 60 + w.menit;
 }
 
 /** Perkiraan ketinggian matahari (derajat) dari jadwal sholat hari ini. */
