@@ -34,7 +34,7 @@ hijau hanya di logo; tanpa foto stok, tanpa matahari/bulan, tanpa gelombang hias
 
 **Aturan repo:**
 
-- Git: hanya `git add` + `git commit` di branch `redesain-1-beranda`; conventional commits; tanpa
+- Git: hanya `git add` + `git commit` di branch `redesain-1-beranda` (Task 1–7, R1–R4) atau `redesain-1-perbaikan` (R5 dan seterusnya); conventional commits; tanpa
   `Co-Authored-By`/`Generated with`/atribusi AI. Tanpa push, merge, rebase, reset, amend.
 - Tes, lint, dan build hanya di VM lewat `scripts/vm-test.sh` (skill `ag-execute`, "Tes di VM"). `--js`
   menjalankan tes JS (`node --test resources/js/*.test.js`, Node 22, tanpa dependensi npm baru). Suite penuh
