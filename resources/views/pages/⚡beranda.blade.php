@@ -277,7 +277,7 @@ new class extends Component
         </div>
 
         <div class="atap buka" x-ref="atap">
-            <ol class="lima-waktu" aria-label="Lima waktu sholat hari ini">
+            <ol class="lima-waktu" role="list" aria-label="Lima waktu sholat hari ini">
                 @foreach ($this->waktuHariIni as $i => $waktu)
                     <li
                         @class([
