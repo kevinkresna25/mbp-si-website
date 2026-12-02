@@ -269,3 +269,19 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
 - Suite VM `c8659a2`: JS 27, PHP 971 lulus, Pint 337 berkas; build Vite lulus.
 - Merge lokal `af5b449`; deploy uji tanpa migrasi, image `mbp-website:pre-lantai-langit` (= `daecd09`). Camoufox 360 px terang
   05:00/13:30/17:50/21:30 sama dengan kolom C prototipe; sesudah `wire:navigate` ke Keuangan lantai kembali `#e9e5de`.
+
+## 2026-12-03 — Perapian Beranda (menara, teks kas, kegiatan sekali)
+
+- Review scroll penuh Beranda oleh Claude (HP 360 px terang 05:00/13:30/17:50/21:30, gelap 21:30, desktop 1440): pemilik setuju
+  memperbaiki menara yang hampir menabrak "Masuk" (±4 px), teks kas yang terpotong "Tutup / Buku", dan Kegiatan rutin yang tampil
+  dua kali; ruang kosong kolom kiri desktop dan nominal Donatur berkode unik dibiarkan. Skill `modern-web-guidance` (`text-wrap:
+  pretty`) dan `unslop` (mode polish: tanpa redesain; titik di keterangan pendek dicatat untuk redesain halaman berikutnya).
+- AG Task 1–4 (neon) approve tanpa BLOCKED: `tinggiMenara` (jepit [96,150] desktop / [72,110] HP, ujung ≥24 px di bawah kop), kas dua
+  baris, `terdekat(14, 50)->unique(kegiatan)->take(5)`. Claude R1: Firefox belum mendukung `text-wrap: pretty`, jadi "sudah Tutup
+  Buku" dibungkus `whitespace-nowrap`.
+- Pengukuran Camoufox: jarak `getBoundingClientRect` menara–kop terbaca 20 px di desktop karena Gecko menambah cadangan garis
+  (miterlimit 4 × 0,9 px = 3,6 px); geometri sebenarnya 24 px.
+- Suite VM `0d7b1d2`: JS 28, PHP 974 lulus (13180 asersi), Pint 337 berkas.
+- Merge lokal `aa51266` lalu `0d7b1d2`; deploy uji tanpa migrasi, image `mbp-website:pre-perapian-beranda` (= `af5b449`), cadangan
+  `~/backups/mbp-{db,storage}-pre-perapian-beranda-20261202-233226.*`; image `pre-redesain-1-perbaikan` dihapus. Data contoh kini
+  hanya punya satu Kegiatan dalam 14 hari, jadi "Kegiatan terdekat" berisi satu baris.

@@ -1,7 +1,7 @@
 # Perapian Beranda sesudah review scroll penuh — rencana
 
 - **Branch:** `perapian-beranda` (dibuat Claude dari `main` `5533970`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai (suite VM `0d7b1d2`: JS 28, PHP 974, Pint bersih; R1 oleh Claude; deploy uji `0d7b1d2`)
 - **Keputusan sumber:** review scroll penuh Beranda oleh Claude (HP 360 px mode terang 05:00/13:30/17:50/21:30, mode gelap
   21:30, desktop 1440 px), disetujui pemilik 2026-12-03: perbaiki (1) menara vs tombol Masuk, (2) teks kas Sedekah, (3) kegiatan
   rutin tampil dua kali; biarkan ruang kosong kolom kiri desktop dan nominal Donatur berkode unik.

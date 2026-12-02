@@ -88,8 +88,8 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** `main` = lantai mode terang ikut langit di Beranda (merge `af5b449`, 2026-12-02, spek E13: varian C, mode gelap tetap)
-  di atas redesain 1 Beranda Atap Sujud + kerangka publik (`daecd09`): Beranda baru (langit dari
+- **Posisi:** `main` = perapian Beranda (merge `0d7b1d2`, 2026-12-03: ujung menara ≥24 px di bawah kop, nominal kas di baris sendiri,
+  tiap Kegiatan sekali di "Kegiatan terdekat") di atas lantai mode terang ikut langit (`af5b449`, spek E13) dan redesain 1 Beranda Atap Sujud + kerangka publik (`daecd09`): Beranda baru (langit dari
   ketinggian matahari menurut jadwal sholat, garis atap dengan lima lampu waktu, menara, jam berdetak, pita Sedekah satu tombol QRIS,
   3 Donatur terbaru), kerangka semua halaman publik (kop, menu atas desktop, bilah bawah HP, lembar Lainnya, penutup), token batu +
   huruf Schibsted Grotesk/Atkinson Hyperlegible Next di-host sendiri; JS `resources/js/langit.js` (+ `node:test`, `vm-test.sh --js`)
@@ -97,11 +97,11 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   token; Dasbor (Filament) belum diubah. Sebelumnya: perapian data + Relawan (`96c94e7`), struktur publik vs Dasbor (`dc709a1`),
   tahap 1–5. Perapian Kecil tertunda: rencana `2026-11-30-*`, R1–R4 `2026-11-27-papan-sedekah-v2-plan.md`, navigasi publik diulang
   di 4 tempat (kop, bilah, Lainnya, penutup) dan warna langit di JS (review standar redesain 1).
-- **Deploy uji:** `af5b449` di `https://masjid.thelol.me` (2026-12-02; redesain 1 + lantai ikut langit, tanpa migrasi) + data contoh
+- **Deploy uji:** `0d7b1d2` di `https://masjid.thelol.me` (2026-12-03; redesain 1 + lantai ikut langit + perapian Beranda, tanpa migrasi) + data contoh
   `KeuanganContohSeeder`, `DonasiContohSeeder`, `KontenContohSeeder`, `SedekahQrisContohSeeder`, `RelawanContohSeeder`; `.env` deploy
   uji berisi `QRIS_SIMULASI=true` dan `QRIS_GERBANG=statis`; Setting `qris.statis` = QRIS poster Pembangunan. Login Google jalan (OAuth
   client milik pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user; redirect URI tetap `/auth/google/callback`).
-- **Rollback terbaru:** image `mbp-website:pre-lantai-langit` (= `daecd09`), `mbp-website:pre-redesain-1-perbaikan` (= `a19b3dd`, sebelum R5–R8) atau
+- **Rollback terbaru:** image `mbp-website:pre-perapian-beranda` (= `af5b449`), `mbp-website:pre-lantai-langit` (= `daecd09`) atau
   `mbp-website:pre-redesain-1-beranda` (= `96c94e7`, sebelum redesain); tanpa migrasi, cukup image. Cadangan
   `~/backups/mbp-*-pre-redesain-1-beranda-20261202-124837.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
