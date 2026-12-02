@@ -49,7 +49,7 @@ sebelum putaran berikutnya. Alur ini dibawa dari repo HIKMAH, tempat aturan di b
    Satu pemanggilan menjalankan semua item berurutan dan berhenti di item pertama yang tidak `done`, tidak
    `approve`, atau punya temuan `Penting`. Skrip sudah memegang aturan pemanggilan, jadi `agy` dipanggil lewat
    skrip saja:
-   - model selalu `gemini-4-hydrogen-xhigh` (keputusan pemilik; tetap sama saat server 503);
+   - model selalu `gemini-4-neon-xhigh` (keputusan pemilik 2026-12-02, sebelumnya hydrogen; tetap sama saat server 503);
    - tiap panggilan percakapan baru;
    - 503 yang belum mengubah HEAD atau working tree diulang, sampai 5 percobaan dengan jeda 10 menit;
    - prompt satu baris tanpa tanda kutip ganda (PowerShell 5.1 merusak argumen berkutip; agy keluar kode 2).

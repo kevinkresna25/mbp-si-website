@@ -45,7 +45,7 @@ pengguna.
 ## Alur kerja
 
 Grilling dengan pemilik → skill `autopilot`: rencana → AG lewat `ag-delegate` (`run-sd.ps1`, model
-`gemini-4-hydrogen-xhigh`) → pemeriksaan Claude di VM → code review + review keamanan → merge lokal → deploy
+`gemini-4-neon-xhigh`) → pemeriksaan Claude di VM → code review + review keamanan → merge lokal → deploy
 uji → catat → grilling berikutnya. AG membaca `AGENTS.md` dan `.agents/skills/ag-execute/`, bukan berkas ini.
 
 ## Peta skill
