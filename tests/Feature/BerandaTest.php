@@ -156,6 +156,29 @@ class BerandaTest extends TestCase
         );
     }
 
+    public function test_waktu_yang_lewat_memakai_warna_redup_tanpa_opacity(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        $this->assertIsString($css);
+        $this->assertDoesNotMatchRegularExpression(
+            '/\.titik\.lewat(?![:\w-])[^{};]*\{[^}]*\bopacity\s*:/',
+            $css,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.titik\.lewat(?:\s*,[^{};]*)?\s*\{[^}]*color:\s*var\(--color-redup\)\s*;/',
+            $css,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.titik\.lewat\s+b(?:\s*,[^{};]*)?\s*\{[^}]*color:\s*var\(--color-redup\)\s*;/',
+            $css,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.titik\.lewat::before\s*\{[^}]*background:\s*var\(--color-emas\)\s*;[^}]*opacity:\s*0\.8\s*;/',
+            $css,
+        );
+    }
+
     public function test_saldo_kas_menyebut_bulan_dan_status_tutup_buku(): void
     {
         Carbon::setTestNow('2026-11-24 10:00:00');
