@@ -276,6 +276,30 @@ class BerandaTest extends TestCase
         );
     }
 
+    public function test_kas_sedekah_tersusun_dua_baris(): void
+    {
+        Carbon::setTestNow('2026-11-24 10:00:00');
+        $this->artisan('db:seed', ['--class' => KeuanganContohSeeder::class])->assertExitCode(0);
+
+        $total = Rupiah::format(
+            array_sum(array_column(LaporanBulanan::buat(2026, 10)['dana'], 'saldo_akhir_bulan')),
+        );
+
+        $response = $this->get('/');
+
+        $response->assertOk();
+
+        $this->assertMatchesRegularExpression(
+            '/<p\b[^>]*class="[^"]*\bbukti\b[^"]*"[^>]*>\s*Kas masjid per 31 Oktober 2026 · sudah Tutup Buku\s*<\/p>\s*'
+            .'<p\b[^>]*class="[^"]*\bkas\b[^"]*"[^>]*>\s*'
+            .'<b\b[^>]*class="[^"]*\bangka\b[^"]*"[^>]*>\s*'.preg_quote($total, '/').'\s*<\/b>\s*'
+            .'<a\b(?=[^>]*href="'.preg_quote(route('keuangan'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Laporan\s*<\/a>\s*'
+            .'<\/p>/su',
+            $response->getContent(),
+        );
+        $response->assertDontSee('sudah Tutup Buku:');
+    }
+
     public function test_tamu_melihat_catatan_masuk_google(): void
     {
         $this->get('/')
