@@ -10,6 +10,9 @@ import {
     tinggiMatahari,
     waktuWib,
     warnaLangit,
+    warnaLantai,
+    BATU,
+    BATU_MALAM,
 } from './langit.js';
 
 const JADWAL = {
@@ -198,4 +201,55 @@ test('jepitX menjaga label waktu tetap di dalam tepi kiri dan kanan atap', () =>
     assert.equal(jepitX(36, 64, 320), 36);
     assert.equal(jepitX(284, 64, 320), 284);
     assert.equal(jepitX(10, 100, 80), 40);
+});
+
+test('warnaLantai mengembalikan hex #rrggbb dan cocok dengan campuran puncak siang', () => {
+    assert.equal(BATU, '#ece8e1');
+    assert.equal(BATU_MALAM, '#cdc7be');
+
+    const puncak = warnaLantai(75, warnaLangit(75, true));
+    assert.match(puncak, /^#[0-9a-f]{6}$/);
+    // Pada alt 75 (PAGI), terang = 1 sehingga dasar = #ece8e1; campur(#ece8e1, #86c1ee, 0.14) = #dee3e3 (kontras >= 4.5).
+    assert.equal(puncak, '#dee3e3');
+});
+
+test('warnaLantai lebih gelap pada malam (alt -40) dibandingkan siang (alt 40)', () => {
+    for (const pagi of [true, false]) {
+        const fase = pagi ? 'PAGI' : 'PETANG';
+        const malam = warnaLantai(-40, warnaLangit(-40, pagi));
+        const siang = warnaLantai(40, warnaLangit(40, pagi));
+
+        assert.ok(
+            luminansi(malam) < luminansi(siang),
+            `${fase}: luminans malam ${malam} (${luminansi(malam).toFixed(4)}) harus lebih kecil dari siang ${siang} (${luminansi(siang).toFixed(4)})`,
+        );
+    }
+});
+
+test('warnaLantai memenuhi kontras redup, emas-teks, dan teks utama di seluruh ketinggian -60..75', () => {
+    for (const pagi of [true, false]) {
+        const fase = pagi ? 'PAGI' : 'PETANG';
+
+        for (let alt = -60; alt <= 75; alt += 1) {
+            const lantai = warnaLantai(alt, warnaLangit(alt, pagi));
+            assert.match(lantai, /^#[0-9a-f]{6}$/, `${fase} alt=${alt}: hasil ${lantai} bukan hex #rrggbb`);
+
+            const kontrasRedup = rasioKontras('#5a5650', lantai);
+            const kontrasEmas = rasioKontras('#6e4f2a', lantai);
+            const kontrasTeks = rasioKontras('#23252b', lantai);
+
+            assert.ok(
+                kontrasRedup >= 4.5,
+                `${fase} alt=${alt}: kontras redup #5a5650 terhadap ${lantai} hanya ${kontrasRedup.toFixed(2)}:1`,
+            );
+            assert.ok(
+                kontrasEmas >= 4.5,
+                `${fase} alt=${alt}: kontras emas-teks #6e4f2a terhadap ${lantai} hanya ${kontrasEmas.toFixed(2)}:1`,
+            );
+            assert.ok(
+                kontrasTeks >= 7,
+                `${fase} alt=${alt}: kontras teks #23252b terhadap ${lantai} hanya ${kontrasTeks.toFixed(2)}:1`,
+            );
+        }
+    }
 });
