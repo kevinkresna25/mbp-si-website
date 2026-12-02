@@ -62,6 +62,11 @@ test('warnaLangit membedakan pagi dan petang serta mengembalikan tiga hex', () =
     }
 });
 
+test('warnaLangit menjepit ketinggian di luar rentang tabel', () => {
+    assert.deepEqual(warnaLangit(80, true), warnaLangit(75, true));
+    assert.deepEqual(warnaLangit(-70, false), warnaLangit(-60, false));
+});
+
 test('pilihTeks memilih gading pada latar gelap dan tinta pada latar terang', () => {
     assert.equal(pilihTeks('#03050f'), '#f4f1ea');
     assert.equal(pilihTeks('#f5cf9c'), '#10213a');
