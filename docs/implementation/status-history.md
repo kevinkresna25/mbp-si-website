@@ -236,3 +236,25 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   `~/backups/mbp-{db,storage}-pre-perapian-data-relawan-20261130-125614.*`, image `mbp-website:pre-perapian-data-relawan` (= `dc709a1`);
   image `pre-struktur-publik-dasbor` dihapus. Rute publik 200, rute lama 404, log tanpa galat; data contoh terapikan (`Bukit palma c5 38`
   → `Bukit Palma Blok C5 No. 38`), relawan lama terverifikasi. Mask uang dan halaman Dasbor belum dilihat di peramban (butuh login).
+
+## 2026-12-02 — Redesain 1: Beranda Atap Sujud + kerangka publik
+
+- Grilling 2026-12-01 (spek bagian E9–E11, kontrak arah `.impeccable/surfaces/resources-views-pages-beranda-blade-php.md`,
+  prototipe v10). Rencana `2026-12-01-redesain-1-beranda-plan.md`; huruf diunduh Claude (`impeccable font-fetch`), `vm-test.sh`
+  mendapat tes JS (`--js`, `node:test`) dan cadangan image tes bila Docker Hub timeout.
+- AG Task 1–7 (hydrogen). Hambatan: skill `antislop` dan perintah ber-`$` ditolak izin (skill UI AG dibatasi ke
+  `better-accessibility`), Docker Hub timeout, Claude menyunting `.impeccable/config.json` saat AG berjalan (tree kotor → BLOCKED;
+  pelajaran: jangan menyentuh working tree selama run), tes lama yang memeriksa markup lama (aturan umum ditambahkan ke rencana).
+  Puncak konteks hydrogen 170–300 ribu token per percakapan.
+- Pemilik mengganti model AG ke `gemini-4-neon-xhigh` (2026-12-02). R1–R8 dikerjakan neon (puncak 57–177 ribu), semua approve;
+  sekali salah menebak path rumah (dijalankan ulang).
+- Review standar + spek (agen): tanpa pelanggaran keras / tanpa yang hilang; R1 (warna langit > 75°), R2 (`role="list"`), R3 (satu
+  formatter WIB, cadangan reload), R4 (`?hari=`). Review keamanan (agen): tanpa temuan.
+- Finish review impeccable: "ship after fixes"; R5 cincin fokus, R6 waktu lewat via warna, R7 label tidak terpotong di 320px, R8 langit
+  siang digelapkan agar teks ≥4,5:1 (disetujui pemilik; warna atas baris siang ikut digelapkan sedikit, keputusan Claude). Tangkapan
+  build di `.impeccable/review/build/` (Camoufox REST, 4 detik sesudah muat).
+- Suite VM `bd998f9`: JS 21, PHP 971 lulus (13161 asersi), Pint 337 berkas; build Vite lulus.
+- Merge lokal `a19b3dd` lalu `daecd09`; deploy uji tanpa migrasi, cadangan `~/backups/mbp-{db,storage}-pre-redesain-1-beranda-20261202-124837.*`,
+  image `mbp-website:pre-redesain-1-beranda` (= `96c94e7`) dan `mbp-website:pre-redesain-1-perbaikan` (= `a19b3dd`). Rute publik 200,
+  `/dashboard` 302 ke `/login`, aset https 200, log tanpa galat. Dilihat di Camoufox 320/360/390/820/1440, terang/gelap, beberapa jam
+  dan Jumat. `DESIGN.md` ditulis ulang oleh documenter impeccable.

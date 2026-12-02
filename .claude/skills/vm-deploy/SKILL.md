@@ -121,3 +121,7 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   `pesan_kontak.user_id`, `000015` verifikasi relawan): image `mbp-website:pre-perapian-data-relawan` (= `dc709a1`), cadangan
   `~/backups/mbp-db-pre-perapian-data-relawan-20261130-125614.sql.gz` dan `~/backups/mbp-storage-pre-perapian-data-relawan-20261130-125614.tar.gz`.
   Rollback: image + pulihkan cadangan DB. Image `pre-struktur-publik-dasbor` sudah dihapus.
+- 2026-12-02 redesain 1 Beranda Atap Sujud (`a19b3dd`, lalu perbaikan finish review `daecd09`; tanpa migrasi): image
+  `mbp-website:pre-redesain-1-beranda` (= `96c94e7`) dan `mbp-website:pre-redesain-1-perbaikan` (= `a19b3dd`), cadangan
+  `~/backups/mbp-db-pre-redesain-1-beranda-20261202-124837.sql.gz` dan `~/backups/mbp-storage-pre-redesain-1-beranda-20261202-124837.tar.gz`.
+  Rollback cukup image. Image `pre-perapian-data-relawan` sudah dihapus (rollback ke sebelum perapian: pulihkan cadangan DB `pre-perapian-data-relawan`).
