@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import atapSujud from './atap-sujud.js';
-import { waktuWib } from './langit.js';
+import { pilihTeks, waktuWib } from './langit.js';
 
 const JADWAL = {
     subuh: '03:52',
@@ -265,6 +265,7 @@ function jalankanBeranda({
                     daftar,
                     teksKedua: daftar[1].textContent,
                     jamKedua: daftar[1].querySelector('b')?.textContent ?? null,
+                    gayaLangit: el.style,
                 };
             } finally {
                 komponen.destroy();
@@ -354,4 +355,15 @@ test('gambar menjepit posisi titik terakhir di tepi kanan layar sempit', () => {
     const atas = Number.parseFloat(isya.style.top);
     assert.ok(Math.abs(kiri - 261) < 0.01, `left Isya diharapkan ~261px, didapat ${isya.style.left}`);
     assert.ok(Math.abs(atas - 134.75) < 0.01, `top Isya diharapkan mengikuti titik garis di x=261 (~134.75px), didapat ${isya.style.top}`);
+});
+
+test('terapkanLangit memilih teks langit dari stop atas dan tengah serta mempertahankan label dari stop bawah', () => {
+    const hasil = jalankanBeranda({ search: '?jam=13:30', jumat: false });
+    const { gayaLangit } = hasil;
+
+    assert.equal(gayaLangit['--teks-langit'], pilihTeks([gayaLangit['--l1'], gayaLangit['--l2']]));
+    assert.equal(gayaLangit['--teks-label'], pilihTeks(gayaLangit['--l3']));
+    assert.equal(gayaLangit['--teks-langit'], '#f4f1ea');
+    assert.equal(gayaLangit['--teks-label'], '#10213a');
+    assert.equal(gayaLangit['--aksen-langit'], '#f0d3a0');
 });

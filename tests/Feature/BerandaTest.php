@@ -179,6 +179,18 @@ class BerandaTest extends TestCase
         );
     }
 
+    public function test_tanggal_di_langit_memakai_warna_penuh_tanpa_color_mix(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        $this->assertIsString($css);
+        $this->assertMatchesRegularExpression('/\.jam\s+\.tanggal\s*\{[^}]*\}/', $css);
+        $this->assertDoesNotMatchRegularExpression(
+            '/\.jam\s+\.tanggal\s*\{[^}]*\bcolor-mix\s*\(/',
+            $css,
+        );
+    }
+
     public function test_saldo_kas_menyebut_bulan_dan_status_tutup_buku(): void
     {
         Carbon::setTestNow('2026-11-24 10:00:00');

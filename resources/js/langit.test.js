@@ -21,6 +21,22 @@ const JADWAL = {
     isya: '19:03',
 };
 
+const hexKeRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+
+const luminansi = (h) => {
+    const [r, g, b] = hexKeRgb(h).map((v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const rasioKontras = (a, b) => {
+    const x = luminansi(a);
+    const y = luminansi(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+
 test('menit mengonversi jam HH:MM menjadi menit sejak tengah malam', () => {
     assert.equal(menit('00:00'), 0);
     assert.equal(menit('03:52'), 232);
@@ -50,7 +66,7 @@ test('tinggiMatahari mengikuti titik acuan jadwal sholat', () => {
 
 test('warnaLangit membedakan pagi dan petang serta mengembalikan tiga hex', () => {
     assert.deepEqual(warnaLangit(-60, true), ['#03050f', '#070b1f', '#0f1733']);
-    assert.deepEqual(warnaLangit(75, false), ['#1767b8', '#3f92d6', '#86c1ee']);
+    assert.deepEqual(warnaLangit(75, false), ['#1767b8', '#3171a6', '#86c1ee']);
 
     const pagi = warnaLangit(-1, true);
     const petang = warnaLangit(-1, false);
@@ -72,6 +88,59 @@ test('warnaLangit menjepit ketinggian di luar rentang tabel', () => {
 test('pilihTeks memilih gading pada latar gelap dan tinta pada latar terang', () => {
     assert.equal(pilihTeks('#03050f'), '#f4f1ea');
     assert.equal(pilihTeks('#f5cf9c'), '#10213a');
+});
+
+test('pilihTeks dengan array memilih warna teks dengan kontras minimum terbesar', () => {
+    // Pada #3d6aa6 gading lebih kontras, tetapi bersama #f5cf9c kontras minimum tinta lebih besar.
+    assert.equal(pilihTeks(['#3d6aa6', '#f5cf9c']), '#10213a');
+    // Pada #90a8c0 tinta lebih kontras, tetapi bersama #03050f kontras minimum gading lebih besar.
+    assert.equal(pilihTeks(['#90a8c0', '#03050f']), '#f4f1ea');
+    assert.equal(pilihTeks(['#03050f']), '#f4f1ea');
+    assert.equal(pilihTeks(['#f5cf9c']), '#10213a');
+});
+
+test('langit ketinggian 6..75 derajat memenuhi kontras teks >= 4.5 dan aksen >= 3', () => {
+    for (const pagi of [true, false]) {
+        const fase = pagi ? 'PAGI' : 'PETANG';
+
+        for (const stop of [6, 20, 40, 75]) {
+            const [atas, tengah] = warnaLangit(stop, pagi);
+            const kontrasAtas = rasioKontras('#f4f1ea', atas);
+            const kontrasTengah = rasioKontras('#f4f1ea', tengah);
+
+            assert.ok(
+                kontrasAtas >= 4.6,
+                `${fase} stop=${stop}: kontras gading terhadap atas ${atas} hanya ${kontrasAtas.toFixed(3)}:1 (< 4.6)`,
+            );
+            assert.ok(
+                kontrasTengah >= 4.6,
+                `${fase} stop=${stop}: kontras gading terhadap tengah ${tengah} hanya ${kontrasTengah.toFixed(3)}:1 (< 4.6)`,
+            );
+        }
+
+        for (let alt = 6; alt <= 75; alt += 1) {
+            const [atas, tengah] = warnaLangit(alt, pagi);
+            const teks = pilihTeks([atas, tengah]);
+            const aksen = teks === '#f4f1ea' ? '#f0d3a0' : '#6e4a12';
+
+            const kontrasAtas = rasioKontras(teks, atas);
+            const kontrasTengah = rasioKontras(teks, tengah);
+            const kontrasAksen = rasioKontras(aksen, tengah);
+
+            assert.ok(
+                kontrasAtas >= 4.5,
+                `${fase} alt=${alt}: kontras ${teks} terhadap atas ${atas} hanya ${kontrasAtas.toFixed(2)}:1`,
+            );
+            assert.ok(
+                kontrasTengah >= 4.5,
+                `${fase} alt=${alt}: kontras ${teks} terhadap tengah ${tengah} hanya ${kontrasTengah.toFixed(2)}:1`,
+            );
+            assert.ok(
+                kontrasAksen >= 3,
+                `${fase} alt=${alt}: kontras aksen ${aksen} terhadap tengah ${tengah} hanya ${kontrasAksen.toFixed(2)}:1`,
+            );
+        }
+    }
 });
 
 test('keadaan menghitung waktu berikutnya, sisa menit, langit, dan label Jumat', () => {
