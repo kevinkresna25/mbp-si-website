@@ -145,8 +145,16 @@
     }
 
     :focus-visible {
-        outline: 3px solid var(--color-emas);
+        outline: 3px solid var(--color-emas-teks);
         outline-offset: 3px;
+    }
+
+    .langit :focus-visible {
+        outline-color: var(--teks-langit);
+    }
+
+    .sedekah :focus-visible {
+        outline-color: var(--color-emas);
     }
 
     ::selection {
