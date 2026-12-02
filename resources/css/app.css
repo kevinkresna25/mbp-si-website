@@ -139,8 +139,9 @@
         padding-bottom: var(--tinggi-bilah);
     }
 
+    /* Di :root, karena --color-batu dihitung di sana; transisi di body tidak sampai ke token. */
     @media (prefers-reduced-motion: no-preference) {
-        body {
+        :root {
             transition: --lantai 1.6s var(--keluar);
         }
     }
