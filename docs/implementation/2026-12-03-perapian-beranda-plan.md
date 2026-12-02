@@ -124,3 +124,4 @@ Berkas wajib dibaca dulu: `resources/views/pages/⚡beranda.blade.php`, `resourc
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
+- R1 (Kecil, Claude): render Camoufox 360 px masih memotong "sudah Tutup / Buku", karena Firefox belum mendukung `text-wrap: pretty` → "sudah Tutup Buku" dibungkus `whitespace-nowrap` (tes `test_kas_sedekah_tersusun_dua_baris` disesuaikan) | status: selesai (14785cf)
