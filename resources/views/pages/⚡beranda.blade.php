@@ -385,9 +385,10 @@ new class extends Component
 
                     @if ($this->kas)
                         <p class="bukti">
-                            Kas masjid per {{ $this->kas['per'] }}, sudah Tutup Buku:
+                            Kas masjid per {{ $this->kas['per'] }} · sudah Tutup Buku
+                        </p>
+                        <p class="kas">
                             <b class="angka">{{ $this->kas['total'] }}</b>
-                            ·
                             <a href="{{ route('keuangan') }}" wire:navigate>Laporan</a>
                         </p>
                     @else

@@ -986,24 +986,34 @@
     font-size: 0.85rem;
     color: #c9c4ba;
     margin-bottom: 4px;
+    text-wrap: pretty;
 }
 
-.sedekah .bukti b {
+.sedekah .kas {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-bottom: 4px;
+}
+
+.sedekah .kas b {
     color: var(--color-gading);
     font-family: var(--font-judul);
-    font-size: 1rem;
+    font-size: 1.25rem;
     font-weight: 700;
 }
 
-.sedekah .bukti a {
+.sedekah .kas a {
     position: relative;
+    font-size: 0.85rem;
     color: var(--color-emas);
     font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 0.2em;
 }
 
-.sedekah .bukti a::after {
+.sedekah .kas a::after {
     content: '';
     position: absolute;
     inset: -10px -6px;
