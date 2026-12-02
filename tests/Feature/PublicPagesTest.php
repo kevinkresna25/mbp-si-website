@@ -356,6 +356,26 @@ class PublicPagesTest extends TestCase
         $this->assertStringNotContainsString("'Plus Jakarta Sans'", $css);
     }
 
+    public function test_cincin_fokus_memiliki_kontras_di_batu_langit_dan_sedekah(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        $this->assertIsString($css);
+        $this->assertStringNotContainsString('outline: 3px solid var(--color-emas);', $css);
+        $this->assertMatchesRegularExpression(
+            '/^\s*:focus-visible\s*\{[^}]*outline:\s*3px\s+solid\s+var\(--color-emas-teks\)\s*;/m',
+            $css,
+        );
+        $this->assertMatchesRegularExpression(
+            '/^\s*\.langit\s+:focus-visible\s*\{[^}]*outline-color:\s*var\(--teks-langit\)\s*;/m',
+            $css,
+        );
+        $this->assertMatchesRegularExpression(
+            '/^\s*\.sedekah\s+:focus-visible\s*\{[^}]*outline-color:\s*var\(--color-emas\)\s*;/m',
+            $css,
+        );
+    }
+
     /**
      * @param  list<string>  $wadahWajib
      */
