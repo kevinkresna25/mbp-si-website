@@ -25,6 +25,14 @@ function parseJam(teks) {
     return { jam, menit: m, detik: 0 };
 }
 
+function parseHari(teks) {
+    if (teks === null || teks === undefined) return null;
+    const cocok = /^([0-6])$/.exec(String(teks).trim());
+    if (!cocok) return null;
+
+    return Number(cocok[1]);
+}
+
 /** Komponen Alpine untuk langit dinamis, garis atap SVG, menara, lima lampu sholat, dan jam Beranda. */
 export default function atapSujud(data) {
     return {
@@ -32,6 +40,7 @@ export default function atapSujud(data) {
         demoKe: 0,
         hasDemo: false,
         jamUji: null,
+        hariUji: null,
         modeUji: false,
         elTanggal: null,
         teksTanggalDasar: '',
@@ -50,6 +59,7 @@ export default function atapSujud(data) {
             const params = new URLSearchParams(window.location.search);
             this.hasDemo = params.has('demo');
             this.jamUji = parseJam(params.get('jam'));
+            this.hariUji = parseHari(params.get('hari'));
             this.modeUji = this.hasDemo || this.jamUji !== null;
 
             this.elTanggal = this.$el.querySelector('.tanggal');
@@ -149,7 +159,8 @@ export default function atapSujud(data) {
             }
 
             const n = w.jam * 60 + w.menit + w.detik / 60;
-            const k = keadaan(n, this.data.jadwal, Boolean(this.data.jumat));
+            const jumat = this.hariUji !== null ? this.hariUji === 5 : Boolean(this.data.jumat);
+            const k = keadaan(n, this.data.jadwal, jumat);
             const [nama] = k.lima[k.berikut];
             const sisaMenit =
                 k.besok && this.data.subuhBesok
@@ -299,9 +310,13 @@ export default function atapSujud(data) {
 
             const ujung = 0.86;
             const daftar = atap.querySelectorAll('.lima-waktu > li');
-            k.lima.forEach((_, i) => {
+            k.lima.forEach(([nama, jam], i) => {
                 const item = daftar[i];
                 if (!item) return;
+
+                const elJam = item.querySelector('b') ?? document.createElement('b');
+                elJam.textContent = jam;
+                item.replaceChildren(document.createTextNode(`${nama} `), elJam);
 
                 const x = lebar
                     ? kiri + (kanan - kiri) * (0.44 + (i * (ujung - 0.44)) / 4)
