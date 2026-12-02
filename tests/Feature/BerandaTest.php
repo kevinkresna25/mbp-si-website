@@ -143,6 +143,19 @@ class BerandaTest extends TestCase
         $this->assertMatchesRegularExpression('/<time\b[^>]*>13:30<\/time>/', $response->getContent());
     }
 
+    public function test_daftar_lima_waktu_mempertahankan_semantik_daftar(): void
+    {
+        Carbon::setTestNow(CarbonImmutable::parse('2026-11-23 13:30', 'Asia/Jakarta'));
+
+        $response = $this->get('/');
+
+        $response->assertOk();
+        $this->assertMatchesRegularExpression(
+            '/<ol\b(?=[^>]*\sclass="[^"]*\blima-waktu\b[^"]*")(?=[^>]*\srole="list")(?=[^>]*\saria-label="Lima waktu sholat hari ini")[^>]*>/',
+            $response->getContent(),
+        );
+    }
+
     public function test_saldo_kas_menyebut_bulan_dan_status_tutup_buku(): void
     {
         Carbon::setTestNow('2026-11-24 10:00:00');
