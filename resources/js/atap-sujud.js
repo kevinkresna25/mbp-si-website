@@ -1,4 +1,4 @@
-import { jepitX, keadaan, menit, pilihTeks, teksSisa, tinggiMatahari, waktuWib, warnaLangit } from './langit.js';
+import { jepitX, keadaan, menit, pilihTeks, teksSisa, tinggiMatahari, waktuWib, warnaLangit, warnaLantai } from './langit.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DEMO = ['02:30', '04:05', '04:45', '05:12', '06:30', '09:30', '11:25', '14:50', '16:50', '17:50', '18:20', '19:05', '21:30'];
@@ -108,6 +108,7 @@ export default function atapSujud(data) {
             this.timeoutBuka = null;
             this.timeoutGanti = null;
             this.pengamatUkuran = null;
+            document.documentElement.style.removeProperty('--lantai');
         },
 
         sekarangWib() {
@@ -142,6 +143,7 @@ export default function atapSujud(data) {
             style.setProperty('--teks-langit', teks);
             style.setProperty('--teks-label', label);
             style.setProperty('--aksen-langit', teks === '#f4f1ea' ? '#f0d3a0' : '#6e4a12');
+            document.documentElement.style.setProperty('--lantai', warnaLantai(alt, w3));
         },
 
         perbarui() {

@@ -51,7 +51,7 @@
     --font-sans: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif;
     --font-judul: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
 
-    --color-batu: light-dark(#e9e5de, #14151c);
+    --color-batu: light-dark(var(--lantai, #e9e5de), #14151c);
     --color-batu-2: light-dark(#dcd6cc, #1d1f28);
     --color-garis: light-dark(#c9c2b6, #30333f);
     --color-teks: light-dark(#23252b, #ece6dc);
@@ -66,7 +66,7 @@
     --color-menara: light-dark(#f7f5f0, #cfd2dc);
 
     --color-white: light-dark(#f4f1ea, #1d1f28);
-    --color-neutral-50: light-dark(#e9e5de, #14151c);
+    --color-neutral-50: light-dark(var(--lantai, #e9e5de), #14151c);
     --color-neutral-100: light-dark(#dcd6cc, #1d1f28);
     --color-neutral-200: light-dark(#c9c2b6, #30333f);
     --color-neutral-300: light-dark(#b5ad9f, #454857);
@@ -102,6 +102,12 @@
     initial-value: #616985;
 }
 
+@property --lantai {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #e9e5de;
+}
+
 :root {
     color-scheme: light dark;
     font-size: 112.5%;
@@ -131,6 +137,12 @@
         font-size-adjust: from-font;
         caret-color: var(--color-emas);
         padding-bottom: var(--tinggi-bilah);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        body {
+            transition: --lantai 1.6s var(--keluar);
+        }
     }
 
     h1,
