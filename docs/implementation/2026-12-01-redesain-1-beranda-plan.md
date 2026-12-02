@@ -341,6 +341,7 @@ hijau hanya di logo; tanpa foto stok, tanpa matahari/bulan, tanpa gelombang hias
 - R4: SELESAI | commit ef89d2c | `sh scripts/vm-test.sh --js` → tests 15, pass 15, fail 0 | merah dulu di cd7979e (`?hari=5` tetap `Menuju Zuhur`/`Zuhur 11:21` dan `?hari=0` tetap `Menuju Jumat`, tests 15, pass 12, fail 3); verifikasi VM pada HEAD ef89d2c
 - R5: SELESAI | commit 77747be | `sh scripts/vm-test.sh --filter PublicPagesTest` → Tests: 15 passed (226 assertions) | merah dulu di f50e6e6 (`test_cincin_fokus_memiliki_kontras_di_batu_langit_dan_sedekah` gagal karena `:focus-visible` masih memuat `outline: 3px solid var(--color-emas);`, 1 failed, 14 passed); verifikasi VM pada HEAD 77747be
 - R6: SELESAI | commit 772ef07 | `sh scripts/vm-test.sh --filter BerandaTest` → Tests: 22 passed (127 assertions) | merah dulu di d1b096b (`test_waktu_yang_lewat_memakai_warna_redup_tanpa_opacity` gagal karena `.titik.lewat` masih memuat `opacity: 0.6`, 1 failed, 21 passed); verifikasi VM pada HEAD 772ef07
+- R7: SELESAI | commit be3c3f0 | `sh scripts/vm-test.sh --js` → tests 18, pass 18, fail 0; `sh scripts/vm-test.sh --filter BerandaTest` → Tests: 22 passed (127 assertions) | merah dulu di daa7f95 (`langit.test.js` gagal `SyntaxError` karena `jepitX` belum diekspor, dan `atap-sujud.test.js` gagal `left Subuh` 28.8px bukan 36px serta `left Isya` 268.8px bukan 261px; tests 9, pass 6, fail 3); verifikasi VM pada HEAD be3c3f0
 
 ## Review
 
