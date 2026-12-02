@@ -26,6 +26,7 @@
 - [2026-11-30 Struktur publik vs Dasbor, Donatur](implementation/2026-11-30-struktur-publik-dasbor-plan.md)
 - [2026-11-30 Perapian data, nominal, Kontak, pendaftaran Relawan](implementation/2026-11-30-perapian-data-relawan-plan.md)
 - [2026-12-01 Redesain 1: Beranda Atap Sujud + kerangka publik](implementation/2026-12-01-redesain-1-beranda-plan.md)
+- [2026-12-02 Lantai mode terang ikut langit (Beranda)](implementation/2026-12-02-lantai-langit-plan.md)
 
 ## Riset
 
