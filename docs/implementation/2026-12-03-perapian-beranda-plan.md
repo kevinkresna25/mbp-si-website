@@ -116,6 +116,7 @@ Berkas wajib dibaca dulu: `resources/views/pages/⚡beranda.blade.php`, `resourc
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
 - Task 1: SELESAI | commit 6783ddf | `sh scripts/vm-test.sh --js` → tests 28, pass 28, fail 0 | merah dulu (731ca52): The requested module './langit.js' does not provide an export named 'tinggiMenara'
+- Task 2: SELESAI | commit 21cfb81 | `sh scripts/vm-test.sh --filter BerandaTest` → Tests: 24 passed (134 assertions) | merah dulu (eb472f6): Failed asserting that HTML matches PCRE pattern for `<p class="bukti">` + `<p class="kas">`
 
 ## Review
 
