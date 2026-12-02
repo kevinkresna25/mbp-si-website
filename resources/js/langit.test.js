@@ -7,6 +7,7 @@ import {
     pilihTeks,
     teksSisa,
     tinggiMatahari,
+    waktuWib,
     warnaLangit,
 } from './langit.js';
 
@@ -103,4 +104,19 @@ test('teksSisa menyamai format server termasuk kurang dari 1 menit dan jam bulat
 test('menitWib mengonversi Date ke menit Asia/Jakarta', () => {
     assert.equal(menitWib(new Date('2026-12-01T06:30:00Z')), 810);
     assert.equal(menitWib(new Date('2026-12-01T17:00:00Z')), 0);
+});
+
+test('waktuWib mengembalikan tanggal, jam, menit, dan detik dalam Asia/Jakarta', () => {
+    assert.deepEqual(waktuWib(new Date('2026-12-01T06:30:45Z')), {
+        tanggal: '2026-12-01',
+        jam: 13,
+        menit: 30,
+        detik: 45,
+    });
+    assert.deepEqual(waktuWib(new Date('2026-12-01T17:00:05Z')), {
+        tanggal: '2026-12-02',
+        jam: 0,
+        menit: 0,
+        detik: 5,
+    });
 });
