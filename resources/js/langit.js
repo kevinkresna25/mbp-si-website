@@ -1,6 +1,10 @@
 // Puncak matahari Desember di Surabaya hampir tegak lurus.
 export const PUNCAK = 75;
 
+// Warna dasar lantai mode terang (siang hangat, malam redup).
+export const BATU = '#ece8e1';
+export const BATU_MALAM = '#cdc7be';
+
 // Warna [atas, tengah, bawah] per ketinggian matahari. Pagi lebih jernih; petang lebih merah (syafaq ahmar).
 export const PAGI = [
     [-60, '#03050f', '#070b1f', '#0f1733'],
@@ -40,6 +44,11 @@ const FORMAT_WIB = new Intl.DateTimeFormat('en-GB', {
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const keHex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 const lerp = (a, b, f) => a + (b - a) * f;
+const campur = (a, b, f) => {
+    const x = hex(a);
+    const y = hex(b);
+    return keHex(x.map((v, i) => lerp(v, y[i], f)));
+};
 
 const lum = (h) => {
     const c = hex(h).map((v) => {
@@ -121,6 +130,25 @@ export function warnaLangit(alt, pagi) {
         const y = hex(b[k]);
         return keHex(x.map((v, j) => v + (y[j] - v) * f));
     });
+}
+
+function jagaKontras(warna) {
+    let hasil = warna;
+    for (
+        let langkah = 0;
+        langkah < 20 && (kontras('#5a5650', hasil) < 4.5 || kontras('#6e4f2a', hasil) < 4.5);
+        langkah += 1
+    ) {
+        hasil = campur(hasil, BATU, 0.05);
+    }
+    return hasil;
+}
+
+/** Hitung warna lantai mode terang dari ketinggian matahari dan gradien langit. */
+export function warnaLantai(alt, w3) {
+    const terang = Math.min(Math.max((alt + 18) / 30, 0), 1);
+    const dasar = campur(BATU_MALAM, BATU, terang);
+    return jagaKontras(campur(dasar, w3[2], 0.14));
 }
 
 /** Pilih warna teks gading atau tinta dengan kontras minimum terbesar terhadap satu atau lebih warna latar. */
