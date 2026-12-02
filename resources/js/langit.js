@@ -207,3 +207,8 @@ export function jepitX(x, lebarLabel, lebarAtap) {
 
     return Math.min(Math.max(x, min), maks);
 }
+
+/** Hitung tinggi menara agar ujungnya tidak melewati batas atas, dijepit ke [min, maks]. */
+export function tinggiMenara(alas, batasAtas, maks, min) {
+    return Math.min(Math.max(alas - batasAtas, min), maks);
+}

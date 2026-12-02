@@ -1,4 +1,4 @@
-import { jepitX, keadaan, menit, pilihTeks, teksSisa, tinggiMatahari, waktuWib, warnaLangit, warnaLantai } from './langit.js';
+import { jepitX, keadaan, menit, pilihTeks, teksSisa, tinggiMatahari, tinggiMenara, waktuWib, warnaLangit, warnaLantai } from './langit.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DEMO = ['02:30', '04:05', '04:45', '05:12', '06:30', '09:30', '11:25', '14:50', '16:50', '17:50', '18:20', '19:05', '21:30'];
@@ -264,7 +264,12 @@ export default function atapSujud(data) {
             // Menara: ramping, putih, dengan lengkung emas; berdiri di ujung kanan atap.
             const mx = lebar ? kanan - 24 : w * 0.955;
             const alas = garis.getPointAtLength(cariX(mx)).y;
-            const tinggi = lebar ? 150 : 110;
+            const kop = atap.closest?.('.langit')?.querySelector('.kop');
+            const batasAtas =
+                typeof kop?.getBoundingClientRect === 'function' && typeof atap.getBoundingClientRect === 'function'
+                    ? kop.getBoundingClientRect().bottom - atap.getBoundingClientRect().top + 24
+                    : -Infinity;
+            const tinggi = tinggiMenara(alas, batasAtas, lebar ? 150 : 110, lebar ? 96 : 72);
             const lb = lebar ? 28 : 18;
             const g = mk('g', { class: 'menara' });
             const x0 = mx - lb / 2;
