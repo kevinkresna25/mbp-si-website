@@ -813,6 +813,94 @@ class BerandaTest extends TestCase
             ]);
     }
 
+    public function test_kegiatan_rutin_tampil_sekali_di_beranda_pada_jadwal_terdekat(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        $rutin = Kegiatan::factory()->rutin([5])->create([
+            'judul' => 'Kajian Rutin Jumat Maghrib',
+            'tempat' => 'Masjid Bukit Palma',
+            'jam' => '18:30',
+            'badal' => null,
+            'tampil' => true,
+        ]);
+
+        $sekali = Kegiatan::factory()->create([
+            'judul' => 'Tabligh Akbar Awal Desember',
+            'tempat' => 'Masjid Bukit Palma',
+            'rutin' => false,
+            'mulai' => '2026-12-06',
+            'jam' => '09:00',
+            'badal' => null,
+            'tampil' => true,
+        ]);
+
+        $response = $this->get('/');
+
+        $response->assertOk()
+            ->assertSeeInOrder([
+                'Kegiatan terdekat',
+                '27',
+                'Jum',
+                $rutin->judul,
+                '18.30',
+                '06',
+                'Min',
+                $sekali->judul,
+                '09.00',
+            ]);
+
+        $this->assertSame(
+            1,
+            preg_match('/<section\b[^>]*aria-labelledby="kegiatan-terdekat"[^>]*>(.*?)<\/section>/s', $response->getContent(), $bagianKegiatan),
+        );
+        $this->assertSame(1, substr_count($bagianKegiatan[1], $rutin->judul));
+        $this->assertSame(1, substr_count($bagianKegiatan[1], $sekali->judul));
+        $this->assertStringContainsString('<b>27</b>', $bagianKegiatan[1]);
+        $this->assertStringNotContainsString('<b>04</b>', $bagianKegiatan[1]);
+    }
+
+    public function test_kegiatan_rutin_libur_terdekat_tampil_libur_dan_jadwal_berikutnya_tidak_tampil(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        $rutin = Kegiatan::factory()->rutin([5])->create([
+            'judul' => 'Kajian Rutin Jumat Libur',
+            'tempat' => 'Masjid Bukit Palma',
+            'jam' => '18:30',
+            'badal' => null,
+            'tampil' => true,
+        ]);
+
+        KegiatanLibur::create([
+            'kegiatan_id' => $rutin->id,
+            'tanggal' => '2026-11-27',
+            'alasan' => 'Pemateri berhalangan hadir',
+        ]);
+
+        $response = $this->get('/');
+
+        $response->assertOk()
+            ->assertSeeInOrder([
+                'Kegiatan terdekat',
+                '27',
+                'Jum',
+                $rutin->judul,
+                'Libur',
+                'Alasan Libur: Pemateri berhalangan hadir',
+            ]);
+
+        $this->assertSame(
+            1,
+            preg_match('/<section\b[^>]*aria-labelledby="kegiatan-terdekat"[^>]*>(.*?)<\/section>/s', $response->getContent(), $bagianKegiatan),
+        );
+        $this->assertSame(1, substr_count($bagianKegiatan[1], $rutin->judul));
+        $this->assertStringContainsString('<b>27</b>', $bagianKegiatan[1]);
+        $this->assertStringContainsString('<span class="status">Libur</span>', $bagianKegiatan[1]);
+        $this->assertStringNotContainsString('<b>04</b>', $bagianKegiatan[1]);
+        $this->assertStringNotContainsString('18.30', $bagianKegiatan[1]);
+    }
+
     private function buatSedekahLunas(
         User $user,
         Dana $dana,
