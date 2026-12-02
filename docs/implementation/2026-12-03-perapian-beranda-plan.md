@@ -118,6 +118,7 @@ Berkas wajib dibaca dulu: `resources/views/pages/⚡beranda.blade.php`, `resourc
 - Task 1: SELESAI | commit 6783ddf | `sh scripts/vm-test.sh --js` → tests 28, pass 28, fail 0 | merah dulu (731ca52): The requested module './langit.js' does not provide an export named 'tinggiMenara'
 - Task 2: SELESAI | commit 21cfb81 | `sh scripts/vm-test.sh --filter BerandaTest` → Tests: 24 passed (134 assertions) | merah dulu (eb472f6): Failed asserting that HTML matches PCRE pattern for `<p class="bukti">` + `<p class="kas">`
 - Task 3: SELESAI | commit 8fc9918 | `sh scripts/vm-test.sh --filter "BerandaTest|JadwalKegiatanTest|KontenContohSeederTest"` → Tests: 52 passed (406 assertions) | merah dulu (472c4ca): Failed asserting that 2 is identical to 1. (substr_count judul kegiatan rutin di bagian kegiatan = 2)
+- Task 4: SELESAI | commit 6cbe855 | `sh scripts/vm-test.sh` → JS: tests 28, pass 28, fail 0; PHP: Tests: 974 passed (13180 assertions); Pint: PASS 337 files | verifikasi suite penuh pada SHA 6cbe855 (cocok lokal), tanpa perubahan kode
 
 ## Review
 
