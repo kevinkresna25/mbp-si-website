@@ -8,6 +8,7 @@ import {
     pilihTeks,
     teksSisa,
     tinggiMatahari,
+    tinggiMenara,
     waktuWib,
     warnaLangit,
     warnaLantai,
@@ -201,6 +202,15 @@ test('jepitX menjaga label waktu tetap di dalam tepi kiri dan kanan atap', () =>
     assert.equal(jepitX(36, 64, 320), 36);
     assert.equal(jepitX(284, 64, 320), 284);
     assert.equal(jepitX(10, 100, 80), 40);
+});
+
+test('tinggiMenara menjepit jarak alas ke batas atas di antara min dan maks', () => {
+    assert.equal(tinggiMenara(240, 40, 150, 96), 150);
+    assert.equal(tinggiMenara(240, 110, 150, 96), 130);
+    assert.equal(tinggiMenara(240, 200, 150, 96), 96);
+    assert.equal(tinggiMenara(240, -Infinity, 150, 96), 150);
+    assert.equal(tinggiMenara(110, -20, 150, 96), 130);
+    assert.equal(tinggiMenara(140, -Infinity, 110, 72), 110);
 });
 
 test('warnaLantai mengembalikan hex #rrggbb dan cocok dengan campuran puncak siang', () => {
