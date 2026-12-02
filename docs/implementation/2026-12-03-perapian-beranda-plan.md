@@ -115,6 +115,8 @@ Berkas wajib dibaca dulu: `resources/views/pages/⚡beranda.blade.php`, `resourc
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
+- Task 1: SELESAI | commit 6783ddf | `sh scripts/vm-test.sh --js` → tests 28, pass 28, fail 0 | merah dulu (731ca52): The requested module './langit.js' does not provide an export named 'tinggiMenara'
+
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
