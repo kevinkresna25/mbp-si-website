@@ -290,7 +290,7 @@ class BerandaTest extends TestCase
         $response->assertOk();
 
         $this->assertMatchesRegularExpression(
-            '/<p\b[^>]*class="[^"]*\bbukti\b[^"]*"[^>]*>\s*Kas masjid per 31 Oktober 2026 · sudah Tutup Buku\s*<\/p>\s*'
+            '/<p\b[^>]*class="[^"]*\bbukti\b[^"]*"[^>]*>\s*Kas masjid per 31 Oktober 2026 · <span\b[^>]*class="[^"]*\bwhitespace-nowrap\b[^"]*"[^>]*>sudah Tutup Buku<\/span>\s*<\/p>\s*'
             .'<p\b[^>]*class="[^"]*\bkas\b[^"]*"[^>]*>\s*'
             .'<b\b[^>]*class="[^"]*\bangka\b[^"]*"[^>]*>\s*'.preg_quote($total, '/').'\s*<\/b>\s*'
             .'<a\b(?=[^>]*href="'.preg_quote(route('keuangan'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Laporan\s*<\/a>\s*'
