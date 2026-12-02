@@ -196,7 +196,10 @@ new class extends Component
     #[Computed]
     public function kegiatanTerdekat(): Collection
     {
-        return JadwalKegiatan::terdekat();
+        return JadwalKegiatan::terdekat(14, 50)
+            ->unique(fn (JadwalItem $item): int => $item->kegiatan->id)
+            ->take(5)
+            ->values();
     }
 
     /**
