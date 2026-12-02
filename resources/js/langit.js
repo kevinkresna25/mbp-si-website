@@ -91,12 +91,13 @@ export function tinggiMatahari(n, jadwal) {
 /** Gradien langit [atas, tengah, bawah] berdasarkan ketinggian matahari dan fase pagi/petang. */
 export function warnaLangit(alt, pagi) {
     const tabel = pagi ? PAGI : PETANG;
-    const i = tabel.findIndex((r) => r[0] >= alt);
-    if (i <= 0) return tabel[Math.max(i, 0)].slice(1);
+    const tinggi = Math.min(Math.max(alt, tabel[0][0]), tabel[tabel.length - 1][0]);
+    const i = tabel.findIndex((r) => r[0] >= tinggi);
+    if (i <= 0) return tabel[0].slice(1);
 
     const a = tabel[i - 1];
     const b = tabel[i];
-    const f = (alt - a[0]) / (b[0] - a[0]);
+    const f = (tinggi - a[0]) / (b[0] - a[0]);
 
     return [1, 2, 3].map((k) => {
         const x = hex(a[k]);
