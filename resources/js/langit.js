@@ -8,10 +8,10 @@ export const PAGI = [
     [-12, '#0d1636', '#283066', '#5d568a'],
     [-6, '#1b2a5c', '#4a4f8a', '#b07a9e'],
     [-1, '#2c4a85', '#7f86b8', '#f2a37e'],
-    [6, '#3f73b0', '#8db4dc', '#f5cf9c'],
-    [20, '#2f78c0', '#5d9fd6', '#a9cfee'],
-    [40, '#1f6fbd', '#4a98d8', '#94c7ef'],
-    [75, '#1767b8', '#3f92d6', '#86c1ee'],
+    [6, '#3d6ea9', '#576f88', '#f5cf9c'],
+    [20, '#2c6fb2', '#427198', '#a9cfee'],
+    [40, '#1f6ebc', '#3771a1', '#94c7ef'],
+    [75, '#1767b8', '#3171a6', '#86c1ee'],
 ];
 
 export const PETANG = [
@@ -20,10 +20,10 @@ export const PETANG = [
     [-12, '#0a0f26', '#241d40', '#4a2a3a'],
     [-6, '#1a2050', '#4a2f5c', '#a8483a'],
     [-1, '#2a3a72', '#7a5378', '#e86a3a'],
-    [6, '#3d6aa6', '#b08a86', '#f2a65a'],
-    [20, '#2f78c0', '#5d9fd6', '#a9cfee'],
-    [40, '#1f6fbd', '#4a98d8', '#94c7ef'],
-    [75, '#1767b8', '#3f92d6', '#86c1ee'],
+    [6, '#3d6aa6', '#836663', '#f2a65a'],
+    [20, '#2c6fb2', '#427198', '#a9cfee'],
+    [40, '#1f6ebc', '#3771a1', '#94c7ef'],
+    [75, '#1767b8', '#3171a6', '#86c1ee'],
 ];
 
 const FORMAT_WIB = new Intl.DateTimeFormat('en-GB', {
@@ -123,9 +123,12 @@ export function warnaLangit(alt, pagi) {
     });
 }
 
-/** Pilih warna teks gading atau tinta dengan rasio kontras lebih tinggi terhadap latar. */
+/** Pilih warna teks gading atau tinta dengan kontras minimum terbesar terhadap satu atau lebih warna latar. */
 export function pilihTeks(bg) {
-    return kontras('#f4f1ea', bg) >= kontras('#10213a', bg) ? '#f4f1ea' : '#10213a';
+    const daftar = Array.isArray(bg) ? bg : [bg];
+    const minGading = Math.min(...daftar.map((w) => kontras('#f4f1ea', w)));
+    const minTinta = Math.min(...daftar.map((w) => kontras('#10213a', w)));
+    return minGading >= minTinta ? '#f4f1ea' : '#10213a';
 }
 
 /** Hitung daftar lima waktu, indeks sholat berikutnya, sisa menit, dan fallback fase langit. */

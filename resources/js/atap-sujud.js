@@ -132,7 +132,7 @@ export default function atapSujud(data) {
             const alt = tinggiMatahari(n, this.data.jadwal);
             const pagi = n < menit(this.data.jadwal.zuhur);
             const w3 = warnaLangit(alt, pagi);
-            const teks = pilihTeks(w3[0]);
+            const teks = pilihTeks([w3[0], w3[1]]);
             const label = pilihTeks(w3[2]);
             const style = this.$el.style;
 
