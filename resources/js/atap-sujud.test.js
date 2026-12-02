@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import atapSujud from './atap-sujud.js';
-import { pilihTeks, waktuWib } from './langit.js';
+import { menit, pilihTeks, tinggiMatahari, waktuWib, warnaLangit, warnaLantai } from './langit.js';
 
 const JADWAL = {
     subuh: '03:52',
@@ -98,6 +98,11 @@ function buatElemen(tag, anakAwal = []) {
         setProperty(kunci, nilai) {
             this[kunci] = nilai;
         },
+        removeProperty(kunci) {
+            const nilaiLama = this[kunci] ?? '';
+            delete this[kunci];
+            return nilaiLama;
+        },
     };
 
     return {
@@ -174,6 +179,7 @@ function denganDom(search, jalankan, { titikGaris = (len) => ({ x: len, y: 100 }
 
     Object.defineProperty(globalThis, 'document', {
         value: {
+            documentElement: buatElemen('html'),
             createElement(tag) {
                 return buatElemen(tag);
             },
@@ -266,9 +272,13 @@ function jalankanBeranda({
                     teksKedua: daftar[1].textContent,
                     jamKedua: daftar[1].querySelector('b')?.textContent ?? null,
                     gayaLangit: el.style,
+                    lantaiSaatAktif: document.documentElement.style['--lantai'],
                 };
             } finally {
                 komponen.destroy();
+                if (hasil) {
+                    hasil.lantaiSesudahDestroy = document.documentElement.style['--lantai'];
+                }
             }
         },
         titikGaris ? { titikGaris } : undefined,
@@ -366,4 +376,69 @@ test('terapkanLangit memilih teks langit dari stop atas dan tengah serta mempert
     assert.equal(gayaLangit['--teks-langit'], '#f4f1ea');
     assert.equal(gayaLangit['--teks-label'], '#10213a');
     assert.equal(gayaLangit['--aksen-langit'], '#f0d3a0');
+});
+
+test('terapkanLangit memasang --lantai pada document.documentElement sesuai warnaLantai', () => {
+    denganDom('', () => {
+        const komponen = atapSujud({
+            jadwal: JADWAL,
+            subuhBesok: '03:52',
+            jumat: false,
+            tanggal: '2026-12-02',
+        });
+        komponen.$el = buatElemen('div');
+
+        for (const waktu of [
+            { jam: 5, menit: 10 },
+            { jam: 13, menit: 30 },
+            { jam: 21, menit: 30 },
+        ]) {
+            const n = waktu.jam * 60 + waktu.menit;
+            const alt = tinggiMatahari(n, JADWAL);
+            const pagi = n < menit(JADWAL.zuhur);
+            const diharapkan = warnaLantai(alt, warnaLangit(alt, pagi));
+
+            komponen.terapkanLangit(waktu);
+
+            assert.equal(document.documentElement.style['--lantai'], diharapkan);
+        }
+    });
+});
+
+test('destroy menghapus --lantai dari document.documentElement dengan removeProperty', () => {
+    const propertiDihapus = [];
+
+    denganDom('', () => {
+        const rootStyle = document.documentElement.style;
+        const removeAsli = rootStyle.removeProperty.bind(rootStyle);
+        rootStyle.removeProperty = (kunci) => {
+            propertiDihapus.push(kunci);
+            return removeAsli(kunci);
+        };
+
+        const komponen = atapSujud({
+            jadwal: JADWAL,
+            subuhBesok: '03:52',
+            jumat: false,
+            tanggal: '2026-12-02',
+        });
+        komponen.$el = buatElemen('div');
+
+        rootStyle.setProperty('--lantai', '#cdc7be');
+        komponen.destroy();
+
+        assert.deepEqual(propertiDihapus, ['--lantai']);
+        assert.equal('--lantai' in rootStyle, false);
+        assert.equal(rootStyle['--lantai'], undefined);
+    });
+});
+
+test('init memasang --lantai dan destroy membersihkannya saat meninggalkan Beranda', () => {
+    const hasil = jalankanBeranda({ search: '?jam=21:30', jumat: false });
+    const n = 21 * 60 + 30;
+    const alt = tinggiMatahari(n, JADWAL);
+    const diharapkan = warnaLantai(alt, warnaLangit(alt, false));
+
+    assert.equal(hasil.lantaiSaatAktif, diharapkan);
+    assert.equal(hasil.lantaiSesudahDestroy, undefined);
 });
