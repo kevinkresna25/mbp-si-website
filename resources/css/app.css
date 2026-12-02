@@ -685,8 +685,9 @@
     background: color-mix(in srgb, var(--teks-label) 40%, transparent);
 }
 
-.titik.lewat {
-    opacity: 0.6;
+.titik.lewat,
+.titik.lewat b {
+    color: var(--color-redup);
 }
 
 .titik.lewat::before {
