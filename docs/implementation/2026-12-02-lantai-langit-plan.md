@@ -97,6 +97,8 @@ Berkas wajib dibaca dulu: `resources/js/langit.js`, `resources/js/langit.test.js
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
+- Task 1: SELESAI | commit 00fd171 | `sh scripts/vm-test.sh --js` → tests 24, pass 24, fail 0 | merah dulu (cb0bb8b): SyntaxError: The requested module './langit.js' does not provide an export named 'BATU'
+
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
