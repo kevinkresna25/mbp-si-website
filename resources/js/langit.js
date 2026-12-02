@@ -167,3 +167,12 @@ export function teksSisa(m) {
     if (sisa === 0) return `${jam} jam lagi`;
     return `${jam} jam ${sisa} menit lagi`;
 }
+
+/** Jepit posisi horizontal titik waktu agar label tidak terpotong di tepi atap. */
+export function jepitX(x, lebarLabel, lebarAtap) {
+    const min = lebarLabel / 2 + 4;
+    const maks = lebarAtap - lebarLabel / 2 - 4;
+    if (min >= maks) return lebarAtap / 2;
+
+    return Math.min(Math.max(x, min), maks);
+}

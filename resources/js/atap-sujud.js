@@ -1,4 +1,4 @@
-import { keadaan, menit, pilihTeks, teksSisa, tinggiMatahari, waktuWib, warnaLangit } from './langit.js';
+import { jepitX, keadaan, menit, pilihTeks, teksSisa, tinggiMatahari, waktuWib, warnaLangit } from './langit.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DEMO = ['02:30', '04:05', '04:45', '05:12', '06:30', '09:30', '11:25', '14:50', '16:50', '17:50', '18:20', '19:05', '21:30'];
@@ -318,17 +318,18 @@ export default function atapSujud(data) {
                 elJam.textContent = jam;
                 item.replaceChildren(document.createTextNode(`${nama} `), elJam);
 
-                const x = lebar
-                    ? kiri + (kanan - kiri) * (0.44 + (i * (ujung - 0.44)) / 4)
-                    : w * (0.09 + (i * (0.84 - 0.09)) / 4);
-                const f = cariX(x);
-                const p = garis.getPointAtLength(f);
-                const r = garis.getPointAtLength(Math.min(L, f + 4));
-
                 item.classList.toggle('lewat', !k.besok && i < k.berikut);
                 item.classList.toggle('berikut', i === k.berikut);
                 if (i === k.berikut) item.setAttribute('aria-current', 'time');
                 else item.removeAttribute('aria-current');
+
+                const xAwal = lebar
+                    ? kiri + (kanan - kiri) * (0.44 + (i * (ujung - 0.44)) / 4)
+                    : w * (0.09 + (i * (0.84 - 0.09)) / 4);
+                const x = jepitX(xAwal, item.offsetWidth ?? 0, w);
+                const f = cariX(x);
+                const p = garis.getPointAtLength(f);
+                const r = garis.getPointAtLength(Math.min(L, f + 4));
 
                 item.style.left = `${p.x}px`;
                 item.style.top = `${p.y}px`;
