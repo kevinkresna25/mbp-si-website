@@ -180,6 +180,7 @@ Berkas wajib dibaca dulu: `resources/views/pages/⚡beranda.blade.php`, `resourc
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
 - Task 1: SELESAI | commit f0e0afc | `sh scripts/vm-test.sh --filter RupiahTest` → Tests: 17 passed (35 assertions) | merah dulu (fb3b291): Call to undefined method App\Support\Rupiah::singkat()
+- Task 2: SELESAI | commit 1b2311d | `sh scripts/vm-test.sh --filter "BerandaTest|PublicPagesTest"` → Tests: 40 passed (433 assertions) | impl 780fadc; merah dulu (31924a0): 6 failed (kas/Tutup Buku masih tampil, tombol/catatan lama, angka belum singkat, tanpa gambar/jamaah); tes lama dihapus di tests/Feature/BerandaTest.php: test_saldo_kas_menyebut_bulan_dan_status_tutup_buku, test_tanpa_tutup_buku_tidak_menampilkan_angka_kas, test_pita_sedekah_berisi_bukti_kas_dan_tombol_qris, test_kas_sedekah_tersusun_dua_baris; diubah: test_beranda_memuat_tombol_infaq, test_tamu_melihat_catatan_masuk_google, test_beranda_menampilkan_kampanye_teratas, test_beranda_tanpa_kampanye_hanya_tombol
 
 ## Review
 
