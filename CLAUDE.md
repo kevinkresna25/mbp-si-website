@@ -88,7 +88,7 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** `main` = halaman Jadwal Sholat (merge `f600e80` + perbaikan cetak `3ad58ad` + tabel HP `938ec99` + sorotan untuk jamaah sepuh `d207e3f`, garis atap Beranda tetap tanpa kotak sorotan `f19e13e`, hanya waktu lewat lebih tipis; lingkaran pintasan 2px `emas-teks` `10809fe`; nama file halaman tanpa ⚡ sejak `74aa322`, 2026-12-03, spek E16: strip 7 hari, daftar tujuh
+- **Posisi:** `main` = halaman Jadwal Sholat (merge `f600e80` + perbaikan cetak `3ad58ad` + tabel HP `938ec99` + pita sorotan untuk jamaah sepuh `d207e3f`; Beranda: garis atap tanpa kotak sorotan, waktu lewat huruf 400 `f19e13e`, lingkaran pintasan 2px `emas-teks` `10809fe`; nama file halaman tanpa ⚡ sejak `74aa322`; 2026-12-03, spek E16: strip 7 hari, daftar tujuh
   waktu dengan waktu berikutnya emas + sisa, sesudah Isya pindah ke besok, tabel bulan `?bulan` ±12, HP 5 kolom + ketuk baris
   Imsak · Terbit, desktop dua kolom, Cetak A4; ejaan Zuhur/Asar di semua tempat (E12); lantai mode terang ikut langit di semua
   halaman publik lewat `resources/js/lantai.js` + `body[data-jadwal]`, `JadwalSholat::untukJs()`, `parseJam` di `langit.js`) di
@@ -114,11 +114,11 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   `~/backups/mbp-*-pre-redesain-1-beranda-20261202-124837.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik.
-- **▶ Berikutnya:** grilling halaman publik berikutnya dalam arah Atap Sujud, usulan Claude: **Kegiatan** (`/activities`, ada di bilah
-  bawah, paling sering dibuka sesudah Beranda dan Jadwal). Belum diajukan. Mulai dengan membuat
+- **▶ Berikutnya:** grilling halaman publik berikutnya dalam arah Atap Sujud, usulan Claude: **Kegiatan** (`/events` dan detail `/events/{slug}`, ada di bilah
+  bawah, paling sering dibuka sesudah Beranda dan Jadwal). Belum diajukan; pemilik akan membuka sesi baru dengan "lanjut grilling Kegiatan". Mulai dengan membuat
   `docs/superpowers/specs/<tanggal>-kegiatan-grilling.md` (fakta + ronde 1) meniru berkas grilling Jadwal Sholat, lalu jawaban →
-  baris E17 di spek redesain → ronde berikutnya → prototipe → `autopilot`. Sesudah halaman publik satu per satu: tema Dasbor.
-  Temuan Jadwal: angka tabel tampak tidak tabular (huruf Schibsted tanpa `tnum`?), masuk Perapian Kecil. Render ASC sebagai
+  baris E17 di spek redesain → ronde berikutnya → prototipe (render 360px di beberapa jam langit, terang + gelap; tiap keadaan beda lewat bentuk/ketebalan, tanpa label yang ramai) →
+  `autopilot`. Sesudah halaman publik satu per satu: tema Dasbor. Render ASC sebagai
   gambar Kampanye di produksi menunggu izin ASC/pengurus (**Butuh pemilik**).
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):
