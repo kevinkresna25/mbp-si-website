@@ -4,7 +4,6 @@ use App\Enums\PeriodeDonatur;
 use App\Filament\Pages\Dasbor\Sedekah;
 use App\Models\Kabar;
 use App\Models\Kampanye;
-use App\Models\Kegiatan;
 use App\Support\JadwalItem;
 use App\Support\JadwalKegiatan;
 use App\Support\JadwalSholat;
@@ -191,53 +190,6 @@ new class extends Component
         return DaftarDonatur::terbaru(PeriodeDonatur::Semua, $this->sekarang, 3);
     }
 
-    public function awalanHariKegiatan(CarbonImmutable $mulai): ?string
-    {
-        $hariIni = $this->sekarang->startOfDay();
-
-        if ($mulai->isSameDay($hariIni)) {
-            return 'Hari ini';
-        }
-
-        if ($mulai->isSameDay($hariIni->addDay())) {
-            return 'Besok';
-        }
-
-        return null;
-    }
-
-    public function judulKegiatan(Kegiatan $kegiatan): string
-    {
-        $judul = trim($kegiatan->judul);
-        $tema = trim((string) $kegiatan->tema);
-
-        return $tema !== '' ? "{$judul}: {$tema}" : $judul;
-    }
-
-    public function pemateriKegiatan(Kegiatan $kegiatan): ?string
-    {
-        $pemateri = trim((string) $kegiatan->pemateri);
-
-        return $pemateri !== '' ? $pemateri : null;
-    }
-
-    public function tempatKegiatan(Kegiatan $kegiatan): ?string
-    {
-        $tempat = trim((string) $kegiatan->tempat);
-
-        if ($tempat === '') {
-            return null;
-        }
-
-        $namaMasjid = trim((string) config('masjid.nama'));
-
-        if ($namaMasjid !== '' && mb_strtolower($tempat, 'UTF-8') === mb_strtolower($namaMasjid, 'UTF-8')) {
-            return null;
-        }
-
-        return $tempat;
-    }
-
     /**
      * @param  array{imsak: string, subuh: string, terbit: string, dzuhur: string, ashar: string, maghrib: string, isya: string}|null  $jadwal
      * @return list<array{nama: string, jam: string, t: int}>
@@ -330,9 +282,9 @@ new class extends Component
                             @php
                                 $kegiatan = $item->kegiatan;
                                 $mulai = $item->mulai->setTimezone('Asia/Jakarta');
-                                $awalanHari = $this->awalanHariKegiatan($mulai);
-                                $pemateri = $this->pemateriKegiatan($kegiatan);
-                                $tempat = $this->tempatKegiatan($kegiatan);
+                                $awalanHari = JadwalKegiatan::awalanHari($mulai);
+                                $pemateri = JadwalKegiatan::pemateri($kegiatan);
+                                $tempat = JadwalKegiatan::tempatLuarMasjid($kegiatan);
                             @endphp
                             <a
                                 href="{{ route('kegiatan.detail', $kegiatan) }}"
@@ -345,7 +297,7 @@ new class extends Component
                                     <span>{{ $mulai->locale('id')->translatedFormat('D') }}</span>
                                 </div>
                                 <div>
-                                    <h3>{{ $this->judulKegiatan($kegiatan) }}</h3>
+                                    <h3>{{ JadwalKegiatan::judulDenganTema($kegiatan) }}</h3>
                                     <p class="baris-meta">
                                         @if ($awalanHari !== null)
                                             <span>{{ $awalanHari }}</span>

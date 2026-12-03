@@ -3,6 +3,7 @@
 return [
     'nama' => 'Masjid Bukit Palma',
     'alamat' => 'Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197',
+    'kota' => 'Surabaya',
     'lat' => -7.2515512,
     'lng' => 112.6316262,
     'tahun_berdiri' => 2008,

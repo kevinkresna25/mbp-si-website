@@ -171,6 +171,71 @@ class JadwalKegiatan
     }
 
     /**
+     * Mengambil jadwal agenda ringkas: menyembunyikan Kegiatan rutin pekanan kecuali tanggal Libur.
+     *
+     * @return Collection<int, JadwalItem>
+     */
+    public static function agenda(int $hari = 30, int $maks = 60): Collection
+    {
+        if ($hari < 0 || $maks <= 0) {
+            return collect();
+        }
+
+        return self::terdekat($hari, PHP_INT_MAX)
+            ->reject(function (JadwalItem $item): bool {
+                $kegiatan = $item->kegiatan;
+                $pekanKosong = $kegiatan->pekan === null || $kegiatan->pekan === [];
+
+                return $kegiatan->rutin && $pekanKosong && $item->libur === null;
+            })
+            ->take($maks)
+            ->values();
+    }
+
+    /**
+     * Mengurutkan daftar Kegiatan rutin menurut jadwal berikutnya terdekat (tanpa jadwal di akhir), lalu judul, lalu id.
+     *
+     * @param  Collection<int, Kegiatan>  $kegiatan
+     * @return Collection<int, Kegiatan>
+     */
+    public static function urutRutin(Collection $kegiatan): Collection
+    {
+        $daftar = $kegiatan->map(fn (Kegiatan $item): array => [
+            'kegiatan' => $item,
+            'timestamp' => self::berikutnya($item)?->mulai->getTimestamp(),
+        ])->all();
+
+        usort(
+            $daftar,
+            static function (array $a, array $b): int {
+                $tsA = $a['timestamp'];
+                $tsB = $b['timestamp'];
+
+                if ($tsA !== $tsB) {
+                    if ($tsA === null) {
+                        return 1;
+                    }
+
+                    if ($tsB === null) {
+                        return -1;
+                    }
+
+                    return $tsA <=> $tsB;
+                }
+
+                $judulA = (string) $a['kegiatan']->judul;
+                $judulB = (string) $b['kegiatan']->judul;
+
+                return mb_strtolower($judulA, 'UTF-8') <=> mb_strtolower($judulB, 'UTF-8')
+                    ?: $judulA <=> $judulB
+                    ?: $a['kegiatan']->id <=> $b['kegiatan']->id;
+            },
+        );
+
+        return collect(array_map(static fn (array $item): Kegiatan => $item['kegiatan'], $daftar));
+    }
+
+    /**
      * Mencari jadwal Kegiatan berikutnya yang tidak Libur hingga 366 hari ke depan.
      */
     public static function berikutnya(Kegiatan $kegiatan): ?JadwalItem
@@ -258,6 +323,24 @@ class JadwalKegiatan
     }
 
     /**
+     * Menyusun bagian pola hari/pekan untuk Kegiatan rutin tanpa teks waktu, atau string kosong untuk Kegiatan sekali/belum lengkap.
+     */
+    public static function polaHari(Kegiatan $kegiatan): string
+    {
+        $pola = self::bagianHariRutin($kegiatan);
+        if ($pola === null) {
+            return '';
+        }
+
+        $sampai = self::keTanggal($kegiatan->sampai);
+        if ($sampai !== null) {
+            $pola .= ' sampai '.self::formatTanggal($sampai);
+        }
+
+        return $pola;
+    }
+
+    /**
      * Menyusun kalimat jadwal Kegiatan yang terbaca manusia, atau string kosong bila data belum lengkap.
      */
     public static function kalimat(Kegiatan $kegiatan): string
@@ -276,30 +359,12 @@ class JadwalKegiatan
             return self::formatTanggalDenganHari($mulai).' '.$teksWaktu;
         }
 
-        $daftarHari = self::normalisasiAngka($kegiatan->hari, 1, 7);
-        if ($daftarHari === []) {
+        $pola = self::bagianHariRutin($kegiatan);
+        if ($pola === null) {
             return '';
         }
 
-        $daftarPekan = null;
-        if ($kegiatan->pekan !== null) {
-            $daftarPekan = self::normalisasiAngka($kegiatan->pekan, 1, 5);
-            if ($daftarPekan === []) {
-                return '';
-            }
-        }
-
-        $bagianHari = count($daftarHari) === 7
-            ? 'hari'
-            : self::gabungDaftar(array_map(fn (int $h): string => self::namaHari($h), $daftarHari));
-
-        if ($daftarPekan === null) {
-            $kalimat = "Setiap {$bagianHari} {$teksWaktu}";
-        } else {
-            $bagianPekan = self::gabungDaftar(array_map(fn (int $p): string => "ke-{$p}", $daftarPekan));
-            $awalan = count($daftarHari) === 7 ? 'Setiap hari' : $bagianHari;
-            $kalimat = "{$awalan} pekan {$bagianPekan} {$teksWaktu}";
-        }
+        $kalimat = "{$pola} {$teksWaktu}";
 
         $sampai = self::keTanggal($kegiatan->sampai);
         if ($sampai !== null) {
@@ -449,6 +514,101 @@ class JadwalKegiatan
         $lokal = self::keZona($mulai);
 
         return ($denganPukul ? 'pukul ' : '').$lokal->format('H:i');
+    }
+
+    public static function judulDenganTema(Kegiatan $kegiatan): string
+    {
+        $judul = trim((string) $kegiatan->judul);
+        $tema = trim((string) $kegiatan->tema);
+
+        return $tema !== '' ? "{$judul}: {$tema}" : $judul;
+    }
+
+    public static function pemateri(Kegiatan $kegiatan): ?string
+    {
+        $pemateri = trim((string) $kegiatan->pemateri);
+
+        return $pemateri !== '' ? $pemateri : null;
+    }
+
+    public static function tempatLuarMasjid(Kegiatan $kegiatan): ?string
+    {
+        $tempat = trim((string) $kegiatan->tempat);
+
+        if ($tempat === '') {
+            return null;
+        }
+
+        $namaMasjid = trim((string) config('masjid.nama'));
+
+        if ($namaMasjid !== '' && mb_strtolower($tempat, 'UTF-8') === mb_strtolower($namaMasjid, 'UTF-8')) {
+            return null;
+        }
+
+        return $tempat;
+    }
+
+    public static function awalanHari(CarbonImmutable $mulai): ?string
+    {
+        $hariIni = self::sekarang()->startOfDay();
+        $lokal = $mulai->setTimezone(self::TIMEZONE);
+
+        if ($lokal->isSameDay($hariIni)) {
+            return 'Hari ini';
+        }
+
+        if ($lokal->isSameDay($hariIni->addDay())) {
+            return 'Besok';
+        }
+
+        return null;
+    }
+
+    public static function urlPeta(Kegiatan $kegiatan): ?string
+    {
+        $tempat = self::tempatLuarMasjid($kegiatan);
+
+        if ($tempat === null) {
+            return null;
+        }
+
+        $kota = trim((string) config('masjid.kota'));
+        $kueri = $kota !== '' ? "{$tempat}, {$kota}" : $tempat;
+
+        return 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($kueri);
+    }
+
+    private static function bagianHariRutin(Kegiatan $kegiatan): ?string
+    {
+        if (! $kegiatan->rutin) {
+            return null;
+        }
+
+        $daftarHari = self::normalisasiAngka($kegiatan->hari, 1, 7);
+        if ($daftarHari === []) {
+            return null;
+        }
+
+        $daftarPekan = null;
+        if ($kegiatan->pekan !== null) {
+            $daftarPekan = self::normalisasiAngka($kegiatan->pekan, 1, 5);
+            if ($daftarPekan === []) {
+                return null;
+            }
+        }
+
+        $bagianHari = count($daftarHari) === 7
+            ? 'hari'
+            : self::gabungDaftar(array_map(fn (int $h): string => self::namaHari($h), $daftarHari));
+
+        if ($daftarPekan === null) {
+            return "Setiap {$bagianHari}";
+        }
+
+        $bagianPekan = self::gabungDaftar(array_map(fn (int $p): string => "ke-{$p}", $daftarPekan));
+        $awalan = count($daftarHari) === 7 ? 'Setiap hari' : $bagianHari;
+
+        return "{$awalan} pekan {$bagianPekan}";
     }
 
     /**
