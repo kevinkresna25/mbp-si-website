@@ -142,4 +142,4 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   `mbp-website:pre-jadwal-sholat` (= `fb3c5a9`), cadangan `~/backups/mbp-db-pre-jadwal-sholat-20261203-100327.sql.gz` dan
   `~/backups/mbp-storage-pre-jadwal-sholat-20261203-100327.tar.gz`. Rollback cukup image. Image `pre-pita-terang` sudah dihapus.
 - 2026-12-03 pita sorotan di garis atap Beranda (`4947fe5`, hanya CSS): image `mbp-website:pre-sorot-beranda` (= `d207e3f`), tanpa
-  cadangan DB (data tidak berubah). Rollback cukup image.
+  cadangan DB (data tidak berubah). Rollback cukup image. Kotak dihapus lagi atas masukan pemilik (`f19e13e`, deploy di atas image yang sama).

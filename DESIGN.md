@@ -162,7 +162,7 @@ Batu hangat dan tinta sebagai bahan dasar, langit yang dihitung, dan emas pasir 
 ### Primary
 - **Emas Pasir** (`emas`): lampu yang sudah lewat, garis aktif di bilah bawah, tombol "Sedekah lewat QRIS" di pita (kedua mode), isian progres dan cincin fokus di pita gelap, aksi utama di mode gelap, warna seleksi teks dan `accent-color`.
 - **Emas Lampu Menyala** (`emas-terang`): lampu waktu berikutnya beserta pendarnya, lengkung lampu menara, nama waktu di langit saat teks langit gading.
-- **Emas Tulisan** (`emas-teks`): satu-satunya bentuk emas sebagai teks di atas batu: tautan "Semua", titik lencana status, garis bawah halaman aktif di Lainnya, hover tautan penutup, dan cincin fokus bawaan. Di mode gelap ia kembali menjadi emas pasir.
+- **Emas Tulisan** (`emas-teks`): satu-satunya bentuk emas sebagai teks di atas batu: tautan "Semua", label waktu berikutnya di bawah garis, titik lencana status, garis bawah halaman aktif di Lainnya, hover tautan penutup, dan cincin fokus bawaan. Di mode gelap ia kembali menjadi emas pasir.
 
 ### Secondary
 - **Grafit Fasad** (`grafit`): teks di pita terang dan aksi utama di mode terang (`aksi`).
@@ -286,7 +286,7 @@ Komponen interaktif berbentuk pil (999px): menu atas, Masuk/Dasbor, tombol aksi,
 - **Fokus:** `outline: 3px solid` dengan offset 3px; emas tulisan di batu dan di pita terang, warna teks langit di langit, emas di pita gelap.
 
 ### Lima Waktu di Garis Atap
-Daftar berurutan lima waktu (Zuhur menjadi Jumat di hari Jumat). Tiap waktu duduk di titik garis dengan label miring mengikuti garis singgung. Berikutnya: lampu `emas-terang` lebih besar berpendar, nama dan jam warna teks penuh di atas pita `--sorot` (sudut 12px, sama dengan sorotan halaman Jadwal Sholat), `aria-current="time"`, tanpa label tambahan karena judul sudah berbunyi "Menuju …". Sudah lewat: lampu emas 80%, teks redup lewat warna (bukan opasitas) dan huruf 400. Sesudah Isya semuanya lewat dan judul berbunyi "Menuju Subuh besok". Tanpa JS, daftar tampil sebagai lima kolom rata di atas batu dengan garis atap lurus.
+Daftar berurutan lima waktu (Zuhur menjadi Jumat di hari Jumat). Tiap waktu duduk di titik garis dengan label miring mengikuti garis singgung. Berikutnya: lampu `emas-terang` lebih besar berpendar, label emas tulisan lebih besar, `aria-current="time"`. Tanpa kotak atau pita sorotan di garis atap (keputusan pemilik 2026-12-03; pita hanya di halaman Jadwal Sholat). Sudah lewat: lampu emas 80%, teks redup lewat warna (bukan opasitas) dan huruf 400. Sesudah Isya semuanya lewat dan judul berbunyi "Menuju Subuh besok". Tanpa JS, daftar tampil sebagai lima kolom rata di atas batu dengan garis atap lurus.
 
 ### Jam Langit
 Jam berdetak tanpa muat ulang (waktu WIB, terlepas dari zona perangkat), "Menuju …" dan sisa waktu diperbarui tiap menit, langit dan lampu berpindah saat waktu lewat, dan halaman memuat ulang lewat `Livewire.navigate` saat tanggal berganti.
@@ -296,7 +296,7 @@ Halaman untuk melihat ke depan, tanpa jam besar dan tanpa garis atap.
 
 - **Strip 7 hari:** tombol `aria-pressed`, hari ini bertitik emas.
 - **Daftar tujuh waktu:** bergaris tanpa kotak. Imsak dan Terbit lebih kecil, Zuhur hari Jumat menjadi "Jumat".
-  - Saat hari ini dipilih, waktu wajib berikutnya duduk di pita sorotan (`--sorot` di `:root`, juga dipakai garis atap Beranda: terang = lantai 35% + `#fbfaf7` seperti pita Sedekah, gelap = emas 24% + batu, sudut 14px) dengan label hitam "Berikutnya", lampu `emas-teks`, teks warna penuh, dan sisa waktu ("2 jam 17 menit lagi").
+  - Saat hari ini dipilih, waktu wajib berikutnya duduk di pita sorotan (`--sorot` di `:root`: terang = lantai 35% + `#fbfaf7` seperti pita Sedekah, gelap = emas 24% + batu, sudut 14px) dengan label hitam "Berikutnya", lampu `emas-teks`, teks warna penuh, dan sisa waktu ("2 jam 17 menit lagi").
     Waktu yang lewat diredupkan lewat warna.
   - Sesudah Isya pilihan pindah ke besok dengan Subuh sebagai waktu berikutnya.
 - **Tabel bulan:**
