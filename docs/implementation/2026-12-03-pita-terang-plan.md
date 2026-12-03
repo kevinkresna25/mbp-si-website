@@ -93,6 +93,7 @@ yang membaca `app.css`, mis. `test_waktu_yang_lewat_memakai_warna_redup_tanpa_op
 - Task N: SELESAI | commit <sha7> | `<perintah tes>` → <ringkasan tes> | <catatan singkat>
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
+- Task 1: SELESAI | commit 27b7c55 | `sh scripts/vm-test.sh --filter "BerandaTest|PublicPagesTest"` → Tests: 42 passed (407 assertions) | merah dulu (commit 891f251): `--pita` masih `light-dark(#23252b, #1f2129)`; sesuaikan `tests/Feature/PublicPagesTest.php:374` ke `var(--pita-tautan)` dan kecualikan `.sedekah` di `.bagian:first-child` agar `border-top` pita tampil
 
 ## Review
 
