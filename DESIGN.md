@@ -187,7 +187,7 @@ Batu hangat dan tinta sebagai bahan dasar, langit yang dihitung, dan emas pasir 
 Skala Tailwind `neutral-50…950` dan `white` dipetakan ulang ke nilai batu dan tinta di `@theme` (dan berbalik di mode gelap) supaya halaman yang belum ditata ulang ikut tema tanpa diubah. Token `grafit-garis`, `aktif`, `aktif-teks` adalah sisa sementara untuk halaman lama dan beberapa tampilan Dasbor; jangan dipakai di permukaan baru.
 
 ### Named Rules
-**Aturan Langit Milik Matahari.** Langit hanya ada di atas garis atap Beranda, warnanya dihitung dari ketinggian matahari, dan sama di mode terang maupun gelap. Teks di langit memilih gading atau tinta yang kontras minimumnya terbesar terhadap stop atas dan tengah (label di garis: terhadap stop bawah); stop disetel agar teks tetap ≥4,5:1, termasuk stop tengah dan atas siang yang digelapkan (disetujui pemilik 2026-12-02).
+**Aturan Langit Milik Matahari.** Langit hanya ada di atas garis atap Beranda, warnanya dihitung dari ketinggian matahari, dan sama di mode terang maupun gelap. Teks di langit memilih gading atau tinta yang kontras minimumnya terbesar terhadap stop atas dan tengah (label di garis: terhadap stop bawah); stop disetel agar teks tetap ≥4,5:1 dan aksen ≥3:1 di **semua** ketinggian matahari (tes `langit.test.js`), termasuk stop tengah dan atas siang yang digelapkan (disetujui pemilik 2026-12-02) dan tengah fajar `#5f669c` (2026-12-03). Karena kontras hanya dijamin terhadap stop atas dan tengah, titik `--l2` di gradien diletakkan di bawah baris tanggal: 66% di bawah 1080px, 85% di desktop (`--l2-di`).
 
 **Aturan Emas Adalah Cahaya.** `emas` dan `emas-terang` hanya muncul sebagai cahaya: lampu, menara, aksen nama waktu di langit, garis aktif bilah, tombol Sedekah di pita, dan progres di pita gelap. Di atas batu terang emas tidak pernah menjadi teks; tulisan emas di batu selalu `emas-teks` (sekitar 6:1).
 
@@ -206,7 +206,7 @@ Skala Tailwind `neutral-50…950` dan `white` dipetakan ulang ke nilai batu dan 
 - **Display** (800, `clamp(5.5rem, 27vw, 9rem)`, 0.95, -0.035em, tabular): jam sekarang di langit, satu per halaman. Detik tampil hanya ≥720px sebagai `0.3em` bobot 700.
 - **Headline** (700, 1.2rem, 1.3): "Menuju … · sisa waktu" di bawah jam; nama waktu di dalamnya 800, 1.35rem, warna aksen langit. Di HP sisa waktu turun ke baris kedua.
 - **Title** (700, 1.25rem): judul bagian (Kegiatan terdekat, Sedekah, Kabar terbaru, Donatur terbaru).
-- **Figure** (800, 1.6rem, 1, tabular): angka tanggal di kolom kiri baris; nama hari/bulan di bawahnya 0.72rem huruf besar, jarak 0.06em, redup.
+- **Figure** (800, 1.6rem, 1, tabular): angka tanggal di kolom kiri baris; nama hari/bulan di bawahnya 0.72rem huruf biasa ("Jum", "Nov"), redup. Jam ditulis `HH:MM` dengan titik dua di semua tempat (waktu sholat, kegiatan, donatur), keputusan 2026-12-03.
 - **Body** (400, 1rem, 1.5): teks berjalan. Judul baris 700, 1rem, 1.3, `text-wrap: balance`; keterangan baris 0.85rem redup.
 - **Button** (800, 1rem): tombol aksi penuh.
 - **Label** (700, 0.85rem): menu atas, Masuk/Dasbor, tautan "Semua".

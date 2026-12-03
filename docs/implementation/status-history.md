@@ -347,3 +347,15 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
 - Pemilik setuju pita yang sama di garis atap Beranda (`4947fe5`): token `--sorot` di `:root`, waktu berikutnya di atas pita dengan teks penuh, lampu emas tetap berpendar, waktu lewat huruf 400. Suite VM 1000 lulus + Pint; deploy uji `4947fe5`, image `mbp-website:pre-sorot-beranda` (= `d207e3f`), tanpa cadangan DB (hanya CSS).
 - Pemilik melihatnya lalu memutuskan kotak sorotan di Beranda tidak perlu (`f19e13e`, suite VM 1000 lulus + Pint, deploy uji `f19e13e`): nama waktu berikutnya kembali emas, waktu lewat tetap huruf 400; pita tetap di halaman Jadwal Sholat.
 - Lingkaran pintasan Beranda terlalu samar (garis `garis` 1px, kontras ±1,4:1): pemilik memilih opsi B dari tiga prototipe, garis 2px `emas-teks` sewarna ikon (`10809fe`). Suite VM 1000 lulus + Pint; deploy uji `10809fe`.
+
+## 2026-12-03 — Review UI Beranda + Jadwal (unslop + better-interface)
+
+- Review: axe 0 pelanggaran (16 kombinasi), keyboard dan 320px lulus; temuan: teks tanggal di atas langit siang desktop 3,1–3,3:1 dan
+  fajar 2,4–3,5:1 (Tinggi), 31 tombol tanggal tabel Jadwal tetap di urutan Tab di layar ≥720px (Sedang), jam "11.45" vs "11:21" dan
+  label "JUM"/"NOV" huruf kapital (Rendah).
+- Perbaikan (`a847444` tes merah, `5b5c467`): titik `--l2` gradasi langit 66% (desktop 85%) di bawah baris tanggal; tengah langit fajar
+  `#5f669c` + tes kontras semua ketinggian matahari di `langit.test.js`; tombol tanggal tabel dinonaktifkan (`role="none"`) di ≥720px
+  lewat `matchMedia`; jam kegiatan/donatur `H:i`; label hari/bulan huruf biasa.
+- Suite VM `5b5c467`: PHP 1000 lulus + Pint, JS 54. Deploy uji `5b5c467`, image `mbp-website:pre-review-ui` (= `10809fe`), tanpa migrasi.
+- Review ulang sesudah deploy: kontras langit lulus di 72 jam × 5 lebar (terendah teks biasa 4,58, aksen 3,62), axe 0, Tab desktop tanpa
+  tombol tabel, 320px dan teks 200% tanpa luber.
