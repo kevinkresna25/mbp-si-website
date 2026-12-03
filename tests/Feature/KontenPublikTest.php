@@ -44,6 +44,17 @@ class KontenPublikTest extends TestCase
 
     public function test_halaman_kegiatan_menampilkan_akan_datang_libur_rutin_dan_lewat(): void
     {
+        $rutinJumat = Kegiatan::factory()->rutin([5])->create([
+            'judul' => 'Kajian Rutin Jumat Pekanan',
+            'jenis' => JenisKegiatan::Kajian,
+            'pemateri' => 'Ustadz Rizal',
+            'tempat' => 'Masjid Bukit Palma',
+            'mulai' => '2026-11-01',
+            'jam' => null,
+            'badal' => 'maghrib',
+            'tampil' => true,
+        ]);
+
         $rutinAhad = Kegiatan::factory()->rutin([7])->create([
             'judul' => 'Kajian Subuh Ahad',
             'jenis' => JenisKegiatan::Kajian,
@@ -59,6 +70,17 @@ class KontenPublikTest extends TestCase
             'kegiatan_id' => $rutinAhad->id,
             'tanggal' => '2026-11-29',
             'alasan' => 'Renovasi aula',
+        ]);
+
+        $rutinPekan = Kegiatan::factory()->rutin([7], [2])->create([
+            'judul' => 'Kajian Ahad Pekan Kedua',
+            'jenis' => JenisKegiatan::Kajian,
+            'pemateri' => 'Ustadz Faiz',
+            'tempat' => 'Aula Masjid',
+            'mulai' => '2026-11-01',
+            'jam' => '08:30',
+            'badal' => null,
+            'tampil' => true,
         ]);
 
         $rutinSisaLibur = Kegiatan::factory()->rutin([7])->create([
@@ -81,6 +103,32 @@ class KontenPublikTest extends TestCase
             'mulai' => '2026-10-01',
             'sampai' => '2026-11-20',
             'jam' => '05:30',
+            'badal' => null,
+            'tampil' => true,
+        ]);
+
+        $sekaliHariIni = Kegiatan::factory()->create([
+            'judul' => 'Kajian Malam Hari Ini',
+            'jenis' => JenisKegiatan::Kajian,
+            'pemateri' => 'Ustadz Bilal',
+            'tema' => 'Adab Majelis',
+            'tempat' => 'Masjid Bukit Palma',
+            'rutin' => false,
+            'mulai' => '2026-11-25',
+            'jam' => '19:30',
+            'badal' => null,
+            'tampil' => true,
+        ]);
+
+        $sekaliBesok = Kegiatan::factory()->create([
+            'judul' => 'Gotong Royong Besok',
+            'jenis' => JenisKegiatan::Sosial,
+            'pemateri' => null,
+            'tema' => null,
+            'tempat' => 'Balai RW 05',
+            'rutin' => false,
+            'mulai' => '2026-11-26',
+            'jam' => '08:00',
             'badal' => null,
             'tampil' => true,
         ]);
@@ -125,6 +173,17 @@ class KontenPublikTest extends TestCase
             'tampil' => true,
         ]);
 
+        $lewatOktober = Kegiatan::factory()->create([
+            'judul' => 'Pengajian Oktober Lalu',
+            'jenis' => JenisKegiatan::Kajian,
+            'pemateri' => null,
+            'tema' => null,
+            'rutin' => false,
+            'mulai' => '2026-10-15',
+            'jam' => '08:00',
+            'tampil' => true,
+        ]);
+
         Kegiatan::factory()->create([
             'judul' => 'Kegiatan Rahasia',
             'rutin' => false,
@@ -137,41 +196,88 @@ class KontenPublikTest extends TestCase
 
         $response->assertOk()
             ->assertSee('<title>Kegiatan — Masjid Bukit Palma</title>', false)
-            ->assertSee('Akan datang')
+            ->assertSee('Agenda')
+            ->assertSee('30 hari ke depan')
             ->assertSee('Kegiatan rutin')
             ->assertSee('Sudah lewat')
             ->assertSee('href="'.route('galeri').'"', false)
             ->assertSee('Galeri')
-            ->assertSee('Sabtu, 28 November 2026')
+            ->assertSee('Kajian Malam Hari Ini: Adab Majelis')
+            ->assertSee('19:30')
+            ->assertSee('Gotong Royong Besok')
+            ->assertSee('Besok')
             ->assertSee('09:00')
             ->assertSee('Kerja Bakti Halaman')
             ->assertSee('href="'.route('kegiatan.detail', $sekaliDatang).'"', false)
-            ->assertSee('Ahad, 29 November 2026')
             ->assertSee('Libur')
-            ->assertSee('Renovasi aula')
+            ->assertSee('Alasan: Renovasi aula')
+            ->assertDontSee('Alasan Libur:')
             ->assertSee("Setiap Ahad ba'da Subuh")
             ->assertSee('href="'.route('kegiatan.detail', $rutinAhad).'"', false)
             ->assertSeeInOrder([
-                'Akan datang',
+                'Agenda',
+                '30 hari ke depan',
+                'Kajian Malam Hari Ini: Adab Majelis',
+                $sekaliBesok->judul,
+                $sekaliDatang->judul,
+                $rutinAhad->judul,
                 $rutinSisaLibur->judul,
+                'Desember 2026',
+                $rutinPekan->judul,
                 'Kegiatan rutin',
+                $rutinJumat->judul,
+                $rutinAhad->judul,
+                $rutinPekan->judul,
                 $rutinSisaLibur->judul,
                 'Sudah lewat',
+                'November 2026',
                 $lewatHariIni->judul,
                 $lewatKemarin->judul,
                 $rutinBerakhir->judul,
+                'Oktober 2026',
+                $lewatOktober->judul,
             ])
             ->assertSee('href="'.route('kegiatan.detail', $lewatKemarin).'"', false)
             ->assertSee('href="'.route('kegiatan.detail', $rutinBerakhir).'"', false)
             ->assertDontSee('Minggu')
             ->assertDontSee('Kegiatan Rahasia')
-            ->assertDontSee('Kajian Bulan Depan Jauh');
+            ->assertDontSee('Kajian Bulan Depan Jauh')
+            ->assertDontSee('M2 12V8a6 6 0 0 1 12 0v4', false)
+            ->assertDontSee('max-w-3xl', false)
+            ->assertDontSee('neutral-', false);
 
         $htmlKegiatan = $response->getContent();
         $this->assertSame(1, substr_count($htmlKegiatan, $rutinBerakhir->judul));
-        $this->assertSame(1, preg_match('/id="akan-datang-heading".*?id="kegiatan-rutin-heading"/s', $htmlKegiatan, $bagianAkanDatang));
-        $this->assertStringNotContainsString("ba'da Subuh", $bagianAkanDatang[0]);
-        $this->assertStringNotContainsString('06:30', $bagianAkanDatang[0]);
+        $this->assertSame(1, preg_match('/id="agenda-heading".*?id="kegiatan-rutin-heading"/s', $htmlKegiatan, $bagianAgenda));
+        $this->assertStringNotContainsString("ba'da Subuh", $bagianAgenda[0]);
+        $this->assertStringNotContainsString('06:30', $bagianAgenda[0]);
+        $this->assertStringNotContainsString($rutinJumat->judul, $bagianAgenda[0]);
+        $this->assertStringContainsString('Alasan: Renovasi aula', $bagianAgenda[0]);
+        $this->assertMatchesRegularExpression('/<li\b[^>]*class="[^"]*\bbulan-label\b[^"]*"[^>]*>\s*Desember 2026\s*<\/li>/', $bagianAgenda[0]);
+
+        $this->assertSame(1, preg_match('/<li\b[^>]*wire:key="grup-2026-11-25"[^>]*>.*?<\/ul>\s*<\/li>/s', $bagianAgenda[0], $grupHariIni));
+        $this->assertMatchesRegularExpression('/<li\b(?=[^>]*class="[^"]*\bkini\b[^"]*")(?=[^>]*aria-current="date")[^>]*>/', $grupHariIni[0]);
+        $this->assertStringContainsString('Hari ini', $grupHariIni[0]);
+        $this->assertStringContainsString('Kajian Malam Hari Ini: Adab Majelis', $grupHariIni[0]);
+        $this->assertStringContainsString('Ustadz Bilal', $grupHariIni[0]);
+        $this->assertStringNotContainsString('Masjid Bukit Palma', $grupHariIni[0]);
+
+        $this->assertSame(1, preg_match('/<li\b[^>]*wire:key="grup-2026-11-26"[^>]*>.*?<\/ul>\s*<\/li>/s', $bagianAgenda[0], $grupBesok));
+        $this->assertMatchesRegularExpression('/<li\b[^>]*class="[^"]*\bbesok\b[^"]*"[^>]*>/', $grupBesok[0]);
+        $this->assertStringContainsString('Besok', $grupBesok[0]);
+        $this->assertStringContainsString('Gotong Royong Besok', $grupBesok[0]);
+        $this->assertStringContainsString('Balai RW 05', $grupBesok[0]);
+
+        $this->assertSame(1, preg_match('/<li\b[^>]*wire:key="grup-2026-11-29"[^>]*>.*?<\/ul>\s*<\/li>/s', $bagianAgenda[0], $grupDuaKegiatan));
+        $this->assertSame(1, substr_count($grupDuaKegiatan[0], 'class="tgl"'));
+        $this->assertStringContainsString($rutinAhad->judul, $grupDuaKegiatan[0]);
+        $this->assertStringContainsString($rutinSisaLibur->judul, $grupDuaKegiatan[0]);
+
+        $this->assertSame(1, preg_match('/id="sudah-lewat-heading".*/s', $htmlKegiatan, $bagianSudahLewat));
+        $this->assertMatchesRegularExpression('/<h3\b[^>]*>\s*November 2026\s*<\/h3>/', $bagianSudahLewat[0]);
+        $this->assertMatchesRegularExpression('/<h3\b[^>]*>\s*Oktober 2026\s*<\/h3>/', $bagianSudahLewat[0]);
+        $this->assertStringContainsString('Jumat, 20 November 2026', $bagianSudahLewat[0]);
+        $this->assertStringContainsString('Setiap Jumat pukul 05:30 sampai 20 November 2026', $bagianSudahLewat[0]);
     }
 
     public function test_paginasi_dan_keadaan_kosong_kegiatan(): void
@@ -196,8 +302,7 @@ class KontenPublikTest extends TestCase
 
         $halamanSatu = $this->get(route('kegiatan'));
         $halamanSatu->assertOk()
-            ->assertSee('Arsip Kegiatan 15')
-            ->assertSee('Arsip Kegiatan 04')
+            ->assertSeeInOrder(['November 2026', 'Arsip Kegiatan 15', 'Arsip Kegiatan 04'])
             ->assertDontSee('Arsip Kegiatan 03')
             ->assertDontSee('Arsip Kegiatan 01');
 
@@ -208,8 +313,7 @@ class KontenPublikTest extends TestCase
 
         $halamanDua = $this->get(route('kegiatan', ['page' => 2]));
         $halamanDua->assertOk()
-            ->assertSee('Arsip Kegiatan 03')
-            ->assertSee('Arsip Kegiatan 01')
+            ->assertSeeInOrder(['November 2026', 'Arsip Kegiatan 03', 'Arsip Kegiatan 01'])
             ->assertDontSee('Arsip Kegiatan 15')
             ->assertDontSee('Arsip Kegiatan 04');
 
