@@ -1810,6 +1810,7 @@ main:has(.jadwal) {
     }
 
     body {
+        display: block;
         background: #fff;
         color: #000;
         padding: 0;
@@ -1912,7 +1913,7 @@ main:has(.jadwal) {
         background: none;
     }
 
-    .jadwal-bulan .jumat td {
+    .jadwal-bulan .jumat th {
         font-weight: 800;
     }
 
