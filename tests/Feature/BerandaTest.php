@@ -22,6 +22,8 @@ use App\Support\Rupiah;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Database\Seeders\KeuanganContohSeeder;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -1178,6 +1180,65 @@ class BerandaTest extends TestCase
         $this->assertSame(2, preg_match_all('/<a\b[^>]*class="[^"]*\bbaris\b[^"]*"[^>]*>/', $bagianKabar));
         $this->assertStringContainsString($pertama->judul, $bagianKabar);
         $this->assertStringContainsString($kedua->judul, $bagianKabar);
+    }
+
+    public function test_beranda_menampilkan_pintasan_hp_sebelum_kegiatan_di_dalam_isi(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        Kegiatan::factory()->create([
+            'judul' => 'Kajian Pengantar Pintasan',
+            'mulai' => '2026-11-26',
+            'jam' => '08:00',
+            'tampil' => true,
+        ]);
+
+        $response = $this->get('/');
+        $response->assertOk();
+
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($dom);
+
+        $pintasan = $xpath->query(
+            "//main[@id='isi']//div[contains(concat(' ', normalize-space(@class), ' '), ' isi ')]"
+            ."/nav[contains(concat(' ', normalize-space(@class), ' '), ' pintas ') and @aria-label='Pintasan']",
+        );
+        $this->assertNotFalse($pintasan);
+        $this->assertSame(1, $pintasan->length);
+
+        $kegiatanSesudahPintasan = $xpath->query(
+            "//main[@id='isi']//div[contains(concat(' ', normalize-space(@class), ' '), ' isi ')]"
+            ."/nav[contains(concat(' ', normalize-space(@class), ' '), ' pintas ')]"
+            ."/following-sibling::div[contains(concat(' ', normalize-space(@class), ' '), ' kolom-utama ')]"
+            ."//section[@aria-labelledby='kegiatan-terdekat']",
+        );
+        $this->assertNotFalse($kegiatanSesudahPintasan);
+        $this->assertSame(1, $kegiatanSesudahPintasan->length);
+
+        $daftarTautan = $xpath->query('.//a', $pintasan->item(0));
+        $this->assertNotFalse($daftarTautan);
+        $this->assertSame(4, $daftarTautan->length);
+
+        $diharapkan = [
+            ['Keuangan', route('keuangan')],
+            ['Galeri', route('galeri')],
+            ['Profil', route('profil')],
+            ['Kontak', route('kontak')],
+        ];
+
+        foreach ($diharapkan as $i => [$label, $href]) {
+            $tautan = $daftarTautan->item($i);
+            $this->assertNotNull($tautan);
+            $this->assertSame($href, $tautan->attributes?->getNamedItem('href')?->nodeValue);
+            $this->assertNotNull($tautan->attributes?->getNamedItem('wire:navigate'));
+            $this->assertNull($tautan->attributes?->getNamedItem('aria-current'));
+            $this->assertSame($label, trim((string) preg_replace('/\s+/', ' ', $tautan->textContent)));
+            $this->assertSame(
+                1,
+                $xpath->query(".//span[contains(concat(' ', normalize-space(@class), ' '), ' ikon ')]/svg[@aria-hidden='true']", $tautan)->length,
+            );
+        }
     }
 
     private function ambilBagianKegiatan(string $html): string

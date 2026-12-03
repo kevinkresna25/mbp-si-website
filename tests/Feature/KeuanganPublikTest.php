@@ -58,6 +58,15 @@ class KeuanganPublikTest extends TestCase
             ->assertDontSee('555.000');
     }
 
+    public function test_halaman_keuangan_memuat_kalimat_kunci_tutup_buku(): void
+    {
+        $this->get('/finance')
+            ->assertOk()
+            ->assertSee(
+                'Ringkasan keuangan '.config('masjid.nama').' berdasarkan bulan yang sudah Tutup Buku. Angka bulan yang sudah Tutup Buku dikunci dan tidak berubah lagi; koreksi dicatat di bulan berikutnya.'
+            );
+    }
+
     public function test_menampilkan_bulan_tertutup_terakhir(): void
     {
         $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
@@ -273,7 +282,7 @@ class KeuanganPublikTest extends TestCase
             .' | //a[@aria-current and not(ancestor::main)]',
         );
         $this->assertNotFalse($aktif);
-        $this->assertSame(2, $aktif->length);
+        $this->assertSame(1, $aktif->length);
 
         foreach ($aktif as $simpul) {
             $this->assertSame('a', $simpul->nodeName);
@@ -286,8 +295,8 @@ class KeuanganPublikTest extends TestCase
             $xpath->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' menu-atas ')]//a[@href='".route('keuangan')."' and @aria-current='page']")->length,
         );
         $this->assertSame(
-            1,
-            $xpath->query("//*[@id='lainnya']//a[@href='".route('keuangan')."' and @aria-current='page']")->length,
+            0,
+            $xpath->query("//*[@id='lainnya']//a[@href='".route('keuangan')."']")->length,
         );
     }
 

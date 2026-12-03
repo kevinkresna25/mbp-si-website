@@ -64,13 +64,22 @@ class PublicPagesTest extends TestCase
             ['menu-atas', 'bilah'],
         );
 
+        $struktur = $this->get(route('struktur'));
+        $struktur->assertOk();
+        $this->assertAriaCurrentHanyaUntukRute(
+            $struktur->getContent(),
+            route('struktur'),
+            'page',
+            ['lainnya'],
+        );
+
         $profil = $this->get('/about');
         $profil->assertOk();
         $this->assertAriaCurrentHanyaUntukRute(
             $profil->getContent(),
             route('profil'),
             'page',
-            ['lainnya'],
+            [],
         );
     }
 
@@ -163,31 +172,42 @@ class PublicPagesTest extends TestCase
 
         $lainnya = $this->ambilBagian($response->getContent(), 'lainnya');
         $this->assertUrutanTeks($lainnya, [
-            'Keuangan',
             'Kabar',
             'Donatur',
-            'Galeri',
-            'Profil',
             'Struktur',
-            'Kontak',
-            'Privasi',
             'Mode gelap',
         ]);
 
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$lainnya, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($dom);
+        $daftarTautan = $xpath->query("//nav[@aria-label='Menu lainnya']//a");
+        $this->assertNotFalse($daftarTautan);
+        $this->assertSame(3, $daftarTautan->length);
+
+        $diharapkan = [
+            ['Kabar', route('kabar')],
+            ['Donatur', route('donatur')],
+            ['Struktur', route('struktur')],
+        ];
+
+        foreach ($diharapkan as $i => [$label, $url]) {
+            $tautan = $daftarTautan->item($i);
+            $this->assertNotNull($tautan);
+            $this->assertSame($url, $tautan->attributes?->getNamedItem('href')?->nodeValue);
+            $this->assertNotNull($tautan->attributes?->getNamedItem('wire:navigate'));
+            $this->assertSame($label, trim($tautan->textContent));
+        }
+
         foreach ([
             'Keuangan' => route('keuangan'),
-            'Kabar' => route('kabar'),
-            'Donatur' => route('donatur'),
             'Galeri' => route('galeri'),
             'Profil' => route('profil'),
-            'Struktur' => route('struktur'),
             'Kontak' => route('kontak'),
             'Privasi' => route('privasi'),
         ] as $label => $url) {
-            $this->assertMatchesRegularExpression(
-                '/<a\b(?=[^>]*href="'.preg_quote($url, '/').'")(?=[^>]*wire:navigate)[^>]*>\s*'.preg_quote($label, '/').'\s*<\/a>/',
-                $lainnya,
-            );
+            $this->assertStringNotContainsString($label, $lainnya);
+            $this->assertStringNotContainsString('href="'.$url.'"', $lainnya);
         }
 
         $this->assertMatchesRegularExpression(
@@ -250,26 +270,37 @@ class PublicPagesTest extends TestCase
         $this->assertStringContainsString('Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197', $footer);
         $this->assertStringNotContainsString('aria-current', $footer);
         $this->assertStringNotContainsString('Donatur', $footer);
-        $this->assertStringNotContainsString('Galeri', $footer);
         $this->assertMatchesRegularExpression('/<nav\b[^>]*aria-label="Tautan penutup"[^>]*>/', $footer);
 
         $this->assertUrutanTeks($footer, [
-            'Kontak',
-            'Struktur',
+            'Keuangan',
+            'Galeri',
             'Profil',
+            'Struktur',
+            'Kontak',
             'Privasi',
         ]);
 
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$footer, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($dom);
+        $daftarTautan = $xpath->query("//nav[@aria-label='Tautan penutup']//a");
+        $this->assertNotFalse($daftarTautan);
+        $this->assertSame(6, $daftarTautan->length);
+
         foreach ([
-            'Kontak' => route('kontak'),
-            'Struktur' => route('struktur'),
-            'Profil' => route('profil'),
-            'Privasi' => route('privasi'),
-        ] as $label => $url) {
-            $this->assertMatchesRegularExpression(
-                '/<a\b(?=[^>]*href="'.preg_quote($url, '/').'")(?=[^>]*wire:navigate)[^>]*>\s*'.preg_quote($label, '/').'\s*<\/a>/',
-                $footer,
-            );
+            ['Keuangan', route('keuangan')],
+            ['Galeri', route('galeri')],
+            ['Profil', route('profil')],
+            ['Struktur', route('struktur')],
+            ['Kontak', route('kontak')],
+            ['Privasi', route('privasi')],
+        ] as $i => [$label, $url]) {
+            $tautan = $daftarTautan->item($i);
+            $this->assertNotNull($tautan);
+            $this->assertSame($url, $tautan->attributes?->getNamedItem('href')?->nodeValue);
+            $this->assertNotNull($tautan->attributes?->getNamedItem('wire:navigate'));
+            $this->assertSame($label, trim($tautan->textContent));
         }
 
         Setting::put('profil', [
@@ -292,7 +323,8 @@ class PublicPagesTest extends TestCase
             [route('kegiatan.detail', $kegiatan), route('kegiatan'), 'Kegiatan', 'true', ['menu-atas', 'bilah']],
             [route('kabar'), route('kabar'), 'Kabar', 'page', ['lainnya']],
             [route('kabar.detail', $kabar), route('kabar'), 'Kabar', 'true', ['lainnya']],
-            [route('kontak'), route('kontak'), 'Kontak', 'page', ['lainnya']],
+            [route('donatur'), route('donatur'), 'Donatur', 'page', ['lainnya']],
+            [route('struktur'), route('struktur'), 'Struktur', 'page', ['lainnya']],
         ] as [$url, $hrefAktif, $labelAktif, $nilaiAria, $wadahWajib]) {
             $response = $this->get($url);
             $response->assertOk();
@@ -313,12 +345,14 @@ class PublicPagesTest extends TestCase
 
         $footer = $this->ambilBagian($response->getContent(), 'footer');
         $this->assertUrutanTeks($footer, [
-            'Kontak',
-            'Struktur',
+            'Keuangan',
+            'Galeri',
             'Profil',
+            'Struktur',
+            'Kontak',
             'Privasi',
         ]);
-        foreach (['kontak', 'struktur', 'profil', 'privasi'] as $namaRoute) {
+        foreach (['keuangan', 'galeri', 'profil', 'struktur', 'kontak', 'privasi'] as $namaRoute) {
             $this->assertMatchesRegularExpression(
                 '/<a\b(?=[^>]*href="'.preg_quote(route($namaRoute), '/').'")(?=[^>]*wire:navigate)[^>]*>/',
                 $footer,
