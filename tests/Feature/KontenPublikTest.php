@@ -580,7 +580,7 @@ class KontenPublikTest extends TestCase
         $this->assertSame(1, preg_match('/<div\b[^>]*class="[^"]*\btumpuk\b(?![^"]*\blalu\b)[^"]*"[^>]*>(.*?)<\/div>/s', $htmlSekali, $blokTanggalSekali));
         $this->assertMatchesRegularExpression('/Sabtu.*?<b\b[^>]*class="[^"]*\bangka\b[^"]*"[^>]*>\s*12\s*<\/b>.*?Des/s', $blokTanggalSekali[1]);
         $this->assertSame(1, preg_match('/<div\b[^>]*class="[^"]*\bkapan\b[^"]*"[^>]*>(.*?)<\/div>/s', $htmlSekali, $kapanSekali));
-        $this->assertMatchesRegularExpression('/<p\b[^>]*class="[^"]*\bw\b[^"]*"[^>]*>\s*09:00\s*<\/p>\s*<p\b[^>]*class="[^"]*\bp\b[^"]*"[^>]*>\s*Sabtu, 12 Desember 2026\s*<\/p>/s', $kapanSekali[1]);
+        $this->assertMatchesRegularExpression('/<p\b[^>]*class="[^"]*\bw\b[^"]*"[^>]*>\s*09:00\s*<\/p>(?:\s|<!--.*?-->)*<p\b[^>]*class="[^"]*\bp\b[^"]*"[^>]*>\s*Sabtu, 12 Desember 2026\s*<\/p>/s', $kapanSekali[1]);
 
         $tersembunyi = Kegiatan::factory()->create([
             'judul' => 'Kegiatan Internal',
