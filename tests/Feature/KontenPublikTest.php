@@ -244,7 +244,8 @@ class KontenPublikTest extends TestCase
             ->assertDontSee('Kajian Bulan Depan Jauh')
             ->assertDontSee('M2 12V8a6 6 0 0 1 12 0v4', false)
             ->assertDontSee('max-w-3xl', false)
-            ->assertDontSee('neutral-', false);
+            ->assertDontSee('neutral-', false)
+            ->assertDontSee('class="meta"', false);
 
         $htmlKegiatan = $response->getContent();
         $this->assertSame(1, substr_count($htmlKegiatan, $rutinBerakhir->judul));
@@ -259,6 +260,7 @@ class KontenPublikTest extends TestCase
         $this->assertMatchesRegularExpression('/<li\b(?=[^>]*class="[^"]*\bkini\b[^"]*")(?=[^>]*aria-current="date")[^>]*>/', $grupHariIni[0]);
         $this->assertStringContainsString('Hari ini', $grupHariIni[0]);
         $this->assertStringContainsString('Kajian Malam Hari Ini: Adab Majelis', $grupHariIni[0]);
+        $this->assertMatchesRegularExpression('/<p\b[^>]*class="(?:[^"]*\s)?baris-meta(?:\s[^"]*)?"[^>]*>.*?<span\b[^>]*class="[^"]*\bkegiatan-waktu\b[^"]*"[^>]*>\s*19:30\s*<\/span>.*?<span\b[^>]*class="[^"]*\bpemateri\b[^"]*"[^>]*>\s*Ustadz Bilal\s*<\/span>.*?<\/p>/s', $grupHariIni[0]);
         $this->assertStringContainsString('Ustadz Bilal', $grupHariIni[0]);
         $this->assertStringNotContainsString('Masjid Bukit Palma', $grupHariIni[0]);
 
@@ -273,9 +275,13 @@ class KontenPublikTest extends TestCase
         $this->assertStringContainsString($rutinAhad->judul, $grupDuaKegiatan[0]);
         $this->assertStringContainsString($rutinSisaLibur->judul, $grupDuaKegiatan[0]);
 
+        $this->assertSame(1, preg_match('/id="kegiatan-rutin-heading".*?id="sudah-lewat-heading"/s', $htmlKegiatan, $bagianRutin));
+        $this->assertMatchesRegularExpression('/<p\b[^>]*class="(?:[^"]*\s)?baris-meta(?:\s[^"]*)?"[^>]*>.*?<span\b[^>]*class="[^"]*\bpemateri\b[^"]*"[^>]*>\s*Ustadz Faiz\s*<\/span>.*?<span>\s*Aula Masjid\s*<\/span>.*?<\/p>/s', $bagianRutin[0]);
+
         $this->assertSame(1, preg_match('/id="sudah-lewat-heading".*/s', $htmlKegiatan, $bagianSudahLewat));
         $this->assertMatchesRegularExpression('/<h3\b[^>]*>\s*November 2026\s*<\/h3>/', $bagianSudahLewat[0]);
         $this->assertMatchesRegularExpression('/<h3\b[^>]*>\s*Oktober 2026\s*<\/h3>/', $bagianSudahLewat[0]);
+        $this->assertMatchesRegularExpression('/<p\b[^>]*class="(?:[^"]*\s)?baris-meta(?:\s[^"]*)?"[^>]*>\s*Jumat, 20 November 2026\s*<\/p>/', $bagianSudahLewat[0]);
         $this->assertStringContainsString('Jumat, 20 November 2026', $bagianSudahLewat[0]);
         $this->assertStringContainsString('Setiap Jumat pukul 05:30 sampai 20 November 2026', $bagianSudahLewat[0]);
     }
