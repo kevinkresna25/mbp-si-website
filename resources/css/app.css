@@ -2248,7 +2248,99 @@ main:has(> .kegiatan) {
     font-weight: 600;
 }
 
+.kegiatan-pilih-wadah {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: var(--color-batu);
+    padding-block: 8px;
+    margin-top: 8px;
+    container: pilih / scroll-state;
+}
+
+.kegiatan-pilih {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--color-batu-2);
+    border-bottom: 1px solid transparent;
+}
+
+.kegiatan-pilih [role='tab'] {
+    position: relative;
+    min-height: 44px;
+    padding-inline: clamp(10px, 3.5vw, 16px);
+    white-space: nowrap;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font-family: var(--font-judul);
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        background-color 0.15s,
+        color 0.15s;
+}
+
+.kegiatan-pilih [role='tab']:focus-visible {
+    z-index: 1;
+}
+
+@media (hover: hover) {
+    .kegiatan-pilih [role='tab']:not([aria-selected='true']):hover {
+        background: color-mix(in srgb, var(--color-teks) 10%, transparent);
+    }
+}
+
+.kegiatan-pilih [aria-selected='true'] {
+    background: var(--color-aksi);
+    color: var(--color-aksi-teks);
+}
+
+.kegiatan-pilih [aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    inset: auto 40% 6px;
+    border-block-end: 3px solid currentColor;
+    border-radius: 2px;
+}
+
+@container pilih scroll-state(stuck: top) {
+    .kegiatan-pilih {
+        box-shadow: 0 6px 12px -8px rgb(0 0 0 / 0.35);
+    }
+}
+
+@media (max-width: 1079px) {
+    html:has(main > .kegiatan) {
+        scroll-padding-block: 84px 84px;
+    }
+
+    .kegiatan-bagian[role='tabpanel'] {
+        border-top: 0;
+        margin: 0;
+        padding: 0;
+    }
+
+    .kegiatan-bagian[role='tabpanel'] > h2 {
+        margin-top: 12px;
+    }
+}
+
 @media (min-width: 1080px) {
+    .kegiatan-pilih-wadah {
+        display: none;
+    }
+
+    .kegiatan [role='tabpanel'][hidden] {
+        display: block;
+        content-visibility: visible;
+    }
+
     .kegiatan-judul {
         padding-block: 20px 8px;
     }

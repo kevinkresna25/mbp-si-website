@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -18,9 +19,25 @@ new #[Title('Kegiatan')] class extends Component
         setPage as private baseSetPage;
     }
 
+    /**
+     * @var list<string>
+     */
+    private const array BAGIAN_SAH = ['agenda', 'rutin', 'lewat'];
+
+    #[Url]
+    public string $bagian = 'agenda';
+
+    #[Computed]
+    public function bagianAktif(): string
+    {
+        return in_array($this->bagian, self::BAGIAN_SAH, true) ? $this->bagian : 'agenda';
+    }
+
     public function setPage(mixed $page, string $pageName = 'page'): void
     {
         $sebelum = $this->getPage($pageName);
+        $this->bagian = 'lewat';
+        unset($this->bagianAktif);
         $this->baseSetPage($page, $pageName);
 
         if ($this->getPage($pageName) !== $sebelum) {
@@ -184,7 +201,16 @@ new #[Title('Kegiatan')] class extends Component
 };
 ?>
 
-<div class="kegiatan">
+@php
+    $bagianAktif = $this->bagianAktif;
+    $daftarTab = [
+        'agenda' => 'Agenda',
+        'rutin' => 'Rutin',
+        'lewat' => 'Sudah lewat',
+    ];
+@endphp
+
+<div class="kegiatan" x-data="tabKegiatan()">
     <header class="kegiatan-judul">
         <h1>Kegiatan</h1>
 
@@ -194,8 +220,35 @@ new #[Title('Kegiatan')] class extends Component
         </a>
     </header>
 
+    <div class="kegiatan-pilih-wadah">
+        <div class="kegiatan-pilih" role="tablist" aria-label="Bagian halaman Kegiatan">
+            @foreach ($daftarTab as $kunci => $label)
+                @php
+                    $aktif = $bagianAktif === $kunci;
+                @endphp
+                <button
+                    type="button"
+                    role="tab"
+                    id="tab-{{ $kunci }}"
+                    aria-controls="panel-{{ $kunci }}"
+                    aria-selected="{{ $aktif ? 'true' : 'false' }}"
+                    tabindex="{{ $aktif ? '0' : '-1' }}"
+                    data-pilih="{{ $kunci }}"
+                >{{ $label }}</button>
+            @endforeach
+        </div>
+    </div>
+
     <div class="kegiatan-susun">
-        <section class="kegiatan-bagian" aria-labelledby="agenda-heading">
+        <section
+            id="panel-agenda"
+            class="kegiatan-bagian"
+            role="tabpanel"
+            aria-labelledby="tab-agenda"
+            data-panel="agenda"
+            data-heading="agenda-heading"
+            @if ($bagianAktif !== 'agenda') hidden="until-found" @endif
+        >
             <h2 id="agenda-heading">Agenda <span>30 hari ke depan</span></h2>
 
             @if ($this->agenda->isEmpty())
@@ -262,7 +315,15 @@ new #[Title('Kegiatan')] class extends Component
             @endif
         </section>
 
-        <section class="kegiatan-bagian kegiatan-rutin" aria-labelledby="kegiatan-rutin-heading">
+        <section
+            id="panel-rutin"
+            class="kegiatan-bagian kegiatan-rutin"
+            role="tabpanel"
+            aria-labelledby="tab-rutin"
+            data-panel="rutin"
+            data-heading="kegiatan-rutin-heading"
+            @if ($bagianAktif !== 'rutin') hidden="until-found" @endif
+        >
             <h2 id="kegiatan-rutin-heading">Kegiatan rutin</h2>
 
             @if ($this->kegiatanRutin->isEmpty())
@@ -301,7 +362,15 @@ new #[Title('Kegiatan')] class extends Component
         </section>
     </div>
 
-    <section class="kegiatan-bagian kegiatan-lewat" aria-labelledby="sudah-lewat-heading">
+    <section
+        id="panel-lewat"
+        class="kegiatan-bagian kegiatan-lewat"
+        role="tabpanel"
+        aria-labelledby="tab-lewat"
+        data-panel="lewat"
+        data-heading="sudah-lewat-heading"
+        @if ($bagianAktif !== 'lewat') hidden="until-found" @endif
+    >
         <h2 id="sudah-lewat-heading" class="scroll-mt-6">Sudah lewat</h2>
 
         @if ($this->sudahLewat->isEmpty())

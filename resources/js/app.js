@@ -1,10 +1,12 @@
 import atapSujud from './atap-sujud.js';
 import jadwalSholat from './jadwal-sholat.js';
 import { mulaiLantai } from './lantai.js';
+import tabKegiatan from './tab-kegiatan.js';
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('atapSujud', atapSujud);
     window.Alpine.data('jadwalSholat', jadwalSholat);
+    window.Alpine.data('tabKegiatan', tabKegiatan);
 });
 
 // Tema: tanpa nilai tersimpan = ikut perangkat; 'light' / 'dark' = pilihan jamaah di perangkat ini.
