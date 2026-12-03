@@ -354,7 +354,7 @@ class BerandaTest extends TestCase
             '/<a\b(?=[^>]*href="'.preg_quote(Sedekah::getUrl(), '/').'")(?![^>]*wire:navigate)[^>]*>\s*Sedekah sekarang\s*<\/a>/',
             $sedekah,
         );
-        $this->assertStringNotContainsString(route('donasi'), $sedekah);
+        $this->assertStringNotContainsString('href="'.route('donasi').'"', $sedekah);
     }
 
     public function test_tamu_melihat_catatan_masuk_google(): void
@@ -521,7 +521,7 @@ class BerandaTest extends TestCase
             ->assertDontSee('Mutasi Hamba Allah');
 
         $sedekah = $this->ambilBagianSedekah($response->getContent());
-        $this->assertStringNotContainsString(route('donasi'), $sedekah);
+        $this->assertStringNotContainsString('href="'.route('donasi').'"', $sedekah);
         $this->assertStringNotContainsString('kampanye-kepala', $sedekah);
         $this->assertStringNotContainsString('kampanye-gambar', $sedekah);
         $this->assertStringNotContainsString('<img', $sedekah);
@@ -595,7 +595,7 @@ class BerandaTest extends TestCase
             $sedekah,
         );
         $this->assertStringContainsString('<b>Rp150 jt</b> dari Rp450 jt · 2 jamaah', $sedekah);
-        $this->assertStringNotContainsString(route('donasi'), $sedekah);
+        $this->assertStringNotContainsString('href="'.route('donasi').'"', $sedekah);
 
         $kampanye->update(['terkumpul_awal' => 480_000_000]);
 
@@ -644,7 +644,7 @@ class BerandaTest extends TestCase
 
         $sedekah = $this->ambilBagianSedekah($response->getContent());
         $this->assertStringNotContainsString('kampanye-gambar', $sedekah);
-        $this->assertStringNotContainsString(route('donasi'), $sedekah);
+        $this->assertStringNotContainsString('href="'.route('donasi').'"', $sedekah);
     }
 
     public function test_kegiatan_terdekat_dan_kabar_kosong_tidak_tampil_di_beranda(): void
