@@ -356,7 +356,7 @@ new #[Title('Jadwal Sholat')] class extends Component
                             @endforeach
                         </tr>
                         <tr class="jadwal-rinci" id="rinci-{{ $baris['tanggal'] }}" hidden>
-                            <td colspan="8">Imsak <b class="angka">{{ $baris['jadwal']['imsak'] }}</b> · Terbit <b class="angka">{{ $baris['jadwal']['terbit'] }}</b></td>
+                            <td colspan="6">Imsak <b class="angka">{{ $baris['jadwal']['imsak'] }}</b> · Terbit <b class="angka">{{ $baris['jadwal']['terbit'] }}</b></td>
                         </tr>
                     @endforeach
                 </tbody>

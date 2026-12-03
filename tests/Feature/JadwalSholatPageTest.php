@@ -310,7 +310,7 @@ class JadwalSholatPageTest extends TestCase
             $tombolTanggal = $xpath->query("//table[@aria-labelledby='judul-bulan']//th[@scope='row']/button[@type='button' and contains(concat(' ', normalize-space(@class), ' '), ' tgl-btn ') and @aria-expanded='false' and @aria-controls='rinci-{$tanggal}']")->item(0);
             $this->assertNotNull($tombolTanggal, "Tombol tanggal untuk {$tanggal} tidak ditemukan.");
 
-            $barisRinci = $xpath->query("//tr[contains(concat(' ', normalize-space(@class), ' '), ' jadwal-rinci ') and @id='rinci-{$tanggal}' and @hidden]/td[@colspan='8']")->item(0);
+            $barisRinci = $xpath->query("//tr[contains(concat(' ', normalize-space(@class), ' '), ' jadwal-rinci ') and @id='rinci-{$tanggal}' and @hidden]/td[@colspan='6']")->item(0);
             $this->assertNotNull($barisRinci, "Baris rinci untuk {$tanggal} tidak ditemukan.");
             $teksRinci = preg_replace('/\s+/', ' ', trim($barisRinci->textContent));
             $this->assertSame("Imsak {$jadwal['imsak']} · Terbit {$jadwal['terbit']}", $teksRinci);

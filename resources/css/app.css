@@ -1601,7 +1601,8 @@ main:has(.jadwal) {
 .jadwal-bulan table {
     width: 100%;
     border-collapse: collapse;
-    font-variant-numeric: tabular-nums;
+    /* kolom waktu sama lebar, tidak ikut panjang label "Maghrib" */
+    table-layout: fixed;
 }
 
 .jadwal-bulan thead th {
@@ -1609,22 +1610,26 @@ main:has(.jadwal) {
     top: 0;
     z-index: 1;
     background: var(--color-batu);
-    font: 700 0.72rem / 1.15 var(--font-judul);
+    font: 700 clamp(0.6rem, 3.3vw, 0.72rem) / 1.15 var(--font-judul);
     color: var(--color-redup);
     text-align: right;
-    padding: 10px 4px 8px;
+    /* kanan sama dengan sel angka; kiri 1px agar "Maghrib" muat di 320px */
+    padding: 10px 2px 8px 1px;
     box-shadow: inset 0 -1px var(--color-garis);
 }
 
 .jadwal-bulan thead th:first-child {
     text-align: left;
+    width: 3.4rem;
 }
 
 .jadwal-bulan td,
 .jadwal-bulan tbody th {
-    font: 600 0.95rem var(--font-judul);
+    /* shorthand font mereset font-variant-numeric, jadi tabular-nums ditulis sesudahnya */
+    font: 600 clamp(0.72rem, 3.9vw, 0.95rem) var(--font-judul);
+    font-variant-numeric: tabular-nums;
     text-align: right;
-    padding: 0 4px;
+    padding: 0 2px;
     height: 44px;
     border-top: 1px solid color-mix(in srgb, var(--color-garis) 60%, transparent);
 }
@@ -1641,10 +1646,10 @@ main:has(.jadwal) {
 .jadwal .tgl-btn {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     width: 100%;
     min-height: 44px;
-    padding: 0 0 0 8px;
+    padding: 0 0 0 6px;
     border: 0;
     border-radius: 6px;
     background: transparent;
@@ -1656,7 +1661,7 @@ main:has(.jadwal) {
 
 .jadwal .tgl-btn b {
     font: 700 1rem var(--font-judul);
-    min-width: 1.4em;
+    min-width: 1.25em;
     font-variant-numeric: tabular-nums;
 }
 
@@ -1704,6 +1709,7 @@ main:has(.jadwal) {
     padding: 0 0 12px 32px;
     border-top: 0;
     font: 600 0.9rem var(--font-judul);
+    font-variant-numeric: tabular-nums;
     color: var(--color-redup);
 }
 
