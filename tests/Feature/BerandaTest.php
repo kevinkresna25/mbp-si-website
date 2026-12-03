@@ -191,6 +191,103 @@ class BerandaTest extends TestCase
         );
     }
 
+    public function test_pita_sedekah_terang_di_mode_terang_dan_gelap_di_mode_gelap(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        $this->assertIsString($css);
+
+        $tanpaKomentar = (string) preg_replace('/\/\*.*?\*\//s', '', $css);
+
+        $this->assertSame(
+            1,
+            preg_match('/^\.sedekah\s*\{([^}]*)\}/m', $tanpaKomentar, $blokSedekah),
+        );
+
+        $isiSedekah = $blokSedekah[1];
+
+        $this->assertMatchesRegularExpression(
+            '/--pita:\s*light-dark\(color-mix\(in srgb,\s*var\(--lantai,\s*#e9e5de\)\s*40%,\s*#fbfaf7\),\s*#1f2129\)\s*;/',
+            $isiSedekah,
+        );
+        $this->assertMatchesRegularExpression('/\bbackground:\s*var\(--pita\)\s*;/', $isiSedekah);
+        $this->assertMatchesRegularExpression(
+            '/\bborder:\s*1px\s+solid\s+light-dark\(\s*rgb\(16 33 58 \/ 0\.1\)\s*,\s*transparent\s*\)\s*;/',
+            $isiSedekah,
+        );
+        $this->assertMatchesRegularExpression(
+            '/--pita-teks:\s*light-dark\(var\(--color-grafit\),\s*var\(--color-gading\)\)\s*;/',
+            $isiSedekah,
+        );
+        $this->assertMatchesRegularExpression(
+            '/--pita-redup:\s*light-dark\(#5a5650,\s*#c9c4ba\)\s*;/',
+            $isiSedekah,
+        );
+        $this->assertMatchesRegularExpression(
+            '/--pita-tautan:\s*light-dark\(var\(--color-emas-teks\),\s*var\(--color-emas\)\)\s*;/',
+            $isiSedekah,
+        );
+        $this->assertMatchesRegularExpression(
+            '/--pita-garis:\s*light-dark\(rgb\(16 33 58 \/ 0\.1\),\s*rgb\(244 241 234 \/ 0\.16\)\)\s*;/',
+            $isiSedekah,
+        );
+        $this->assertMatchesRegularExpression(
+            '/--pita-jalur:\s*light-dark\(rgb\(16 33 58 \/ 0\.12\),\s*color-mix\(in srgb,\s*var\(--color-gading\)\s*20%,\s*transparent\)\)\s*;/',
+            $isiSedekah,
+        );
+        $this->assertMatchesRegularExpression(
+            '/--pita-isi:\s*light-dark\(#b08850,\s*var\(--color-emas\)\)\s*;/',
+            $isiSedekah,
+        );
+
+        $jumlahAturan = preg_match_all('/^\s*(\.sedekah[^{]*)\{([^}]*)\}/m', $tanpaKomentar, $aturanSedekah, PREG_SET_ORDER);
+        $this->assertGreaterThan(0, $jumlahAturan);
+
+        $ditemukanFokus = false;
+        $ditemukanTombol = false;
+
+        foreach ($aturanSedekah as [, $selektorMentah, $isiAturan]) {
+            $selektor = trim((string) preg_replace('/\s+/', ' ', $selektorMentah));
+
+            if ($selektor === '.sedekah :focus-visible') {
+                $ditemukanFokus = true;
+            }
+
+            if ($selektor === '.sedekah .tombol') {
+                $ditemukanTombol = true;
+                $this->assertMatchesRegularExpression('/\bbackground:\s*var\(--color-emas\)\s*;/', $isiAturan);
+                $this->assertMatchesRegularExpression('/\bcolor:\s*#1a1612\s*;/', $isiAturan);
+
+                continue;
+            }
+
+            foreach (explode(';', $isiAturan) as $deklarasi) {
+                if (! str_contains($deklarasi, ':')) {
+                    continue;
+                }
+
+                [$propertiMentah, $nilaiMentah] = explode(':', $deklarasi, 2);
+                $properti = strtolower(trim($propertiMentah));
+                $nilai = trim($nilaiMentah);
+
+                if (str_starts_with($properti, '--pita')) {
+                    continue;
+                }
+
+                if (in_array($properti, ['color', 'background', 'border-top', 'outline-color'], true)) {
+                    $this->assertDoesNotMatchRegularExpression(
+                        '/#c9c4ba\b|var\(--color-(?:gading|emas)\)|rgb\(244 241 234 \/ 0\.16\)/i',
+                        $nilai,
+                        "Aturan {$selektor} memakai warna tetap pada properti {$properti}: {$nilai}",
+                    );
+                }
+            }
+        }
+
+        $this->assertTrue($ditemukanFokus, 'Aturan .sedekah :focus-visible tidak ditemukan.');
+        $this->assertTrue($ditemukanTombol, 'Aturan .sedekah .tombol tidak ditemukan.');
+    }
+
     public function test_saldo_kas_menyebut_bulan_dan_status_tutup_buku(): void
     {
         Carbon::setTestNow('2026-11-24 10:00:00');
