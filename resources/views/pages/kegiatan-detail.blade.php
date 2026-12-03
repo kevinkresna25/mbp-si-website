@@ -159,6 +159,37 @@ new class extends Component
             ->all();
     }
 
+    /**
+     * Data tombol Bagikan untuk Web Share API atau tautan cadangan WhatsApp.
+     *
+     * @return array{judul: string, teks: string, url: string}
+     */
+    #[Computed]
+    public function dataBagikan(): array
+    {
+        $judul = trim((string) $this->kegiatan->judul);
+        $kapan = $this->ringkasanKapan;
+        $acuan = $this->tanggalAcuan();
+        $tempat = filled($this->kegiatan->tempat) ? trim((string) $this->kegiatan->tempat) : null;
+
+        $waktu = $kapan['utama'];
+        if (! $kapan['sudah_berlangsung'] && $acuan !== null) {
+            $tanggalTeks = JadwalKegiatan::formatTanggalDenganHari($acuan);
+            $waktu = $waktu !== '' ? "{$tanggalTeks} · {$waktu}" : $tanggalTeks;
+        }
+
+        $rincian = implode(', ', array_filter(
+            [$waktu, $tempat],
+            static fn (?string $bagian): bool => $bagian !== null && $bagian !== '',
+        ));
+
+        return [
+            'judul' => $judul,
+            'teks' => $rincian !== '' ? "{$judul} — {$rincian}" : $judul,
+            'url' => route('kegiatan.detail', $this->kegiatan),
+        ];
+    }
+
     public function render(): mixed
     {
         if (! $this->kegiatan->tampil) {
@@ -318,7 +349,11 @@ new class extends Component
         @endif
 
         <div class="aksi">
-            <button type="button" class="kegiatan-pil">
+            <button
+                type="button"
+                class="kegiatan-pil"
+                x-data="bagikan(@js($this->dataBagikan))"
+            >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
                 Bagikan
             </button>

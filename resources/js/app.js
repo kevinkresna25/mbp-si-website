@@ -1,10 +1,12 @@
 import atapSujud from './atap-sujud.js';
+import bagikan from './bagikan.js';
 import jadwalSholat from './jadwal-sholat.js';
 import { mulaiLantai } from './lantai.js';
 import tabKegiatan from './tab-kegiatan.js';
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('atapSujud', atapSujud);
+    window.Alpine.data('bagikan', bagikan);
     window.Alpine.data('jadwalSholat', jadwalSholat);
     window.Alpine.data('tabKegiatan', tabKegiatan);
 });
