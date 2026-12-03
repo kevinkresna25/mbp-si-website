@@ -226,6 +226,8 @@ batu hanya `--color-emas-teks`, `--color-emas`/`--color-emas-terang` hanya untuk
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
+- Task 1: SELESAI | commit f49552b | `sh scripts/vm-test.sh --filter "JadwalSholatPageTest|JadwalKegiatan|Kegiatan"` → Tests: 60 passed (935 assertions) | merah dulu (commit 0f10a7b): 2 failed (`Setiap Ahad ba'da Dzuhur` vs `Zuhur` dan ringkasan PengaturanJadwalSholat belum memakai Zuhur/Asar); `tests/Feature/JadwalSholatPageTest.php:211,231` disesuaikan ke Zuhur/Asar; `git grep -n -E "Dzuhur|Ashar" app resources/views` nihil
+
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
