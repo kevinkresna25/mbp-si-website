@@ -1518,10 +1518,42 @@ main:has(.jadwal) {
     background: var(--color-garis);
 }
 
+/* Sorotan (waktu berikutnya, hari ini di tabel): terang mengikuti lantai seperti pita Sedekah, gelap cokelat hangat */
+.jadwal {
+    --jadwal-sorot: light-dark(
+        color-mix(in srgb, var(--color-batu) 35%, #fbfaf7),
+        color-mix(in srgb, var(--color-emas) 24%, var(--color-batu))
+    );
+}
+
+.jadwal-waktu li.berikut {
+    background: var(--jadwal-sorot);
+    border-radius: 14px;
+    border-top-color: transparent;
+    padding-inline: 10px;
+    margin-inline: -10px;
+}
+
+.jadwal-waktu li.berikut + li {
+    border-top-color: transparent;
+}
+
 .jadwal-waktu .berikut .nama-w,
 .jadwal-waktu .berikut .jam-w,
 .jadwal-waktu .berikut .sisa {
-    color: var(--color-emas-teks);
+    color: var(--color-teks);
+}
+
+.jadwal-waktu .berikut .nama-w::after {
+    content: 'Berikutnya' / '';
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--color-teks);
+    color: var(--color-batu);
+    font: 700 0.72rem / 1.4 var(--font-judul);
+    vertical-align: 2px;
 }
 
 .jadwal-waktu .berikut .jam-w {
@@ -1531,8 +1563,7 @@ main:has(.jadwal) {
 .jadwal-waktu .berikut .lampu {
     width: 28px;
     height: 7px;
-    background: var(--color-emas-terang);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-emas-teks) 35%, transparent);
+    background: var(--color-emas-teks);
 }
 
 .jadwal-bulan {
@@ -1678,25 +1709,33 @@ main:has(.jadwal) {
     color: var(--color-teks);
 }
 
-.jadwal-bulan .lalu td {
-    color: var(--color-redup);
-}
+@media screen {
+    /* tanggal lalu: huruf tipis + redup, supaya beda jelas dari tanggal lain */
+    .jadwal-bulan .lalu td,
+    .jadwal-bulan .lalu .tgl-btn b,
+    .jadwal-bulan .lalu .tgl-btn span {
+        font-weight: 400;
+        color: var(--color-redup);
+    }
 
-.jadwal-bulan .lalu .tgl-btn b {
-    color: var(--color-redup);
-}
+    .jadwal-bulan .kini > * {
+        background: var(--jadwal-sorot);
+    }
 
-.jadwal-bulan .kini th {
-    background: linear-gradient(var(--color-emas), var(--color-emas)) left center / 3px 70% no-repeat;
-}
+    .jadwal-bulan .kini > :first-child {
+        border-radius: 10px 0 0 10px;
+    }
 
-.jadwal-bulan .kini .tgl-btn b,
-.jadwal-bulan .kini .tgl-btn span {
-    color: var(--color-emas-teks);
-}
+    .jadwal-bulan .kini > :last-child {
+        border-radius: 0 10px 10px 0;
+    }
 
-.jadwal-bulan .kini td {
-    color: var(--color-teks);
+    .jadwal-bulan .kini td,
+    .jadwal-bulan .kini .tgl-btn b,
+    .jadwal-bulan .kini .tgl-btn span {
+        font-weight: 800;
+        color: var(--color-teks);
+    }
 }
 
 .jadwal-bulan .ekstra {
@@ -1914,10 +1953,6 @@ main:has(.jadwal) {
 
     .jadwal .tgl-btn[aria-expanded='true'] b {
         text-decoration: none;
-    }
-
-    .jadwal-bulan .kini th {
-        background: none;
     }
 
     .jadwal-cara {
