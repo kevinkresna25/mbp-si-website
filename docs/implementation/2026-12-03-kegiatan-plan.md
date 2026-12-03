@@ -256,5 +256,7 @@ Grotesk), isi Atkinson; tanpa ikon lengkung di judul bagian.
 ## Log eksekusi
 
 - Task 1: SELESAI | commit 9f86ad7 | `sh scripts/vm-test.sh --filter "JadwalKegiatan|BerandaTest"` → Tests: 54 passed (432 assertions) | merah dulu (b733bfe): Call to undefined method App\Support\JadwalKegiatan::agenda() (5 failed, 19 passed); pencarian metode lama Beranda di resources kosong
+- Task 2: SELESAI | commit 1651b13 | `sh scripts/vm-test.sh --filter KontenPublikTest` → Tests: 6 passed (227 assertions) | merah dulu (03f75b3): 2 failed, 4 passed (`To contain: Agenda` dan urutan `November 2026` di Sudah lewat); `tests/Feature/KontenPublikTest.php:45-281,303-321` disesuaikan ke heading/agenda ringkas/kelompok bulan; `git grep` `max-w-3xl|neutral-|M2 12V8a6 6 0 0 1 12 0v4` di `resources/views/pages/kegiatan.blade.php` nihil; catatan: `scripts/vm-test.sh` tidak menjalankan `npm run build` (aset Vite dibangun di image deploy sesuai `tests/TestCase.php:15`)
+- Di luar cakupan terlihat: resources/views/components/paginasi.blade.php:8-43 masih memakai kelas `neutral-*` saat paginasi lebih dari satu halaman (tidak disentuh)
 
 ## Review
