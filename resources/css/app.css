@@ -115,6 +115,11 @@
     --maks: 1200px;
     --tinggi-bilah: 72px;
     --keluar: cubic-bezier(0.16, 1, 0.3, 1);
+    /* Pita sorotan waktu berikutnya (Beranda, Jadwal): terang mengikuti lantai seperti pita Sedekah, gelap cokelat hangat */
+    --sorot: light-dark(
+        color-mix(in srgb, var(--color-batu) 35%, #fbfaf7),
+        color-mix(in srgb, var(--color-emas) 24%, var(--color-batu))
+    );
     --l1: #46536f;
     --l2: #5e6782;
     --l3: #616985;
@@ -707,8 +712,24 @@
     opacity: 0.8;
 }
 
-.titik.berikut {
-    color: var(--color-emas-teks);
+.titik.lewat,
+.titik.lewat b {
+    font-weight: 400;
+}
+
+.titik.berikut,
+.titik.berikut b {
+    color: var(--color-teks);
+}
+
+/* Pita di belakang nama dan jam; lampu tetap menyala di garis atap */
+.titik.berikut::after {
+    content: '';
+    position: absolute;
+    inset: 9px -9px -5px;
+    z-index: -1;
+    border-radius: 12px;
+    background: var(--sorot);
 }
 
 .titik.berikut b {
@@ -1518,16 +1539,9 @@ main:has(.jadwal) {
     background: var(--color-garis);
 }
 
-/* Sorotan (waktu berikutnya, hari ini di tabel): terang mengikuti lantai seperti pita Sedekah, gelap cokelat hangat */
-.jadwal {
-    --jadwal-sorot: light-dark(
-        color-mix(in srgb, var(--color-batu) 35%, #fbfaf7),
-        color-mix(in srgb, var(--color-emas) 24%, var(--color-batu))
-    );
-}
-
+/* Sorotan waktu berikutnya dan hari ini di tabel: --sorot di :root */
 .jadwal-waktu li.berikut {
-    background: var(--jadwal-sorot);
+    background: var(--sorot);
     border-radius: 14px;
     border-top-color: transparent;
     padding-inline: 10px;
@@ -1719,7 +1733,7 @@ main:has(.jadwal) {
     }
 
     .jadwal-bulan .kini > * {
-        background: var(--jadwal-sorot);
+        background: var(--sorot);
     }
 
     .jadwal-bulan .kini > :first-child {
