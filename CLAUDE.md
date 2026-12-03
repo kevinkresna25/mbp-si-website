@@ -88,7 +88,7 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** `main` = halaman Jadwal Sholat (merge `f600e80` + perbaikan cetak `3ad58ad`, 2026-12-03, spek E16: strip 7 hari, daftar tujuh
+- **Posisi:** `main` = halaman Jadwal Sholat (merge `f600e80` + perbaikan cetak `3ad58ad` + tabel HP `938ec99`, 2026-12-03, spek E16: strip 7 hari, daftar tujuh
   waktu dengan waktu berikutnya emas + sisa, sesudah Isya pindah ke besok, tabel bulan `?bulan` ±12, HP 5 kolom + ketuk baris
   Imsak · Terbit, desktop dua kolom, Cetak A4; ejaan Zuhur/Asar di semua tempat (E12); lantai mode terang ikut langit di semua
   halaman publik lewat `resources/js/lantai.js` + `body[data-jadwal]`, `JadwalSholat::untukJs()`, `parseJam` di `langit.js`) di
@@ -104,7 +104,7 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   tahap 1–5. Perapian Kecil tertunda: rencana `2026-11-30-*`, R1–R4 `2026-11-27-papan-sedekah-v2-plan.md`, navigasi publik diulang
   di 5 tempat (kop, bilah, Lainnya, penutup, pintasan Beranda), warna langit di JS (review standar redesain 1), dan "N jamaah" di pita
   Sedekah yang masih menghitung semua Sedekah QRIS, belum per Kampanye (benar selama QRIS web hanya untuk Pembangunan).
-- **Deploy uji:** `3ad58ad` di `https://masjid.thelol.me` (2026-12-03; redesain 1 sampai halaman Jadwal Sholat, tanpa migrasi) + data contoh
+- **Deploy uji:** `938ec99` di `https://masjid.thelol.me` (2026-12-03; redesain 1 sampai halaman Jadwal Sholat, tanpa migrasi) + data contoh
   `KeuanganContohSeeder`, `DonasiContohSeeder`, `KontenContohSeeder`, `SedekahQrisContohSeeder`, `RelawanContohSeeder` (+ gambar
   Kampanye/Kabar dan Sholat Jumat contoh di luar seeder, lihat `vm-deploy`); `.env` deploy
   uji berisi `QRIS_SIMULASI=true` dan `QRIS_GERBANG=statis`; Setting `qris.statis` = QRIS poster Pembangunan. Login Google jalan (OAuth

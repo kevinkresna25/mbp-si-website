@@ -342,3 +342,4 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
 - Merge lokal ff `f600e80` lalu `3ad58ad` di `main`; deploy uji tanpa migrasi, image `mbp-website:pre-jadwal-sholat` (= `fb3c5a9`), cadangan
   `~/backups/mbp-{db,storage}-pre-jadwal-sholat-20261203-100327.*`; image `pre-pita-terang` dihapus.
 - Hambatan: kuota AG habis sekali (Task 5), dilanjutkan sesudah diisi pemilik.
+- Masukan pemilik sesudah deploy: tabel HP kurang rapi → `938ec99` (angka tabular, kolom sama lebar, muat 320px), deploy uji `938ec99`.
