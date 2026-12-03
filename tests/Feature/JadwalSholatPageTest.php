@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\JadwalSholat;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Filament\Forms\Components\TextInput;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -208,7 +209,11 @@ class JadwalSholatPageTest extends TestCase
             ->assertOk()
             ->assertSee('Jadwal hari ini')
             ->assertSee("Subuh {$awal['subuh']}")
-            ->assertSee("Imsak {$awal['imsak']} · Subuh {$awal['subuh']} · Terbit {$awal['terbit']} · Dzuhur {$awal['dzuhur']} · Ashar {$awal['ashar']} · Maghrib {$awal['maghrib']} · Isya {$awal['isya']}");
+            ->assertSee("Imsak {$awal['imsak']} · Subuh {$awal['subuh']} · Terbit {$awal['terbit']} · Zuhur {$awal['dzuhur']} · Asar {$awal['ashar']} · Maghrib {$awal['maghrib']} · Isya {$awal['isya']}")
+            ->assertFormFieldExists('dzuhur', fn (TextInput $field): bool => $field->getLabel() === 'Zuhur')
+            ->assertFormFieldExists('ashar', fn (TextInput $field): bool => $field->getLabel() === 'Asar')
+            ->assertDontSee('Dzuhur')
+            ->assertDontSee('Ashar');
 
         $komponen
             ->fillForm([
@@ -228,7 +233,7 @@ class JadwalSholatPageTest extends TestCase
 
         $komponen
             ->assertSee("Subuh {$sesudah['subuh']}")
-            ->assertSee("Imsak {$sesudah['imsak']} · Subuh {$sesudah['subuh']} · Terbit {$sesudah['terbit']} · Dzuhur {$sesudah['dzuhur']} · Ashar {$sesudah['ashar']} · Maghrib {$sesudah['maghrib']} · Isya {$sesudah['isya']}")
+            ->assertSee("Imsak {$sesudah['imsak']} · Subuh {$sesudah['subuh']} · Terbit {$sesudah['terbit']} · Zuhur {$sesudah['dzuhur']} · Asar {$sesudah['ashar']} · Maghrib {$sesudah['maghrib']} · Isya {$sesudah['isya']}")
             ->assertDontSee("Subuh {$awal['subuh']}");
     }
 }

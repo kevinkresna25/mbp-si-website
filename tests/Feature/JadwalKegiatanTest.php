@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\JenisKegiatan;
 use App\Enums\Role;
 use App\Exceptions\KontenException;
+use App\Filament\Resources\Kegiatan\Pages\CreateKegiatan;
 use App\Models\Kegiatan;
 use App\Models\KegiatanLibur;
 use App\Models\Setting;
@@ -14,9 +15,11 @@ use App\Support\JadwalKegiatan;
 use App\Support\JadwalSholat;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Filament\Forms\Components\Select;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class JadwalKegiatanTest extends TestCase
@@ -910,5 +913,46 @@ class JadwalKegiatanTest extends TestCase
         );
         $this->assertSame('Renovasi', $daftar[0]->libur?->alasan);
         $this->assertNull($daftar[1]->libur);
+    }
+
+    public function test_waktu_badal_memakai_ejaan_zuhur_asar(): void
+    {
+        $kegiatanZuhur = new Kegiatan([
+            'rutin' => true,
+            'hari' => [7],
+            'pekan' => null,
+            'badal' => 'dzuhur',
+        ]);
+        $kegiatanAsar = new Kegiatan([
+            'rutin' => true,
+            'hari' => [7],
+            'pekan' => null,
+            'badal' => 'ashar',
+        ]);
+        $waktu = CarbonImmutable::parse('2026-11-29 12:00', 'Asia/Jakarta');
+
+        $this->assertSame("Setiap Ahad ba'da Zuhur", JadwalKegiatan::kalimat($kegiatanZuhur));
+        $this->assertSame("Setiap Ahad ba'da Asar", JadwalKegiatan::kalimat($kegiatanAsar));
+        $this->assertSame("ba'da Zuhur", JadwalKegiatan::formatWaktu($kegiatanZuhur, $waktu));
+        $this->assertSame("ba'da Zuhur", JadwalKegiatan::formatWaktu($kegiatanZuhur, $waktu, denganPukul: true));
+        $this->assertSame("ba'da Asar", JadwalKegiatan::formatWaktu($kegiatanAsar, $waktu));
+        $this->assertSame("ba'da Asar", JadwalKegiatan::formatWaktu($kegiatanAsar, $waktu, denganPukul: true));
+
+        $sekretariat = User::factory()->withRoles(Role::Sekretariat)->create();
+
+        Livewire::actingAs($sekretariat)
+            ->test(CreateKegiatan::class)
+            ->fillForm(['mode_waktu' => 'badal'])
+            ->assertFormFieldExists('badal', function (Select $field): bool {
+                $this->assertSame([
+                    'subuh' => 'Subuh',
+                    'dzuhur' => 'Zuhur',
+                    'ashar' => 'Asar',
+                    'maghrib' => 'Maghrib',
+                    'isya' => 'Isya',
+                ], $field->getOptions());
+
+                return true;
+            });
     }
 }
