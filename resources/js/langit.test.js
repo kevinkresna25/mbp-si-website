@@ -5,6 +5,7 @@ import {
     keadaan,
     menit,
     menitWib,
+    parseJam,
     pilihTeks,
     teksSisa,
     tinggiMatahari,
@@ -45,6 +46,19 @@ test('menit mengonversi jam HH:MM menjadi menit sejak tengah malam', () => {
     assert.equal(menit('00:00'), 0);
     assert.equal(menit('03:52'), 232);
     assert.equal(menit('13:30'), 810);
+});
+
+test('parseJam mengurai string jam HH:MM menjadi menit dan mengembalikan null bila tidak valid', () => {
+    assert.equal(parseJam('05:07'), 307);
+    assert.equal(parseJam(' 5:07 '), 307);
+    assert.equal(parseJam('00:00'), 0);
+    assert.equal(parseJam('23:59'), 1439);
+    assert.equal(parseJam('24:00'), null);
+    assert.equal(parseJam('7:60'), null);
+    assert.equal(parseJam('abc'), null);
+    assert.equal(parseJam(''), null);
+    assert.equal(parseJam(null), null);
+    assert.equal(parseJam(undefined), null);
 });
 
 test('tinggiMatahari mengikuti titik acuan jadwal sholat', () => {
