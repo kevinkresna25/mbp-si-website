@@ -304,3 +304,27 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   `~/backups/mbp-{db,storage}-pre-pita-terang-20261203-023520.*`; image `pre-lantai-langit` dihapus. Render Camoufox
   `.impeccable/review/build/pita-terang/` (HP terang 05:00/13:30/17:50/21:30, gelap 21:30, desktop 13:30 terang/gelap): latar kartu
   berubah per jam, mode gelap sama seperti sebelumnya.
+
+## 2026-12-03 — Isi Beranda: pintasan, Sedekah ringkas, pemateri, kabar berfoto
+
+- Pemilik bertanya apakah Beranda terlalu polos. Critique + referensi Mobbin (aplikasi masjid/komunitas dengan baris tombol fitur),
+  prototipe `atap-sujud-v13.html`/`v14.html`; grilling ditutup "yaa boleh aku ikut saranmu" (spek E15).
+- AG Task 1–5 (neon) approve tanpa BLOCKED:
+  - `Rupiah::singkat` (jt/M, satu desimal dibulatkan ke bawah);
+  - pita Sedekah tanpa kas, dengan gambar kampanye, angka singkat + "· N jamaah", tombol "Sedekah sekarang", catatan "Lewat QRIS.";
+  - kegiatan "Judul: Tema" dengan pemateri tebal, tempat disembunyikan bila sama dengan nama masjid;
+  - kabar teratas berfoto jadi sorotan;
+  - pintasan Keuangan/Galeri/Profil/Kontak;
+  - Lainnya hanya Kabar/Donatur/Struktur;
+  - urutan penutup baru;
+  - kalimat penguncian Tutup Buku di halaman Keuangan.
+- Code review dua sumbu dan render Claude menghasilkan tiga perbaikan oleh Claude:
+  - R1: kolom foto sorotan `min(260px, 45%)`;
+  - R2: `aria-valuetext` memakai rupiah penuh;
+  - R3: pintasan tampil <1080px (selama bilah bawah tampil), karena di tablet tujuan itu tadinya hanya ada di penutup.
+- Dicatat: "N jamaah" = donatur unik semua Sedekah QRIS (bukan per Kampanye).
+- Suite VM `fb3c5a9`: JS 28, PHP 992 lulus (13363 asersi), Pint 337 berkas.
+- Merge lokal ff `fb3c5a9`; deploy uji tanpa migrasi, image `mbp-website:pre-beranda-isi` (= `3197fcb`), cadangan
+  `~/backups/mbp-{db,storage}-pre-beranda-isi-20261203-050433.*`; image `pre-perapian-beranda` dihapus.
+- Data contoh deploy uji: render ASC sebagai gambar Kampanye, foto survei di Kabar 2, Kegiatan Sholat Jumat dengan khatib.
+- Render `.impeccable/review/build/beranda-isi/`.

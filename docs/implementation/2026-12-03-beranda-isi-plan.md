@@ -1,7 +1,7 @@
 # Isi Beranda: pintasan, Sedekah ringkas, pemateri, kabar berfoto — rencana
 
 - **Branch:** `beranda-isi` (dibuat Claude dari `main` `f1267e1`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai (suite VM `fb3c5a9`: JS 28, PHP 992, Pint bersih; deploy uji `fb3c5a9`)
 - **Keputusan sumber:** spek `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` baris **E15** (grilling
   2026-12-03, prototipe `.impeccable/mocks/decision/atap-sujud-v14.html?sedekah=a`, varian pintasan B).
 
@@ -189,3 +189,23 @@ Berkas wajib dibaca dulu: `resources/views/pages/⚡beranda.blade.php`, `resourc
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
+- R1 (Kecil, code review Claude): `.sorotan` ≥720px memakai kolom foto 260px tetap, sehingga di 720–850px judul terjepit ±44px → kolom
+  `minmax(0, min(260px, 45%))` | status: selesai (cef28c8)
+- R2 (Kecil, code review Claude): `aria-valuetext` progres ikut disingkat ("Rp159 jt"), pembaca layar mengeja "jt" → nilai progres
+  memakai `Rupiah::format` penuh, baris angka yang terlihat tetap singkat | status: selesai (aa80fe1 merah, cef28c8)
+- R3 (Penting, render Claude): pintasan hanya <720px, padahal bilah bawah tampil sampai 1079px; di tablet Keuangan/Galeri/Profil/Kontak
+  hanya ada di penutup karena sudah keluar dari Lainnya → pintasan tampil <1080px, selebar isi (`grid-column: 1 / -1`) | status:
+  selesai (41c0f71 merah, fb3c5a9)
+- Dicatat, tidak diubah: "· N jamaah" adalah donatur unik semua Sedekah QRIS (sama dengan halaman Donatur), bukan per Kampanye; benar
+  selama QRIS web hanya untuk Pembangunan. Bila ada Kampanye bukan pembangunan, hitungan perlu per Dana. Ukuran 0.78rem/0.8rem dan
+  sudut 12px di luar skala token mengikuti prototipe v14.
+
+## Hasil
+
+- Merge lokal ff `fb3c5a9`; deploy uji tanpa migrasi, image `mbp-website:pre-beranda-isi` (= `3197fcb`), cadangan
+  `~/backups/mbp-{db,storage}-pre-beranda-isi-20261203-050433.*`.
+- Data contoh deploy uji (tidak di-commit): render ASC siang sebagai gambar Kampanye 1, foto survei sebagai gambar Kabar 2, Kegiatan
+  "(Contoh) Sholat Jumat" tiap Jumat 11.45 dengan khatib "Ustadz Contoh 3 (khatib)". Render ASC di produksi menunggu izin ASC/pengurus
+  (**Butuh pemilik**).
+- Render Camoufox `.impeccable/review/build/beranda-isi/` (HP 360 terang 13:30 dan gelap 21:30, 760 terang, desktop 1440 terang):
+  sesuai v14.

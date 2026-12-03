@@ -221,8 +221,9 @@ Skala Tailwind `neutral-50…950` dan `white` dipetakan ulang ke nilai batu dan 
 
 Satu kolom isi selebar `maks` dengan tepi `tepi` (16px, menjadi 32px ≥720px) di dalam `.wadah`. Beranda tersusun dari atas: langit (kop, jam), garis atap (tinggi 200px di HP, 240px ≥720px, 320px ≥1080px), lalu isi di batu.
 
-- **HP (<720px):** satu kolom, urutan Kegiatan, pita Sedekah selebar layar (keluar dari tepi), Kabar, Donatur, penutup. Bilah bawah tetap setinggi 72px; `body` dan `scroll-padding-bottom` memberi ruang untuknya. Lima lampu berjarak rata dari 9% sampai 84% lebar atap.
-- **Tablet (≥720px):** dua kolom sama lebar, jarak kolom 40px; pita menjadi panel membulat 24px dengan padding 28px.
+- **Pintasan (<1080px, selama bilah bawah tampil):** satu baris empat lingkaran di bawah garis atap: Keuangan, Galeri, Profil, Kontak. Desktop tidak memakainya karena ada menu atas dan penutup.
+- **HP (<720px):** satu kolom, urutan Pintasan, Kegiatan, pita Sedekah selebar layar (keluar dari tepi), Kabar, Donatur, penutup. Bilah bawah tetap setinggi 72px; `body` dan `scroll-padding-bottom` memberi ruang untuknya. Lima lampu berjarak rata dari 9% sampai 84% lebar atap.
+- **Tablet (≥720px):** pintasan selebar isi, lalu dua kolom sama lebar, jarak kolom 40px; pita menjadi panel membulat 24px dengan padding 28px.
 - **Desktop (≥1080px):** menu atas menggantikan bilah; garis atap naik di sisi kanan jam (ditarik ke atas 215px) dan lampu tersebar dari 44% sampai 86% lebar isi; isi `1.6fr / 1fr` dengan jarak 64px, kolom kanan (Sedekah lalu Donatur) menempel saat digulir.
 - **Ritme:** bagian berjarak 28px vertikal dengan garis atas tipis (kecuali yang pertama); baris berjarak 12px dengan garis atas; kolom tanggal baris 56px, jarak 14px.
 - **Label di tepi:** posisi lampu dijepit agar labelnya tidak terpotong di tepi atap.
@@ -266,7 +267,9 @@ Komponen interaktif berbentuk pil (999px): menu atas, Masuk/Dasbor, tombol aksi,
 
 ### Cards / Containers
 - **Tanpa kartu.** Bagian berdiri langsung di batu, dipisah garis atas 1px dan padding 28px.
-- **Pita Sedekah:** satu-satunya wadah berlatar. Mode terang: kartu `pita` yang ikut lantai, garis tepi 1px `rgb(16 33 58 / 0.1)`, teks grafit, pemisah internal dan jalur progres tinta 10–12%, isian `#b08850`. Mode gelap: bidang `#1f2129` tanpa garis tepi, teks gading, pemisah `rgb(244 241 234 / 0.16)`, jalur gading 20%, isian emas. Di HP selebar layar tanpa sudut, ≥720px panel 24px dengan padding 28px. Warna per peran ada di variabel `--pita-*` pada `.sedekah`. Isinya bukti kas bertanggal dengan status Tutup Buku, kampanye dengan jalur progres 8px, tombol Sedekah, catatan login.
+- **Pita Sedekah:** satu-satunya wadah berlatar. Mode terang: kartu `pita` yang ikut lantai, garis tepi 1px `rgb(16 33 58 / 0.1)`, teks grafit, pemisah internal dan jalur progres tinta 10–12%, isian `#b08850`. Mode gelap: bidang `#1f2129` tanpa garis tepi, teks gading, pemisah `rgb(244 241 234 / 0.16)`, jalur gading 20%, isian emas. Di HP selebar layar tanpa sudut, ≥720px panel 24px dengan padding 28px. Warna per peran ada di variabel `--pita-*` pada `.sedekah`. Isinya gambar kampanye (2:1, sudut 12px, bila ada), judul kampanye, jalur progres 8px, angka singkat (`Rupiah::singkat`, dibulatkan ke bawah: "Rp159 jt dari Rp450 jt · 11 jamaah"; nilai progres untuk pembaca layar memakai rupiah penuh), tombol "Sedekah sekarang", dan catatan cara bayar ("Lewat QRIS.", tamu ditambah "Masuk dengan akun Google dulu."; disebut juga Virtual Account bila VA sudah jalan). Saldo kas dan Tutup Buku tidak tampil di Beranda, hanya di halaman Keuangan.
+- **Kabar sorotan:** kabar teratas yang punya gambar tampil dengan foto 16:9 sudut 16px di HP; ≥720px foto 4:3 di kiri (`min(260px, 45%)`) dan tanggal + judul di kanan. Kabar lain tetap baris bertanggal. Foto bukan wadah berlatar, jadi Aturan Satu Wadah tetap berlaku.
+- **Kegiatan terdekat:** judul "Judul: Tema" bila ada tema; baris meta waktu, pemateri tebal warna teks, lalu tempat (disembunyikan bila kosong atau sama dengan nama masjid).
 
 ### Inputs / Fields
 - Belum ditata ulang ke Atap Sujud. Isian bersama `.kolom-isian` masih bentuk lama (sudut lg, garis `neutral-500`, latar `white`); dicatat, bukan acuan.
@@ -275,7 +278,10 @@ Komponen interaktif berbentuk pil (999px): menu atas, Masuk/Dasbor, tombol aksi,
 - **Kop:** logo dalam lingkaran alas terang 44px dan nama 700 1rem; di Beranda berdiri di langit dan mewarisi warna teks langit, di halaman lain di batu.
 - **Menu atas (≥1080px):** tautan pil 700 0.85rem, padding 10px 12px; hover isian warna teks 12%, halaman aktif 18%; tombol "Lainnya" membuka lembar.
 - **Bilah bawah (<1080px):** lima tujuan sama lebar (Beranda, Jadwal, Kegiatan, Donasi, Lainnya), ikon garis 22px dan label 0.7rem; tak aktif redup, aktif tinta dengan garis emas 3px di tepi atas.
-- **Lembar Lainnya:** popover asli; di HP lembar dari bawah tepat di atas bilah, di desktop kotak 20rem di bawah kanan kop. Butir 44px; aktif berlatar batu tua dengan garis bawah emas tulisan 2px. Bagian bawah memuat ganti tema dan Keluar.
+- **Pintasan Beranda (<1080px):** empat tautan, masing-masing lingkaran 52px bergaris `garis` dengan ikon garis 22px `emas-teks` dan label 700 0.78rem di bawahnya; hover isian warna teks 6%. Satu-satunya ikon berlingkaran di halaman: maksimal empat, monokrom, tanpa warna per ikon. Ikon Kontak gelembung pesan, bukan penanda lokasi.
+- **Lembar Lainnya:** hanya Kabar, Donatur, Struktur, lalu ganti tema dan Keluar. Tujuan lain ada di bilah, pintasan, atau penutup.
+- **Penutup:** alamat lalu tautan Keuangan, Galeri, Profil, Struktur, Kontak, Privasi.
+- **Lembar Lainnya (bentuk):** popover asli; di HP lembar dari bawah tepat di atas bilah, di desktop kotak 20rem di bawah kanan kop. Butir 44px; aktif berlatar batu tua dengan garis bawah emas tulisan 2px. Bagian bawah memuat ganti tema dan Keluar.
 - **Penutup:** garis atas, nama dan alamat, tautan Kontak · Struktur · Profil · Privasi bergaris bawah `garis` yang menjadi emas tulisan saat hover.
 - **Fokus:** `outline: 3px solid` dengan offset 3px; emas tulisan di batu dan di pita terang, warna teks langit di langit, emas di pita gelap.
 
@@ -294,14 +300,14 @@ Semua gerak memakai `cubic-bezier(0.16, 1, 0.3, 1)` dan hanya berjalan bila `pre
 - **Do** pakai token `batu`, `teks`, `redup`, `garis`, atau skala `neutral-*` yang sudah dipetakan untuk setiap bidang dan teks yang ikut tema.
 - **Do** tulis emas di atas batu hanya sebagai `emas-teks`; `emas` dan `emas-terang` hanya untuk cahaya, lampu, tombol Sedekah, dan isian di pita gelap.
 - **Do** pilih teks di langit lewat `pilihTeks` di `langit.js`, dan uji ulang kontras ≥4,5:1 bila tabel langit diubah.
-- **Do** pakai kelas `angka` untuk setiap jam, tanggal, dan nominal; setiap angka kas disertai tanggal dan status Tutup Buku.
+- **Do** pakai kelas `angka` untuk setiap jam, tanggal, dan nominal; setiap angka kas (halaman Keuangan) disertai tanggal dan status Tutup Buku.
 - **Do** jaga target sentuh minimal 44px dan cincin fokus 3px dengan warna yang sesuai bidangnya.
 - **Do** bungkus setiap gerak dengan `prefers-reduced-motion: no-preference` dan pakai kurva `keluar`.
 - **Do** redupkan keadaan "sudah lewat" dengan warna, bukan opasitas.
 - **Do** tampilkan logo dalam warna aslinya di atas alas terang, di kedua mode.
 
 ### Don't:
-- **Don't** susun halaman sebagai foto besar, sapaan, dan kartu menu berikon.
+- **Don't** susun halaman sebagai foto besar, sapaan, dan kartu menu berikon. Pengecualian satu-satunya: baris Pintasan Beranda (empat ikon garis monokrom, tanpa kartu).
 - **Don't** ulang kurva atap sebagai gelombang hiasan di bagian atau halaman lain.
 - **Don't** gambar matahari atau bulan di langit.
 - **Don't** pakai kartu atau wadah berlatar kedua di bawah atap; pita Sedekah satu-satunya.
