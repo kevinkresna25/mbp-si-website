@@ -1,4 +1,4 @@
-import { jepitX, keadaan, menit, pilihTeks, teksSisa, tinggiMatahari, tinggiMenara, waktuWib, warnaLangit, warnaLantai } from './langit.js';
+import { jepitX, keadaan, menit, parseJam, pilihTeks, teksSisa, tinggiMatahari, tinggiMenara, waktuWib, warnaLangit, warnaLantai } from './langit.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DEMO = ['02:30', '04:05', '04:45', '05:12', '06:30', '09:30', '11:25', '14:50', '16:50', '17:50', '18:20', '19:05', '21:30'];
@@ -11,18 +11,6 @@ function mk(tag, attrs = {}) {
         el.setAttribute(k, String(v));
     }
     return el;
-}
-
-function parseJam(teks) {
-    if (!teks) return null;
-    const cocok = /^(\d{1,2}):(\d{2})$/.exec(teks.trim());
-    if (!cocok) return null;
-
-    const jam = Number(cocok[1]);
-    const m = Number(cocok[2]);
-    if (jam < 0 || jam > 23 || m < 0 || m > 59) return null;
-
-    return { jam, menit: m, detik: 0 };
 }
 
 function parseHari(teks) {
@@ -58,7 +46,8 @@ export default function atapSujud(data) {
         init() {
             const params = new URLSearchParams(window.location.search);
             this.hasDemo = params.has('demo');
-            this.jamUji = parseJam(params.get('jam'));
+            const m = parseJam(params.get('jam'));
+            this.jamUji = m === null ? null : { jam: Math.floor(m / 60), menit: m % 60, detik: 0 };
             this.hariUji = parseHari(params.get('hari'));
             this.modeUji = this.hasDemo || this.jamUji !== null;
 

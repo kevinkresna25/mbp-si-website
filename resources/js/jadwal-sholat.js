@@ -1,4 +1,4 @@
-import { menit, teksSisa, waktuWib } from './langit.js';
+import { menit, parseJam, teksSisa, waktuWib } from './langit.js';
 
 const URUTAN_WAKTU = [
     ['imsak', 'imsak', false],
@@ -9,18 +9,6 @@ const URUTAN_WAKTU = [
     ['maghrib', 'maghrib', true],
     ['isya', 'isya', true],
 ];
-
-function parseJam(teks) {
-    if (!teks) return null;
-    const cocok = /^(\d{1,2}):(\d{2})$/.exec(teks.trim());
-    if (!cocok) return null;
-
-    const jam = Number(cocok[1]);
-    const m = Number(cocok[2]);
-    if (jam < 0 || jam > 23 || m < 0 || m > 59) return null;
-
-    return jam * 60 + m;
-}
 
 function jamWaktu(jadwal, kunci, kunciJadwal) {
     return jadwal?.[kunciJadwal] ?? jadwal?.[kunci] ?? null;

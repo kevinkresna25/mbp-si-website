@@ -70,6 +70,19 @@ export function menit(jam) {
     return h * 60 + m;
 }
 
+/** Urai string jam 'H:MM' atau 'HH:MM' menjadi menit sejak 00:00, atau null bila tidak valid. */
+export function parseJam(teks) {
+    if (typeof teks !== 'string') return null;
+    const cocok = /^(\d{1,2}):(\d{2})$/.exec(teks.trim());
+    if (!cocok) return null;
+
+    const jam = Number(cocok[1]);
+    const m = Number(cocok[2]);
+    if (jam < 0 || jam > 23 || m < 0 || m > 59) return null;
+
+    return jam * 60 + m;
+}
+
 /** Bagian tanggal dan waktu WIB (Asia/Jakarta), terlepas dari zona perangkat. */
 export function waktuWib(date = new Date()) {
     const peta = {};

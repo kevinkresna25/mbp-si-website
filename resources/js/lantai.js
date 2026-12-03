@@ -1,18 +1,6 @@
-import { menit, tinggiMatahari, waktuWib, warnaLangit, warnaLantai } from './langit.js';
+import { menit, parseJam, tinggiMatahari, waktuWib, warnaLangit, warnaLantai } from './langit.js';
 
 const KUNCI_WAJIB = ['subuh', 'terbit', 'zuhur', 'maghrib', 'isya'];
-
-function parseJam(teks) {
-    if (!teks) return null;
-    const cocok = /^(\d{1,2}):(\d{2})$/.exec(teks.trim());
-    if (!cocok) return null;
-
-    const jam = Number(cocok[1]);
-    const m = Number(cocok[2]);
-    if (jam < 0 || jam > 23 || m < 0 || m > 59) return null;
-
-    return jam * 60 + m;
-}
 
 function jadwalSah(jadwal) {
     if (!jadwal || typeof jadwal !== 'object') return false;
