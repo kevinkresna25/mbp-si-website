@@ -6,7 +6,7 @@
 - [2026-11-23 Rilis 1](superpowers/specs/2026-11-23-rilis-1-design.md) (modul, Peran, tahap)
 - [2026-11-26 QRIS dinamis, papan skor, relawan pembangunan](superpowers/specs/2026-11-26-qris-dinamis-relawan-design.md) (keputusan grilling)
 - [2026-11-30 Publik vs Dasbor, Donatur, redesain](superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md) (keputusan grilling)
-- [2026-12-03 Grilling Jadwal Sholat](superpowers/specs/2026-12-03-jadwal-sholat-grilling.md) (ronde 1 diajukan, belum dijawab)
+- [2026-12-03 Grilling Jadwal Sholat](superpowers/specs/2026-12-03-jadwal-sholat-grilling.md) (selesai, E16)
 
 ## Rencana
 
@@ -27,6 +27,7 @@
 - [2026-11-30 Struktur publik vs Dasbor, Donatur](implementation/2026-11-30-struktur-publik-dasbor-plan.md)
 - [2026-11-30 Perapian data, nominal, Kontak, pendaftaran Relawan](implementation/2026-11-30-perapian-data-relawan-plan.md)
 - [2026-12-01 Redesain 1: Beranda Atap Sujud + kerangka publik](implementation/2026-12-01-redesain-1-beranda-plan.md)
+- [2026-12-03 Halaman Jadwal Sholat + lantai ikut langit di semua halaman](implementation/2026-12-03-jadwal-sholat-plan.md)
 - [2026-12-02 Lantai mode terang ikut langit (Beranda)](implementation/2026-12-02-lantai-langit-plan.md)
 - [2026-12-03 Perapian Beranda (menara, teks kas, kegiatan sekali)](implementation/2026-12-03-perapian-beranda-plan.md)
 - [2026-12-03 Pita Sedekah mode terang jadi kartu terang](implementation/2026-12-03-pita-terang-plan.md)
