@@ -1,7 +1,7 @@
 # Grilling halaman Jadwal Sholat (arah Atap Sujud)
 
 - **Status:** ronde 1 (Q1–Q8) dan ronde 2 (Q9–Q12) dijawab 2026-12-03: pemilik ikut semua saran Claude "sementara".
-  Keputusan tercatat sebagai **E16** di `2026-11-30-publik-dasbor-redesain-design.md`. Frontier kosong. Prototipe `.impeccable/mocks/decision/jadwal-sholat-v1.html` (lokal, angka asli 761 hari dari deploy uji) dibuat 2026-12-03, **menunggu penilaian pemilik**.
+  Keputusan tercatat sebagai **E16** di `2026-11-30-publik-dasbor-redesain-design.md`. Frontier kosong. Prototipe `.impeccable/mocks/decision/jadwal-sholat-v1.html` (lokal, angka asli 761 hari dari deploy uji) dibuat 2026-12-03, dinilai pemilik; tambahan E16 no. 13 (lantai ikut langit di semua halaman publik). Pemilik setuju lanjut ke `autopilot` (2026-12-03).
 - **Sesudah dijawab:** catat keputusan sebagai baris **E16** di `2026-11-30-publik-dasbor-redesain-design.md`. Bila jawabannya
   singkat atau bersyarat, ulangi tafsiran sebagai tabel dulu. Hitung ronde berikutnya (mis. susunan desktop, yang bergantung pada
   Q2/Q3). Sesudah frontier kosong, buat prototipe `.impeccable/mocks/decision/jadwal-sholat-v1.html` (HP 360 + desktop 1440,
