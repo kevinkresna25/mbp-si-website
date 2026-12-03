@@ -3,6 +3,8 @@
 use App\Models\Kegiatan;
 use App\Support\JadwalItem;
 use App\Support\JadwalKegiatan;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
@@ -19,10 +21,112 @@ new class extends Component
         $this->kegiatan = $kegiatan;
     }
 
+    #[Computed]
+    public function itemBerikutnya(): ?JadwalItem
+    {
+        return JadwalKegiatan::berikutnya($this->kegiatan);
+    }
+
+    /**
+     * @return Collection<int, JadwalItem>
+     */
+    #[Computed]
+    public function daftarItemBerikutnya(): Collection
+    {
+        if (! $this->kegiatan->rutin) {
+            return collect();
+        }
+
+        return JadwalKegiatan::daftarBerikutnya($this->kegiatan, 5);
+    }
+
+    #[Computed]
+    public function sudahBerlangsung(): bool
+    {
+        if ($this->itemBerikutnya !== null) {
+            return false;
+        }
+
+        if ($this->kegiatan->rutin && $this->daftarItemBerikutnya->isNotEmpty()) {
+            return false;
+        }
+
+        return JadwalKegiatan::sudahLewat($this->kegiatan);
+    }
+
+    /**
+     * Data blok tanggal bertumpuk di header dari jadwal berikutnya yang tidak Libur (atau tanggal terakhir bila sudah lewat).
+     *
+     * @return array{iso: string, hari: string, tanggal: int, bulan: string}|null
+     */
+    #[Computed]
+    public function blokTanggal(): ?array
+    {
+        $acuan = $this->tanggalAcuan();
+        if ($acuan === null) {
+            return null;
+        }
+
+        return [
+            'iso' => $acuan->format('Y-m-d'),
+            'hari' => $this->labelHariBlok($acuan),
+            'tanggal' => $acuan->day,
+            'bulan' => $acuan->locale('id')->translatedFormat('M'),
+        ];
+    }
+
+    /**
+     * Baris waktu utama dan baris kedua di header detail.
+     *
+     * @return array{utama: string, sekunder: string, sudah_berlangsung: bool}
+     */
+    #[Computed]
+    public function ringkasanKapan(): array
+    {
+        $acuan = $this->tanggalAcuan();
+        $sudahBerlangsung = $this->sudahBerlangsung;
+
+        if ($sudahBerlangsung) {
+            if ($this->kegiatan->rutin) {
+                return [
+                    'utama' => JadwalKegiatan::kalimat($this->kegiatan),
+                    'sekunder' => '',
+                    'sudah_berlangsung' => true,
+                ];
+            }
+
+            $tanggalTeks = $acuan !== null ? JadwalKegiatan::formatTanggalDenganHari($acuan) : '';
+            $waktu = $this->waktuTeks($this->kegiatan, null);
+            $utama = $tanggalTeks !== '' && $waktu !== null
+                ? "{$tanggalTeks} · {$waktu}"
+                : ($tanggalTeks !== '' ? $tanggalTeks : ($waktu ?? ''));
+
+            return [
+                'utama' => $utama,
+                'sekunder' => '',
+                'sudah_berlangsung' => true,
+            ];
+        }
+
+        $waktuMulai = $this->itemBerikutnya?->mulai
+            ?? ($this->kegiatan->rutin ? $this->daftarItemBerikutnya->first()?->mulai : null);
+
+        $utama = $this->waktuTeks($this->kegiatan, $waktuMulai) ?? '';
+        $sekunder = $this->kegiatan->rutin
+            ? JadwalKegiatan::polaHari($this->kegiatan)
+            : ($acuan !== null ? JadwalKegiatan::formatTanggalDenganHari($acuan) : '');
+
+        return [
+            'utama' => $utama,
+            'sekunder' => $sekunder,
+            'sudah_berlangsung' => false,
+        ];
+    }
+
     /**
      * Menghitung maksimal 5 jadwal mendatang untuk Kegiatan rutin, termasuk yang Libur.
      *
-     * @return list<array{tanggal: string, waktu: string, apakah_libur: bool, alasan_libur: ?string}>
+     * @return list<array{tanggal: string, waktu: string, apakah_libur: bool, alasan_libur: ?string, pertama: bool}>
      */
     #[Computed]
     public function jadwalBerikutnya(): array
@@ -31,13 +135,27 @@ new class extends Component
             return [];
         }
 
-        return JadwalKegiatan::daftarBerikutnya($this->kegiatan, 5)
-            ->map(fn (JadwalItem $item): array => [
-                'tanggal' => JadwalKegiatan::formatTanggalDenganHari($item->mulai),
-                'waktu' => JadwalKegiatan::formatWaktu($item->kegiatan, $item->mulai, denganPukul: true),
-                'apakah_libur' => $item->libur !== null,
-                'alasan_libur' => $item->libur?->alasan,
-            ])
+        $kunciBerikutnya = $this->itemBerikutnya?->mulai->setTimezone('Asia/Jakarta')->format('Y-m-d');
+
+        return $this->daftarItemBerikutnya
+            ->map(function (JadwalItem $item) use ($kunciBerikutnya): array {
+                $mulaiLokal = $item->mulai->setTimezone('Asia/Jakarta');
+                $apakahLibur = $item->libur !== null;
+                $tanggalTeks = JadwalKegiatan::formatTanggalDenganHari($mulaiLokal);
+                if (JadwalKegiatan::awalanHari($mulaiLokal) === 'Hari ini') {
+                    $tanggalTeks = 'Hari ini, '.$tanggalTeks;
+                }
+
+                return [
+                    'tanggal' => $tanggalTeks,
+                    'waktu' => JadwalKegiatan::formatWaktu($item->kegiatan, $mulaiLokal),
+                    'apakah_libur' => $apakahLibur,
+                    'alasan_libur' => $item->libur?->alasan,
+                    'pertama' => ! $apakahLibur
+                        && $kunciBerikutnya !== null
+                        && $mulaiLokal->format('Y-m-d') === $kunciBerikutnya,
+                ];
+            })
             ->all();
     }
 
@@ -50,145 +168,220 @@ new class extends Component
         return $this->view()
             ->title($this->kegiatan->judul);
     }
+
+    private function tanggalAcuan(): ?CarbonImmutable
+    {
+        if ($this->itemBerikutnya !== null) {
+            return $this->itemBerikutnya->mulai->setTimezone('Asia/Jakarta');
+        }
+
+        if ($this->kegiatan->rutin) {
+            $pertama = $this->daftarItemBerikutnya->first();
+            if ($pertama !== null) {
+                return $pertama->mulai->setTimezone('Asia/Jakarta');
+            }
+
+            $tanggal = $this->kegiatan->sampai ?? $this->kegiatan->mulai;
+
+            return $tanggal !== null
+                ? (CarbonImmutable::createFromFormat('!Y-m-d', $tanggal->format('Y-m-d'), 'Asia/Jakarta') ?: null)
+                : null;
+        }
+
+        $mulai = $this->kegiatan->mulai;
+
+        return $mulai !== null
+            ? (CarbonImmutable::createFromFormat('!Y-m-d', $mulai->format('Y-m-d'), 'Asia/Jakarta') ?: null)
+            : null;
+    }
+
+    private function labelHariBlok(CarbonImmutable $tanggal): string
+    {
+        if (JadwalKegiatan::awalanHari($tanggal) === 'Hari ini') {
+            return 'Hari ini';
+        }
+
+        if ($tanggal->dayOfWeekIso === 7) {
+            return 'Ahad';
+        }
+
+        return $tanggal->locale('id')->translatedFormat('l');
+    }
+
+    private function waktuTeks(Kegiatan $kegiatan, ?CarbonImmutable $waktuMulai): ?string
+    {
+        if ($waktuMulai !== null) {
+            return JadwalKegiatan::formatWaktu($kegiatan, $waktuMulai);
+        }
+
+        if (is_string($kegiatan->jam) && preg_match('/^([01]?[0-9]|2[0-3]):([0-5][0-9])(?::[0-5][0-9])?$/', trim($kegiatan->jam), $cocok) === 1) {
+            $acuan = now('Asia/Jakarta')->toImmutable()->setTime((int) $cocok[1], (int) $cocok[2]);
+
+            return JadwalKegiatan::formatWaktu($kegiatan, $acuan);
+        }
+
+        if (filled($kegiatan->badal)) {
+            $hasil = JadwalKegiatan::formatWaktu($kegiatan, now('Asia/Jakarta')->toImmutable());
+            if (str_starts_with($hasil, "ba'da ")) {
+                return $hasil;
+            }
+        }
+
+        return null;
+    }
 };
 ?>
 
 @php
-    $lengkung = '<svg aria-hidden="true" viewBox="0 0 16 12" class="mr-2 inline size-[0.8em] align-[-0.05em]" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12V8a6 6 0 0 1 12 0v4"/></svg>';
     $urlGambar = $kegiatan->urlGambar();
-    $kalimatJadwal = JadwalKegiatan::kalimat($kegiatan);
+    $blokTanggal = $this->blokTanggal;
+    $kapan = $this->ringkasanKapan;
+    $pemateri = JadwalKegiatan::pemateri($kegiatan);
+    $tema = filled($kegiatan->tema) ? trim((string) $kegiatan->tema) : null;
+    $tempat = filled($kegiatan->tempat) ? trim((string) $kegiatan->tempat) : null;
+    $urlPeta = JadwalKegiatan::urlPeta($kegiatan);
     $tautanAlbumSah = filled($kegiatan->tautan_album) && str_starts_with(strtolower($kegiatan->tautan_album), 'https://');
 @endphp
 
-<div class="mx-auto max-w-3xl space-y-8">
+<div class="kegiatan-halaman-detail">
     <nav aria-label="Navigasi kembali">
-        <a
-            href="{{ route('kegiatan') }}"
-            wire:navigate
-            class="inline-flex min-h-11 items-center gap-1.5 font-semibold text-neutral-700 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:text-neutral-900 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-        >
-            <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4 7 10l6 6"/></svg>
+        <a href="{{ route('kegiatan') }}" wire:navigate class="kegiatan-kembali">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
             Kegiatan
         </a>
     </nav>
 
-    <article class="space-y-8">
-        <header class="space-y-2">
-            <h1 class="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl [overflow-wrap:anywhere]">
-                {{ $kegiatan->judul }}
-            </h1>
+    <article @class(['kegiatan-detail', 'berposter' => $urlGambar !== null])>
+        <header @class(['kepala-detail', 'tanpa-tanggal' => $blokTanggal === null])>
+            @if ($blokTanggal !== null)
+                <div @class(['tumpuk', 'lalu' => $kapan['sudah_berlangsung']])>
+                    <time datetime="{{ $blokTanggal['iso'] }}">
+                        <span class="h">{{ $blokTanggal['hari'] }}</span>
+                        <b class="angka">{{ $blokTanggal['tanggal'] }}</b>
+                        <span class="b">{{ $blokTanggal['bulan'] }}</span>
+                    </time>
+                </div>
+            @endif
+
+            <div>
+                <p class="jenis">{{ $kegiatan->jenis->label() }}</p>
+                <h1>{{ $kegiatan->judul }}</h1>
+            </div>
+
+            @if ($kapan['utama'] !== '' || $kapan['sekunder'] !== '' || $kapan['sudah_berlangsung'])
+                <div class="kapan">
+                    @if ($kapan['utama'] !== '')
+                        <p class="w angka">{{ $kapan['utama'] }}</p>
+                    @endif
+                    @if ($kapan['sudah_berlangsung'])
+                        <p class="selesai">Sudah berlangsung</p>
+                    @elseif ($kapan['sekunder'] !== '')
+                        <p class="p">{{ $kapan['sekunder'] }}</p>
+                    @endif
+                </div>
+            @endif
         </header>
 
+        @if ($pemateri !== null || $tema !== null || $tempat !== null)
+            <dl class="info">
+                @if ($pemateri !== null)
+                    <div>
+                        <dt>Pemateri</dt>
+                        <dd>{{ $pemateri }}</dd>
+                    </div>
+                @endif
+                @if ($tema !== null)
+                    <div>
+                        <dt>Tema</dt>
+                        <dd>{{ $tema }}</dd>
+                    </div>
+                @endif
+                @if ($tempat !== null)
+                    <div>
+                        <dt>Tempat</dt>
+                        <dd>
+                            <span class="kegiatan-tempat-teks">{{ $tempat }}</span>
+                            @if ($urlPeta !== null)
+                                <a
+                                    href="{{ $urlPeta }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="kegiatan-tautan kegiatan-peta"
+                                >
+                                    Buka di peta<span class="sr-only"> (buka di tab baru)</span>
+                                </a>
+                            @endif
+                        </dd>
+                    </div>
+                @endif
+            </dl>
+        @endif
+
+        <div class="aksi">
+            <button type="button" class="kegiatan-pil">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+                Bagikan
+            </button>
+        </div>
+
+        @if (filled($kegiatan->keterangan))
+            <section class="keterangan" aria-labelledby="keterangan-heading">
+                <h2 id="keterangan-heading">Keterangan</h2>
+                <p class="whitespace-pre-line">{{ $kegiatan->keterangan }}</p>
+            </section>
+        @endif
+
         @if ($urlGambar !== null)
-            <div>
-                <a
-                    href="{{ $urlGambar }}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-block max-w-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-                >
+            <figure class="poster">
+                <a href="{{ $urlGambar }}" target="_blank" rel="noopener noreferrer">
                     <img
                         src="{{ $urlGambar }}"
                         alt=""
                         loading="lazy"
-                        class="block max-h-[80vh] w-auto max-w-full rounded-lg border border-neutral-200 bg-neutral-100 object-contain"
+                        class="kegiatan-poster-gambar"
                     >
                     <span class="sr-only">Buka poster ukuran penuh (buka di tab baru)</span>
                 </a>
-            </div>
+            </figure>
         @endif
 
-        <dl class="divide-y divide-neutral-200 border-y border-neutral-200">
-            <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
-                <dt class="text-sm font-medium text-neutral-600">Jenis</dt>
-                <dd class="mt-1 text-neutral-900 sm:col-span-2 sm:mt-0">{{ $kegiatan->jenis->label() }}</dd>
-            </div>
-            @if ($kalimatJadwal !== '')
-                <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
-                    <dt class="text-sm font-medium text-neutral-600">Jadwal</dt>
-                    <dd class="mt-1 text-neutral-900 sm:col-span-2 sm:mt-0">{{ $kalimatJadwal }}</dd>
-                </div>
-            @endif
-            @if (filled($kegiatan->pemateri))
-                <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
-                    <dt class="text-sm font-medium text-neutral-600">Pemateri</dt>
-                    <dd class="mt-1 text-neutral-900 sm:col-span-2 sm:mt-0">{{ $kegiatan->pemateri }}</dd>
-                </div>
-            @endif
-            @if (filled($kegiatan->tema))
-                <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
-                    <dt class="text-sm font-medium text-neutral-600">Tema</dt>
-                    <dd class="mt-1 text-neutral-900 sm:col-span-2 sm:mt-0">{{ $kegiatan->tema }}</dd>
-                </div>
-            @endif
-            @if (filled($kegiatan->tempat))
-                <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
-                    <dt class="text-sm font-medium text-neutral-600">Tempat</dt>
-                    <dd class="mt-1 text-neutral-900 sm:col-span-2 sm:mt-0">{{ $kegiatan->tempat }}</dd>
-                </div>
-            @endif
-        </dl>
+        @if ($kegiatan->rutin && $this->jadwalBerikutnya !== [])
+            <section class="berikutnya" aria-labelledby="lima-jadwal-heading">
+                <h2 id="lima-jadwal-heading">5 jadwal berikutnya</h2>
 
-        @if (filled($kegiatan->keterangan))
-            <section aria-labelledby="keterangan-heading" class="space-y-3">
-                <h2 id="keterangan-heading" class="text-xl font-bold text-neutral-900">
-                    {!! $lengkung !!}Keterangan
-                </h2>
-                <p class="whitespace-pre-line text-neutral-700 [overflow-wrap:anywhere]">{{ $kegiatan->keterangan }}</p>
-            </section>
-        @endif
-
-        @if ($kegiatan->rutin)
-            <section aria-labelledby="lima-jadwal-heading" class="space-y-4">
-                <h2 id="lima-jadwal-heading" class="text-xl font-bold text-neutral-900">
-                    {!! $lengkung !!}5 jadwal berikutnya
-                </h2>
-
-                @if ($this->jadwalBerikutnya === [])
-                    <p class="border-y border-neutral-200 py-5 text-neutral-600">
-                        Tidak ada jadwal berikutnya.
-                    </p>
-                @else
-                    <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
-                        @foreach ($this->jadwalBerikutnya as $index => $baris)
-                            <li wire:key="berikutnya-{{ $index }}" class="py-3.5">
-                                <div class="flex flex-wrap items-baseline justify-between gap-2">
-                                    <span class="font-semibold text-neutral-900">{{ $baris['tanggal'] }}</span>
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        @if ($baris['apakah_libur'])
-                                            <span class="inline-flex items-center rounded-md border border-neutral-400 bg-white px-2.5 py-0.5 text-sm font-semibold text-neutral-900">
-                                                Libur
-                                            </span>
-                                        @else
-                                            <span class="text-neutral-700 tabular-nums">{{ $baris['waktu'] }}</span>
-                                        @endif
-                                    </div>
-                                </div>
-                                @if ($baris['apakah_libur'] && filled($baris['alasan_libur']))
-                                    <p class="mt-1 text-sm text-neutral-700">
-                                        Alasan Libur: {{ $baris['alasan_libur'] }}
-                                    </p>
+                <ul>
+                    @foreach ($this->jadwalBerikutnya as $index => $baris)
+                        <li
+                            wire:key="berikutnya-{{ $index }}"
+                            @class(['pertama' => $baris['pertama']])
+                        >
+                            <span class="angka">{{ $baris['tanggal'] }}</span>
+                            @if ($baris['apakah_libur'])
+                                <span class="libur">Libur</span>
+                                @if (filled($baris['alasan_libur']))
+                                    <p class="alasan">Alasan: {{ $baris['alasan_libur'] }}</p>
                                 @endif
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
+                            @else
+                                <span class="w angka">{{ $baris['waktu'] }}</span>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
             </section>
         @endif
 
         @if ($tautanAlbumSah)
-            <div class="border-t border-neutral-200 pt-6">
+            <p class="album">
                 <a
                     href="{{ $kegiatan->tautan_album }}"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="inline-flex min-h-11 items-center gap-1.5 font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                    class="kegiatan-tautan"
                 >
-                    <span>Buka album foto</span>
-                    <span class="sr-only">(buka di tab baru)</span>
-                    <svg aria-hidden="true" viewBox="0 0 20 20" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3h6v6M10 10 17 3M17 13v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"/></svg>
+                    Buka album foto<span class="sr-only"> (buka di tab baru)</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
                 </a>
-            </div>
+            </p>
         @endif
     </article>
 </div>

@@ -1972,7 +1972,8 @@ main:has(.jadwal) {
 }
 
 /* Kegiatan */
-main:has(> .kegiatan) {
+main:has(> .kegiatan),
+main:has(.kegiatan-detail) {
     max-width: var(--maks);
     padding-inline: var(--tepi);
     padding-block: 0 28px;
@@ -2331,6 +2332,297 @@ main:has(> .kegiatan) {
     }
 }
 
+.kegiatan-kembali {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    font: 700 0.9rem var(--font-judul);
+    text-decoration: none;
+    color: var(--color-redup);
+}
+
+@media (hover: hover) {
+    .kegiatan-kembali:hover {
+        color: var(--color-teks);
+    }
+}
+
+.kegiatan-kembali svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+}
+
+.kegiatan-pil {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1.5px solid color-mix(in srgb, var(--color-teks) 30%, transparent);
+    background: transparent;
+    color: inherit;
+    font-family: var(--font-judul);
+    font-weight: 700;
+    font-size: 0.9rem;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .kegiatan-pil:hover {
+        background: color-mix(in srgb, var(--color-teks) 8%, transparent);
+    }
+}
+
+.kegiatan-pil svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+}
+
+.kegiatan-detail .kepala-detail {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: start;
+    padding-top: 8px;
+}
+
+.kegiatan-detail .kepala-detail.tanpa-tanggal {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.kegiatan-detail .tumpuk {
+    min-width: 68px;
+    padding: 10px 10px 12px;
+    border: 1.5px solid transparent;
+    border-radius: 14px;
+    background: var(--sorot);
+    text-align: center;
+    line-height: 1;
+}
+
+.kegiatan-detail .tumpuk time {
+    display: block;
+}
+
+.kegiatan-detail .tumpuk .h {
+    display: block;
+    font: 700 0.78rem var(--font-judul);
+}
+
+.kegiatan-detail .tumpuk b {
+    display: block;
+    font: 800 2.4rem / 1 var(--font-judul);
+    font-variant-numeric: tabular-nums;
+    margin-top: 4px;
+}
+
+.kegiatan-detail .tumpuk .b {
+    display: block;
+    font: 700 0.85rem var(--font-judul);
+    margin-top: 2px;
+}
+
+.kegiatan-detail .tumpuk.lalu {
+    background: none;
+    border-color: var(--color-garis);
+}
+
+.kegiatan-detail .tumpuk.lalu b {
+    font-weight: 600;
+}
+
+.kegiatan-detail .jenis {
+    font: 700 0.78rem var(--font-judul);
+    color: var(--color-redup);
+}
+
+.kegiatan-detail .kepala-detail h1 {
+    font: 800 1.6rem / 1.15 var(--font-judul);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    margin-top: 2px;
+}
+
+.kegiatan-detail .kapan {
+    grid-column: 1 / -1;
+    margin-top: 14px;
+}
+
+.kegiatan-detail .kapan .w {
+    font: 700 1.15rem / 1.3 var(--font-judul);
+    font-variant-numeric: tabular-nums;
+}
+
+.kegiatan-detail .kapan .p {
+    color: var(--color-redup);
+    font-size: 0.9rem;
+    margin-top: 2px;
+}
+
+.kegiatan-detail .kapan .selesai {
+    font: 700 0.95rem var(--font-judul);
+    margin-top: 4px;
+}
+
+.kegiatan-detail .info {
+    margin-top: 18px;
+    border-top: 1px solid var(--color-garis);
+}
+
+.kegiatan-detail .info > div {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--color-garis);
+}
+
+.kegiatan-detail .info dt {
+    font-size: 0.85rem;
+    color: var(--color-redup);
+}
+
+.kegiatan-detail .info dd {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.kegiatan-detail .kegiatan-tempat-teks {
+    display: block;
+}
+
+.kegiatan-detail .kegiatan-peta {
+    margin-top: 2px;
+}
+
+.kegiatan-detail .aksi {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.kegiatan-detail .keterangan {
+    margin-top: 24px;
+}
+
+.kegiatan-detail .keterangan h2,
+.kegiatan-detail .berikutnya h2 {
+    font: 700 1.15rem / 1.3 var(--font-judul);
+    margin-bottom: 6px;
+}
+
+.kegiatan-detail .keterangan p {
+    white-space: pre-line;
+    max-width: 62ch;
+    overflow-wrap: anywhere;
+}
+
+.kegiatan-detail .poster {
+    margin-top: 24px;
+}
+
+.kegiatan-detail .poster a {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    border-radius: 14px;
+    text-decoration: none;
+}
+
+.kegiatan-poster-gambar {
+    display: block;
+    max-height: 80vh;
+    width: auto;
+    max-width: 100%;
+    border-radius: 14px;
+    border: 1px solid var(--color-garis);
+    background: var(--color-batu-2);
+    object-fit: contain;
+}
+
+.kegiatan-detail .berikutnya {
+    margin-top: 28px;
+}
+
+.kegiatan-detail .berikutnya ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.kegiatan-detail .berikutnya li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--color-garis);
+    font-weight: 700;
+}
+
+.kegiatan-detail .berikutnya li:first-child {
+    border-top: 0;
+}
+
+.kegiatan-detail .berikutnya li.pertama {
+    background: var(--sorot);
+    border-radius: 14px;
+    margin-inline: -10px;
+    padding-inline: 10px;
+    border-top-color: transparent;
+}
+
+.kegiatan-detail .berikutnya li.pertama + li {
+    border-top-color: transparent;
+}
+
+.kegiatan-detail .berikutnya .w {
+    font-family: var(--font-judul);
+    font-variant-numeric: tabular-nums;
+}
+
+.kegiatan-detail .berikutnya .libur {
+    font: 800 1rem var(--font-judul);
+}
+
+.kegiatan-detail .berikutnya .alasan {
+    flex-basis: 100%;
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--color-redup);
+    margin-top: 0;
+    overflow-wrap: anywhere;
+}
+
+.kegiatan-detail .album {
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-garis);
+}
+
+@media (min-width: 720px) {
+    .kegiatan-detail .kepala-detail h1 {
+        font-size: 2rem;
+    }
+
+    .kegiatan-detail .tumpuk {
+        min-width: 80px;
+    }
+
+    .kegiatan-detail .tumpuk b {
+        font-size: 2.8rem;
+    }
+}
+
 @media (min-width: 1080px) {
     .kegiatan-pilih-wadah {
         display: none;
@@ -2369,6 +2661,33 @@ main:has(> .kegiatan) {
 
     .kegiatan-kelompok {
         break-inside: avoid;
+    }
+
+    .kegiatan-detail.berposter {
+        display: grid;
+        grid-template-columns: minmax(300px, 1fr) 1.4fr;
+        column-gap: 56px;
+        align-items: start;
+    }
+
+    .kegiatan-detail.berposter > :not(.poster) {
+        grid-column: 2;
+    }
+
+    .kegiatan-detail.berposter .poster {
+        grid-column: 1;
+        grid-row: 1 / span 9;
+        position: sticky;
+        top: 20px;
+        margin-top: 8px;
+    }
+
+    .kegiatan-detail.berposter .poster a {
+        width: 100%;
+    }
+
+    .kegiatan-detail:not(.berposter) {
+        max-width: 760px;
     }
 }
 
