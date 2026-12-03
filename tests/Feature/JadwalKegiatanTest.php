@@ -955,4 +955,282 @@ class JadwalKegiatanTest extends TestCase
                 return true;
             });
     }
+
+    public function test_agenda_ringkas_menyembunyikan_rutin_pekanan_kecuali_libur(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-03 10:00:00', 'Asia/Jakarta'));
+
+        $rutinPekanan = Kegiatan::factory()->rutin([1, 3])->create([
+            'judul' => 'TPQ Anak',
+            'mulai' => '2026-12-01',
+            'jam' => null,
+            'badal' => 'ashar',
+            'tampil' => true,
+        ]);
+
+        Kegiatan::factory()->rutin([7], [2, 4])->create([
+            'judul' => 'Kajian Ahad Pagi',
+            'mulai' => '2026-12-01',
+            'jam' => null,
+            'badal' => 'subuh',
+            'tampil' => true,
+        ]);
+
+        Kegiatan::factory()->create([
+            'judul' => 'Bakti Sosial Kampung Lontar',
+            'rutin' => false,
+            'mulai' => '2026-12-20',
+            'jam' => '08:00',
+            'badal' => null,
+            'tampil' => true,
+        ]);
+
+        KegiatanLibur::create([
+            'kegiatan_id' => $rutinPekanan->id,
+            'tanggal' => '2026-12-09',
+            'alasan' => 'Pengurus rapat',
+        ]);
+
+        $agenda = JadwalKegiatan::agenda();
+
+        $this->assertSame(
+            [
+                ['TPQ Anak', '2026-12-09', 'Pengurus rapat'],
+                ['Kajian Ahad Pagi', '2026-12-13', null],
+                ['Bakti Sosial Kampung Lontar', '2026-12-20', null],
+                ['Kajian Ahad Pagi', '2026-12-27', null],
+            ],
+            $agenda->map(fn (JadwalItem $item): array => [
+                $item->kegiatan->judul,
+                $item->mulai->format('Y-m-d'),
+                $item->libur?->alasan,
+            ])->all(),
+        );
+        $this->assertNotNull($agenda[0]->libur);
+    }
+
+    public function test_agenda_memotong_jumlah_sesudah_penyaringan(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-03 10:00:00', 'Asia/Jakarta'));
+
+        foreach (['19:00', '19:30', '20:00'] as $indeks => $jam) {
+            Kegiatan::factory()->rutin([1, 2, 3, 4, 5, 6, 7])->create([
+                'judul' => 'Rutin Harian '.($indeks + 1),
+                'mulai' => '2026-12-01',
+                'jam' => $jam,
+                'badal' => null,
+                'tampil' => true,
+            ]);
+        }
+
+        $sekali = Kegiatan::factory()->create([
+            'judul' => 'Tabligh Hari Ke-25',
+            'rutin' => false,
+            'mulai' => '2026-12-28',
+            'jam' => '08:00',
+            'badal' => null,
+            'tampil' => true,
+        ]);
+
+        // Tanpa penyaringan lebih dulu, 60 slot habis oleh rutin harian sebelum hari ke-25.
+        $this->assertCount(60, JadwalKegiatan::terdekat(30, 60));
+        $this->assertFalse(
+            JadwalKegiatan::terdekat(30, 60)->contains(fn (JadwalItem $item): bool => $item->kegiatan->is($sekali)),
+        );
+
+        $agenda = JadwalKegiatan::agenda();
+
+        $this->assertCount(1, $agenda);
+        $this->assertTrue($agenda[0]->kegiatan->is($sekali));
+        $this->assertSame('2026-12-28 08:00', $agenda[0]->mulai->format('Y-m-d H:i'));
+    }
+
+    public function test_rutin_urut_kemunculan_berikutnya(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-03 10:00:00', 'Asia/Jakarta'));
+
+        $jumat = Kegiatan::factory()->rutin([5])->create([
+            'judul' => 'Kajian Jumat Maghrib',
+            'mulai' => '2026-12-01',
+            'jam' => '18:30',
+            'badal' => null,
+        ]);
+
+        $senin = Kegiatan::factory()->rutin([1])->create([
+            'judul' => 'TPQ Senin',
+            'mulai' => '2026-12-01',
+            'jam' => '15:30',
+            'badal' => null,
+        ]);
+
+        $ahadPekanDua = Kegiatan::factory()->rutin([7], [2])->create([
+            'judul' => 'Kajian Ahad Pekan Kedua',
+            'mulai' => '2026-12-01',
+            'jam' => null,
+            'badal' => 'subuh',
+        ]);
+
+        $tanpaJadwal = Kegiatan::factory()->rutin([7])->create([
+            'judul' => 'Kajian Ahad Hanya Libur',
+            'mulai' => '2026-11-01',
+            'sampai' => '2026-12-06',
+            'jam' => '05:30',
+            'badal' => null,
+        ]);
+
+        KegiatanLibur::create([
+            'kegiatan_id' => $tanpaJadwal->id,
+            'tanggal' => '2026-12-06',
+            'alasan' => 'Libur terakhir',
+        ]);
+
+        $terurut = JadwalKegiatan::urutRutin(collect([$tanpaJadwal, $ahadPekanDua, $senin, $jumat]));
+
+        $this->assertSame(
+            [$jumat->id, $senin->id, $ahadPekanDua->id, $tanpaJadwal->id],
+            $terurut->pluck('id')->all(),
+        );
+
+        // Waktu sama -> urut menurut judul, lalu id.
+        $seninBeta = Kegiatan::factory()->rutin([1])->create([
+            'judul' => 'Beta Senin',
+            'mulai' => '2026-12-01',
+            'jam' => '15:30',
+            'badal' => null,
+        ]);
+        $seninAlfaPertama = Kegiatan::factory()->rutin([1])->create([
+            'judul' => 'Alfa Senin',
+            'mulai' => '2026-12-01',
+            'jam' => '15:30',
+            'badal' => null,
+        ]);
+        $seninAlfaKedua = Kegiatan::factory()->rutin([1])->create([
+            'judul' => 'Alfa Senin',
+            'mulai' => '2026-12-01',
+            'jam' => '15:30',
+            'badal' => null,
+        ]);
+
+        $terurutSeri = JadwalKegiatan::urutRutin(collect([$seninBeta, $seninAlfaKedua, $seninAlfaPertama]));
+
+        $this->assertSame(
+            [$seninAlfaPertama->id, $seninAlfaKedua->id, $seninBeta->id],
+            $terurutSeri->pluck('id')->all(),
+        );
+    }
+
+    public function test_pola_hari_tanpa_waktu(): void
+    {
+        $this->assertSame(
+            'Setiap Ahad',
+            JadwalKegiatan::polaHari(new Kegiatan([
+                'rutin' => true,
+                'hari' => [7],
+                'pekan' => null,
+                'badal' => 'subuh',
+            ])),
+        );
+
+        $this->assertSame(
+            'Ahad pekan ke-2 dan ke-4',
+            JadwalKegiatan::polaHari(new Kegiatan([
+                'rutin' => true,
+                'hari' => [7],
+                'pekan' => [2, 4],
+                'badal' => 'subuh',
+            ])),
+        );
+
+        $this->assertSame(
+            'Setiap hari',
+            JadwalKegiatan::polaHari(new Kegiatan([
+                'rutin' => true,
+                'hari' => [1, 2, 3, 4, 5, 6, 7],
+                'pekan' => null,
+                'badal' => 'isya',
+            ])),
+        );
+
+        $denganSampai = new Kegiatan([
+            'rutin' => true,
+            'hari' => [1, 3],
+            'pekan' => null,
+            'jam' => '15:30',
+            'sampai' => '2026-10-28',
+        ]);
+
+        $this->assertSame(
+            'Setiap Senin dan Rabu sampai 28 Oktober 2026',
+            JadwalKegiatan::polaHari($denganSampai),
+        );
+        $this->assertSame(
+            'Setiap Senin dan Rabu pukul 15:30 sampai 28 Oktober 2026',
+            JadwalKegiatan::kalimat($denganSampai),
+        );
+
+        $this->assertSame(
+            '',
+            JadwalKegiatan::polaHari(new Kegiatan([
+                'rutin' => false,
+                'mulai' => '2026-12-20',
+                'jam' => '08:00',
+            ])),
+        );
+
+        $this->assertSame('', JadwalKegiatan::polaHari(new Kegiatan(['rutin' => true, 'hari' => []])));
+        $this->assertSame('', JadwalKegiatan::polaHari(new Kegiatan(['rutin' => true, 'hari' => [7], 'pekan' => []])));
+    }
+
+    public function test_helper_baris_kegiatan(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-03 10:00:00', 'Asia/Jakarta'));
+
+        $this->assertSame(
+            'Kajian Fiqih: Bab Thaharah',
+            JadwalKegiatan::judulDenganTema(new Kegiatan(['judul' => ' Kajian Fiqih ', 'tema' => ' Bab Thaharah '])),
+        );
+        $this->assertSame(
+            'Kajian Subuh',
+            JadwalKegiatan::judulDenganTema(new Kegiatan(['judul' => 'Kajian Subuh', 'tema' => null])),
+        );
+        $this->assertSame(
+            'Kajian Subuh',
+            JadwalKegiatan::judulDenganTema(new Kegiatan(['judul' => 'Kajian Subuh', 'tema' => '   '])),
+        );
+
+        $this->assertSame(
+            'Ustadz Ahmad',
+            JadwalKegiatan::pemateri(new Kegiatan(['pemateri' => ' Ustadz Ahmad '])),
+        );
+        $this->assertNull(JadwalKegiatan::pemateri(new Kegiatan(['pemateri' => null])));
+        $this->assertNull(JadwalKegiatan::pemateri(new Kegiatan(['pemateri' => '   '])));
+
+        $this->assertNull(JadwalKegiatan::tempatLuarMasjid(new Kegiatan(['tempat' => null])));
+        $this->assertNull(JadwalKegiatan::tempatLuarMasjid(new Kegiatan(['tempat' => '   '])));
+        $this->assertNull(JadwalKegiatan::tempatLuarMasjid(new Kegiatan(['tempat' => 'Masjid Bukit Palma'])));
+        $this->assertNull(JadwalKegiatan::tempatLuarMasjid(new Kegiatan(['tempat' => '  masjid bukit palma  '])));
+        $this->assertSame(
+            'Balai RW 05 Kelurahan Lontar',
+            JadwalKegiatan::tempatLuarMasjid(new Kegiatan(['tempat' => ' Balai RW 05 Kelurahan Lontar '])),
+        );
+
+        $this->assertSame('Hari ini', JadwalKegiatan::awalanHari(CarbonImmutable::parse('2026-12-03 18:30', 'Asia/Jakarta')));
+        $this->assertSame('Besok', JadwalKegiatan::awalanHari(CarbonImmutable::parse('2026-12-04 05:30', 'Asia/Jakarta')));
+        $this->assertNull(JadwalKegiatan::awalanHari(CarbonImmutable::parse('2026-12-05 08:00', 'Asia/Jakarta')));
+        $this->assertNull(JadwalKegiatan::awalanHari(CarbonImmutable::parse('2026-12-02 23:30', 'Asia/Jakarta')));
+
+        $this->assertSame('Surabaya', config('masjid.kota'));
+        $this->assertSame(
+            'https://www.google.com/maps/search/?api=1&query=Balai%20RW%2005%20Kelurahan%20Lontar%2C%20Surabaya',
+            JadwalKegiatan::urlPeta(new Kegiatan(['tempat' => ' Balai RW 05 Kelurahan Lontar '])),
+        );
+        $this->assertNull(JadwalKegiatan::urlPeta(new Kegiatan(['tempat' => 'Masjid Bukit Palma'])));
+        $this->assertNull(JadwalKegiatan::urlPeta(new Kegiatan(['tempat' => ''])));
+
+        config(['masjid.kota' => 'Sidoarjo']);
+        $this->assertSame(
+            'https://www.google.com/maps/search/?api=1&query=Balai%20RW%2005%2C%20Sidoarjo',
+            JadwalKegiatan::urlPeta(new Kegiatan(['tempat' => 'Balai RW 05'])),
+        );
+    }
 }
