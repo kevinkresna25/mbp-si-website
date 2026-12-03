@@ -264,3 +264,25 @@ Grotesk), isi Atkinson; tanpa ikon lengkung di judul bagian.
 - Task 6: SELESAI | commit 088acf7 | `sh scripts/vm-test.sh` → JS: tests 69, pass 69, fail 0, skipped 0; PHP: Tests: 1007 passed (13872 assertions), 0 failed, 0 skipped (Duration: 78.10s); Pint: PASS 338 files; `sh scripts/vm-test.sh --js` → tests 69, pass 69, fail 0, skipped 0 | verifikasi suite penuh pada HEAD `088acf7` (cocok dengan SHA VM); tidak ada perubahan kode; catatan: `scripts/vm-test.sh` tidak menjalankan `npm run build` (aset Vite dibangun di image deploy sesuai `tests/TestCase.php:15`)
 
 ## Review
+
+- R1 (Kecil): `.kegiatan-pil` (`resources/css/app.css` bagian Kegiatan) menyalin `.jadwal-pil` (`app.css` sekitar baris 1594–1625),
+  melanggar "satu pola komponen" (CLAUDE.md). → Satukan jadi satu kelas `.pil` dengan nilai `.kegiatan-pil` (gap 8px, padding
+  0 16px, font 700 0.9rem `--font-judul`, min-height 44px, border 1.5px `color-mix(... teks 30%)`), hover hanya di
+  `@media (hover: hover)`, `svg` 18px, dan varian `[aria-disabled='true']` dari `.jadwal-pil`. Ganti semua pemakaian di
+  `resources/views/pages/jadwal-sholat.blade.php` dan `kegiatan-detail.blade.php` (juga selektor lain yang menyebut `.jadwal-pil`,
+  mis. aturan cetak); hapus kedua blok lama. Tes yang mencari `jadwal-pil`/`kegiatan-pil` disesuaikan ke `pil`.
+  Verifikasi: `sh scripts/vm-test.sh --filter "KontenPublikTest|JadwalSholat"` | status: terbuka
+- R2 (Kecil): `.kegiatan-bagian .meta` + `.meta .pemateri` (app.css bagian Kegiatan) mengulang `.baris-meta` + `.baris-meta .pemateri`
+  milik Beranda (app.css sekitar baris 988–1000). → Pakai kelas `baris-meta` di `<p class="meta">` halaman `kegiatan.blade.php`
+  (agenda, rutin, sudah lewat) bila tampilannya sama, dan hapus aturan duplikat; bila ada beda yang disengaja (mis. pemisah `· `
+  lewat `::before`), pertahankan hanya selisihnya sebagai aturan tambahan di atas `.baris-meta`. Jangan ubah tampilan Beranda.
+  Sesuaikan tes yang mencari `class="meta"`. Verifikasi: `sh scripts/vm-test.sh --filter "KontenPublikTest|BerandaTest"` | status: terbuka
+- R3 (Kecil): sisa utilitas Tailwind di halaman berbasis CSS biasa: `kegiatan-detail.blade.php` `whitespace-pre-line` (sudah diatur
+  CSS, mubazir) dan `kegiatan.blade.php` `scroll-mt-6`; serta angka ajaib `scroll-padding-block: 84px 84px`. → Hapus
+  `whitespace-pre-line`; pindahkan `scroll-mt-6` ke aturan CSS bagian Kegiatan (`scroll-margin-top: 1.5rem` pada elemen yang sama);
+  ganti `84px 84px` dengan `calc(var(--tinggi-bilah) + 12px)` untuk kedua sisi. Verifikasi: `sh scripts/vm-test.sh --filter KontenPublikTest` | status: terbuka
+- R4 (Kecil): agenda kosong padahal ada Kegiatan rutin (mis. semua rutin pekanan, yang sengaja tidak masuk agenda ringkas) → di HP
+  tab Agenda (bawaan) hanya berisi "Belum ada kegiatan dalam 30 hari ke depan." tanpa petunjuk. → Bila agenda kosong **dan** ada
+  Kegiatan rutin, tambahkan sesudah kalimat itu tautan `Lihat kegiatan rutin` ke `?bagian=rutin#kegiatan-rutin-heading`
+  (`wire:navigate` tidak dipakai agar tab JS/anchor bekerja biasa; boleh `<a href>` biasa). Tes dulu di `KontenPublikTest`: rutin pekanan
+  saja → tautan ada; tanpa Kegiatan sama sekali → tautan tidak ada. Verifikasi: `sh scripts/vm-test.sh --filter KontenPublikTest` | status: terbuka
