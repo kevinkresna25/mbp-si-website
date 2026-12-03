@@ -213,13 +213,36 @@ new class extends Component
         return null;
     }
 
-    public function tempatAtauPemateri(Kegiatan $kegiatan): ?string
+    public function judulKegiatan(Kegiatan $kegiatan): string
     {
-        if (filled($kegiatan->tempat)) {
-            return $kegiatan->tempat;
+        $judul = trim($kegiatan->judul);
+        $tema = trim((string) $kegiatan->tema);
+
+        return $tema !== '' ? "{$judul}: {$tema}" : $judul;
+    }
+
+    public function pemateriKegiatan(Kegiatan $kegiatan): ?string
+    {
+        $pemateri = trim((string) $kegiatan->pemateri);
+
+        return $pemateri !== '' ? $pemateri : null;
+    }
+
+    public function tempatKegiatan(Kegiatan $kegiatan): ?string
+    {
+        $tempat = trim((string) $kegiatan->tempat);
+
+        if ($tempat === '') {
+            return null;
         }
 
-        return filled($kegiatan->pemateri) ? $kegiatan->pemateri : null;
+        $namaMasjid = trim((string) config('masjid.nama'));
+
+        if ($namaMasjid !== '' && mb_strtolower($tempat, 'UTF-8') === mb_strtolower($namaMasjid, 'UTF-8')) {
+            return null;
+        }
+
+        return $tempat;
     }
 
     /**
@@ -288,7 +311,8 @@ new class extends Component
                                 $kegiatan = $item->kegiatan;
                                 $mulai = $item->mulai->setTimezone('Asia/Jakarta');
                                 $awalanHari = $this->awalanHariKegiatan($mulai);
-                                $tambahan = $this->tempatAtauPemateri($kegiatan);
+                                $pemateri = $this->pemateriKegiatan($kegiatan);
+                                $tempat = $this->tempatKegiatan($kegiatan);
                             @endphp
                             <a
                                 href="{{ route('kegiatan.detail', $kegiatan) }}"
@@ -301,7 +325,7 @@ new class extends Component
                                     <span>{{ $mulai->locale('id')->translatedFormat('D') }}</span>
                                 </div>
                                 <div>
-                                    <h3>{{ $kegiatan->judul }}</h3>
+                                    <h3>{{ $this->judulKegiatan($kegiatan) }}</h3>
                                     <p class="baris-meta">
                                         @if ($awalanHari !== null)
                                             <span>{{ $awalanHari }}</span>
@@ -312,9 +336,13 @@ new class extends Component
                                         @else
                                             <span class="angka">{{ JadwalKegiatan::formatWaktu($kegiatan, $mulai) }}</span>
                                         @endif
-                                        @if ($tambahan !== null)
+                                        @if ($pemateri !== null)
                                             <span aria-hidden="true"> · </span>
-                                            <span>{{ $tambahan }}</span>
+                                            <span class="pemateri">{{ $pemateri }}</span>
+                                        @endif
+                                        @if ($tempat !== null)
+                                            <span aria-hidden="true"> · </span>
+                                            <span>{{ $tempat }}</span>
                                         @endif
                                     </p>
                                     @if ($item->libur !== null && filled($item->libur->alasan))
@@ -337,24 +365,45 @@ new class extends Component
                             @php
                                 $waktuKabar = $kabar->created_at?->setTimezone('Asia/Jakarta');
                             @endphp
-                            <a
-                                href="{{ route('kabar.detail', $kabar) }}"
-                                wire:navigate
-                                wire:key="beranda-kabar-{{ $kabar->id }}"
-                                class="baris"
-                            >
-                                <div class="tgl">
+                            @if ($loop->first && filled($kabar->gambar))
+                                <a
+                                    href="{{ route('kabar.detail', $kabar) }}"
+                                    wire:navigate
+                                    wire:key="beranda-kabar-{{ $kabar->id }}"
+                                    class="sorotan"
+                                >
+                                    <img
+                                        src="{{ route('kabar.gambar', $kabar) }}"
+                                        alt=""
+                                        loading="lazy"
+                                    >
                                     @if ($waktuKabar !== null)
-                                        <time datetime="{{ $waktuKabar->toIso8601String() }}">
-                                            <b>{{ $waktuKabar->format('d') }}</b>
-                                            <span>{{ $waktuKabar->locale('id')->translatedFormat('M') }}</span>
-                                        </time>
+                                        <span class="meta">
+                                            <time datetime="{{ $waktuKabar->toIso8601String() }}">{{ $waktuKabar->locale('id')->translatedFormat('j F Y') }}</time>
+                                        </span>
                                     @endif
-                                </div>
-                                <div>
                                     <h3>{{ $kabar->judul }}</h3>
-                                </div>
-                            </a>
+                                </a>
+                            @else
+                                <a
+                                    href="{{ route('kabar.detail', $kabar) }}"
+                                    wire:navigate
+                                    wire:key="beranda-kabar-{{ $kabar->id }}"
+                                    class="baris"
+                                >
+                                    <div class="tgl">
+                                        @if ($waktuKabar !== null)
+                                            <time datetime="{{ $waktuKabar->toIso8601String() }}">
+                                                <b>{{ $waktuKabar->format('d') }}</b>
+                                                <span>{{ $waktuKabar->locale('id')->translatedFormat('M') }}</span>
+                                            </time>
+                                        @endif
+                                    </div>
+                                    <div>
+                                        <h3>{{ $kabar->judul }}</h3>
+                                    </div>
+                                </a>
+                            @endif
                         @endforeach
                     </section>
                 @endif
