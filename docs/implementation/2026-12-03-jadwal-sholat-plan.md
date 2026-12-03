@@ -228,6 +228,7 @@ batu hanya `--color-emas-teks`, `--color-emas`/`--color-emas-terang` hanya untuk
 
 - Task 1: SELESAI | commit f49552b | `sh scripts/vm-test.sh --filter "JadwalSholatPageTest|JadwalKegiatan|Kegiatan"` → Tests: 60 passed (935 assertions) | merah dulu (commit 0f10a7b): 2 failed (`Setiap Ahad ba'da Dzuhur` vs `Zuhur` dan ringkasan PengaturanJadwalSholat belum memakai Zuhur/Asar); `tests/Feature/JadwalSholatPageTest.php:211,231` disesuaikan ke Zuhur/Asar; `git grep -n -E "Dzuhur|Ashar" app resources/views` nihil
 - Task 2: SELESAI | commit fcf0767 | `sh scripts/vm-test.sh --js` → tests 36, pass 36, fail 0; `sh scripts/vm-test.sh --filter "PublicPagesTest|BerandaTest"` → Tests: 46 passed (558 assertions) | merah dulu (commit 6252c7e): JS 3 fail (`ERR_MODULE_NOT_FOUND` untuk `lantai.js` + 2 asersi `destroy()` pada `resources/js/atap-sujud.test.js:408-443` yang dibalik karena perilaku sengaja diubah) dan PHP 1 failed (`data-jadwal=` belum ada di layout)
+- Task 3: SELESAI | commit a712052 | `sh scripts/vm-test.sh --filter "JadwalSholatPageTest|PublicPagesTest|RuteInggrisTest"` → Tests: 48 passed (684 assertions) | merah dulu (commit 7d98903): 5 failed (`<h1>Jadwal Sholat</h1>`, strip 7 hari, `Dzuhur` masih tampil, `#judul-bulan`, dan tombol/baris rinci belum ada); `tests/Feature/JadwalSholatPageTest.php:47,58` disesuaikan ke Zuhur/Asar dan `<table aria-labelledby="judul-bulan"`; `git grep -n -E "Dzuhur|Ashar" resources/views/pages/⚡jadwal-sholat.blade.php` nihil
 
 ## Review
 
