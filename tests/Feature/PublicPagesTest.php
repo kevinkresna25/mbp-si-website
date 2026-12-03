@@ -8,6 +8,9 @@ use App\Models\Kabar;
 use App\Models\Kegiatan;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\JadwalSholat;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,6 +19,13 @@ use Tests\TestCase;
 class PublicPagesTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
 
     public function test_beranda_shows_masjid_name(): void
     {
@@ -408,6 +418,39 @@ class PublicPagesTest extends TestCase
             '/^\s*\.sedekah\s+:focus-visible\s*\{[^}]*outline-color:\s*var\(--pita-tautan\)\s*;/m',
             $css,
         );
+    }
+
+    public function test_halaman_publik_memuat_data_jadwal_pada_body(): void
+    {
+        $hari = CarbonImmutable::parse('2026-12-03 10:00', 'Asia/Jakarta');
+        Carbon::setTestNow($hari);
+
+        $jadwal = JadwalSholat::hari($hari);
+        $diharapkan = [
+            'subuh' => $jadwal['subuh'],
+            'terbit' => $jadwal['terbit'],
+            'zuhur' => $jadwal['dzuhur'],
+            'asar' => $jadwal['ashar'],
+            'maghrib' => $jadwal['maghrib'],
+            'isya' => $jadwal['isya'],
+        ];
+
+        foreach (['/prayer-times', '/contact'] as $url) {
+            $response = $this->get($url);
+            $response->assertOk();
+            $response->assertSee('data-jadwal=', false);
+
+            $dom = new DOMDocument;
+            $dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+            $xpath = new DOMXPath($dom);
+            $body = $xpath->query('//body')->item(0);
+
+            $this->assertNotNull($body, "Elemen body tidak ditemukan di {$url}.");
+            $mentah = $body->attributes?->getNamedItem('data-jadwal')?->nodeValue;
+            $this->assertIsString($mentah, "Atribut data-jadwal tidak ditemukan di {$url}.");
+            $this->assertStringContainsString($jadwal['subuh'], $mentah);
+            $this->assertSame($diharapkan, json_decode($mentah, true, 512, JSON_THROW_ON_ERROR));
+        }
     }
 
     /**

@@ -405,7 +405,7 @@ test('terapkanLangit memasang --lantai pada document.documentElement sesuai warn
     });
 });
 
-test('destroy menghapus --lantai dari document.documentElement dengan removeProperty', () => {
+test('destroy mempertahankan --lantai pada document.documentElement tanpa memanggil removeProperty', () => {
     const propertiDihapus = [];
 
     denganDom('', () => {
@@ -427,18 +427,17 @@ test('destroy menghapus --lantai dari document.documentElement dengan removeProp
         rootStyle.setProperty('--lantai', '#cdc7be');
         komponen.destroy();
 
-        assert.deepEqual(propertiDihapus, ['--lantai']);
-        assert.equal('--lantai' in rootStyle, false);
-        assert.equal(rootStyle['--lantai'], undefined);
+        assert.deepEqual(propertiDihapus, []);
+        assert.equal(rootStyle['--lantai'], '#cdc7be');
     });
 });
 
-test('init memasang --lantai dan destroy membersihkannya saat meninggalkan Beranda', () => {
+test('init memasang --lantai dan destroy mempertahankannya saat meninggalkan Beranda', () => {
     const hasil = jalankanBeranda({ search: '?jam=21:30', jumat: false });
     const n = 21 * 60 + 30;
     const alt = tinggiMatahari(n, JADWAL);
     const diharapkan = warnaLantai(alt, warnaLangit(alt, false));
 
     assert.equal(hasil.lantaiSaatAktif, diharapkan);
-    assert.equal(hasil.lantaiSesudahDestroy, undefined);
+    assert.equal(hasil.lantaiSesudahDestroy, diharapkan);
 });
