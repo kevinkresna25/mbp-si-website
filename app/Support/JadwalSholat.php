@@ -67,6 +67,25 @@ class JadwalSholat
     }
 
     /**
+     * Memetakan tujuh waktu harian dari hari() ke kunci jadwal untuk JS (zuhur/asar).
+     *
+     * @param  array{imsak: string, subuh: string, terbit: string, dzuhur: string, ashar: string, maghrib: string, isya: string}  $jadwal
+     * @return array{imsak: string, subuh: string, terbit: string, zuhur: string, asar: string, maghrib: string, isya: string}
+     */
+    public static function untukJs(array $jadwal): array
+    {
+        return [
+            'imsak' => $jadwal['imsak'],
+            'subuh' => $jadwal['subuh'],
+            'terbit' => $jadwal['terbit'],
+            'zuhur' => $jadwal['dzuhur'],
+            'asar' => $jadwal['ashar'],
+            'maghrib' => $jadwal['maghrib'],
+            'isya' => $jadwal['isya'],
+        ];
+    }
+
+    /**
      * @return array<string, int>
      */
     private static function koreksi(): array

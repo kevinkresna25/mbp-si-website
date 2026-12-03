@@ -146,15 +146,7 @@ new #[Title('Jadwal Sholat')] class extends Component
             'hari' => array_map(
                 static fn (array $hari): array => [
                     'tanggal' => $hari['tanggal'],
-                    'jadwal' => [
-                        'imsak' => $hari['jadwal']['imsak'],
-                        'subuh' => $hari['jadwal']['subuh'],
-                        'terbit' => $hari['jadwal']['terbit'],
-                        'zuhur' => $hari['jadwal']['dzuhur'],
-                        'asar' => $hari['jadwal']['ashar'],
-                        'maghrib' => $hari['jadwal']['maghrib'],
-                        'isya' => $hari['jadwal']['isya'],
-                    ],
+                    'jadwal' => JadwalSholat::untukJs($hari['jadwal']),
                 ],
                 $this->tujuhHari,
             ),

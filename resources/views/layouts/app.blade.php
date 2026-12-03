@@ -1,14 +1,6 @@
 @php
     $alamatMasjid = \App\Support\ProfilMasjid::ambil()['alamat'];
-    $jadwalHariIni = \App\Support\JadwalSholat::hari(now('Asia/Jakarta')->toImmutable());
-    $jadwalLantai = [
-        'subuh' => $jadwalHariIni['subuh'],
-        'terbit' => $jadwalHariIni['terbit'],
-        'zuhur' => $jadwalHariIni['dzuhur'],
-        'asar' => $jadwalHariIni['ashar'],
-        'maghrib' => $jadwalHariIni['maghrib'],
-        'isya' => $jadwalHariIni['isya'],
-    ];
+    $jadwalLantai = \App\Support\JadwalSholat::untukJs(\App\Support\JadwalSholat::hari(now('Asia/Jakarta')->toImmutable()));
 @endphp
 <!DOCTYPE html>
 <html lang="id">

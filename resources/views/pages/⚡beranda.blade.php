@@ -119,22 +119,13 @@ new class extends Component
     }
 
     /**
-     * @return array{jadwal: array{subuh: string, terbit: string, zuhur: string, asar: string, maghrib: string, isya: string}, subuhBesok: string, jumat: bool, tanggal: string}
+     * @return array{jadwal: array{imsak: string, subuh: string, terbit: string, zuhur: string, asar: string, maghrib: string, isya: string}, subuhBesok: string, jumat: bool, tanggal: string}
      */
     #[Computed]
     public function dataLangit(): array
     {
-        $jadwal = $this->jadwalHariIni;
-
         return [
-            'jadwal' => [
-                'subuh' => $jadwal['subuh'],
-                'terbit' => $jadwal['terbit'],
-                'zuhur' => $jadwal['dzuhur'],
-                'asar' => $jadwal['ashar'],
-                'maghrib' => $jadwal['maghrib'],
-                'isya' => $jadwal['isya'],
-            ],
+            'jadwal' => JadwalSholat::untukJs($this->jadwalHariIni),
             'subuhBesok' => $this->subuhBesok['jam'],
             'jumat' => $this->sekarang->isFriday(),
             'tanggal' => $this->sekarang->format('Y-m-d'),
