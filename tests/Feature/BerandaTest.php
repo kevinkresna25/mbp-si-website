@@ -778,7 +778,7 @@ class BerandaTest extends TestCase
                 $hariIni->judul,
                 'Hari ini',
                 '18.30',
-                'Masjid Bukit Palma',
+                'Ustadz Ahmad',
                 '26',
                 'Kam',
                 $besok->judul,
@@ -1043,6 +1043,161 @@ class BerandaTest extends TestCase
         $this->assertStringContainsString('<span class="status">Libur</span>', $bagianKegiatan[1]);
         $this->assertStringNotContainsString('<b>04</b>', $bagianKegiatan[1]);
         $this->assertStringNotContainsString('18.30', $bagianKegiatan[1]);
+    }
+
+    public function test_kegiatan_beranda_menampilkan_pemateri_menyembunyikan_nama_masjid_dan_menggabungkan_tema(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        Kegiatan::factory()->create([
+            'judul' => 'Kajian Fiqih Muamalah',
+            'tema' => 'Jual Beli Online',
+            'pemateri' => 'Ust. Ahmad Fauzi',
+            'tempat' => 'Masjid Bukit Palma',
+            'mulai' => '2026-11-25',
+            'jam' => '18:30',
+            'tampil' => true,
+        ]);
+
+        Kegiatan::factory()->create([
+            'judul' => 'Kajian Subuh',
+            'tema' => null,
+            'pemateri' => 'Ust. Hasan Basri',
+            'tempat' => ' masjid bukit palma ',
+            'mulai' => '2026-11-26',
+            'jam' => '05:30',
+            'tampil' => true,
+        ]);
+
+        Kegiatan::factory()->create([
+            'judul' => 'Kerja Bakti Warga',
+            'jenis' => JenisKegiatan::Sosial,
+            'tema' => '',
+            'pemateri' => 'Pak RT',
+            'tempat' => 'Aula RW 05',
+            'mulai' => '2026-11-27',
+            'jam' => '08:00',
+            'tampil' => true,
+        ]);
+
+        $response = $this->get('/');
+        $response->assertOk();
+
+        $bagianKegiatan = $this->ambilBagianKegiatan($response->getContent());
+
+        $this->assertStringContainsString('<h3>Kajian Fiqih Muamalah: Jual Beli Online</h3>', $bagianKegiatan);
+        $this->assertStringContainsString('<h3>Kajian Subuh</h3>', $bagianKegiatan);
+        $this->assertStringContainsString('<h3>Kerja Bakti Warga</h3>', $bagianKegiatan);
+
+        $this->assertStringContainsString('<span class="pemateri">Ust. Ahmad Fauzi</span>', $bagianKegiatan);
+        $this->assertStringContainsString('<span class="pemateri">Ust. Hasan Basri</span>', $bagianKegiatan);
+        $this->assertStringContainsString('<span class="pemateri">Pak RT</span>', $bagianKegiatan);
+
+        $this->assertStringNotContainsString('masjid bukit palma', mb_strtolower($bagianKegiatan, 'UTF-8'));
+        $this->assertMatchesRegularExpression(
+            '/<span class="pemateri">Pak RT<\/span>.*?Aula RW 05/s',
+            $bagianKegiatan,
+        );
+    }
+
+    public function test_kabar_pertama_bergambar_tampil_sebagai_sorotan_dan_lainnya_tetap_baris(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-18 09:00:00', 'Asia/Jakarta'));
+        $ketiga = Kabar::factory()->create([
+            'judul' => 'Kabar Ketiga Polos',
+            'gambar' => null,
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-20 09:00:00', 'Asia/Jakarta'));
+        $kedua = Kabar::factory()->create([
+            'judul' => 'Kabar Kedua Bergambar',
+            'gambar' => 'kabar/kedua.webp',
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-24 09:00:00', 'Asia/Jakarta'));
+        $pertama = Kabar::factory()->create([
+            'judul' => 'Survei Pengukuran Lahan',
+            'gambar' => 'kabar/survei.webp',
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        $response = $this->get('/');
+        $response->assertOk();
+
+        $bagianKabar = $this->ambilBagianKabar($response->getContent());
+        $urlGambarPertama = route('kabar.gambar', $pertama);
+
+        $this->assertSame(1, preg_match_all('/<a\b[^>]*class="[^"]*\bsorotan\b[^"]*"[^>]*>/', $bagianKabar));
+        $this->assertSame(2, preg_match_all('/<a\b[^>]*class="[^"]*\bbaris\b[^"]*"[^>]*>/', $bagianKabar));
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('kabar.detail', $pertama), '/').'")(?=[^>]*wire:navigate)(?=[^>]*class="[^"]*\bsorotan\b[^"]*")[^>]*>.*?<img\b(?=[^>]*src="'.preg_quote($urlGambarPertama, '/').'")(?=[^>]*alt="")(?=[^>]*loading="lazy")[^>]*>.*?<span\b[^>]*class="[^"]*\bmeta\b[^"]*"[^>]*>.*?<time\b[^>]*datetime="2026-11-24T09:00:00\+07:00"[^>]*>.*?<\/time>.*?<\/span>.*?<h3>\s*Survei Pengukuran Lahan\s*<\/h3>.*?<\/a>/s',
+            $bagianKabar,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('kabar.detail', $kedua), '/').'")(?=[^>]*class="[^"]*\bbaris\b[^"]*")[^>]*>.*?<h3>\s*Kabar Kedua Bergambar\s*<\/h3>.*?<\/a>/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('kabar.detail', $ketiga), '/').'")(?=[^>]*class="[^"]*\bbaris\b[^"]*")[^>]*>.*?<h3>\s*Kabar Ketiga Polos\s*<\/h3>.*?<\/a>/s',
+            $bagianKabar,
+        );
+        $this->assertStringNotContainsString(route('kabar.gambar', $kedua), $bagianKabar);
+    }
+
+    public function test_kabar_pertama_tanpa_gambar_tidak_tampil_sebagai_sorotan(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-20 09:00:00', 'Asia/Jakarta'));
+        $kedua = Kabar::factory()->create([
+            'judul' => 'Kabar Kedua Bergambar',
+            'gambar' => 'kabar/kedua.webp',
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-24 09:00:00', 'Asia/Jakarta'));
+        $pertama = Kabar::factory()->create([
+            'judul' => 'Kabar Pertama Tanpa Gambar',
+            'gambar' => null,
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        $response = $this->get('/');
+        $response->assertOk();
+
+        $bagianKabar = $this->ambilBagianKabar($response->getContent());
+
+        $this->assertStringNotContainsString('sorotan', $bagianKabar);
+        $this->assertStringNotContainsString('<img', $bagianKabar);
+        $this->assertSame(2, preg_match_all('/<a\b[^>]*class="[^"]*\bbaris\b[^"]*"[^>]*>/', $bagianKabar));
+        $this->assertStringContainsString($pertama->judul, $bagianKabar);
+        $this->assertStringContainsString($kedua->judul, $bagianKabar);
+    }
+
+    private function ambilBagianKegiatan(string $html): string
+    {
+        $this->assertSame(
+            1,
+            preg_match('/<section\b[^>]*aria-labelledby="kegiatan-terdekat"[^>]*>(.*?)<\/section>/s', $html, $cocok),
+        );
+
+        return $cocok[0];
+    }
+
+    private function ambilBagianKabar(string $html): string
+    {
+        $this->assertSame(
+            1,
+            preg_match('/<section\b[^>]*aria-labelledby="kabar-beranda"[^>]*>(.*?)<\/section>/s', $html, $cocok),
+        );
+
+        return $cocok[0];
     }
 
     private function ambilBagianSedekah(string $html): string
