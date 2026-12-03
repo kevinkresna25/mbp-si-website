@@ -240,7 +240,7 @@ batu hanya `--color-emas-teks`, `--color-emas`/`--color-emas-terang` hanya untuk
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
-- R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
+- R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: selesai (02c18fa)|selesai (<sha7>) -->
 
 Dari code review Claude (2026-12-03). Tiap butir: tes merah dulu bila ada perilaku, commit `fix:`/`refactor:` sendiri, baris
 Log eksekusi.
@@ -252,7 +252,7 @@ Log eksekusi.
   `atap-sujud.js` memakai `parseJam` lalu membentuk `{ jam: Math.floor(m / 60), menit: m % 60, detik: 0 }` (atau `null`)
   di pemanggilnya. Tes di `resources/js/langit.test.js`: `parseJam('05:07') === 307`, `parseJam(' 5:07 ') === 307`,
   `parseJam('24:00') === null`, `parseJam('7:60') === null`, `parseJam('abc') === null`, `parseJam(null) === null`.
-  Verifikasi: `sh scripts/vm-test.sh --js`. | status: terbuka
+  Verifikasi: `sh scripts/vm-test.sh --js`. | status: selesai (c1594aa)
 - R2 (Kecil): peta kunci jadwal untuk JS (`'zuhur' => $jadwal['dzuhur']`, `'asar' => $jadwal['ashar']`) ditulis tiga kali:
   `resources/views/layouts/app.blade.php` (`$jadwalLantai`), `⚡jadwal-sholat.blade.php` (`dataJs`), `⚡beranda.blade.php`
   (`dataLangit`) → tambah `JadwalSholat::untukJs(array $jadwal): array` di `app/Support/JadwalSholat.php` yang mengembalikan
@@ -260,11 +260,11 @@ Log eksekusi.
   memakainya (tambahan `imsak` di layout/Beranda aman: JS hanya membaca kunci bernama). Tes di
   `tests/Unit/JadwalSholatTest.php`: `untukJs` atas `hari()` sebuah tanggal menghasilkan tepat tujuh kunci itu dengan
   `zuhur` = nilai `dzuhur` dan `asar` = nilai `ashar`. Verifikasi:
-  `sh scripts/vm-test.sh --filter "JadwalSholatTest|JadwalSholatPageTest|BerandaTest|PublicPagesTest"`. | status: terbuka
+  `sh scripts/vm-test.sh --filter "JadwalSholatTest|JadwalSholatPageTest|BerandaTest|PublicPagesTest"`. | status: selesai (b54ecc3)
 - R3 (Kecil): `bulanTampil()` di `⚡jadwal-sholat.blade.php:46` memakai `$` tanpa modifier `D`, sehingga `?bulan=2027-01`
   diakhiri baris baru (`%0A`) diterima → ganti jangkar akhir dengan `\z`. Tes di `tests/Feature/JadwalSholatPageTest.php`
   dengan gaya tes `?bulan` yang ada: `bulan` = `"2027-01\n"` menampilkan judul bulan berjalan (bukan Januari 2027).
-  Verifikasi: `sh scripts/vm-test.sh --filter JadwalSholatPageTest`. | status: terbuka
+  Verifikasi: `sh scripts/vm-test.sh --filter JadwalSholatPageTest`. | status: selesai (e52713c)
 - R4 (Kecil): cetak di `resources/css/app.css` (`@media print`, bagian Jadwal Sholat): `.jadwal-bulan .jumat td
   { font-weight: 800 }` menebalkan seluruh baris Jumat, padahal E16 no. 5 dan tampilan layar hanya menebalkan tanggal →
   ganti pemilih menjadi tanggal saja (`.jadwal-bulan .jumat th`). Di blok `body` cetak yang sama tambahkan

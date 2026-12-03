@@ -1913,10 +1913,6 @@ main:has(.jadwal) {
         background: none;
     }
 
-    .jadwal-bulan .jumat th {
-        font-weight: 800;
-    }
-
     .jadwal-cara {
         color: #000;
         font-size: 8.5pt;
