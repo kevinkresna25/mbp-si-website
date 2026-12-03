@@ -371,7 +371,7 @@ class PublicPagesTest extends TestCase
             $css,
         );
         $this->assertMatchesRegularExpression(
-            '/^\s*\.sedekah\s+:focus-visible\s*\{[^}]*outline-color:\s*var\(--color-emas\)\s*;/m',
+            '/^\s*\.sedekah\s+:focus-visible\s*\{[^}]*outline-color:\s*var\(--pita-tautan\)\s*;/m',
             $css,
         );
     }

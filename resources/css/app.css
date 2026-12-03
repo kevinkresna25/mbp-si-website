@@ -167,7 +167,7 @@
     }
 
     .sedekah :focus-visible {
-        outline-color: var(--color-emas);
+        outline-color: var(--pita-tautan);
     }
 
     ::selection {
@@ -848,7 +848,7 @@
     border-top: 1px solid var(--color-garis);
 }
 
-.bagian:first-child {
+.bagian:first-child:not(.sedekah) {
     border-top: 0;
 }
 
@@ -967,24 +967,30 @@
     background: var(--color-emas-teks);
 }
 
-/* Pita Sedekah: satu-satunya bidang gelap di bawah atap, seperti dinding kaligrafi grafit. */
+/* Pita Sedekah: kartu terang yang ikut lantai di mode terang, bidang grafit di mode gelap. */
 .sedekah {
-    --pita: light-dark(#23252b, #1f2129);
+    --pita: light-dark(color-mix(in srgb, var(--lantai, #e9e5de) 40%, #fbfaf7), #1f2129);
+    --pita-teks: light-dark(var(--color-grafit), var(--color-gading));
+    --pita-redup: light-dark(#5a5650, #c9c4ba);
+    --pita-tautan: light-dark(var(--color-emas-teks), var(--color-emas));
+    --pita-garis: light-dark(rgb(16 33 58 / 0.1), rgb(244 241 234 / 0.16));
+    --pita-jalur: light-dark(rgb(16 33 58 / 0.12), color-mix(in srgb, var(--color-gading) 20%, transparent));
+    --pita-isi: light-dark(#b08850, var(--color-emas));
     background: var(--pita);
-    color: var(--color-gading);
-    border-top: 0;
+    color: var(--pita-teks);
+    border: 1px solid light-dark(rgb(16 33 58 / 0.1), transparent);
     margin-inline: calc(var(--tepi) * -1);
     padding: 32px var(--tepi);
 }
 
 .sedekah h2 {
-    color: var(--color-gading);
+    color: var(--pita-teks);
     margin-bottom: 12px;
 }
 
 .sedekah .bukti {
     font-size: 0.85rem;
-    color: #c9c4ba;
+    color: var(--pita-redup);
     margin-bottom: 4px;
     text-wrap: pretty;
 }
@@ -998,7 +1004,7 @@
 }
 
 .sedekah .kas b {
-    color: var(--color-gading);
+    color: var(--pita-teks);
     font-family: var(--font-judul);
     font-size: 1.25rem;
     font-weight: 700;
@@ -1007,7 +1013,7 @@
 .sedekah .kas a {
     position: relative;
     font-size: 0.85rem;
-    color: var(--color-emas);
+    color: var(--pita-tautan);
     font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 0.2em;
@@ -1022,7 +1028,7 @@
 .sedekah .kampanye {
     margin-top: 16px;
     padding-top: 14px;
-    border-top: 1px solid rgb(244 241 234 / 0.16);
+    border-top: 1px solid var(--pita-garis);
 }
 
 .sedekah .kampanye-kepala {
@@ -1035,7 +1041,7 @@
 .sedekah .kampanye-kepala h3 {
     font-size: 0.95rem;
     font-weight: 700;
-    color: var(--color-gading);
+    color: var(--pita-teks);
     overflow-wrap: anywhere;
 }
 
@@ -1048,7 +1054,7 @@
     flex: none;
     font-size: 0.85rem;
     font-weight: 700;
-    color: var(--color-emas);
+    color: var(--pita-tautan);
     text-decoration: underline;
     text-underline-offset: 0.2em;
 }
@@ -1059,23 +1065,23 @@
     width: 100%;
     overflow: hidden;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--color-gading) 20%, transparent);
+    background: var(--pita-jalur);
 }
 
 .sedekah .progres-isi {
     height: 100%;
     border-radius: 999px;
-    background: var(--color-emas);
+    background: var(--pita-isi);
 }
 
 .sedekah .kampanye-angka {
     margin-top: 8px;
     font-size: 0.85rem;
-    color: #c9c4ba;
+    color: var(--pita-redup);
 }
 
 .sedekah .kampanye-angka b {
-    color: var(--color-gading);
+    color: var(--pita-teks);
     font-weight: 700;
 }
 
@@ -1109,7 +1115,7 @@
 }
 
 .sedekah .catatan {
-    color: #c9c4ba;
+    color: var(--pita-redup);
 }
 
 .donatur ul {
