@@ -427,6 +427,7 @@ class PublicPagesTest extends TestCase
 
         $jadwal = JadwalSholat::hari($hari);
         $diharapkan = [
+            'imsak' => $jadwal['imsak'],
             'subuh' => $jadwal['subuh'],
             'terbit' => $jadwal['terbit'],
             'zuhur' => $jadwal['dzuhur'],

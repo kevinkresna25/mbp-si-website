@@ -151,6 +151,26 @@ class JadwalSholatTest extends TestCase
         $this->assertSame($expected, JadwalSholat::hari($tanggal));
     }
 
+    public function test_untuk_js_memetakan_tujuh_kunci_dari_hari(): void
+    {
+        $jadwal = JadwalSholat::hari(CarbonImmutable::parse('2026-11-23', 'Asia/Jakarta'));
+        $hasil = JadwalSholat::untukJs($jadwal);
+
+        $this->assertSame(
+            ['imsak', 'subuh', 'terbit', 'zuhur', 'asar', 'maghrib', 'isya'],
+            array_keys($hasil),
+        );
+        $this->assertSame([
+            'imsak' => $jadwal['imsak'],
+            'subuh' => $jadwal['subuh'],
+            'terbit' => $jadwal['terbit'],
+            'zuhur' => $jadwal['dzuhur'],
+            'asar' => $jadwal['ashar'],
+            'maghrib' => $jadwal['maghrib'],
+            'isya' => $jadwal['isya'],
+        ], $hasil);
+    }
+
     private function assertWithinOneMinute(string $expected, string $actual, string $context): void
     {
         $diff = abs($this->toMinutes($actual) - $this->toMinutes($expected));
