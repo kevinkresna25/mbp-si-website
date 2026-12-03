@@ -16,7 +16,7 @@ colors:
   aksi-teks: "light-dark(#f4f1ea, #1a1612)"
   tinta-di-emas: "#1a1612"
   grafit: "#23252b"
-  pita: "light-dark(#23252b, #1f2129)"
+  pita: "light-dark(color-mix(in srgb, var(--lantai) 40%, #fbfaf7), #1f2129)"
   menara: "light-dark(#f7f5f0, #cfd2dc)"
   garis-atap: "#f7f5f0"
   tinta-langit: "#10213a"
@@ -124,7 +124,7 @@ components:
     backgroundColor: "{colors.batu-2}"
   pita-sedekah:
     backgroundColor: "{colors.pita}"
-    textColor: "{colors.gading}"
+    textColor: "light-dark({colors.grafit}, {colors.gading})"
     rounded: "{rounded.panel}"
     padding: "28px"
   lencana-status:
@@ -142,7 +142,7 @@ components:
 
 Satu garis atap sujud (konsep ASC "Ibadah kepada Allah": abu-abu naik menjadi putih) membelah Beranda. Di atas garis ada langit yang warnanya mengikuti ketinggian matahari hari ini, dihitung dari jadwal sholat Kemenag; di bawahnya satu permukaan batu hangat tempat seluruh isi berdiri. Lima waktu sholat menempel di garis itu sebagai celah lampu fasad: yang berikutnya menyala emas, yang sudah lewat redup, jamnya ditulis miring mengikuti garis singgung. Menara ramping putih dengan lengkung lampu emas berdiri di ujung kanan atap.
 
-Kepadatannya rendah dan pembacanya jamaah semua usia, kebanyakan di HP: akar huruf 18px, target sentuh minimal 44px, satu urusan per layar di HP. Hierarki dibangun dengan ukuran dan bobot dua keluarga huruf, bukan dengan kartu, bingkai, atau bayangan. Bagian dipisah jarak dan garis tipis; satu-satunya bidang gelap di bawah atap adalah pita Sedekah, satu-satunya tempat bertombol penuh. Gerak hanya satu momen pembuka (garis atap tergambar, menara muncul, lampu menyala berurutan) dan pergantian waktu; selebihnya diam.
+Kepadatannya rendah dan pembacanya jamaah semua usia, kebanyakan di HP: akar huruf 18px, target sentuh minimal 44px, satu urusan per layar di HP. Hierarki dibangun dengan ukuran dan bobot dua keluarga huruf, bukan dengan kartu, bingkai, atau bayangan. Bagian dipisah jarak dan garis tipis; satu-satunya wadah berlatar di bawah atap adalah pita Sedekah (kartu terang di mode terang, bidang grafit di mode gelap), satu-satunya tempat bertombol penuh. Gerak hanya satu momen pembuka (garis atap tergambar, menara muncul, lampu menyala berurutan) dan pergantian waktu; selebihnya diam.
 
 Mode terang dan gelap mengikuti perangkat dan bisa diganti dari lembar Lainnya. Batu dan teks berbalik lewat `light-dark()`; langit tidak berbalik, karena langit milik matahari, bukan milik tema. Yang ditolak: susunan baku website masjid (foto besar, sapaan, kartu menu berikon), gelombang hiasan di tiap bagian, gambar matahari atau bulan di langit (dicoba, ditolak pemilik), foto stok, dan hijau di luar logo. Arah lama "Shaf" (lengkung beratap bulat, panel jam grafit, Plus Jakarta Sans) sudah tidak berlaku dan tidak boleh dihidupkan lagi.
 
@@ -150,7 +150,7 @@ Mode terang dan gelap mengikuti perangkat dan bisa diganti dari lembar Lainnya. 
 
 **Key Characteristics:**
 - Langit dinamis di atas, batu hangat di bawah, satu garis atap putih di antaranya.
-- Emas berarti cahaya: lampu yang berlaku, menara, dan aksi Sedekah di pita gelap.
+- Emas berarti cahaya: lampu yang berlaku, menara, dan aksi Sedekah di pita.
 - Dua suara huruf: Schibsted Grotesk untuk judul, angka, dan navigasi; Atkinson Hyperlegible Next untuk teks; akar 18px.
 - Datar dan tanpa kartu; bagian dipisah jarak dan garis tipis.
 - Bingkai tetap: kop di atas, bilah lima tujuan di bawah (HP), menu atas (desktop).
@@ -160,14 +160,15 @@ Mode terang dan gelap mengikuti perangkat dan bisa diganti dari lembar Lainnya. 
 Batu hangat dan tinta sebagai bahan dasar, langit yang dihitung, dan emas pasir yang hanya menyala.
 
 ### Primary
-- **Emas Pasir** (`emas`): lampu yang sudah lewat, garis aktif di bilah bawah, isian progres dan tombol "Sedekah lewat QRIS" di pita gelap, cincin fokus di pita, aksi utama di mode gelap, warna seleksi teks dan `accent-color`.
+- **Emas Pasir** (`emas`): lampu yang sudah lewat, garis aktif di bilah bawah, tombol "Sedekah lewat QRIS" di pita (kedua mode), isian progres dan cincin fokus di pita gelap, aksi utama di mode gelap, warna seleksi teks dan `accent-color`.
 - **Emas Lampu Menyala** (`emas-terang`): lampu waktu berikutnya beserta pendarnya, lengkung lampu menara, nama waktu di langit saat teks langit gading.
 - **Emas Tulisan** (`emas-teks`): satu-satunya bentuk emas sebagai teks di atas batu: tautan "Semua", label waktu berikutnya di bawah garis, titik lencana status, garis bawah halaman aktif di Lainnya, hover tautan penutup, dan cincin fokus bawaan. Di mode gelap ia kembali menjadi emas pasir.
 
 ### Secondary
-- **Grafit Fasad** (`grafit`, `pita`): bidang pita Sedekah (gelap: sedikit lebih biru agar tetap terbaca sebagai bidang di atas batu gelap). Aksi utama di mode terang (`aksi`) memakai nilai yang sama.
-- **Gading** (`gading`): teks di atas pita dan di atas langit gelap; juga teks tombol aksi di mode terang (`aksi-teks`).
-- **Gading Redup** (`gading-redup`): keterangan di pita (bukti kas, angka kampanye, catatan login).
+- **Grafit Fasad** (`grafit`): teks di pita terang dan aksi utama di mode terang (`aksi`).
+- **Pita** (`pita`): di mode terang kartu sedikit lebih cerah dari lantai, `color-mix(in srgb, var(--lantai) 40%, #fbfaf7)`, sehingga ikut langit dan transisinya; garis tepi `rgb(16 33 58 / 0.1)`, keterangan `#5a5650`, tautan dan cincin fokus `emas-teks`, isian progres `#b08850`. Di mode gelap bidang `#1f2129` (sedikit lebih biru dari grafit agar terbaca di atas batu gelap).
+- **Gading** (`gading`): teks di atas pita gelap dan di atas langit gelap; juga teks tombol aksi di mode terang (`aksi-teks`).
+- **Gading Redup** (`gading-redup`): keterangan di pita gelap (bukti kas, angka kampanye, catatan login).
 - **Tinta di Emas** (`tinta-di-emas`): teks di atas isian emas (tombol Sedekah, seleksi, tombol aksi gelap).
 
 ### Tertiary
@@ -188,9 +189,9 @@ Skala Tailwind `neutral-50…950` dan `white` dipetakan ulang ke nilai batu dan 
 ### Named Rules
 **Aturan Langit Milik Matahari.** Langit hanya ada di atas garis atap Beranda, warnanya dihitung dari ketinggian matahari, dan sama di mode terang maupun gelap. Teks di langit memilih gading atau tinta yang kontras minimumnya terbesar terhadap stop atas dan tengah (label di garis: terhadap stop bawah); stop disetel agar teks tetap ≥4,5:1, termasuk stop tengah dan atas siang yang digelapkan (disetujui pemilik 2026-12-02).
 
-**Aturan Emas Adalah Cahaya.** `emas` dan `emas-terang` hanya muncul sebagai cahaya: lampu, menara, aksen nama waktu di langit, garis aktif bilah, dan aksi serta progres di pita gelap. Di atas batu terang emas tidak pernah menjadi teks; tulisan emas di batu selalu `emas-teks` (sekitar 6:1).
+**Aturan Emas Adalah Cahaya.** `emas` dan `emas-terang` hanya muncul sebagai cahaya: lampu, menara, aksen nama waktu di langit, garis aktif bilah, tombol Sedekah di pita, dan progres di pita gelap. Di atas batu terang emas tidak pernah menjadi teks; tulisan emas di batu selalu `emas-teks` (sekitar 6:1).
 
-**Aturan Satu Bidang Gelap.** Di bawah atap hanya pita Sedekah yang gelap. Bagian lain berdiri langsung di batu.
+**Aturan Satu Wadah.** Di bawah atap hanya pita Sedekah yang berlatar: kartu terang yang ikut lantai di mode terang, satu-satunya bidang gelap di mode gelap. Bagian lain berdiri langsung di batu.
 
 **Aturan Hijau Milik Logo.** Hijau hanya ada di logo, dalam warna aslinya, di atas alas terang. Hijau bukan warna halaman.
 
@@ -233,7 +234,7 @@ Halaman publik lain memakai bingkai yang sama (kop di batu, `main` `max-w-5xl` d
 
 ## Elevation & Depth
 
-Datar. Kedalaman datang dari pertemuan langit dan batu di garis atap, dari satu bidang gelap (pita Sedekah), dan dari garis tipis, bukan dari bayangan.
+Datar. Kedalaman datang dari pertemuan langit dan batu di garis atap, dari satu wadah (pita Sedekah), dan dari garis tipis, bukan dari bayangan.
 
 ### Shadow Vocabulary
 - **Lembar melayang** (`box-shadow: 0 -12px 32px -8px rgb(0 0 0 / 0.25)` di HP, `0 12px 32px -8px rgb(0 0 0 / 0.25)` ≥1080px): hanya lembar Lainnya. Di HP disertai tirai `rgb(0 0 0 / 0.35)`; di desktop tanpa tirai.
@@ -265,7 +266,7 @@ Komponen interaktif berbentuk pil (999px): menu atas, Masuk/Dasbor, tombol aksi,
 
 ### Cards / Containers
 - **Tanpa kartu.** Bagian berdiri langsung di batu, dipisah garis atas 1px dan padding 28px.
-- **Pita Sedekah:** satu-satunya wadah berlatar: grafit, teks gading; di HP selebar layar tanpa sudut, ≥720px panel 24px dengan padding 28px. Pemisah internal `rgb(244 241 234 / 0.16)`. Isinya bukti kas bertanggal dengan status Tutup Buku, kampanye dengan jalur progres 8px (jalur gading 20%, isian emas), tombol Sedekah, catatan login.
+- **Pita Sedekah:** satu-satunya wadah berlatar. Mode terang: kartu `pita` yang ikut lantai, garis tepi 1px `rgb(16 33 58 / 0.1)`, teks grafit, pemisah internal dan jalur progres tinta 10–12%, isian `#b08850`. Mode gelap: bidang `#1f2129` tanpa garis tepi, teks gading, pemisah `rgb(244 241 234 / 0.16)`, jalur gading 20%, isian emas. Di HP selebar layar tanpa sudut, ≥720px panel 24px dengan padding 28px. Warna per peran ada di variabel `--pita-*` pada `.sedekah`. Isinya bukti kas bertanggal dengan status Tutup Buku, kampanye dengan jalur progres 8px, tombol Sedekah, catatan login.
 
 ### Inputs / Fields
 - Belum ditata ulang ke Atap Sujud. Isian bersama `.kolom-isian` masih bentuk lama (sudut lg, garis `neutral-500`, latar `white`); dicatat, bukan acuan.
@@ -276,7 +277,7 @@ Komponen interaktif berbentuk pil (999px): menu atas, Masuk/Dasbor, tombol aksi,
 - **Bilah bawah (<1080px):** lima tujuan sama lebar (Beranda, Jadwal, Kegiatan, Donasi, Lainnya), ikon garis 22px dan label 0.7rem; tak aktif redup, aktif tinta dengan garis emas 3px di tepi atas.
 - **Lembar Lainnya:** popover asli; di HP lembar dari bawah tepat di atas bilah, di desktop kotak 20rem di bawah kanan kop. Butir 44px; aktif berlatar batu tua dengan garis bawah emas tulisan 2px. Bagian bawah memuat ganti tema dan Keluar.
 - **Penutup:** garis atas, nama dan alamat, tautan Kontak · Struktur · Profil · Privasi bergaris bawah `garis` yang menjadi emas tulisan saat hover.
-- **Fokus:** `outline: 3px solid` dengan offset 3px; emas tulisan di batu, warna teks langit di langit, emas di pita.
+- **Fokus:** `outline: 3px solid` dengan offset 3px; emas tulisan di batu dan di pita terang, warna teks langit di langit, emas di pita gelap.
 
 ### Lima Waktu di Garis Atap
 Daftar berurutan lima waktu (Zuhur menjadi Jumat di hari Jumat). Tiap waktu duduk di titik garis dengan label miring mengikuti garis singgung. Berikutnya: lampu `emas-terang` lebih besar berpendar, label emas tulisan lebih besar, `aria-current="time"`. Sudah lewat: lampu emas 80%, teks redup lewat warna (bukan opasitas). Sesudah Isya semuanya lewat dan judul berbunyi "Menuju Subuh besok". Tanpa JS, daftar tampil sebagai lima kolom rata di atas batu dengan garis atap lurus.
@@ -291,7 +292,7 @@ Semua gerak memakai `cubic-bezier(0.16, 1, 0.3, 1)` dan hanya berjalan bila `pre
 
 ### Do:
 - **Do** pakai token `batu`, `teks`, `redup`, `garis`, atau skala `neutral-*` yang sudah dipetakan untuk setiap bidang dan teks yang ikut tema.
-- **Do** tulis emas di atas batu hanya sebagai `emas-teks`; `emas` dan `emas-terang` hanya untuk cahaya, lampu, dan isian di pita gelap.
+- **Do** tulis emas di atas batu hanya sebagai `emas-teks`; `emas` dan `emas-terang` hanya untuk cahaya, lampu, tombol Sedekah, dan isian di pita gelap.
 - **Do** pilih teks di langit lewat `pilihTeks` di `langit.js`, dan uji ulang kontras ≥4,5:1 bila tabel langit diubah.
 - **Do** pakai kelas `angka` untuk setiap jam, tanggal, dan nominal; setiap angka kas disertai tanggal dan status Tutup Buku.
 - **Do** jaga target sentuh minimal 44px dan cincin fokus 3px dengan warna yang sesuai bidangnya.
@@ -303,7 +304,7 @@ Semua gerak memakai `cubic-bezier(0.16, 1, 0.3, 1)` dan hanya berjalan bila `pre
 - **Don't** susun halaman sebagai foto besar, sapaan, dan kartu menu berikon.
 - **Don't** ulang kurva atap sebagai gelombang hiasan di bagian atau halaman lain.
 - **Don't** gambar matahari atau bulan di langit.
-- **Don't** pakai kartu atau bidang gelap kedua di bawah atap; pita Sedekah satu-satunya.
+- **Don't** pakai kartu atau wadah berlatar kedua di bawah atap; pita Sedekah satu-satunya.
 - **Don't** pakai bayangan selain lembar Lainnya dan pendar lampu.
 - **Don't** pakai hijau logo sebagai warna halaman.
 - **Don't** pakai foto stok atau gambar kubah.
