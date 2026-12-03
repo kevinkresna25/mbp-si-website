@@ -351,6 +351,87 @@ class KontenPublikTest extends TestCase
             ->assertJs("document.getElementById('sudah-lewat-heading')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })");
     }
 
+    public function test_tab_kegiatan_dirender_server_sesuai_bagian(): void
+    {
+        $periksaKeadaanTab = function (string $html, string $aktif): void {
+            $this->assertMatchesRegularExpression(
+                '/<[a-z]+\b(?=[^>]*role="tablist")(?=[^>]*aria-label="Bagian halaman Kegiatan")[^>]*>/i',
+                $html,
+            );
+
+            $daftarTab = [
+                'agenda' => 'Agenda',
+                'rutin' => 'Rutin',
+                'lewat' => 'Sudah lewat',
+            ];
+
+            foreach ($daftarTab as $kunci => $label) {
+                $terpilih = $kunci === $aktif;
+                $ariaSelected = $terpilih ? 'true' : 'false';
+                $tabIndex = $terpilih ? '0' : '-1';
+
+                $this->assertMatchesRegularExpression(
+                    '/<button\b(?=[^>]*type="button")(?=[^>]*role="tab")(?=[^>]*id="tab-'.$kunci.'")(?=[^>]*aria-selected="'.$ariaSelected.'")(?=[^>]*tabindex="'.$tabIndex.'")[^>]*>\s*'.preg_quote($label, '/').'\s*<\/button>/s',
+                    $html,
+                );
+
+                if ($terpilih) {
+                    $this->assertMatchesRegularExpression(
+                        '/<section\b(?=[^>]*id="panel-'.$kunci.'")(?=[^>]*role="tabpanel")(?=[^>]*aria-labelledby="tab-'.$kunci.'")(?![^>]*\bhidden\b)[^>]*>/',
+                        $html,
+                    );
+                } else {
+                    $this->assertMatchesRegularExpression(
+                        '/<section\b(?=[^>]*id="panel-'.$kunci.'")(?=[^>]*role="tabpanel")(?=[^>]*aria-labelledby="tab-'.$kunci.'")(?=[^>]*hidden="until-found")[^>]*>/',
+                        $html,
+                    );
+                }
+            }
+        };
+
+        $tanpaQuery = $this->get(route('kegiatan'));
+        $tanpaQuery->assertOk()
+            ->assertSee('x-data="tabKegiatan()"', false);
+        $periksaKeadaanTab($tanpaQuery->getContent(), 'agenda');
+
+        $rutin = $this->get(route('kegiatan', ['bagian' => 'rutin']));
+        $rutin->assertOk();
+        $periksaKeadaanTab($rutin->getContent(), 'rutin');
+
+        $lewat = $this->get(route('kegiatan', ['bagian' => 'lewat']));
+        $lewat->assertOk();
+        $periksaKeadaanTab($lewat->getContent(), 'lewat');
+
+        $sampah = $this->get(route('kegiatan', ['bagian' => 'abc']));
+        $sampah->assertOk();
+        $periksaKeadaanTab($sampah->getContent(), 'agenda');
+
+        $kosong = $this->get(route('kegiatan').'?bagian=');
+        $kosong->assertOk();
+        $periksaKeadaanTab($kosong->getContent(), 'agenda');
+
+        $hurufBesar = $this->get(route('kegiatan', ['bagian' => 'LEWAT']));
+        $hurufBesar->assertOk();
+        $periksaKeadaanTab($hurufBesar->getContent(), 'agenda');
+
+        for ($i = 1; $i <= 15; $i++) {
+            Kegiatan::factory()->create([
+                'judul' => sprintf('Arsip Tab %02d', $i),
+                'rutin' => false,
+                'mulai' => sprintf('2026-11-%02d', 9 + $i),
+                'jam' => '08:00',
+                'tampil' => true,
+            ]);
+        }
+
+        $komponen = Livewire::test('pages::kegiatan')
+            ->assertSet('bagian', 'agenda')
+            ->call('nextPage')
+            ->assertSet('bagian', 'lewat');
+
+        $periksaKeadaanTab($komponen->html(), 'lewat');
+    }
+
     public function test_detail_kegiatan_menampilkan_semua_isian_dan_404_bila_tersembunyi(): void
     {
         Storage::fake('local');
