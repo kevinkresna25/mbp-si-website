@@ -1,7 +1,7 @@
 # Grilling halaman Jadwal Sholat (arah Atap Sujud)
 
-- **Status:** ronde 1 sudah diajukan ke pemilik (2026-12-03), **jawaban belum ada**. Sesi berikutnya: tampilkan lagi Q1–Q8 di
-  bawah apa adanya (format skill `mattpocock-skills:grilling`) dan minta jawaban. Jangan anggap rekomendasi ➡️ sebagai keputusan.
+- **Status:** ronde 1 (Q1–Q8) dan ronde 2 (Q9–Q12) dijawab 2026-12-03: pemilik ikut semua saran Claude "sementara".
+  Keputusan tercatat sebagai **E16** di `2026-11-30-publik-dasbor-redesain-design.md`. Frontier kosong; berikutnya prototipe.
 - **Sesudah dijawab:** catat keputusan sebagai baris **E16** di `2026-11-30-publik-dasbor-redesain-design.md`. Bila jawabannya
   singkat atau bersyarat, ulangi tafsiran sebagai tabel dulu. Hitung ronde berikutnya (mis. susunan desktop, yang bergantung pada
   Q2/Q3). Sesudah frontier kosong, buat prototipe `.impeccable/mocks/decision/jadwal-sholat-v1.html` (HP 360 + desktop 1440,
@@ -39,7 +39,7 @@
 - Tab Hari ini/Besok: [FotMob](https://mobbin.com/screens/fae49142-2f15-48b0-b54a-5ab99f6faf50).
 - Daftar waktu bergaris tanpa kotak: [Sunlitt](https://mobbin.com/screens/38d88fa6-3308-475c-aa37-e0db8f9f99da).
 
-## Ronde 1 (diajukan, belum dijawab)
+## Ronde 1 (dijawab: ikut saran)
 
 Pintasan Beranda <1080px (perluasan dari <720px yang disepakati di E15) tidak dikeberatkan pemilik dan sudah tercatat.
 
@@ -88,3 +88,10 @@ hitung), tanpa kop, bilah, atau penutup, untuk ditempel pengurus di papan masjid
 atau dependensi baru.
 
 ➡️ Ya, tombol Cetak untuk satu halaman A4.
+
+## Ronde 2 (dijawab: ikut saran)
+
+- **Q9** HP: ketuk baris tabel bulan memunculkan "Imsak · Terbit" di bawahnya (Imsak Ramadan tetap terlihat di HP).
+- **Q10** Sesudah Isya pilihan strip pindah otomatis ke besok, Subuh emas + hitung mundur.
+- **Q11** Desktop ≥1080px dua kolom (kiri strip + daftar menempel, kanan bulan + tabel + cara hitung + Cetak).
+- **Q12** Hari ini di tabel: tanggal emas + garis emas tipis kiri, tanpa latar.
