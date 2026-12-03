@@ -1227,7 +1227,7 @@
 
     .sorotan {
         display: grid;
-        grid-template-columns: minmax(0, 260px) 1fr;
+        grid-template-columns: minmax(0, min(260px, 45%)) 1fr;
         gap: 20px;
         align-items: center;
     }

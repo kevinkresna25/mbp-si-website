@@ -144,7 +144,7 @@ new class extends Component
     /**
      * Kampanye teratas yang sedang tampil di beranda.
      *
-     * @return array{judul: string, gambar: ?string, terkumpul: string, target: string, tercapai: bool, persen: int, jamaah: int}|null
+     * @return array{judul: string, gambar: ?string, terkumpul: string, target: string, label: string, tercapai: bool, persen: int, jamaah: int}|null
      */
     #[Computed]
     public function kampanye(): ?array
@@ -162,6 +162,8 @@ new class extends Component
             'gambar' => filled($kampanye->gambar) ? route('donasi.kampanye.gambar', $kampanye) : null,
             'terkumpul' => Rupiah::singkat($terkumpul),
             'target' => Rupiah::singkat($kampanye->target),
+            // Pembaca layar membaca "jt" huruf per huruf, jadi nilai progres memakai rupiah penuh.
+            'label' => Rupiah::format($terkumpul).' dari '.Rupiah::format($kampanye->target),
             'tercapai' => $kampanye->tercapai($terkumpul),
             'persen' => $kampanye->persen($terkumpul),
             'jamaah' => DaftarDonatur::ringkasan(PeriodeDonatur::Semua, $this->sekarang)['donatur'],
@@ -458,7 +460,7 @@ new class extends Component
                                 aria-valuemin="0"
                                 aria-valuemax="100"
                                 aria-valuenow="{{ $this->kampanye['persen'] }}"
-                                aria-valuetext="{{ $this->kampanye['terkumpul'] }} dari {{ $this->kampanye['target'] }}{{ $this->kampanye['tercapai'] ? ' · Target tercapai' : '' }}"
+                                aria-valuetext="{{ $this->kampanye['label'] }}{{ $this->kampanye['tercapai'] ? ' · Target tercapai' : '' }}"
                                 aria-labelledby="kampanye-beranda-judul"
                                 class="progres-jalur"
                             >
