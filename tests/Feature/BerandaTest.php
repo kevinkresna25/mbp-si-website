@@ -512,12 +512,10 @@ class BerandaTest extends TestCase
             ])
             ->assertSee('role="progressbar"', false)
             ->assertSee('aria-valuenow="35"', false)
-            ->assertSee('aria-valuetext="Rp159,1 jt dari Rp450 jt"', false)
+            ->assertSee('aria-valuetext="Rp159.190.000 dari Rp450.000.000"', false)
             ->assertSee('<b>Rp159,1 jt</b> dari Rp450 jt', false)
             ->assertSee('progres-isi', false)
             ->assertSee('angka', false)
-            ->assertDontSee('Rp159.190.000')
-            ->assertDontSee('Rp450.000.000')
             ->assertDontSee('Target tercapai')
             ->assertDontSee('Renovasi Tempat Wudhu')
             ->assertDontSee('Mutasi Hamba Allah');
@@ -541,7 +539,7 @@ class BerandaTest extends TestCase
 
         $tercapai->assertOk()
             ->assertSee('aria-valuenow="100"', false)
-            ->assertSee('aria-valuetext="Rp480 jt dari Rp450 jt · Target tercapai"', false)
+            ->assertSee('aria-valuetext="Rp480.000.000 dari Rp450.000.000 · Target tercapai"', false)
             ->assertSee('<b>Rp480 jt</b> dari Rp450 jt · Target tercapai', false);
     }
 
