@@ -177,7 +177,7 @@ Batu hangat dan tinta sebagai bahan dasar, langit yang dihitung, dan emas pasir 
 - **Putih Atap** (`garis-atap`, `menara`): garis atap 2,5px dan badan menara; garis tetap putih di kedua mode, menara sedikit meredup di mode gelap.
 
 ### Neutral
-- **Batu** (`batu`): satu-satunya permukaan halaman, juga bilah bawah dan lembar Lainnya. Di **Beranda, mode terang**, batu ikut langit (`--lantai`, `warnaLantai` di `resources/js/langit.js`): batu siang `#ece8e1` ↔ batu malam `#cdc7be` menurut ketinggian matahari, dicampur 14% warna bawah langit, dijaga agar Tinta Redup ≥ 4,5:1, transisi 1,6 detik di `:root`. Halaman lain dan mode gelap memakai batu tetap.
+- **Batu** (`batu`): satu-satunya permukaan halaman, juga bilah bawah dan lembar Lainnya. Di **semua halaman publik, mode terang**, batu ikut langit (`--lantai`, `warnaLantai` di `resources/js/langit.js`): batu siang `#ece8e1` ↔ batu malam `#cdc7be` menurut ketinggian matahari, dicampur 14% warna bawah langit, dijaga agar Tinta Redup ≥ 4,5:1, transisi 1,6 detik di `:root`. Di Beranda warnanya dipasang `atap-sujud.js`; di halaman lain oleh `resources/js/lantai.js` dari jadwal hari ini di `body[data-jadwal]`, tanpa transisi saat halaman dibuka langsung, dan warnanya tetap saat pindah halaman dengan `wire:navigate` supaya lantai tidak berganti warna. Mode gelap memakai batu tetap.
 - **Batu Tua** (`batu-2`): hover dan butir aktif di Lainnya, latar lencana status.
 - **Garis Batu** (`garis`): pemisah bagian dan baris, batas atas bilah dan penutup, garis bawah tautan penutup.
 - **Tinta** (`teks`): teks utama dan label aktif.
@@ -290,6 +290,24 @@ Daftar berurutan lima waktu (Zuhur menjadi Jumat di hari Jumat). Tiap waktu dudu
 
 ### Jam Langit
 Jam berdetak tanpa muat ulang (waktu WIB, terlepas dari zona perangkat), "Menuju …" dan sisa waktu diperbarui tiap menit, langit dan lampu berpindah saat waktu lewat, dan halaman memuat ulang lewat `Livewire.navigate` saat tanggal berganti.
+
+### Jadwal Sholat (halaman `/prayer-times`)
+Halaman untuk melihat ke depan, tanpa jam besar dan tanpa garis atap.
+
+- **Strip 7 hari:** tombol `aria-pressed`, hari ini bertitik emas.
+- **Daftar tujuh waktu:** bergaris tanpa kotak. Imsak dan Terbit lebih kecil, Zuhur hari Jumat menjadi "Jumat".
+  - Saat hari ini dipilih, waktu wajib berikutnya memakai lampu emas, nama emas tulisan, dan sisa waktu ("2 jam 17 menit lagi").
+    Waktu yang lewat diredupkan lewat warna.
+  - Sesudah Isya pilihan pindah ke besok dengan Subuh sebagai waktu berikutnya.
+- **Tabel bulan:**
+  - di HP tanggal + 5 waktu wajib; mengetuk baris membuka baris "Imsak · Terbit";
+  - ≥720px 8 kolom;
+  - hari ini memakai tanggal emas tulisan dan garis emas 3px di kiri, tanpa latar;
+  - tanggal yang sudah lewat redup, tanggal Jumat sedikit tebal.
+- **Bulan lain:** lewat `?bulan=YYYY-MM`, dibatasi ±12 bulan; tombol di ujung batas `aria-disabled`.
+- **≥1080px:** dua kolom. Kiri strip + daftar yang menempel, kanan bulan + tabel + cara hitung + Cetak.
+- **Cetak:** satu halaman A4 hitam putih berisi logo, nama masjid, bulan, tabel 8 kolom, dan cara hitung, tanpa kop, bilah,
+  dan penutup.
 
 ### Gerak
 Semua gerak memakai `cubic-bezier(0.16, 1, 0.3, 1)` dan hanya berjalan bila `prefers-reduced-motion: no-preference`: garis atap tergambar kiri ke kanan 1.4s, menara naik 0.9s mulai 1.1s, lampu muncul berurutan 0.7s dengan jeda 0.16s, lampu berikutnya menyala 1.2s; saat waktu berganti lampu baru menyala 1.4s. Lembar Lainnya masuk 0.18s ease-out. Pergantian warna langit adalah transisi warna 1.6s, bukan gerak.
