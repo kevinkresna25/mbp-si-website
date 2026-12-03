@@ -115,7 +115,7 @@
     --maks: 1200px;
     --tinggi-bilah: 72px;
     --keluar: cubic-bezier(0.16, 1, 0.3, 1);
-    /* Pita sorotan waktu berikutnya (Beranda, Jadwal): terang mengikuti lantai seperti pita Sedekah, gelap cokelat hangat */
+    /* Pita sorotan halaman Jadwal Sholat: terang mengikuti lantai seperti pita Sedekah, gelap cokelat hangat */
     --sorot: light-dark(
         color-mix(in srgb, var(--color-batu) 35%, #fbfaf7),
         color-mix(in srgb, var(--color-emas) 24%, var(--color-batu))
@@ -717,19 +717,8 @@
     font-weight: 400;
 }
 
-.titik.berikut,
-.titik.berikut b {
-    color: var(--color-teks);
-}
-
-/* Pita di belakang nama dan jam; lampu tetap menyala di garis atap */
-.titik.berikut::after {
-    content: '';
-    position: absolute;
-    inset: 9px -9px -5px;
-    z-index: -1;
-    border-radius: 12px;
-    background: var(--sorot);
+.titik.berikut {
+    color: var(--color-emas-teks);
 }
 
 .titik.berikut b {
