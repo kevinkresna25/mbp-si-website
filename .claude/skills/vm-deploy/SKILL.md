@@ -141,3 +141,5 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
 - 2026-12-03 halaman Jadwal Sholat + lantai semua halaman publik (`f600e80` lalu `3ad58ad`, tanpa migrasi): image
   `mbp-website:pre-jadwal-sholat` (= `fb3c5a9`), cadangan `~/backups/mbp-db-pre-jadwal-sholat-20261203-100327.sql.gz` dan
   `~/backups/mbp-storage-pre-jadwal-sholat-20261203-100327.tar.gz`. Rollback cukup image. Image `pre-pita-terang` sudah dihapus.
+- 2026-12-03 pita sorotan di garis atap Beranda (`4947fe5`, hanya CSS): image `mbp-website:pre-sorot-beranda` (= `d207e3f`), tanpa
+  cadangan DB (data tidak berubah). Rollback cukup image.

@@ -88,7 +88,7 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** `main` = halaman Jadwal Sholat (merge `f600e80` + perbaikan cetak `3ad58ad` + tabel HP `938ec99` + sorotan untuk jamaah sepuh `d207e3f`; nama file halaman tanpa ⚡ sejak `74aa322`, 2026-12-03, spek E16: strip 7 hari, daftar tujuh
+- **Posisi:** `main` = halaman Jadwal Sholat (merge `f600e80` + perbaikan cetak `3ad58ad` + tabel HP `938ec99` + sorotan untuk jamaah sepuh `d207e3f`, pita yang sama di garis atap Beranda `4947fe5`; nama file halaman tanpa ⚡ sejak `74aa322`, 2026-12-03, spek E16: strip 7 hari, daftar tujuh
   waktu dengan waktu berikutnya emas + sisa, sesudah Isya pindah ke besok, tabel bulan `?bulan` ±12, HP 5 kolom + ketuk baris
   Imsak · Terbit, desktop dua kolom, Cetak A4; ejaan Zuhur/Asar di semua tempat (E12); lantai mode terang ikut langit di semua
   halaman publik lewat `resources/js/lantai.js` + `body[data-jadwal]`, `JadwalSholat::untukJs()`, `parseJam` di `langit.js`) di
@@ -104,12 +104,12 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   tahap 1–5. Perapian Kecil tertunda: rencana `2026-11-30-*`, R1–R4 `2026-11-27-papan-sedekah-v2-plan.md`, navigasi publik diulang
   di 5 tempat (kop, bilah, Lainnya, penutup, pintasan Beranda), warna langit di JS (review standar redesain 1), dan "N jamaah" di pita
   Sedekah yang masih menghitung semua Sedekah QRIS, belum per Kampanye (benar selama QRIS web hanya untuk Pembangunan).
-- **Deploy uji:** `d207e3f` di `https://masjid.thelol.me` (2026-12-03; redesain 1 sampai halaman Jadwal Sholat, tanpa migrasi) + data contoh
+- **Deploy uji:** `4947fe5` di `https://masjid.thelol.me` (2026-12-03; redesain 1 sampai halaman Jadwal Sholat, tanpa migrasi) + data contoh
   `KeuanganContohSeeder`, `DonasiContohSeeder`, `KontenContohSeeder`, `SedekahQrisContohSeeder`, `RelawanContohSeeder` (+ gambar
   Kampanye/Kabar dan Sholat Jumat contoh di luar seeder, lihat `vm-deploy`); `.env` deploy
   uji berisi `QRIS_SIMULASI=true` dan `QRIS_GERBANG=statis`; Setting `qris.statis` = QRIS poster Pembangunan. Login Google jalan (OAuth
   client milik pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user; redirect URI tetap `/auth/google/callback`).
-- **Rollback terbaru:** image `mbp-website:pre-jadwal-sholat` (= `fb3c5a9`), `mbp-website:pre-beranda-isi` (= `3197fcb`) atau
+- **Rollback terbaru:** image `mbp-website:pre-sorot-beranda` (= `d207e3f`), `mbp-website:pre-jadwal-sholat` (= `fb3c5a9`), `mbp-website:pre-beranda-isi` (= `3197fcb`) atau
   `mbp-website:pre-redesain-1-beranda` (= `96c94e7`, sebelum redesain); tanpa migrasi, cukup image. Cadangan
   `~/backups/mbp-*-pre-redesain-1-beranda-20261202-124837.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
