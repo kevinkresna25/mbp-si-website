@@ -283,5 +283,6 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   (miterlimit 4 × 0,9 px = 3,6 px); geometri sebenarnya 24 px.
 - Suite VM `0d7b1d2`: JS 28, PHP 974 lulus (13180 asersi), Pint 337 berkas.
 - Merge lokal `aa51266` lalu `0d7b1d2`; deploy uji tanpa migrasi, image `mbp-website:pre-perapian-beranda` (= `af5b449`), cadangan
-  `~/backups/mbp-{db,storage}-pre-perapian-beranda-20261202-233226.*`; image `pre-redesain-1-perbaikan` dihapus. Data contoh kini
-  hanya punya satu Kegiatan dalam 14 hari, jadi "Kegiatan terdekat" berisi satu baris.
+  `~/backups/mbp-{db,storage}-pre-perapian-beranda-20261202-233226.*`; image `pre-redesain-1-perbaikan` dihapus. Data contoh punya dua
+  Kegiatan dalam 14 hari (Kajian Rutin Jumat Maghrib, Kajian Ahad Pagi), jadi "Kegiatan terdekat" berisi dua baris; tangkapan
+  fullPage HP menyembunyikan baris kedua di balik bilah bawah.

@@ -28,6 +28,7 @@
 - [2026-12-01 Redesain 1: Beranda Atap Sujud + kerangka publik](implementation/2026-12-01-redesain-1-beranda-plan.md)
 - [2026-12-02 Lantai mode terang ikut langit (Beranda)](implementation/2026-12-02-lantai-langit-plan.md)
 - [2026-12-03 Perapian Beranda (menara, teks kas, kegiatan sekali)](implementation/2026-12-03-perapian-beranda-plan.md)
+- [2026-12-03 Pita Sedekah mode terang jadi kartu terang](implementation/2026-12-03-pita-terang-plan.md)
 
 ## Riset
 
