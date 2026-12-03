@@ -6,6 +6,7 @@
 - [2026-11-23 Rilis 1](superpowers/specs/2026-11-23-rilis-1-design.md) (modul, Peran, tahap)
 - [2026-11-26 QRIS dinamis, papan skor, relawan pembangunan](superpowers/specs/2026-11-26-qris-dinamis-relawan-design.md) (keputusan grilling)
 - [2026-11-30 Publik vs Dasbor, Donatur, redesain](superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md) (keputusan grilling)
+- [2026-12-03 Grilling Jadwal Sholat](superpowers/specs/2026-12-03-jadwal-sholat-grilling.md) (ronde 1 diajukan, belum dijawab)
 
 ## Rencana
 

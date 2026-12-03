@@ -110,11 +110,11 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   `~/backups/mbp-*-pre-redesain-1-beranda-20261202-124837.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik.
-- **▶ Berikutnya:** grilling **halaman publik berikutnya** dengan arah Atap Sujud (`DESIGN.md`), satu halaman per tahap; usul
-  Claude: **Jadwal Sholat** (tab kedua bilah bawah; masih memakai nama Dzuhur/Ashar, sedangkan Beranda Zuhur/Asar). Sesudah halaman
-  publik: tema Dasbor. Ejaan waktu Zuhur/Asar di semua tempat (spek E12) dikerjakan bersama halaman Jadwal Sholat. Mode gelap
-  sudah cocok menurut pemilik; mode terang Beranda kini lantainya ikut langit (E13) dan pita Sedekah kartu terang (E14), dinilai pemilik di `?demo=3`.
-  Isi Beranda (E15) selesai; render ASC sebagai gambar Kampanye di produksi menunggu izin ASC/pengurus (**Butuh pemilik**).
+- **▶ Berikutnya:** grilling **Jadwal Sholat** sedang berjalan. Ronde 1 (Q1–Q8) sudah diajukan 2026-12-03, **jawaban pemilik
+  belum ada**. Mulai dari `docs/superpowers/specs/2026-12-03-jadwal-sholat-grilling.md`: tampilkan ulang Q1–Q8, minta jawaban,
+  lalu ikuti langkah "Sesudah dijawab" di berkas itu (E16 → ronde berikutnya → prototipe → `autopilot`). Ejaan Zuhur/Asar (E12)
+  ikut tahap ini. Sesudah halaman publik satu per satu: tema Dasbor. Render ASC sebagai gambar Kampanye di produksi menunggu izin
+  ASC/pengurus (**Butuh pemilik**).
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):
   - **QRIS BSI langsung:** pemilik mengurus ke BSI awal Desember 2026 (API SNAP, biaya, nego bila berbayar; juga QRIS kedua untuk
