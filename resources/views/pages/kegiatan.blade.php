@@ -5,6 +5,7 @@ use App\Support\JadwalItem;
 use App\Support\JadwalKegiatan;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -28,22 +29,48 @@ new #[Title('Kegiatan')] class extends Component
     }
 
     /**
-     * Jadwal 30 hari mendatang dikelompokkan per tanggal.
+     * Agenda ringkas 30 hari ke depan dikelompokkan per tanggal.
      *
-     * @return Collection<int, array{tanggal_kunci: string, tanggal_label: string, items: Collection<int, JadwalItem>}>
+     * @return Collection<int, array{
+     *     tanggal_kunci: string,
+     *     tanggal_angka: int,
+     *     hari_label: string,
+     *     tanggal_label: string,
+     *     kini: bool,
+     *     besok: bool,
+     *     bulan_label: ?string,
+     *     items: Collection<int, JadwalItem>,
+     * }>
      */
     #[Computed]
-    public function akanDatang(): Collection
+    public function agenda(): Collection
     {
-        return JadwalKegiatan::terdekat(30, 50)
-            ->groupBy(fn (JadwalItem $item): string => $item->mulai->format('Y-m-d'))
-            ->map(function (Collection $grup, string $kunci): array {
+        $bulanTerakhir = now('Asia/Jakarta')->format('Y-m');
+
+        return JadwalKegiatan::agenda()
+            ->groupBy(fn (JadwalItem $item): string => $item->mulai->setTimezone('Asia/Jakarta')->format('Y-m-d'))
+            ->map(function (Collection $grup, string $kunci) use (&$bulanTerakhir): array {
                 /** @var JadwalItem $pertama */
                 $pertama = $grup->first();
+                $mulaiLokal = $pertama->mulai->setTimezone('Asia/Jakarta');
+                $bulanKunci = $mulaiLokal->format('Y-m');
+                $labelBulan = null;
+
+                if ($bulanKunci !== $bulanTerakhir) {
+                    $bulanTerakhir = $bulanKunci;
+                    $labelBulan = $mulaiLokal->locale('id')->translatedFormat('F Y');
+                }
+
+                $awalanHari = JadwalKegiatan::awalanHari($mulaiLokal);
 
                 return [
                     'tanggal_kunci' => $kunci,
-                    'tanggal_label' => JadwalKegiatan::formatTanggalDenganHari($pertama->mulai),
+                    'tanggal_angka' => $mulaiLokal->day,
+                    'hari_label' => $awalanHari ?? $mulaiLokal->locale('id')->translatedFormat('D'),
+                    'tanggal_label' => JadwalKegiatan::formatTanggalDenganHari($mulaiLokal),
+                    'kini' => $awalanHari === 'Hari ini',
+                    'besok' => $awalanHari === 'Besok',
+                    'bulan_label' => $labelBulan,
                     'items' => $grup->values(),
                 ];
             })
@@ -51,16 +78,21 @@ new #[Title('Kegiatan')] class extends Component
     }
 
     /**
-     * Daftar Kegiatan rutin yang masih aktif.
+     * Daftar Kegiatan rutin yang masih aktif, urut kemunculan berikutnya.
      *
      * @return Collection<int, Kegiatan>
      */
     #[Computed]
     public function kegiatanRutin(): Collection
     {
-        $kemarin = now('Asia/Jakarta')->subDay()->toDateString();
+        $sekarang = now('Asia/Jakarta')->toImmutable();
+        $kemarin = $sekarang->subDay()->toDateString();
+        $batasLibur = $sekarang->addDays(366)->toDateString();
 
-        return Kegiatan::tampil()
+        $aktif = Kegiatan::tampil()
+            ->with([
+                'libur' => fn (HasMany $query) => $query->whereBetween('tanggal', [$kemarin, $batasLibur]),
+            ])
             ->where('rutin', true)
             ->where(function (Builder $query) use ($kemarin): void {
                 $query->whereNull('sampai')
@@ -71,6 +103,8 @@ new #[Title('Kegiatan')] class extends Component
             ->get()
             ->reject(fn (Kegiatan $kegiatan): bool => JadwalKegiatan::sudahLewat($kegiatan))
             ->values();
+
+        return JadwalKegiatan::urutRutin($aktif);
     }
 
     /**
@@ -116,165 +150,191 @@ new #[Title('Kegiatan')] class extends Component
 
         return $hasil;
     }
+
+    /**
+     * Arsip halaman berjalan dikelompokkan per bulan COALESCE(sampai, mulai).
+     *
+     * @return Collection<int, array{bulan_kunci: string, bulan_label: string, items: Collection<int, Kegiatan>}>
+     */
+    #[Computed]
+    public function sudahLewatPerBulan(): Collection
+    {
+        return $this->sudahLewat
+            ->getCollection()
+            ->groupBy(function (Kegiatan $kegiatan): string {
+                $tanggal = $kegiatan->sampai ?? $kegiatan->mulai;
+
+                return $tanggal !== null ? $tanggal->format('Y-m') : 'lainnya';
+            })
+            ->map(function (Collection $grup, string $kunci): array {
+                /** @var Kegiatan $pertama */
+                $pertama = $grup->first();
+                $tanggal = $pertama->sampai ?? $pertama->mulai;
+
+                return [
+                    'bulan_kunci' => $kunci,
+                    'bulan_label' => $tanggal !== null
+                        ? $tanggal->locale('id')->translatedFormat('F Y')
+                        : '',
+                    'items' => $grup->values(),
+                ];
+            })
+            ->values();
+    }
 };
 ?>
 
-@php
-    $lengkung = '<svg aria-hidden="true" viewBox="0 0 16 12" class="mr-2 inline size-[0.8em] align-[-0.05em]" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12V8a6 6 0 0 1 12 0v4"/></svg>';
-    $tautanJudul = 'font-bold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 [overflow-wrap:anywhere]';
-@endphp
+<div class="kegiatan">
+    <header class="kegiatan-judul">
+        <h1>Kegiatan</h1>
 
-<div class="mx-auto max-w-3xl space-y-10">
-    <header class="flex flex-wrap items-center justify-between gap-4">
-        <h1 class="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-            Kegiatan
-        </h1>
-
-        <a
-            href="{{ route('galeri') }}"
-            wire:navigate
-            class="inline-flex min-h-11 items-center gap-1.5 font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-        >
+        <a href="{{ route('galeri') }}" wire:navigate class="kegiatan-tautan">
             Galeri
-            <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l6 6-6 6"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </a>
     </header>
 
-    <section aria-labelledby="akan-datang-heading" class="space-y-5">
-        <h2 id="akan-datang-heading" class="text-xl font-bold text-neutral-900">
-            {!! $lengkung !!}Akan datang
-        </h2>
+    <div class="kegiatan-susun">
+        <section class="kegiatan-bagian" aria-labelledby="agenda-heading">
+            <h2 id="agenda-heading">Agenda <span>30 hari ke depan</span></h2>
 
-        @if ($this->akanDatang->isEmpty())
-            <p class="border-y border-neutral-200 py-5 text-neutral-600">
-                Belum ada kegiatan dalam 30 hari ke depan.
-            </p>
-        @else
-            <div class="divide-y divide-neutral-200 border-y border-neutral-200">
-                @foreach ($this->akanDatang as $grup)
-                    <section wire:key="grup-{{ $grup['tanggal_kunci'] }}" aria-labelledby="tanggal-{{ $grup['tanggal_kunci'] }}" class="py-5">
-                        <h3 id="tanggal-{{ $grup['tanggal_kunci'] }}" class="text-lg font-bold text-neutral-900">
-                            {{ $grup['tanggal_label'] }}
-                        </h3>
+            @if ($this->agenda->isEmpty())
+                <p class="kegiatan-kosong">Belum ada kegiatan dalam 30 hari ke depan.</p>
+            @else
+                <ol class="kegiatan-agenda kegiatan-muncul">
+                    @foreach ($this->agenda as $grup)
+                        @if ($grup['bulan_label'] !== null)
+                            <li wire:key="bulan-{{ $grup['tanggal_kunci'] }}" class="bulan-label" style="--i: {{ $loop->index }}">{{ $grup['bulan_label'] }}</li>
+                        @endif
 
-                        <ul class="mt-3 divide-y divide-neutral-200">
-                            @foreach ($grup['items'] as $item)
-                                @php
-                                    $kegiatan = $item->kegiatan;
-                                    $meta = array_values(array_filter([
-                                        $kegiatan->jenis->label(),
-                                        filled($kegiatan->pemateri) ? $kegiatan->pemateri : null,
-                                        filled($kegiatan->tempat) ? $kegiatan->tempat : null,
-                                    ]));
-                                @endphp
-                                <li wire:key="datang-{{ $grup['tanggal_kunci'] }}-{{ $kegiatan->id }}" class="py-3 first:pt-0 last:pb-0">
-                                    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                                        <div class="min-w-0">
-                                            <a href="{{ route('kegiatan.detail', $kegiatan) }}" wire:navigate class="{{ $tautanJudul }}">
-                                                {{ $kegiatan->judul }}
-                                            </a>
-                                        </div>
+                        <li
+                            wire:key="grup-{{ $grup['tanggal_kunci'] }}"
+                            @class([
+                                'hari',
+                                'kini' => $grup['kini'],
+                                'besok' => $grup['besok'],
+                            ])
+                            style="--i: {{ $loop->index }}"
+                            @if ($grup['kini']) aria-current="date" @endif
+                        >
+                            <span class="kegiatan-titik" aria-hidden="true"></span>
 
-                                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="tgl">
+                                <b class="angka">{{ $grup['tanggal_angka'] }}</b>
+                                <span>{{ $grup['hari_label'] }}</span>
+                            </div>
+
+                            <ul aria-label="{{ $grup['tanggal_label'] }}">
+                                @foreach ($grup['items'] as $item)
+                                    @php
+                                        $kegiatan = $item->kegiatan;
+                                        $pemateri = JadwalKegiatan::pemateri($kegiatan);
+                                        $tempat = JadwalKegiatan::tempatLuarMasjid($kegiatan);
+                                    @endphp
+                                    <li wire:key="agenda-{{ $grup['tanggal_kunci'] }}-{{ $kegiatan->id }}" class="acara">
+                                        <h3>
+                                            <a href="{{ route('kegiatan.detail', $kegiatan) }}" wire:navigate>{{ JadwalKegiatan::judulDenganTema($kegiatan) }}</a>
+                                        </h3>
+
+                                        <p class="meta">
                                             @if ($item->libur !== null)
-                                                <span class="inline-flex items-center rounded-md border border-neutral-400 bg-white px-2.5 py-0.5 text-sm font-semibold text-neutral-900">
-                                                    Libur
-                                                </span>
+                                                <span class="libur">Libur</span>
                                             @else
-                                                <span class="font-semibold text-neutral-900 tabular-nums">
-                                                    {{ JadwalKegiatan::formatWaktu($kegiatan, $item->mulai) }}
-                                                </span>
+                                                <span class="kegiatan-waktu angka">{{ JadwalKegiatan::formatWaktu($kegiatan, $item->mulai) }}</span>
                                             @endif
-                                        </div>
-                                    </div>
-
-                                    @if ($meta !== [])
-                                        <p class="mt-1 text-sm text-neutral-600">
-                                            {{ implode(' · ', $meta) }}
+                                            @if ($pemateri !== null)
+                                                <span class="pemateri">{{ $pemateri }}</span>
+                                            @endif
+                                            @if ($tempat !== null)
+                                                <span>{{ $tempat }}</span>
+                                            @endif
                                         </p>
+
+                                        @if ($item->libur !== null && filled($item->libur->alasan))
+                                            <p class="alasan">Alasan: {{ $item->libur->alasan }}</p>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </li>
+                    @endforeach
+                </ol>
+            @endif
+        </section>
+
+        <section class="kegiatan-bagian kegiatan-rutin" aria-labelledby="kegiatan-rutin-heading">
+            <h2 id="kegiatan-rutin-heading">Kegiatan rutin</h2>
+
+            @if ($this->kegiatanRutin->isEmpty())
+                <p class="kegiatan-kosong">Belum ada kegiatan rutin.</p>
+            @else
+                <ul class="kegiatan-daftar">
+                    @foreach ($this->kegiatanRutin as $kegiatan)
+                        @php
+                            $kalimat = JadwalKegiatan::kalimat($kegiatan);
+                            $pemateri = JadwalKegiatan::pemateri($kegiatan);
+                            $tempat = JadwalKegiatan::tempatLuarMasjid($kegiatan);
+                        @endphp
+                        <li wire:key="rutin-{{ $kegiatan->id }}">
+                            <h3>
+                                <a href="{{ route('kegiatan.detail', $kegiatan) }}" wire:navigate>{{ $kegiatan->judul }}</a>
+                            </h3>
+
+                            @if ($kalimat !== '')
+                                <p class="kegiatan-pola">{{ $kalimat }}</p>
+                            @endif
+
+                            @if ($pemateri !== null || $tempat !== null)
+                                <p class="meta">
+                                    @if ($pemateri !== null)
+                                        <span class="pemateri">{{ $pemateri }}</span>
                                     @endif
+                                    @if ($tempat !== null)
+                                        <span>{{ $tempat }}</span>
+                                    @endif
+                                </p>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+    </div>
 
-                                    @if ($item->libur !== null && filled($item->libur->alasan))
-                                        <p class="mt-1 text-sm font-medium text-neutral-700">
-                                            Alasan Libur: {{ $item->libur->alasan }}
-                                        </p>
+    <section class="kegiatan-bagian kegiatan-lewat" aria-labelledby="sudah-lewat-heading">
+        <h2 id="sudah-lewat-heading" class="scroll-mt-6">Sudah lewat</h2>
+
+        @if ($this->sudahLewat->isEmpty())
+            <p class="kegiatan-kosong">Belum ada kegiatan yang sudah lewat.</p>
+        @else
+            <div class="kegiatan-lewat-daftar">
+                @foreach ($this->sudahLewatPerBulan as $grup)
+                    <div wire:key="lewat-bulan-{{ $grup['bulan_kunci'] }}" class="kegiatan-kelompok">
+                        @if ($grup['bulan_label'] !== '')
+                            <h3 class="kegiatan-lewat-bulan">{{ $grup['bulan_label'] }}</h3>
+                        @endif
+
+                        <ul class="kegiatan-daftar">
+                            @foreach ($grup['items'] as $kegiatan)
+                                @php
+                                    $ringkasanJadwal = $kegiatan->rutin
+                                        ? JadwalKegiatan::kalimat($kegiatan)
+                                        : ($kegiatan->mulai !== null ? JadwalKegiatan::formatTanggalDenganHari($kegiatan->mulai) : '');
+                                @endphp
+                                <li wire:key="lewat-{{ $kegiatan->id }}">
+                                    <h4>
+                                        <a href="{{ route('kegiatan.detail', $kegiatan) }}" wire:navigate>{{ $kegiatan->judul }}</a>
+                                    </h4>
+
+                                    @if ($ringkasanJadwal !== '')
+                                        <p class="meta">{{ $ringkasanJadwal }}</p>
                                     @endif
                                 </li>
                             @endforeach
                         </ul>
-                    </section>
+                    </div>
                 @endforeach
             </div>
-        @endif
-    </section>
-
-    <section aria-labelledby="kegiatan-rutin-heading" class="space-y-5">
-        <h2 id="kegiatan-rutin-heading" class="text-xl font-bold text-neutral-900">
-            {!! $lengkung !!}Kegiatan rutin
-        </h2>
-
-        @if ($this->kegiatanRutin->isEmpty())
-            <p class="border-y border-neutral-200 py-5 text-neutral-600">
-                Belum ada kegiatan rutin.
-            </p>
-        @else
-            <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
-                @foreach ($this->kegiatanRutin as $kegiatan)
-                    @php
-                        $meta = array_values(array_filter([
-                            $kegiatan->jenis->label(),
-                            filled($kegiatan->pemateri) ? $kegiatan->pemateri : null,
-                            filled($kegiatan->tempat) ? $kegiatan->tempat : null,
-                        ]));
-                    @endphp
-                    <li wire:key="rutin-{{ $kegiatan->id }}" class="space-y-1 py-4">
-                        <div>
-                            <a href="{{ route('kegiatan.detail', $kegiatan) }}" wire:navigate class="{{ $tautanJudul }}">
-                                {{ $kegiatan->judul }}
-                            </a>
-                        </div>
-                        <p class="text-neutral-700">{{ JadwalKegiatan::kalimat($kegiatan) }}</p>
-                        @if ($meta !== [])
-                            <p class="text-sm text-neutral-600">{{ implode(' · ', $meta) }}</p>
-                        @endif
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-    </section>
-
-    <section aria-labelledby="sudah-lewat-heading" class="space-y-5">
-        <h2 id="sudah-lewat-heading" class="scroll-mt-6 text-xl font-bold text-neutral-900">
-            {!! $lengkung !!}Sudah lewat
-        </h2>
-
-        @if ($this->sudahLewat->isEmpty())
-            <p class="border-y border-neutral-200 py-5 text-neutral-600">
-                Belum ada kegiatan yang sudah lewat.
-            </p>
-        @else
-            <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
-                @foreach ($this->sudahLewat as $kegiatan)
-                    @php
-                        $meta = array_values(array_filter([
-                            $kegiatan->jenis->label(),
-                            filled($kegiatan->pemateri) ? $kegiatan->pemateri : null,
-                            filled($kegiatan->tempat) ? $kegiatan->tempat : null,
-                        ]));
-                    @endphp
-                    <li wire:key="lewat-{{ $kegiatan->id }}" class="space-y-1 py-4">
-                        <div>
-                            <a href="{{ route('kegiatan.detail', $kegiatan) }}" wire:navigate class="{{ $tautanJudul }}">
-                                {{ $kegiatan->judul }}
-                            </a>
-                        </div>
-                        <p class="text-neutral-700">{{ JadwalKegiatan::kalimat($kegiatan) }}</p>
-                        @if ($meta !== [])
-                            <p class="text-sm text-neutral-600">{{ implode(' · ', $meta) }}</p>
-                        @endif
-                    </li>
-                @endforeach
-            </ul>
 
             <x-paginasi :paginator="$this->sudahLewat" label="Navigasi halaman arsip kegiatan" />
         @endif

@@ -1970,3 +1970,326 @@ main:has(.jadwal) {
         max-width: none;
     }
 }
+
+/* Kegiatan */
+main:has(> .kegiatan) {
+    max-width: var(--maks);
+    padding-inline: var(--tepi);
+    padding-block: 0 28px;
+}
+
+.kegiatan-judul {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-block: 12px 4px;
+}
+
+.kegiatan-judul h1 {
+    font: 800 1.75rem / 1.15 var(--font-judul);
+    letter-spacing: -0.02em;
+}
+
+.kegiatan-tautan {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    font: 700 0.85rem var(--font-judul);
+    color: var(--color-emas-teks);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.kegiatan-tautan svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+}
+
+.kegiatan-bagian {
+    padding-block: 28px 8px;
+}
+
+.kegiatan-bagian + .kegiatan-bagian,
+.kegiatan-susun + .kegiatan-bagian {
+    border-top: 1px solid var(--color-garis);
+}
+
+.kegiatan-bagian > h2 {
+    font: 700 1.25rem / 1.3 var(--font-judul);
+    margin-bottom: 8px;
+}
+
+.kegiatan-bagian > h2 span {
+    font: 700 0.85rem var(--font-judul);
+    color: var(--color-redup);
+    margin-inline-start: 6px;
+}
+
+.kegiatan-agenda h3 a,
+.kegiatan-daftar h3 a,
+.kegiatan-daftar h4 a {
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .kegiatan-agenda h3 a:hover,
+    .kegiatan-daftar h3 a:hover,
+    .kegiatan-daftar h4 a:hover {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+}
+
+.kegiatan-agenda h3 a::after,
+.kegiatan-daftar h3 a::after,
+.kegiatan-daftar h4 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.kegiatan-bagian .meta {
+    font-size: 0.85rem;
+    color: var(--color-redup);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.35em;
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+}
+
+.kegiatan-bagian .meta > span + span::before {
+    content: '· ' / '';
+    color: var(--color-redup);
+    font-weight: 400;
+}
+
+.kegiatan-bagian .meta .kegiatan-waktu {
+    color: var(--color-teks);
+    font-weight: 700;
+    font-family: var(--font-judul);
+    font-variant-numeric: tabular-nums;
+}
+
+.kegiatan-bagian .meta .pemateri {
+    color: var(--color-teks);
+    font-weight: 700;
+}
+
+.kegiatan-bagian .meta .libur {
+    color: var(--color-teks);
+    font-weight: 800;
+    font-family: var(--font-judul);
+}
+
+.kegiatan-bagian .alasan {
+    font-size: 0.85rem;
+    color: var(--color-redup);
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+}
+
+.kegiatan-kosong {
+    color: var(--color-redup);
+    padding-block: 12px;
+}
+
+.kegiatan-agenda {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.kegiatan-agenda::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 18px;
+    bottom: 18px;
+    width: 2px;
+    background: var(--color-garis);
+    border-radius: 1px;
+}
+
+.kegiatan-agenda .bulan-label {
+    position: relative;
+    padding: 18px 0 6px 26px;
+    font: 700 0.8rem var(--font-judul);
+    color: var(--color-redup);
+}
+
+.kegiatan-agenda .hari {
+    position: relative;
+    display: grid;
+    grid-template-columns: 12px 48px minmax(0, 1fr);
+    column-gap: 14px;
+    padding-block: 6px;
+}
+
+.kegiatan-agenda .hari + .hari {
+    border-top: 1px solid color-mix(in srgb, var(--color-garis) 70%, transparent);
+}
+
+.kegiatan-titik {
+    width: 12px;
+    height: 12px;
+    margin-top: 9px;
+    border-radius: 50%;
+    background: var(--color-batu);
+    border: 2px solid var(--color-redup);
+    position: relative;
+    z-index: 1;
+}
+
+.kegiatan-agenda .hari .tgl {
+    padding-top: 6px;
+}
+
+.kegiatan-agenda .tgl b {
+    font-variant-numeric: tabular-nums;
+}
+
+.kegiatan-agenda .tgl span {
+    display: block;
+    margin-top: 3px;
+    font-weight: 700;
+}
+
+.kegiatan-agenda .hari.kini {
+    background: var(--sorot);
+    border-radius: 14px;
+    border-top-color: transparent;
+    margin-inline: -10px;
+    padding-inline: 10px;
+}
+
+.kegiatan-agenda .hari.kini + .hari {
+    border-top-color: transparent;
+}
+
+.kegiatan-agenda .hari.kini .kegiatan-titik {
+    background: var(--color-emas-terang);
+    border-color: var(--color-emas-teks);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-emas) 35%, transparent);
+}
+
+.kegiatan-agenda .hari.kini .tgl span,
+.kegiatan-agenda .hari.besok .tgl span {
+    color: var(--color-teks);
+}
+
+.kegiatan-agenda ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.kegiatan-agenda .acara {
+    position: relative;
+    padding-block: 8px;
+    min-height: 44px;
+}
+
+.kegiatan-agenda .acara + .acara {
+    border-top: 1px solid color-mix(in srgb, var(--color-garis) 70%, transparent);
+}
+
+.kegiatan-agenda .acara h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+.kegiatan-daftar {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.kegiatan-daftar > li {
+    position: relative;
+    padding-block: 12px;
+    min-height: 44px;
+    border-top: 1px solid var(--color-garis);
+}
+
+.kegiatan-daftar > li:first-child {
+    border-top: 0;
+}
+
+.kegiatan-daftar h3,
+.kegiatan-daftar h4 {
+    font-family: var(--font-judul);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+.kegiatan-pola {
+    font-size: 0.9rem;
+    margin-top: 2px;
+}
+
+.kegiatan-lewat-bulan {
+    font: 700 0.8rem var(--font-judul);
+    color: var(--color-redup);
+    padding: 14px 0 2px;
+}
+
+.kegiatan-lewat .kegiatan-daftar h4 {
+    font-weight: 600;
+}
+
+@media (min-width: 1080px) {
+    .kegiatan-judul {
+        padding-block: 20px 8px;
+    }
+
+    .kegiatan-judul h1 {
+        font-size: 2.1rem;
+    }
+
+    .kegiatan-susun {
+        display: grid;
+        grid-template-columns: 1.6fr minmax(320px, 1fr);
+        column-gap: 64px;
+        align-items: start;
+    }
+
+    .kegiatan-susun .kegiatan-rutin {
+        position: sticky;
+        top: 20px;
+        border-top: 0;
+    }
+
+    .kegiatan-lewat-daftar {
+        columns: 2;
+        column-gap: 64px;
+    }
+
+    .kegiatan-kelompok {
+        break-inside: avoid;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .kegiatan-muncul > * {
+        animation: kegiatan-muncul 0.45s var(--keluar) backwards;
+        animation-delay: calc(var(--i, 0) * 30ms);
+    }
+
+    @keyframes kegiatan-muncul {
+        from {
+            opacity: 0;
+            translate: 0 6px;
+        }
+    }
+}
