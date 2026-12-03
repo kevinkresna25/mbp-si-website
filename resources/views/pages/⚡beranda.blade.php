@@ -8,8 +8,6 @@ use App\Models\Kegiatan;
 use App\Support\JadwalItem;
 use App\Support\JadwalKegiatan;
 use App\Support\JadwalSholat;
-use App\Support\Keuangan;
-use App\Support\LaporanBulanan;
 use App\Support\Qris\DaftarDonatur;
 use App\Support\Rupiah;
 use Carbon\CarbonImmutable;
@@ -144,31 +142,9 @@ new class extends Component
     }
 
     /**
-     * Saldo semua Dana di akhir bulan terakhir yang sudah Tutup Buku.
-     *
-     * @return array{total: string, per: string}|null
-     */
-    #[Computed]
-    public function kas(): ?array
-    {
-        $bulan = app(Keuangan::class)->bulanTerakhirDitutup();
-
-        if ($bulan === null) {
-            return null;
-        }
-
-        $laporan = LaporanBulanan::buat($bulan->year, $bulan->month);
-
-        return [
-            'total' => Rupiah::format(array_sum(array_column($laporan['dana'], 'saldo_akhir_bulan'))),
-            'per' => $bulan->endOfMonth()->locale('id')->translatedFormat('j F Y'),
-        ];
-    }
-
-    /**
      * Kampanye teratas yang sedang tampil di beranda.
      *
-     * @return array{judul: string, terkumpul: string, target: string, tercapai: bool, persen: int}|null
+     * @return array{judul: string, gambar: ?string, terkumpul: string, target: string, tercapai: bool, persen: int, jamaah: int}|null
      */
     #[Computed]
     public function kampanye(): ?array
@@ -183,10 +159,12 @@ new class extends Component
 
         return [
             'judul' => $kampanye->judul,
-            'terkumpul' => Rupiah::format($terkumpul),
-            'target' => Rupiah::format($kampanye->target),
+            'gambar' => filled($kampanye->gambar) ? route('donasi.kampanye.gambar', $kampanye) : null,
+            'terkumpul' => Rupiah::singkat($terkumpul),
+            'target' => Rupiah::singkat($kampanye->target),
             'tercapai' => $kampanye->tercapai($terkumpul),
             'persen' => $kampanye->persen($terkumpul),
+            'jamaah' => DaftarDonatur::ringkasan(PeriodeDonatur::Semua, $this->sekarang)['donatur'],
         ];
     }
 
@@ -386,26 +364,18 @@ new class extends Component
                 <section class="bagian sedekah" aria-labelledby="judul-sedekah">
                     <h2 id="judul-sedekah">Sedekah</h2>
 
-                    @if ($this->kas)
-                        <p class="bukti">
-                            Kas masjid per {{ $this->kas['per'] }} · <span class="whitespace-nowrap">sudah Tutup Buku</span>
-                        </p>
-                        <p class="kas">
-                            <b class="angka">{{ $this->kas['total'] }}</b>
-                            <a href="{{ route('keuangan') }}" wire:navigate>Laporan</a>
-                        </p>
-                    @else
-                        <p class="bukti">
-                            Laporan keuangan tampil sesudah Tutup Buku pertama.
-                        </p>
-                    @endif
-
                     @if ($this->kampanye)
                         <div class="kampanye">
-                            <div class="kampanye-kepala">
-                                <h3 id="kampanye-beranda-judul">{{ $this->kampanye['judul'] }}</h3>
-                                <a href="{{ route('donasi') }}" wire:navigate>Donasi</a>
-                            </div>
+                            @if ($this->kampanye['gambar'] !== null)
+                                <img
+                                    src="{{ $this->kampanye['gambar'] }}"
+                                    alt=""
+                                    loading="lazy"
+                                    class="kampanye-gambar"
+                                >
+                            @endif
+
+                            <h3 id="kampanye-beranda-judul">{{ $this->kampanye['judul'] }}</h3>
 
                             <div
                                 role="progressbar"
@@ -420,17 +390,19 @@ new class extends Component
                             </div>
 
                             <p class="kampanye-angka angka">
-                                <b>{{ $this->kampanye['terkumpul'] }}</b> dari <b>{{ $this->kampanye['target'] }}</b>{{ $this->kampanye['tercapai'] ? ' · Target tercapai' : '' }}
+                                <b>{{ $this->kampanye['terkumpul'] }}</b> dari {{ $this->kampanye['target'] }}{{ $this->kampanye['jamaah'] > 0 ? ' · '.$this->kampanye['jamaah'].' jamaah' : '' }}{{ $this->kampanye['tercapai'] ? ' · Target tercapai' : '' }}
                             </p>
                         </div>
                     @endif
 
                     <a href="{{ Sedekah::getUrl() }}" class="tombol">
-                        Sedekah lewat QRIS
+                        Sedekah sekarang
                     </a>
 
                     @guest
-                        <p class="catatan">Perlu masuk dengan akun Google.</p>
+                        <p class="catatan">Lewat QRIS. Masuk dengan akun Google dulu.</p>
+                    @else
+                        <p class="catatan">Lewat QRIS.</p>
                     @endguest
                 </section>
 

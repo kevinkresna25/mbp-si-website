@@ -988,75 +988,27 @@
     margin-bottom: 12px;
 }
 
-.sedekah .bukti {
-    font-size: 0.85rem;
-    color: var(--pita-redup);
-    margin-bottom: 4px;
-    text-wrap: pretty;
-}
-
-.sedekah .kas {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    margin-bottom: 4px;
-}
-
-.sedekah .kas b {
-    color: var(--pita-teks);
-    font-family: var(--font-judul);
-    font-size: 1.25rem;
-    font-weight: 700;
-}
-
-.sedekah .kas a {
-    position: relative;
-    font-size: 0.85rem;
-    color: var(--pita-tautan);
-    font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-}
-
-.sedekah .kas a::after {
-    content: '';
-    position: absolute;
-    inset: -10px -6px;
-}
-
 .sedekah .kampanye {
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid var(--pita-garis);
+    margin-top: 4px;
 }
 
-.sedekah .kampanye-kepala {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
+.sedekah .kampanye-gambar {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    object-fit: cover;
+    object-position: 50% 30%;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    background: var(--color-batu-2);
 }
 
-.sedekah .kampanye-kepala h3 {
+.sedekah .kampanye h3 {
     font-size: 0.95rem;
     font-weight: 700;
     color: var(--pita-teks);
     overflow-wrap: anywhere;
-}
-
-.sedekah .kampanye-kepala a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-end;
-    min-width: 44px;
-    min-height: 44px;
-    flex: none;
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: var(--pita-tautan);
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
 }
 
 .sedekah .progres-jalur {
