@@ -193,6 +193,16 @@ class BerandaTest extends TestCase
         );
     }
 
+    public function test_pintasan_tampil_selama_bilah_bawah_tampil(): void
+    {
+        $css = (string) file_get_contents(resource_path('css/app.css'));
+
+        // Bilah bawah hilang di 1080 px; pintasan harus ada di semua lebar yang memakai bilah (HP dan tablet).
+        $this->assertMatchesRegularExpression('/@media \(min-width: 1080px\) \{[^@]*\.bilah \{\s*display: none;/', $css);
+        $this->assertMatchesRegularExpression('/@media \(max-width: 1079px\) \{\s*\.pintas \{[^}]*display: grid;[^}]*grid-column: 1 \/ -1;/', $css);
+        $this->assertDoesNotMatchRegularExpression('/@media \(max-width: 719px\) \{\s*\.pintas \{/', $css);
+    }
+
     public function test_pita_sedekah_terang_di_mode_terang_dan_gelap_di_mode_gelap(): void
     {
         $css = file_get_contents(resource_path('css/app.css'));
