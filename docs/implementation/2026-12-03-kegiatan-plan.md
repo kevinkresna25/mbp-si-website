@@ -255,4 +255,6 @@ Grotesk), isi Atkinson; tanpa ikon lengkung di judul bagian.
 
 ## Log eksekusi
 
+- Task 1: SELESAI | commit 9f86ad7 | `sh scripts/vm-test.sh --filter "JadwalKegiatan|BerandaTest"` → Tests: 54 passed (432 assertions) | merah dulu (b733bfe): Call to undefined method App\Support\JadwalKegiatan::agenda() (5 failed, 19 passed); pencarian metode lama Beranda di resources kosong
+
 ## Review
