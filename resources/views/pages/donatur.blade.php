@@ -235,7 +235,7 @@ new #[Title('Donatur Masjid Bukit Palma')] class extends Component
                             <span class="min-w-0">
                                 <span class="block font-semibold text-neutral-900 [overflow-wrap:anywhere]">{{ $baris['nama'] }}</span>
                                 <span class="block text-sm tabular-nums text-neutral-600">
-                                    {{ $baris['waktu']->setTimezone('Asia/Jakarta')->locale('id')->translatedFormat('j M Y, H.i') }}
+                                    {{ $baris['waktu']->setTimezone('Asia/Jakarta')->locale('id')->translatedFormat('j M Y, H:i') }}
                                 </span>
                             </span>
                             <span class="font-semibold tabular-nums text-neutral-900">

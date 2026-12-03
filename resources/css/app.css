@@ -534,7 +534,9 @@
 
 /* Beranda Atap Sujud bagian atas: langit, jam, atap, dan lima titik waktu sholat. */
 .langit {
-    background: linear-gradient(180deg, var(--l1), var(--l2) 60%, var(--l3));
+    /* Teks jam dan tanggal harus berada di atas titik --l2 (diukur: ≤61% di bawah 1080px, 72% di desktop),
+       karena kontras teks dijamin terhadap --l1 dan --l2 saja (langit.test.js) */
+    background: linear-gradient(180deg, var(--l1), var(--l2) var(--l2-di, 66%), var(--l3));
     color: var(--teks-langit);
     position: relative;
     overflow: hidden;
@@ -782,6 +784,10 @@
 }
 
 @media (min-width: 1080px) {
+    .langit {
+        --l2-di: 85%;
+    }
+
     .atap.digambar {
         height: 320px;
         margin-top: -215px;
@@ -962,8 +968,6 @@
 
 .tgl span {
     font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
     color: var(--color-redup);
 }
 

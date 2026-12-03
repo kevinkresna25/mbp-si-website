@@ -161,6 +161,24 @@ test('langit ketinggian 6..75 derajat memenuhi kontras teks >= 4.5 dan aksen >= 
     }
 });
 
+test('langit semua ketinggian (fajar dan senja juga) memenuhi kontras teks >= 4.5 dan aksen >= 3', () => {
+    for (const pagi of [true, false]) {
+        for (let alt = -60; alt <= 75; alt += 0.25) {
+            const [atas, tengah] = warnaLangit(alt, pagi);
+            const teks = pilihTeks([atas, tengah]);
+            const aksen = teks === '#f4f1ea' ? '#f0d3a0' : '#6e4a12';
+            const fase = `${pagi ? 'PAGI' : 'PETANG'} alt=${alt}`;
+
+            for (const [nama, latar] of [['atas', atas], ['tengah', tengah]]) {
+                const r = rasioKontras(teks, latar);
+                assert.ok(r >= 4.5, `${fase}: teks ${teks} terhadap ${nama} ${latar} hanya ${r.toFixed(2)}:1`);
+                const ra = rasioKontras(aksen, latar);
+                assert.ok(ra >= 3, `${fase}: aksen ${aksen} terhadap ${nama} ${latar} hanya ${ra.toFixed(2)}:1`);
+            }
+        }
+    }
+});
+
 test('keadaan menghitung waktu berikutnya, sisa menit, langit, dan label Jumat', () => {
     const siang = keadaan(menit('13:30'), JADWAL, false);
     assert.equal(siang.berikut, 2);

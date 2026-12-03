@@ -361,6 +361,21 @@ function denganLingkungan(
     let jumlahCetak = 0;
     let idBerikutnya = 1;
 
+    const pendengarMedia = new Set();
+    const media = {
+        matches: lebar,
+        addEventListener(jenis, fn) {
+            if (jenis === 'change') pendengarMedia.add(fn);
+        },
+        removeEventListener(jenis, fn) {
+            if (jenis === 'change') pendengarMedia.delete(fn);
+        },
+    };
+    const ubahLebar = (nilai) => {
+        media.matches = nilai;
+        for (const fn of [...pendengarMedia]) fn({ matches: nilai });
+    };
+
     const win = {
         location: {
             href: `https://masjid.test/prayer-times${search}`,
@@ -371,7 +386,7 @@ function denganLingkungan(
         },
         matchMedia(query) {
             mediaQueries.push(query);
-            return { matches: lebar };
+            return media;
         },
         print() {
             jumlahCetak += 1;
@@ -418,6 +433,8 @@ function denganLingkungan(
             intervalTerdaftar,
             intervalDihapus,
             mediaQueries,
+            ubahLebar,
+            pendengarMedia,
             navigasiLivewire,
             jumlahReload: () => jumlahReload,
             jumlahCetak: () => jumlahCetak,
@@ -712,10 +729,45 @@ test('klik baris tabel tidak melakukan apa pun saat matchMedia (min-width: 720px
         baris.tglBtn.click();
 
         assert.equal(baris.trRinci.hidden, true);
-        assert.equal(baris.tglBtn.getAttribute('aria-expanded'), 'false');
+        assert.equal(baris.tglBtn.hasAttribute('aria-expanded'), false);
         assert.ok(mediaQueries.includes('(min-width: 720px)'));
 
         komponen.destroy();
+    });
+});
+
+test('di layar >= 720px tombol tanggal tabel keluar dari urutan Tab tanpa status buka-tutup, dan pulih di HP', () => {
+    const dom = buatDomJadwal(HARI);
+
+    denganLingkungan({ search: '?jam=12:30', lebar: true }, dom, ({ ubahLebar, pendengarMedia }) => {
+        const komponen = jadwalSholat({ hariIni: '2026-12-03', hari: HARI });
+        komponen.$el = dom.akar;
+        komponen.init();
+
+        for (const baris of dom.barisTabel.values()) {
+            assert.equal(baris.tglBtn.disabled, true);
+            assert.equal(baris.tglBtn.getAttribute('role'), 'none');
+            assert.equal(baris.tglBtn.hasAttribute('aria-expanded'), false);
+        }
+
+        ubahLebar(false);
+        for (const baris of dom.barisTabel.values()) {
+            assert.equal(baris.tglBtn.disabled, false);
+            assert.equal(baris.tglBtn.hasAttribute('role'), false);
+            assert.equal(baris.tglBtn.getAttribute('aria-expanded'), 'false');
+        }
+
+        const kini = dom.barisTabel.get('2026-12-03');
+        kini.tdSubuh.click();
+        assert.equal(kini.tglBtn.getAttribute('aria-expanded'), 'true');
+
+        ubahLebar(true);
+        assert.equal(kini.tglBtn.disabled, true);
+        ubahLebar(false);
+        assert.equal(kini.tglBtn.getAttribute('aria-expanded'), 'true', 'status rinci yang terbuka dipertahankan');
+
+        komponen.destroy();
+        assert.equal(pendengarMedia.size, 0);
     });
 });
 

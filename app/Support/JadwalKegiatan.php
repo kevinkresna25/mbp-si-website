@@ -436,7 +436,7 @@ class JadwalKegiatan
     {
         $lokal = self::keZona($waktu);
 
-        return self::formatTanggalDenganHari($lokal).' pukul '.$lokal->format('H.i');
+        return self::formatTanggalDenganHari($lokal).' pukul '.$lokal->format('H:i');
     }
 
     public static function formatWaktu(Kegiatan $kegiatan, CarbonInterface $mulai, bool $denganPukul = false): string
@@ -448,7 +448,7 @@ class JadwalKegiatan
 
         $lokal = self::keZona($mulai);
 
-        return ($denganPukul ? 'pukul ' : '').$lokal->format('H.i');
+        return ($denganPukul ? 'pukul ' : '').$lokal->format('H:i');
     }
 
     /**
@@ -542,7 +542,7 @@ class JadwalKegiatan
 
         $jam = self::parseJam($kegiatan->jam);
 
-        return $jam !== null ? sprintf('pukul %02d.%02d', $jam[0], $jam[1]) : null;
+        return $jam !== null ? sprintf('pukul %02d:%02d', $jam[0], $jam[1]) : null;
     }
 
     private static function kunciBadal(Kegiatan $kegiatan): ?string

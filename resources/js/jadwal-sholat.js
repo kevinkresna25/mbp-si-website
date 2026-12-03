@@ -90,6 +90,8 @@ export default function jadwalSholat(data) {
         sudahNavigasi: false,
         interval: null,
         tanganiKlik: null,
+        media: null,
+        tanganiLebar: null,
 
         init() {
             const params = new URLSearchParams(window.location?.search ?? '');
@@ -98,6 +100,11 @@ export default function jadwalSholat(data) {
 
             this.tanganiKlik = (event) => this.saatKlik(event);
             this.$el?.addEventListener?.('click', this.tanganiKlik);
+
+            this.media = window.matchMedia?.('(min-width: 720px)') ?? null;
+            this.tanganiLebar = (event) => this.aturTombolTabel(event.matches);
+            this.media?.addEventListener?.('change', this.tanganiLebar);
+            this.aturTombolTabel(Boolean(this.media?.matches));
 
             this.perbarui();
 
@@ -119,6 +126,11 @@ export default function jadwalSholat(data) {
             if (this.tanganiKlik) {
                 this.$el?.removeEventListener?.('click', this.tanganiKlik);
                 this.tanganiKlik = null;
+            }
+
+            if (this.tanganiLebar) {
+                this.media?.removeEventListener?.('change', this.tanganiLebar);
+                this.tanganiLebar = null;
             }
         },
 
@@ -242,19 +254,47 @@ export default function jadwalSholat(data) {
             }
         },
 
+        /**
+         * Di layar >= 720px Imsak dan Terbit sudah tampil sebagai kolom, jadi tombol tanggal tidak berguna:
+         * keluarkan dari urutan Tab dan dari pembaca layar sebagai tombol (role none butuh tanpa atribut ARIA global).
+         */
+        aturTombolTabel(lebar) {
+            for (const tombol of this.$el?.querySelectorAll?.('.tgl-btn') ?? []) {
+                const idRinci = tombol.getAttribute('aria-controls') ?? tombol.getAttribute('data-rinci');
+
+                if (lebar) {
+                    if (idRinci) tombol.setAttribute('data-rinci', idRinci);
+                    tombol.removeAttribute('aria-controls');
+                    tombol.removeAttribute('aria-expanded');
+                    tombol.setAttribute('role', 'none');
+                    tombol.disabled = true;
+                } else {
+                    tombol.disabled = false;
+                    tombol.removeAttribute('role');
+                    if (idRinci) tombol.setAttribute('aria-controls', idRinci);
+                    const rinci = this.cariRinci(idRinci);
+                    tombol.setAttribute('aria-expanded', rinci && !rinci.hidden ? 'true' : 'false');
+                }
+            }
+        },
+
+        cariRinci(idRinci) {
+            if (!idRinci) return null;
+
+            return (
+                (typeof document !== 'undefined' && document.getElementById?.(idRinci)) ||
+                this.$el?.querySelector?.(`[id="${idRinci}"]`) ||
+                null
+            );
+        },
+
         ubahRinci(baris) {
             if (window.matchMedia?.('(min-width: 720px)')?.matches) return;
 
             const tombol = baris.querySelector('.tgl-btn');
             if (!tombol) return;
 
-            const idRinci = tombol.getAttribute('aria-controls');
-            if (!idRinci) return;
-
-            const rinci =
-                (typeof document !== 'undefined' && document.getElementById?.(idRinci)) ||
-                this.$el?.querySelector?.(`[id="${idRinci}"]`) ||
-                null;
+            const rinci = this.cariRinci(tombol.getAttribute('aria-controls'));
             if (!rinci) return;
 
             const terbuka = tombol.getAttribute('aria-expanded') === 'true';
