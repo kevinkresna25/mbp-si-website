@@ -8,11 +8,17 @@ param(
 $runAg = Join-Path $PSScriptRoot 'run-ag.ps1'
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null  # run-ag.ps1 resolves OutDir and fails if it is missing
 function Read-AgResponse([string]$Path) {
-  # AG sometimes emits the JSON twice (pretty, then one line); fall back to the last one-line object.
+  # AG sometimes emits the JSON twice (pretty, then one line), or glued to the end of a prose line
+  # ("...sesuai skema.{...}"); fall back to the last line that parses from its first '{'.
   if (-not (Test-Path $Path)) { return $null }
   try { return Get-Content $Path -Raw | ConvertFrom-Json } catch { }
-  $line = Get-Content $Path | Where-Object { $_.Trim().StartsWith('{') -and $_.Trim().EndsWith('}') } | Select-Object -Last 1
-  try { return $line | ConvertFrom-Json } catch { return $null }
+  $found = $null
+  foreach ($line in Get-Content $Path) {
+    $t = $line.Trim(); $i = $t.IndexOf('{')
+    if ($i -lt 0 -or -not $t.EndsWith('}')) { continue }
+    try { $found = $t.Substring($i) | ConvertFrom-Json } catch { }
+  }
+  return $found
 }
 # Ancestry check done here, not by AG: AG sometimes backgrounds even instant git commands and then hangs until --print-timeout.
 $base = (ssh -p 22222 vmtest "git -C ~/test/mbp rev-parse mainchk").Trim()
