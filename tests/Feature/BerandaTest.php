@@ -288,31 +288,40 @@ class BerandaTest extends TestCase
         $this->assertTrue($ditemukanTombol, 'Aturan .sedekah .tombol tidak ditemukan.');
     }
 
-    public function test_saldo_kas_menyebut_bulan_dan_status_tutup_buku(): void
+    public function test_beranda_tidak_menampilkan_saldo_kas_dan_tutup_buku(): void
     {
         Carbon::setTestNow('2026-11-24 10:00:00');
+
+        $tanpaTutupBuku = $this->get('/');
+
+        $tanpaTutupBuku->assertOk()
+            ->assertDontSee('Laporan keuangan tampil sesudah Tutup Buku pertama.')
+            ->assertDontSee('sudah Tutup Buku')
+            ->assertDontSee('Kas masjid per');
+
+        $sedekahTanpaTutupBuku = $this->ambilBagianSedekah($tanpaTutupBuku->getContent());
+        $this->assertStringNotContainsString('class="bukti"', $sedekahTanpaTutupBuku);
+        $this->assertStringNotContainsString('class="kas"', $sedekahTanpaTutupBuku);
+        $this->assertStringNotContainsString(route('keuangan'), $sedekahTanpaTutupBuku);
+
         $this->artisan('db:seed', ['--class' => KeuanganContohSeeder::class])->assertExitCode(0);
 
         $total = array_sum(array_column(LaporanBulanan::buat(2026, 10)['dana'], 'saldo_akhir_bulan'));
 
-        $response = $this->get('/');
+        $denganTutupBuku = $this->get('/');
 
-        $response->assertOk();
-        $response->assertSee(Rupiah::format($total));
-        $response->assertSee('31 Oktober 2026');
-        $response->assertSee('sudah Tutup Buku');
-        $response->assertSee('href="'.route('keuangan').'"', false);
-    }
+        $denganTutupBuku->assertOk()
+            ->assertDontSee(Rupiah::format($total))
+            ->assertDontSee(Rupiah::singkat($total))
+            ->assertDontSee('31 Oktober 2026')
+            ->assertDontSee('sudah Tutup Buku')
+            ->assertDontSee('Kas masjid per')
+            ->assertDontSee('Laporan keuangan tampil sesudah Tutup Buku pertama.');
 
-    public function test_tanpa_tutup_buku_tidak_menampilkan_angka_kas(): void
-    {
-        Carbon::setTestNow('2026-11-24 10:00:00');
-
-        $response = $this->get('/');
-
-        $response->assertOk();
-        $response->assertSee('Laporan keuangan tampil sesudah Tutup Buku pertama');
-        $response->assertDontSee('Saldo semua Dana');
+        $sedekahDenganTutupBuku = $this->ambilBagianSedekah($denganTutupBuku->getContent());
+        $this->assertStringNotContainsString('class="bukti"', $sedekahDenganTutupBuku);
+        $this->assertStringNotContainsString('class="kas"', $sedekahDenganTutupBuku);
+        $this->assertStringNotContainsString(route('keuangan'), $sedekahDenganTutupBuku);
     }
 
     public function test_halaman_mendukung_mode_terang_dan_gelap(): void
@@ -332,83 +341,46 @@ class BerandaTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk()
-            ->assertSeeInOrder(['Sedekah', 'Sedekah lewat QRIS'])
+            ->assertSeeInOrder(['Sedekah', 'Sedekah sekarang'])
+            ->assertDontSee('Sedekah lewat QRIS')
             ->assertDontSee('Infaq sekarang')
-            ->assertDontSee('Kas Masjid');
-
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(Sedekah::getUrl(), '/').'")(?![^>]*wire:navigate)[^>]*>\s*Sedekah lewat QRIS\s*<\/a>/',
-            $response->getContent(),
-        );
-    }
-
-    public function test_pita_sedekah_berisi_bukti_kas_dan_tombol_qris(): void
-    {
-        Carbon::setTestNow('2026-11-24 10:00:00');
-        $this->artisan('db:seed', ['--class' => KeuanganContohSeeder::class])->assertExitCode(0);
-
-        $total = array_sum(array_column(LaporanBulanan::buat(2026, 10)['dana'], 'saldo_akhir_bulan'));
-
-        $response = $this->get('/');
-
-        $response->assertOk()
-            ->assertSeeInOrder([
-                'Sedekah',
-                '31 Oktober 2026',
-                'sudah Tutup Buku',
-                Rupiah::format($total),
-                'Laporan',
-                'Sedekah lewat QRIS',
-            ])
+            ->assertDontSee('Kas Masjid')
             ->assertDontSee('Pilih nominal')
             ->assertDontSee('Lanjut ke QRIS');
 
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('keuangan'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Laporan\s*<\/a>/',
-            $response->getContent(),
-        );
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(Sedekah::getUrl(), '/').'")(?![^>]*wire:navigate)[^>]*>\s*Sedekah lewat QRIS\s*<\/a>/',
-            $response->getContent(),
-        );
-    }
-
-    public function test_kas_sedekah_tersusun_dua_baris(): void
-    {
-        Carbon::setTestNow('2026-11-24 10:00:00');
-        $this->artisan('db:seed', ['--class' => KeuanganContohSeeder::class])->assertExitCode(0);
-
-        $total = Rupiah::format(
-            array_sum(array_column(LaporanBulanan::buat(2026, 10)['dana'], 'saldo_akhir_bulan')),
-        );
-
-        $response = $this->get('/');
-
-        $response->assertOk();
+        $sedekah = $this->ambilBagianSedekah($response->getContent());
 
         $this->assertMatchesRegularExpression(
-            '/<p\b[^>]*class="[^"]*\bbukti\b[^"]*"[^>]*>\s*Kas masjid per 31 Oktober 2026 · <span\b[^>]*class="[^"]*\bwhitespace-nowrap\b[^"]*"[^>]*>sudah Tutup Buku<\/span>\s*<\/p>\s*'
-            .'<p\b[^>]*class="[^"]*\bkas\b[^"]*"[^>]*>\s*'
-            .'<b\b[^>]*class="[^"]*\bangka\b[^"]*"[^>]*>\s*'.preg_quote($total, '/').'\s*<\/b>\s*'
-            .'<a\b(?=[^>]*href="'.preg_quote(route('keuangan'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Laporan\s*<\/a>\s*'
-            .'<\/p>/su',
-            $response->getContent(),
+            '/<a\b(?=[^>]*href="'.preg_quote(Sedekah::getUrl(), '/').'")(?![^>]*wire:navigate)[^>]*>\s*Sedekah sekarang\s*<\/a>/',
+            $sedekah,
         );
-        $response->assertDontSee('sudah Tutup Buku:');
+        $this->assertStringNotContainsString(route('donasi'), $sedekah);
     }
 
     public function test_tamu_melihat_catatan_masuk_google(): void
     {
-        $this->get('/')
-            ->assertOk()
-            ->assertSee('Perlu masuk dengan akun Google.');
+        $tamu = $this->get('/');
+        $tamu->assertOk()
+            ->assertDontSee('Perlu masuk dengan akun Google.');
+
+        $sedekahTamu = $this->ambilBagianSedekah($tamu->getContent());
+        $this->assertMatchesRegularExpression(
+            '/<p\b[^>]*class="[^"]*\bcatatan\b[^"]*"[^>]*>\s*Lewat QRIS\. Masuk dengan akun Google dulu\.\s*<\/p>/',
+            $sedekahTamu,
+        );
 
         $user = User::factory()->create();
 
-        $this->actingAs($user)
-            ->get('/')
-            ->assertOk()
+        $login = $this->actingAs($user)->get('/');
+        $login->assertOk()
+            ->assertDontSee('Masuk dengan akun Google dulu.')
             ->assertDontSee('Perlu masuk dengan akun Google.');
+
+        $sedekahLogin = $this->ambilBagianSedekah($login->getContent());
+        $this->assertMatchesRegularExpression(
+            '/<p\b[^>]*class="[^"]*\bcatatan\b[^"]*"[^>]*>\s*Lewat QRIS\.\s*<\/p>/',
+            $sedekahLogin,
+        );
     }
 
     public function test_beranda_menampilkan_tiga_donatur_terbaru(): void
@@ -510,7 +482,7 @@ class BerandaTest extends TestCase
             'judul' => 'Atap dan Menara',
             'dana_id' => $pembangunan->id,
             'target' => 450_000_000,
-            'terkumpul_awal' => 120_000_000,
+            'terkumpul_awal' => 129_190_000,
             'mulai' => '2026-11-01',
             'urutan' => 1,
             'aktif' => true,
@@ -531,37 +503,107 @@ class BerandaTest extends TestCase
             ->assertSeeInOrder([
                 'Sedekah',
                 'Atap dan Menara',
-                'Donasi',
-                'Rp150.000.000',
+                'Rp159,1 jt',
                 'dari',
-                'Rp450.000.000',
-                'Sedekah lewat QRIS',
+                'Rp450 jt',
+                'Sedekah sekarang',
             ])
             ->assertSee('role="progressbar"', false)
-            ->assertSee('aria-valuenow="33"', false)
-            ->assertSee('aria-valuetext="Rp150.000.000 dari Rp450.000.000"', false)
-            ->assertSee('<b>Rp150.000.000</b> dari <b>Rp450.000.000</b>', false)
-            ->assertSee('href="'.route('donasi').'"', false)
+            ->assertSee('aria-valuenow="35"', false)
+            ->assertSee('aria-valuetext="Rp159,1 jt dari Rp450 jt"', false)
+            ->assertSee('<b>Rp159,1 jt</b> dari Rp450 jt', false)
             ->assertSee('progres-isi', false)
             ->assertSee('angka', false)
+            ->assertDontSee('Rp159.190.000')
+            ->assertDontSee('Rp450.000.000')
             ->assertDontSee('Target tercapai')
             ->assertDontSee('Renovasi Tempat Wudhu')
             ->assertDontSee('Mutasi Hamba Allah');
+
+        $sedekah = $this->ambilBagianSedekah($response->getContent());
+        $this->assertStringNotContainsString(route('donasi'), $sedekah);
+        $this->assertStringNotContainsString('kampanye-kepala', $sedekah);
+        $this->assertStringNotContainsString('kampanye-gambar', $sedekah);
+        $this->assertStringNotContainsString('<img', $sedekah);
+        $this->assertStringNotContainsString('jamaah', $sedekah);
 
         app(Keuangan::class)->catat([
             'tanggal' => '2026-11-20',
             'kategori_id' => $infaqTransfer->id,
             'dana_id' => $pembangunan->id,
             'rekening_id' => $kasTunai->id,
-            'nominal' => 330_000_000,
+            'nominal' => 320_810_000,
         ], $bendahara);
 
         $tercapai = $this->get('/');
 
         $tercapai->assertOk()
             ->assertSee('aria-valuenow="100"', false)
-            ->assertSee('aria-valuetext="Rp480.000.000 dari Rp450.000.000 · Target tercapai"', false)
-            ->assertSee('<b>Rp480.000.000</b> dari <b>Rp450.000.000</b> · Target tercapai', false);
+            ->assertSee('aria-valuetext="Rp480 jt dari Rp450 jt · Target tercapai"', false)
+            ->assertSee('<b>Rp480 jt</b> dari Rp450 jt · Target tercapai', false);
+    }
+
+    public function test_kampanye_beranda_menampilkan_gambar_dan_jumlah_jamaah_unik(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-24 10:00:00', 'Asia/Jakarta'));
+
+        $pembangunan = Dana::query()->where('kode', 'pembangunan')->firstOrFail();
+        $operasional = Dana::query()->where('kode', 'operasional')->firstOrFail();
+
+        $kampanye = Kampanye::create([
+            'judul' => 'Atap dan Menara',
+            'dana_id' => $pembangunan->id,
+            'target' => 450_000_000,
+            'terkumpul_awal' => 150_000_000,
+            'mulai' => '2026-11-01',
+            'gambar' => 'kampanye/bangunan.webp',
+            'urutan' => 1,
+            'aktif' => true,
+        ]);
+
+        $userSatu = User::factory()->create(['name' => 'Jamaah Pertama']);
+        $userDua = User::factory()->create(['name' => 'Jamaah Kedua']);
+        $userMenunggu = User::factory()->create(['name' => 'Jamaah Menunggu']);
+
+        $this->buatSedekahLunas($userSatu, $pembangunan, 50_000, CarbonImmutable::parse('2026-11-20 09:00:00', 'Asia/Jakarta'));
+        $this->buatSedekahLunas($userSatu, $operasional, 75_000, CarbonImmutable::parse('2026-11-21 09:00:00', 'Asia/Jakarta'));
+        $this->buatSedekahLunas($userDua, $pembangunan, 100_000, CarbonImmutable::parse('2026-11-22 09:00:00', 'Asia/Jakarta'), true);
+
+        SedekahQris::create([
+            'referensi' => 'SQ-01BRDJMH01',
+            'user_id' => $userMenunggu->id,
+            'dana_id' => $pembangunan->id,
+            'nominal' => 25_000,
+            'qr_content' => '000201',
+            'status' => StatusSedekahQris::Menunggu,
+            'sembunyikan_nama' => false,
+            'kedaluwarsa_at' => CarbonImmutable::parse('2026-11-24 10:15:00', 'Asia/Jakarta'),
+        ]);
+
+        $response = $this->get('/');
+        $response->assertOk();
+
+        $sedekah = $this->ambilBagianSedekah($response->getContent());
+        $urlGambar = route('donasi.kampanye.gambar', $kampanye);
+
+        $this->assertMatchesRegularExpression(
+            '/<img\b(?=[^>]*src="'.preg_quote($urlGambar, '/').'")(?=[^>]*class="[^"]*\bkampanye-gambar\b[^"]*")(?=[^>]*alt="")[^>]*>/',
+            $sedekah,
+        );
+        $this->assertMatchesRegularExpression(
+            '/<img\b[^>]*class="[^"]*\bkampanye-gambar\b[^"]*"[^>]*>.*?<h3\b[^>]*>\s*Atap dan Menara\s*<\/h3>/s',
+            $sedekah,
+        );
+        $this->assertStringContainsString('<b>Rp150 jt</b> dari Rp450 jt · 2 jamaah', $sedekah);
+        $this->assertStringNotContainsString(route('donasi'), $sedekah);
+
+        $kampanye->update(['terkumpul_awal' => 480_000_000]);
+
+        $tercapai = $this->get('/');
+        $tercapai->assertOk();
+
+        $sedekahTercapai = $this->ambilBagianSedekah($tercapai->getContent());
+        $this->assertStringContainsString('<b>Rp480 jt</b> dari Rp450 jt · 2 jamaah · Target tercapai', $sedekahTercapai);
     }
 
     public function test_beranda_tanpa_kampanye_hanya_tombol(): void
@@ -592,12 +634,17 @@ class BerandaTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Sedekah')
-            ->assertSee('Sedekah lewat QRIS')
+            ->assertSee('Sedekah sekarang')
             ->assertSee('href="'.Sedekah::getUrl().'"', false)
+            ->assertDontSee('Sedekah lewat QRIS')
             ->assertDontSee('role="progressbar"', false)
             ->assertDontSee('Target tercapai')
             ->assertDontSee('Kampanye Tidak Aktif')
             ->assertDontSee('Kampanye Besok');
+
+        $sedekah = $this->ambilBagianSedekah($response->getContent());
+        $this->assertStringNotContainsString('kampanye-gambar', $sedekah);
+        $this->assertStringNotContainsString(route('donasi'), $sedekah);
     }
 
     public function test_kegiatan_terdekat_dan_kabar_kosong_tidak_tampil_di_beranda(): void
@@ -996,6 +1043,16 @@ class BerandaTest extends TestCase
         $this->assertStringContainsString('<span class="status">Libur</span>', $bagianKegiatan[1]);
         $this->assertStringNotContainsString('<b>04</b>', $bagianKegiatan[1]);
         $this->assertStringNotContainsString('18.30', $bagianKegiatan[1]);
+    }
+
+    private function ambilBagianSedekah(string $html): string
+    {
+        $this->assertSame(
+            1,
+            preg_match('/<section\b[^>]*class="[^"]*\bsedekah\b[^"]*"[^>]*>(.*?)<\/section>/s', $html, $cocok),
+        );
+
+        return $cocok[0];
     }
 
     private function buatSedekahLunas(
