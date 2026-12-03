@@ -1347,3 +1347,579 @@
         @apply mt-1.5 block min-h-11 w-full rounded-lg border border-neutral-500 bg-white px-3.5 py-2.5 text-base text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900;
     }
 }
+
+/* Jadwal Sholat */
+main:has(.jadwal) {
+    max-width: var(--maks);
+    padding-inline: var(--tepi);
+    padding-block: 0 28px;
+}
+
+.jadwal-judul {
+    padding-block: 12px 4px;
+}
+
+.jadwal-judul h1 {
+    font: 800 1.75rem / 1.15 var(--font-judul);
+    letter-spacing: -0.02em;
+}
+
+.jadwal-judul p {
+    color: var(--color-redup);
+    font-size: 0.9rem;
+    margin-top: 2px;
+}
+
+.jadwal-strip {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-top: 20px;
+}
+
+.jadwal-strip button {
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    min-height: 64px;
+    padding: 8px 0 9px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: inherit;
+    font-family: var(--font-judul);
+    position: relative;
+    cursor: pointer;
+}
+
+.jadwal-strip button:not([aria-pressed='true']):hover {
+    background: color-mix(in srgb, var(--color-teks) 7%, transparent);
+}
+
+.jadwal-strip .h {
+    font: 700 0.72rem / 1.15 var(--font-judul);
+    color: var(--color-redup);
+}
+
+.jadwal-strip .t {
+    font: 800 1.3rem / 1.1 var(--font-judul);
+    font-variant-numeric: tabular-nums;
+}
+
+.jadwal-strip .kini .t {
+    color: var(--color-emas-teks);
+}
+
+.jadwal-strip .kini::after {
+    content: '';
+    position: absolute;
+    bottom: 6px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--color-emas-teks);
+}
+
+.jadwal-strip button[aria-pressed='true'] {
+    background: var(--color-aksi);
+    color: var(--color-aksi-teks);
+}
+
+.jadwal-strip button[aria-pressed='true'] .h,
+.jadwal-strip button[aria-pressed='true'] .t {
+    color: inherit;
+}
+
+.jadwal-strip button[aria-pressed='true'].kini::after {
+    background: currentColor;
+}
+
+.jadwal-harian h2 {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    font: 700 1.25rem / 1.3 var(--font-judul);
+    margin: 24px 0 4px;
+}
+
+.jadwal-harian h2 span {
+    font: 700 0.85rem var(--font-judul);
+    color: var(--color-redup);
+}
+
+.jadwal-waktu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.jadwal-waktu li {
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    align-items: center;
+    column-gap: 12px;
+    min-height: 56px;
+    padding-block: 8px;
+    border-top: 1px solid var(--color-garis);
+}
+
+.jadwal-waktu li:first-child {
+    border-top: 0;
+}
+
+.jadwal-waktu .lampu {
+    width: 22px;
+    height: 5px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--color-teks) 45%, transparent);
+}
+
+.jadwal-waktu .tambahan .lampu {
+    visibility: hidden;
+}
+
+.jadwal-waktu .nama-w {
+    font: 700 1.05rem / 1.2 var(--font-judul);
+}
+
+.jadwal-waktu .tambahan .nama-w {
+    font-weight: 600;
+    color: var(--color-redup);
+}
+
+.jadwal-waktu .jam-w {
+    font: 800 1.45rem / 1 var(--font-judul);
+    font-variant-numeric: tabular-nums;
+}
+
+.jadwal-waktu .tambahan .jam-w {
+    font-weight: 600;
+    font-size: 1.15rem;
+    color: var(--color-redup);
+}
+
+.jadwal-waktu .sisa {
+    display: block;
+    font: 700 0.85rem / 1.3 var(--font-judul);
+    margin-top: 2px;
+}
+
+.jadwal-waktu .sisa[hidden] {
+    display: none;
+}
+
+.jadwal-waktu .lewat .nama-w,
+.jadwal-waktu .lewat .jam-w {
+    color: var(--color-redup);
+}
+
+.jadwal-waktu .lewat .lampu {
+    background: var(--color-garis);
+}
+
+.jadwal-waktu .berikut .nama-w,
+.jadwal-waktu .berikut .jam-w,
+.jadwal-waktu .berikut .sisa {
+    color: var(--color-emas-teks);
+}
+
+.jadwal-waktu .berikut .jam-w {
+    font-size: 1.7rem;
+}
+
+.jadwal-waktu .berikut .lampu {
+    width: 28px;
+    height: 7px;
+    background: var(--color-emas-terang);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-emas-teks) 35%, transparent);
+}
+
+.jadwal-bulan {
+    margin-top: 28px;
+    padding-top: 28px;
+    border-top: 1px solid var(--color-garis);
+}
+
+.jadwal-bulan-kepala {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.jadwal-bulan-kepala h2 {
+    font: 700 1.25rem / 1.3 var(--font-judul);
+}
+
+.jadwal-pil {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1.5px solid color-mix(in srgb, var(--color-teks) 30%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: 700 0.85rem var(--font-judul);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.jadwal-pil:hover {
+    background: color-mix(in srgb, var(--color-teks) 8%, transparent);
+}
+
+.jadwal-pil svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+}
+
+.jadwal-pil[aria-disabled='true'] {
+    color: var(--color-redup);
+    border-color: var(--color-garis);
+    pointer-events: none;
+    cursor: default;
+}
+
+.jadwal-geser {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 12px 0 8px;
+}
+
+.jadwal-petunjuk {
+    font-size: 0.8rem;
+    color: var(--color-redup);
+    margin-bottom: 4px;
+}
+
+.jadwal-bulan table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.jadwal-bulan thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-batu);
+    font: 700 0.72rem / 1.15 var(--font-judul);
+    color: var(--color-redup);
+    text-align: right;
+    padding: 10px 4px 8px;
+    box-shadow: inset 0 -1px var(--color-garis);
+}
+
+.jadwal-bulan thead th:first-child {
+    text-align: left;
+}
+
+.jadwal-bulan td,
+.jadwal-bulan tbody th {
+    font: 600 0.95rem var(--font-judul);
+    text-align: right;
+    padding: 0 4px;
+    height: 44px;
+    border-top: 1px solid color-mix(in srgb, var(--color-garis) 60%, transparent);
+}
+
+.jadwal-bulan tbody th {
+    text-align: left;
+    padding: 0;
+}
+
+.jadwal-bulan tbody tr:first-child > * {
+    border-top: 0;
+}
+
+.jadwal .tgl-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 0 0 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font-family: var(--font-judul);
+    text-align: left;
+    cursor: pointer;
+}
+
+.jadwal .tgl-btn b {
+    font: 700 1rem var(--font-judul);
+    min-width: 1.4em;
+    font-variant-numeric: tabular-nums;
+}
+
+.jadwal .tgl-btn span {
+    font: 700 0.72rem var(--font-judul);
+    color: var(--color-redup);
+}
+
+.jadwal-bulan .jumat .tgl-btn b {
+    font-weight: 800;
+}
+
+.jadwal-bulan .jumat .tgl-btn span {
+    color: var(--color-teks);
+}
+
+.jadwal-bulan .lalu td {
+    color: var(--color-redup);
+}
+
+.jadwal-bulan .lalu .tgl-btn b {
+    color: var(--color-redup);
+}
+
+.jadwal-bulan .kini th {
+    background: linear-gradient(var(--color-emas), var(--color-emas)) left center / 3px 70% no-repeat;
+}
+
+.jadwal-bulan .kini .tgl-btn b,
+.jadwal-bulan .kini .tgl-btn span {
+    color: var(--color-emas-teks);
+}
+
+.jadwal-bulan .kini td {
+    color: var(--color-teks);
+}
+
+.jadwal-bulan .ekstra {
+    display: none;
+}
+
+.jadwal-bulan .jadwal-rinci td {
+    text-align: left;
+    height: auto;
+    padding: 0 0 12px 32px;
+    border-top: 0;
+    font: 600 0.9rem var(--font-judul);
+    color: var(--color-redup);
+}
+
+.jadwal-bulan .jadwal-rinci b {
+    color: var(--color-teks);
+    font-weight: 700;
+}
+
+.jadwal .tgl-btn[aria-expanded='true'] b {
+    text-decoration: underline;
+    text-decoration-color: var(--color-emas);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+}
+
+.jadwal-cara {
+    font-size: 0.8rem;
+    color: var(--color-redup);
+    margin-top: 14px;
+    max-width: 60ch;
+}
+
+.jadwal-cetak-kepala {
+    display: none;
+}
+
+@media (min-width: 720px) {
+    .jadwal-harian {
+        max-width: 560px;
+    }
+
+    .jadwal-bulan .ekstra {
+        display: table-cell;
+    }
+
+    .jadwal-bulan td.ekstra {
+        color: var(--color-redup);
+    }
+
+    .jadwal-petunjuk,
+    .jadwal-rinci {
+        display: none !important;
+    }
+
+    .jadwal .tgl-btn {
+        pointer-events: none;
+    }
+}
+
+@media (min-width: 1080px) {
+    .jadwal-judul {
+        padding-block: 20px 8px;
+    }
+
+    .jadwal-judul h1 {
+        font-size: 2.1rem;
+    }
+
+    .jadwal-susun {
+        display: grid;
+        grid-template-columns: minmax(340px, 1fr) 1.65fr;
+        column-gap: 64px;
+        align-items: start;
+    }
+
+    .jadwal-harian {
+        position: sticky;
+        top: 20px;
+        max-width: none;
+    }
+
+    .jadwal-bulan {
+        margin-top: 20px;
+        padding-top: 0;
+        border-top: 0;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .jadwal-waktu.ganti li {
+        animation: jadwal-muncul 0.5s var(--keluar) backwards;
+        animation-delay: calc(var(--i, 0) * 30ms);
+    }
+
+    @keyframes jadwal-muncul {
+        from {
+            opacity: 0;
+            translate: 0 6px;
+        }
+    }
+}
+
+/* Cetak: satu halaman A4 untuk papan masjid */
+@page {
+    size: A4 portrait;
+    margin: 12mm 14mm;
+}
+
+@media print {
+    :root,
+    :root:has(> head > meta[name='color-scheme'][content='dark']) {
+        color-scheme: light;
+        font-size: 10pt;
+    }
+
+    body {
+        background: #fff;
+        color: #000;
+        padding: 0;
+        min-height: auto;
+    }
+
+    header.kop,
+    .bilah,
+    .lainnya,
+    footer.kaki,
+    .jadwal-judul,
+    .jadwal-harian,
+    .jadwal-geser,
+    .jadwal-petunjuk,
+    .jadwal-bulan-kepala,
+    .jadwal [data-cetak],
+    .jadwal-rinci {
+        display: none !important;
+    }
+
+    main:has(.jadwal) {
+        max-width: none;
+        padding: 0;
+    }
+
+    .jadwal-susun {
+        display: block;
+    }
+
+    .jadwal-bulan {
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .jadwal-cetak-kepala {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 10px;
+        padding-bottom: 8px;
+        border-bottom: 1.5pt solid #000;
+    }
+
+    .jadwal-cetak-kepala img {
+        width: 15mm;
+        height: 15mm;
+    }
+
+    .jadwal-cetak-kepala b {
+        font: 800 15pt var(--font-judul);
+        display: block;
+    }
+
+    .jadwal-cetak-kepala span {
+        font: 600 10pt var(--font-judul);
+    }
+
+    .jadwal-bulan .ekstra {
+        display: table-cell;
+    }
+
+    .jadwal-bulan thead th {
+        position: static;
+        color: #000;
+        background: none;
+        font-size: 8.5pt;
+        padding: 4px 6px;
+        box-shadow: inset 0 -1pt #000;
+    }
+
+    .jadwal-bulan td,
+    .jadwal-bulan tbody th {
+        height: auto;
+        padding: 3.6pt 6px;
+        font-size: 10pt;
+        color: #000 !important;
+        border-top: 0.5pt solid #bbb;
+    }
+
+    .jadwal-bulan td.ekstra {
+        color: #555 !important;
+    }
+
+    .jadwal .tgl-btn {
+        padding: 0;
+        min-height: 0;
+    }
+
+    .jadwal .tgl-btn b,
+    .jadwal .tgl-btn span {
+        color: #000 !important;
+    }
+
+    .jadwal .tgl-btn[aria-expanded='true'] b {
+        text-decoration: none;
+    }
+
+    .jadwal-bulan .kini th {
+        background: none;
+    }
+
+    .jadwal-bulan .jumat td {
+        font-weight: 800;
+    }
+
+    .jadwal-cara {
+        color: #000;
+        font-size: 8.5pt;
+        margin-top: 8px;
+        max-width: none;
+    }
+}
