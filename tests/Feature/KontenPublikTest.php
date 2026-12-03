@@ -504,7 +504,8 @@ class KontenPublikTest extends TestCase
             ->assertSee('tab baru')
             ->assertDontSee('M2 12V8a6 6 0 0 1 12 0v4', false)
             ->assertDontSee('max-w-3xl', false)
-            ->assertDontSee('neutral-', false);
+            ->assertDontSee('neutral-', false)
+            ->assertDontSee('kegiatan-pil', false);
 
         $htmlDetail = $response->getContent();
         $this->assertMatchesRegularExpression('/<article\b[^>]*class="[^"]*\bkegiatan-detail\b[^"]*\bberposter\b[^"]*"[^>]*>/', $htmlDetail);
@@ -528,7 +529,7 @@ class KontenPublikTest extends TestCase
             $daftarInfo[1],
         );
 
-        $this->assertMatchesRegularExpression('/<button\b[^>]*type="button"[^>]*>.*?Bagikan\s*<\/button>/s', $htmlDetail);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*type="button")(?=[^>]*class="(?:[^"]*\s)?pil(?:\s[^"]*)?")[^>]*>.*?Bagikan\s*<\/button>/s', $htmlDetail);
         $this->assertMatchesRegularExpression(
             '/<a\b(?=[^>]*href="'.preg_quote($rutin->urlGambar(), '/').'")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>\s*<img\b(?=[^>]*src="'.preg_quote($rutin->urlGambar(), '/').'")(?=[^>]*alt="")(?=[^>]*loading="lazy")(?=[^>]*kegiatan-poster-gambar)[^>]*>/s',
             $htmlDetail,

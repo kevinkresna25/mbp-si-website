@@ -245,13 +245,13 @@ class JadwalSholatPageTest extends TestCase
         $this->assertStringContainsString('Jadwal Sholat Februari 2027 · WIB', (string) $xpathFeb->query("//div[contains(concat(' ', normalize-space(@class), ' '), ' jadwal-cetak-kepala ')]")->item(0)?->textContent);
         $this->assertSame(0, $xpathFeb->query("//*[@aria-current='date']")->length);
 
-        $tautanSebelum = $xpathFeb->query("//nav[@aria-label='Bulan lain']//a[@href='?bulan=2027-01']")->item(0);
+        $tautanSebelum = $xpathFeb->query("//nav[@aria-label='Bulan lain']//a[@href='?bulan=2027-01' and contains(concat(' ', normalize-space(@class), ' '), ' pil ')]")->item(0);
         $this->assertNotNull($tautanSebelum);
         $this->assertNotNull($tautanSebelum->attributes?->getNamedItem('wire:navigate'));
         $this->assertSame('Jadwal Januari 2027', $tautanSebelum->attributes?->getNamedItem('aria-label')?->nodeValue);
         $this->assertStringContainsString('Januari', $tautanSebelum->textContent);
 
-        $tautanSesudah = $xpathFeb->query("//nav[@aria-label='Bulan lain']//a[@href='?bulan=2027-03']")->item(0);
+        $tautanSesudah = $xpathFeb->query("//nav[@aria-label='Bulan lain']//a[@href='?bulan=2027-03' and contains(concat(' ', normalize-space(@class), ' '), ' pil ')]")->item(0);
         $this->assertNotNull($tautanSesudah);
         $this->assertNotNull($tautanSesudah->attributes?->getNamedItem('wire:navigate'));
         $this->assertSame('Jadwal Maret 2027', $tautanSesudah->attributes?->getNamedItem('aria-label')?->nodeValue);
@@ -262,7 +262,7 @@ class JadwalSholatPageTest extends TestCase
         $xpathAtas = $this->xpathDariHtml($lewatAtas->getContent());
         $this->assertSame('Desember 2027', trim((string) $xpathAtas->query("//*[@id='judul-bulan']")->item(0)?->textContent));
         $this->assertSame(1, $xpathAtas->query("//nav[@aria-label='Bulan lain']//a[@href='?bulan=2027-11']")->length);
-        $spanMatiAtas = $xpathAtas->query("//nav[@aria-label='Bulan lain']//span[contains(concat(' ', normalize-space(@class), ' '), ' jadwal-pil ') and @aria-disabled='true']")->item(0);
+        $spanMatiAtas = $xpathAtas->query("//nav[@aria-label='Bulan lain']//span[contains(concat(' ', normalize-space(@class), ' '), ' pil ') and @aria-disabled='true']")->item(0);
         $this->assertNotNull($spanMatiAtas);
         $this->assertStringContainsString('Januari', $spanMatiAtas->textContent);
         $this->assertSame(0, $xpathAtas->query("//nav[@aria-label='Bulan lain']//a[@href='?bulan=2028-01']")->length);
@@ -271,7 +271,7 @@ class JadwalSholatPageTest extends TestCase
         $lewatBawah->assertOk();
         $xpathBawah = $this->xpathDariHtml($lewatBawah->getContent());
         $this->assertSame('Desember 2025', trim((string) $xpathBawah->query("//*[@id='judul-bulan']")->item(0)?->textContent));
-        $spanMatiBawah = $xpathBawah->query("//nav[@aria-label='Bulan lain']//span[contains(concat(' ', normalize-space(@class), ' '), ' jadwal-pil ') and @aria-disabled='true']")->item(0);
+        $spanMatiBawah = $xpathBawah->query("//nav[@aria-label='Bulan lain']//span[contains(concat(' ', normalize-space(@class), ' '), ' pil ') and @aria-disabled='true']")->item(0);
         $this->assertNotNull($spanMatiBawah);
         $this->assertStringContainsString('November', $spanMatiBawah->textContent);
 
@@ -326,10 +326,11 @@ class JadwalSholatPageTest extends TestCase
             false,
         );
 
-        $tombolCetak = $xpath->query("//button[@type='button' and contains(concat(' ', normalize-space(@class), ' '), ' jadwal-pil ') and @data-cetak]")->item(0);
+        $tombolCetak = $xpath->query("//button[@type='button' and contains(concat(' ', normalize-space(@class), ' '), ' pil ') and @data-cetak]")->item(0);
         $this->assertNotNull($tombolCetak);
         $this->assertStringContainsString('Cetak', $tombolCetak->textContent);
         $this->assertSame(1, $xpath->query('.//svg', $tombolCetak)->length);
+        $response->assertDontSee('jadwal-pil', false);
 
         $kepalaCetak = $xpath->query("//div[contains(concat(' ', normalize-space(@class), ' '), ' jadwal-cetak-kepala ')]")->item(0);
         $this->assertNotNull($kepalaCetak);

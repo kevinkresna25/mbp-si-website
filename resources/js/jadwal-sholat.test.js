@@ -294,7 +294,7 @@ function buatDomJadwal(hari = HARI) {
     });
 
     const bulan = buatElemen('section', { kelas: ['jadwal-bulan'] });
-    const tombolCetak = buatElemen('button', { kelas: ['jadwal-pil'], atribut: { type: 'button', 'data-cetak': '' } });
+    const tombolCetak = buatElemen('button', { kelas: ['pil'], atribut: { type: 'button', 'data-cetak': '' } });
     const ikonCetak = buatElemen('svg');
     tombolCetak.append(ikonCetak);
     bulan.append(tombolCetak);
