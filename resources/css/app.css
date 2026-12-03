@@ -1175,16 +1175,20 @@
     font-weight: 700;
 }
 
-/* HP: urutan tampil Pintasan, Kegiatan, Sedekah, Kabar, Donatur */
-@media (max-width: 719px) {
+/* Pintasan ada selama bilah bawah tampil (HP dan tablet); desktop memakai menu atas. */
+@media (max-width: 1079px) {
     .pintas {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: 4px;
+        grid-column: 1 / -1;
         order: 0;
         padding-block: 20px 4px;
     }
+}
 
+/* HP: urutan tampil Pintasan, Kegiatan, Sedekah, Kabar, Donatur */
+@media (max-width: 719px) {
     .kolom-utama,
     .kolom-samping {
         display: contents;
