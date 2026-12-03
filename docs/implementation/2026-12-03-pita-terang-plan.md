@@ -1,7 +1,7 @@
 # Pita Sedekah mode terang jadi kartu terang (Beranda) — rencana
 
 - **Branch:** `pita-terang` (dibuat Claude dari `main` `a2c7c06`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai (suite VM `e6dc2da`: JS 28, PHP 975, Pint bersih; deploy uji `3197fcb`)
 - **Keputusan sumber:** spek `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` baris **E14** (pemilik memilih
   varian A dari prototipe `.impeccable/mocks/decision/atap-sujud-v12.html`, 2026-12-03).
 

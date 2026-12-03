@@ -125,8 +125,11 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   `mbp-website:pre-redesain-1-beranda` (= `96c94e7`) dan `mbp-website:pre-redesain-1-perbaikan` (= `a19b3dd`), cadangan
   `~/backups/mbp-db-pre-redesain-1-beranda-20261202-124837.sql.gz` dan `~/backups/mbp-storage-pre-redesain-1-beranda-20261202-124837.tar.gz`.
   Rollback cukup image. Image `pre-perapian-data-relawan` sudah dihapus (rollback ke sebelum perapian: pulihkan cadangan DB `pre-perapian-data-relawan`).
-- 2026-12-02 lantai mode terang ikut langit (`af5b449`, tanpa migrasi): image `mbp-website:pre-lantai-langit` (= `daecd09`); tanpa
-  cadangan DB baru (tanpa migrasi, data tidak berubah). Rollback cukup image.
+- 2026-12-02 lantai mode terang ikut langit (`af5b449`, tanpa migrasi): image `mbp-website:pre-lantai-langit` (= `daecd09`) sudah
+  dihapus (2026-12-03); tanpa cadangan DB baru (tanpa migrasi, data tidak berubah).
 - 2026-12-03 perapian Beranda (`0d7b1d2`, tanpa migrasi): image `mbp-website:pre-perapian-beranda` (= `af5b449`), cadangan
   `~/backups/mbp-db-pre-perapian-beranda-20261202-233226.sql.gz` dan `~/backups/mbp-storage-pre-perapian-beranda-20261202-233226.tar.gz`.
   Rollback cukup image. Image `pre-redesain-1-perbaikan` sudah dihapus.
+- 2026-12-03 pita Sedekah mode terang (`3197fcb`, tanpa migrasi, hanya CSS): image `mbp-website:pre-pita-terang` (= `0d7b1d2`), cadangan
+  `~/backups/mbp-db-pre-pita-terang-20261203-023520.sql.gz` dan `~/backups/mbp-storage-pre-pita-terang-20261203-023520.tar.gz`.
+  Rollback cukup image. Image `pre-lantai-langit` sudah dihapus.

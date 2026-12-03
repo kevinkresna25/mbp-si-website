@@ -286,3 +286,21 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   `~/backups/mbp-{db,storage}-pre-perapian-beranda-20261202-233226.*`; image `pre-redesain-1-perbaikan` dihapus. Data contoh punya dua
   Kegiatan dalam 14 hari (Kajian Rutin Jumat Maghrib, Kajian Ahad Pagi), jadi "Kegiatan terdekat" berisi dua baris; tangkapan
   fullPage HP menyembunyikan baris kedua di balik bilah bawah.
+
+## 2026-12-03 — Pita Sedekah mode terang jadi kartu terang
+
+- Pemilik: pewarnaan Sedekah di Beranda kurang cocok di mode terang. Pita grafit tetap sepanjang hari, padahal lantai sudah ikut
+  langit (E13), jadi terlihat seperti balok yang ditempel (paling jelas di desktop). Contoh Mobbin: aplikasi terang memakai kartu
+  terang dengan satu tombol berwarna. Prototipe `atap-sujud-v12.html` (varian 0/A/B/C, kisi `.impeccable/review/atap-v12/`);
+  pemilik ikut saran Claude: varian A, hanya mode terang (spek E14).
+- AG Task 1–2 (neon) approve tanpa BLOCKED: variabel `--pita-*` di `.sedekah`, latar
+  `color-mix(in srgb, var(--lantai) 40%, #fbfaf7)` sehingga ikut transisi lantai; `.bagian:first-child:not(.sedekah)` agar garis
+  tepi atas kartu tidak terhapus; tes CSS baru, `PublicPagesTest` cincin fokus disesuaikan ke `var(--pita-tautan)`.
+- Code review dua sumbu: tanpa pelanggaran; catatan (hex mentah, garis tepi samping di HP selebar layar, isian progres `#b08850`
+  ±2,9:1 terhadap kartu, angka tetap tertulis) dibiarkan karena sama dengan prototipe yang dipilih. `DESIGN.md`: aturan "Satu Bidang
+  Gelap" menjadi "Satu Wadah" (gelap hanya di mode gelap).
+- Suite VM `e6dc2da` (kode sama dengan `3197fcb`): JS 28, PHP 975 lulus (13212 asersi), Pint 337 berkas.
+- Merge lokal ff `3197fcb`; deploy uji tanpa migrasi, image `mbp-website:pre-pita-terang` (= `0d7b1d2`), cadangan
+  `~/backups/mbp-{db,storage}-pre-pita-terang-20261203-023520.*`; image `pre-lantai-langit` dihapus. Render Camoufox
+  `.impeccable/review/build/pita-terang/` (HP terang 05:00/13:30/17:50/21:30, gelap 21:30, desktop 13:30 terang/gelap): latar kartu
+  berubah per jam, mode gelap sama seperti sebelumnya.

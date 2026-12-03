@@ -88,8 +88,9 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** `main` = perapian Beranda (merge `0d7b1d2`, 2026-12-03: ujung menara ≥24 px di bawah kop, nominal kas di baris sendiri,
-  tiap Kegiatan sekali di "Kegiatan terdekat") di atas lantai mode terang ikut langit (`af5b449`, spek E13) dan redesain 1 Beranda Atap Sujud + kerangka publik (`daecd09`): Beranda baru (langit dari
+- **Posisi:** `main` = pita Sedekah mode terang jadi kartu terang yang ikut lantai (merge `3197fcb`, 2026-12-03, spek E14; mode gelap
+  tetap grafit) di atas perapian Beranda (`0d7b1d2`: ujung menara ≥24 px di bawah kop, nominal kas di baris sendiri,
+  tiap Kegiatan sekali di "Kegiatan terdekat"), lantai mode terang ikut langit (`af5b449`, spek E13) dan redesain 1 Beranda Atap Sujud + kerangka publik (`daecd09`): Beranda baru (langit dari
   ketinggian matahari menurut jadwal sholat, garis atap dengan lima lampu waktu, menara, jam berdetak, pita Sedekah satu tombol QRIS,
   3 Donatur terbaru), kerangka semua halaman publik (kop, menu atas desktop, bilah bawah HP, lembar Lainnya, penutup), token batu +
   huruf Schibsted Grotesk/Atkinson Hyperlegible Next di-host sendiri; JS `resources/js/langit.js` (+ `node:test`, `vm-test.sh --js`)
@@ -97,11 +98,11 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   token; Dasbor (Filament) belum diubah. Sebelumnya: perapian data + Relawan (`96c94e7`), struktur publik vs Dasbor (`dc709a1`),
   tahap 1–5. Perapian Kecil tertunda: rencana `2026-11-30-*`, R1–R4 `2026-11-27-papan-sedekah-v2-plan.md`, navigasi publik diulang
   di 4 tempat (kop, bilah, Lainnya, penutup) dan warna langit di JS (review standar redesain 1).
-- **Deploy uji:** `0d7b1d2` di `https://masjid.thelol.me` (2026-12-03; redesain 1 + lantai ikut langit + perapian Beranda, tanpa migrasi) + data contoh
+- **Deploy uji:** `3197fcb` di `https://masjid.thelol.me` (2026-12-03; redesain 1 + lantai ikut langit + perapian Beranda + pita terang, tanpa migrasi) + data contoh
   `KeuanganContohSeeder`, `DonasiContohSeeder`, `KontenContohSeeder`, `SedekahQrisContohSeeder`, `RelawanContohSeeder`; `.env` deploy
   uji berisi `QRIS_SIMULASI=true` dan `QRIS_GERBANG=statis`; Setting `qris.statis` = QRIS poster Pembangunan. Login Google jalan (OAuth
   client milik pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user; redirect URI tetap `/auth/google/callback`).
-- **Rollback terbaru:** image `mbp-website:pre-perapian-beranda` (= `af5b449`), `mbp-website:pre-lantai-langit` (= `daecd09`) atau
+- **Rollback terbaru:** image `mbp-website:pre-pita-terang` (= `0d7b1d2`), `mbp-website:pre-perapian-beranda` (= `af5b449`) atau
   `mbp-website:pre-redesain-1-beranda` (= `96c94e7`, sebelum redesain); tanpa migrasi, cukup image. Cadangan
   `~/backups/mbp-*-pre-redesain-1-beranda-20261202-124837.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
@@ -109,7 +110,7 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 - **▶ Berikutnya:** grilling **halaman publik berikutnya** dengan arah Atap Sujud (`DESIGN.md`), satu halaman per tahap; usul
   Claude: **Jadwal Sholat** (tab kedua bilah bawah; masih memakai nama Dzuhur/Ashar, sedangkan Beranda Zuhur/Asar). Sesudah halaman
   publik: tema Dasbor. Ejaan waktu Zuhur/Asar di semua tempat (spek E12) dikerjakan bersama halaman Jadwal Sholat. Mode gelap
-  sudah cocok menurut pemilik; mode terang Beranda kini lantainya ikut langit (E13), dinilai pemilik di `?demo=3`.
+  sudah cocok menurut pemilik; mode terang Beranda kini lantainya ikut langit (E13) dan pita Sedekah kartu terang (E14), dinilai pemilik di `?demo=3`.
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):
   - **QRIS BSI langsung:** pemilik mengurus ke BSI awal Desember 2026 (API SNAP, biaya, nego bila berbayar; juga QRIS kedua untuk
