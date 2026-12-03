@@ -179,6 +179,8 @@ Berkas wajib dibaca dulu: `resources/views/pages/⚡beranda.blade.php`, `resourc
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
+- Task 1: SELESAI | commit f0e0afc | `sh scripts/vm-test.sh --filter RupiahTest` → Tests: 17 passed (35 assertions) | merah dulu (fb3b291): Call to undefined method App\Support\Rupiah::singkat()
+
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
