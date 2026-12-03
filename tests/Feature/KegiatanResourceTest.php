@@ -162,8 +162,8 @@ class KegiatanResourceTest extends TestCase
                 'jam' => '05:30',
             ])
             ->assertFormSet(['mulai' => '2026-11-25'])
-            ->assertSee('Setiap Senin dan Kamis pukul 05.30')
-            ->assertSee('Berikutnya: Kamis, 26 November 2026 pukul 05.30');
+            ->assertSee('Setiap Senin dan Kamis pukul 05:30')
+            ->assertSee('Berikutnya: Kamis, 26 November 2026 pukul 05:30');
 
         // Ubah ke pekan ke-2 dan ke-4 serta ba'da Subuh, pastikan pratinjau ikut berubah dan memakai Ahad.
         $komponen
@@ -204,7 +204,7 @@ class KegiatanResourceTest extends TestCase
                 'mode_waktu' => 'jam',
                 'jam' => '19:30',
             ])
-            ->assertSee('Setiap Senin, Rabu, dan Jumat pukul 19.30 sampai 31 Januari 2027')
+            ->assertSee('Setiap Senin, Rabu, dan Jumat pukul 19:30 sampai 31 Januari 2027')
             ->call('create')
             ->assertHasNoFormErrors()
             ->assertNotified();

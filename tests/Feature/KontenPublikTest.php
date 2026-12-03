@@ -143,7 +143,7 @@ class KontenPublikTest extends TestCase
             ->assertSee('href="'.route('galeri').'"', false)
             ->assertSee('Galeri')
             ->assertSee('Sabtu, 28 November 2026')
-            ->assertSee('09.00')
+            ->assertSee('09:00')
             ->assertSee('Kerja Bakti Halaman')
             ->assertSee('href="'.route('kegiatan.detail', $sekaliDatang).'"', false)
             ->assertSee('Ahad, 29 November 2026')
@@ -171,7 +171,7 @@ class KontenPublikTest extends TestCase
         $this->assertSame(1, substr_count($htmlKegiatan, $rutinBerakhir->judul));
         $this->assertSame(1, preg_match('/id="akan-datang-heading".*?id="kegiatan-rutin-heading"/s', $htmlKegiatan, $bagianAkanDatang));
         $this->assertStringNotContainsString("ba'da Subuh", $bagianAkanDatang[0]);
-        $this->assertStringNotContainsString('06.30', $bagianAkanDatang[0]);
+        $this->assertStringNotContainsString('06:30', $bagianAkanDatang[0]);
     }
 
     public function test_paginasi_dan_keadaan_kosong_kegiatan(): void
@@ -340,7 +340,7 @@ class KontenPublikTest extends TestCase
         $this->get(route('kegiatan.detail', $sekali))
             ->assertOk()
             ->assertSee('<title>Santunan Anak Yatim — Masjid Bukit Palma</title>', false)
-            ->assertSee('Sabtu, 12 Desember 2026 pukul 09.00')
+            ->assertSee('Sabtu, 12 Desember 2026 pukul 09:00')
             ->assertDontSee('5 jadwal berikutnya')
             ->assertDontSee('Buka album foto');
 

@@ -603,7 +603,7 @@ class JadwalKegiatanTest extends TestCase
         );
 
         $this->assertSame(
-            'Setiap Senin dan Kamis pukul 05.30',
+            'Setiap Senin dan Kamis pukul 05:30',
             JadwalKegiatan::kalimat(new Kegiatan([
                 'rutin' => true,
                 'hari' => [4, 1],
@@ -613,7 +613,7 @@ class JadwalKegiatanTest extends TestCase
         );
 
         $this->assertSame(
-            'Setiap Senin, Rabu, dan Jumat pukul 19.30',
+            'Setiap Senin, Rabu, dan Jumat pukul 19:30',
             JadwalKegiatan::kalimat(new Kegiatan([
                 'rutin' => true,
                 'hari' => [1, 3, 5],
@@ -643,7 +643,7 @@ class JadwalKegiatanTest extends TestCase
         );
 
         $this->assertSame(
-            'Sabtu, 12 Desember 2026 pukul 05.30',
+            'Sabtu, 12 Desember 2026 pukul 05:30',
             JadwalKegiatan::kalimat(new Kegiatan([
                 'rutin' => false,
                 'mulai' => '2026-12-12',
@@ -887,14 +887,14 @@ class JadwalKegiatanTest extends TestCase
         $this->assertSame('Jumat, 27 November 2026', JadwalKegiatan::formatTanggalDenganHari(CarbonImmutable::parse('2026-11-27', 'Asia/Jakarta')));
         $this->assertSame('Sabtu, 28 November 2026', JadwalKegiatan::formatTanggalDenganHari(CarbonImmutable::parse('2026-11-28', 'Asia/Jakarta')));
         $this->assertSame('Ahad, 29 November 2026', JadwalKegiatan::formatTanggalDenganHari(CarbonImmutable::parse('2026-11-29', 'Asia/Jakarta')));
-        $this->assertSame('Ahad, 29 November 2026 pukul 05.30', JadwalKegiatan::formatTanggalJam(CarbonImmutable::parse('2026-11-29 05:30', 'Asia/Jakarta')));
+        $this->assertSame('Ahad, 29 November 2026 pukul 05:30', JadwalKegiatan::formatTanggalJam(CarbonImmutable::parse('2026-11-29 05:30', 'Asia/Jakarta')));
 
         $kegiatanJam = new Kegiatan(['jam' => '05:30', 'badal' => null]);
         $kegiatanBadal = new Kegiatan(['jam' => null, 'badal' => 'subuh']);
         $waktu = CarbonImmutable::parse('2026-11-29 05:30', 'Asia/Jakarta');
 
-        $this->assertSame('05.30', JadwalKegiatan::formatWaktu($kegiatanJam, $waktu));
-        $this->assertSame('pukul 05.30', JadwalKegiatan::formatWaktu($kegiatanJam, $waktu, denganPukul: true));
+        $this->assertSame('05:30', JadwalKegiatan::formatWaktu($kegiatanJam, $waktu));
+        $this->assertSame('pukul 05:30', JadwalKegiatan::formatWaktu($kegiatanJam, $waktu, denganPukul: true));
         $this->assertSame("ba'da Subuh", JadwalKegiatan::formatWaktu($kegiatanBadal, $waktu));
         $this->assertSame("ba'da Subuh", JadwalKegiatan::formatWaktu($kegiatanBadal, $waktu, denganPukul: true));
 

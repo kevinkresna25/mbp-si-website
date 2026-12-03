@@ -787,18 +787,18 @@ class BerandaTest extends TestCase
                 'Rab',
                 $hariIni->judul,
                 'Hari ini',
-                '18.30',
+                '18:30',
                 'Ustadz Ahmad',
                 '26',
                 'Kam',
                 $besok->judul,
                 'Besok',
-                '09.00',
+                '09:00',
                 'Halaman Masjid',
                 '27',
                 'Jum',
                 $jumat->judul,
-                '08.00',
+                '08:00',
                 'Ustadz Fulan',
                 '28',
                 'Sab',
@@ -963,7 +963,7 @@ class BerandaTest extends TestCase
                 '24',
                 'Sel',
                 'Qiyamul Lail Kemarin',
-                '23.30',
+                '23:30',
             ]);
     }
 
@@ -997,11 +997,11 @@ class BerandaTest extends TestCase
                 '27',
                 'Jum',
                 $rutin->judul,
-                '18.30',
+                '18:30',
                 '06',
                 'Min',
                 $sekali->judul,
-                '09.00',
+                '09:00',
             ]);
 
         $this->assertSame(
@@ -1052,7 +1052,7 @@ class BerandaTest extends TestCase
         $this->assertStringContainsString('<b>27</b>', $bagianKegiatan[1]);
         $this->assertStringContainsString('<span class="status">Libur</span>', $bagianKegiatan[1]);
         $this->assertStringNotContainsString('<b>04</b>', $bagianKegiatan[1]);
-        $this->assertStringNotContainsString('18.30', $bagianKegiatan[1]);
+        $this->assertStringNotContainsString('18:30', $bagianKegiatan[1]);
     }
 
     public function test_kegiatan_beranda_menampilkan_pemateri_menyembunyikan_nama_masjid_dan_menggabungkan_tema(): void

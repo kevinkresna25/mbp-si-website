@@ -547,7 +547,7 @@ class DonaturTest extends TestCase
             ->assertSee('id="tab-terbaru"', false)
             ->assertSee('id="tab-terbesar"', false)
             ->assertSee('id="tab-rutin"', false)
-            ->assertSee('30 Nov 2026, 14.05')
+            ->assertSee('30 Nov 2026, 14:05')
             ->assertSee('Hamba Allah')
             ->assertDontSee('Hamba Allah: 1 sedekah')
             ->assertDontSee('Jamaah Oktober Saja')
@@ -560,7 +560,7 @@ class DonaturTest extends TestCase
         $panelTerbaru = $this->isiPanel($htmlTerbaru, 'panel-terbaru');
         $this->assertStringContainsString('Jamaah Peringkat Satu', $panelTerbaru);
         $this->assertStringContainsString('Rp10.000', $panelTerbaru);
-        $this->assertStringContainsString('30 Nov 2026, 14.05', $panelTerbaru);
+        $this->assertStringContainsString('30 Nov 2026, 14:05', $panelTerbaru);
         $this->assertStringContainsString('Hamba Allah', $panelTerbaru);
 
         // Tab Terbesar: hanya panel Terbesar + baris Hamba Allah tanpa akhiran periode.
