@@ -343,3 +343,4 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   `~/backups/mbp-{db,storage}-pre-jadwal-sholat-20261203-100327.*`; image `pre-pita-terang` dihapus.
 - Hambatan: kuota AG habis sekali (Task 5), dilanjutkan sesudah diisi pemilik.
 - Masukan pemilik sesudah deploy: tabel HP kurang rapi → `938ec99` (angka tabular, kolom sama lebar, muat 320px), deploy uji `938ec99`.
+- Masukan pemilik untuk jamaah sepuh → sorotan pita untuk waktu berikutnya dan hari ini, tanggal lalu lebih tipis (`d207e3f`); nama file halaman tanpa ⚡ (`74aa322`, `config/livewire.php`). Suite VM 1000 lulus; deploy uji `d207e3f`.

@@ -296,14 +296,15 @@ Halaman untuk melihat ke depan, tanpa jam besar dan tanpa garis atap.
 
 - **Strip 7 hari:** tombol `aria-pressed`, hari ini bertitik emas.
 - **Daftar tujuh waktu:** bergaris tanpa kotak. Imsak dan Terbit lebih kecil, Zuhur hari Jumat menjadi "Jumat".
-  - Saat hari ini dipilih, waktu wajib berikutnya memakai lampu emas, nama emas tulisan, dan sisa waktu ("2 jam 17 menit lagi").
+  - Saat hari ini dipilih, waktu wajib berikutnya duduk di pita sorotan (`--jadwal-sorot`: terang = lantai 35% + `#fbfaf7` seperti pita Sedekah, gelap = emas 24% + batu, sudut 14px) dengan label hitam "Berikutnya", lampu `emas-teks`, teks warna penuh, dan sisa waktu ("2 jam 17 menit lagi").
     Waktu yang lewat diredupkan lewat warna.
   - Sesudah Isya pilihan pindah ke besok dengan Subuh sebagai waktu berikutnya.
 - **Tabel bulan:**
   - di HP tanggal + 5 waktu wajib; mengetuk baris membuka baris "Imsak · Terbit";
   - ≥720px 8 kolom;
-  - hari ini memakai tanggal emas tulisan dan garis emas 3px di kiri, tanpa latar;
-  - tanggal yang sudah lewat redup, tanggal Jumat sedikit tebal.
+  - hari ini memakai pita sorotan yang sama satu baris penuh (sudut 10px) dan angka 800, tanpa garis kiri;
+  - tanggal yang sudah lewat memakai huruf 400 + redup (beda jelas tanpa turun di bawah 4,5:1), tanggal Jumat sedikit tebal;
+  - angka tabular, kolom tetap (tanggal 3,4rem, kolom waktu sama lebar), ukuran angka `clamp(0.72rem, 3.9vw, 0.95rem)` supaya muat 320px.
 - **Bulan lain:** lewat `?bulan=YYYY-MM`, dibatasi ±12 bulan; tombol di ujung batas `aria-disabled`.
 - **≥1080px:** dua kolom. Kiri strip + daftar yang menempel, kanan bulan + tabel + cara hitung + Cetak.
 - **Cetak:** satu halaman A4 hitam putih berisi logo, nama masjid, bulan, tabel 8 kolom, dan cara hitung, tanpa kop, bilah,
