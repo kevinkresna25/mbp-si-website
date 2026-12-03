@@ -23,6 +23,19 @@ use Filament\Schemas\Schema;
  */
 class PengaturanJadwalSholat extends Page
 {
+    /**
+     * @var array<string, string>
+     */
+    private const array LABEL_WAKTU = [
+        'imsak' => 'Imsak',
+        'subuh' => 'Subuh',
+        'terbit' => 'Terbit',
+        'dzuhur' => 'Zuhur',
+        'ashar' => 'Asar',
+        'maghrib' => 'Maghrib',
+        'isya' => 'Isya',
+    ];
+
     protected static ?string $title = 'Pengaturan Jadwal Sholat';
 
     protected static ?string $navigationLabel = 'Pengaturan Jadwal Sholat';
@@ -60,7 +73,7 @@ class PengaturanJadwalSholat extends Page
         $fields = [];
         foreach (array_keys(JadwalSholat::DEFAULT_KOREKSI) as $waktu) {
             $field = TextInput::make($waktu)
-                ->label(ucfirst($waktu))
+                ->label(self::LABEL_WAKTU[$waktu])
                 ->integer()
                 ->minValue(-30)
                 ->maxValue(30)
@@ -81,7 +94,7 @@ class PengaturanJadwalSholat extends Page
                         Text::make(function (): string {
                             $jadwal = JadwalSholat::hari(CarbonImmutable::now('Asia/Jakarta'));
 
-                            return "Imsak {$jadwal['imsak']} · Subuh {$jadwal['subuh']} · Terbit {$jadwal['terbit']} · Dzuhur {$jadwal['dzuhur']} · Ashar {$jadwal['ashar']} · Maghrib {$jadwal['maghrib']} · Isya {$jadwal['isya']}";
+                            return "Imsak {$jadwal['imsak']} · Subuh {$jadwal['subuh']} · Terbit {$jadwal['terbit']} · Zuhur {$jadwal['dzuhur']} · Asar {$jadwal['ashar']} · Maghrib {$jadwal['maghrib']} · Isya {$jadwal['isya']}";
                         }),
                     ]),
                 Form::make([

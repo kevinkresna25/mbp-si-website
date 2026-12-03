@@ -32,8 +32,8 @@ class JadwalKegiatan
      */
     private const array NAMA_BADAL = [
         'subuh' => 'Subuh',
-        'dzuhur' => 'Dzuhur',
-        'ashar' => 'Ashar',
+        'dzuhur' => 'Zuhur',
+        'ashar' => 'Asar',
         'maghrib' => 'Maghrib',
         'isya' => 'Isya',
     ];
