@@ -283,6 +283,19 @@ class JadwalSholatPageTest extends TestCase
         }
     }
 
+    public function test_bulan_berakhiran_baris_baru_menampilkan_bulan_berjalan(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-03 08:00', 'Asia/Jakarta'));
+
+        $komponen = Livewire::test('pages::jadwal-sholat')
+            ->set('bulan', "2027-01\n")
+            ->assertOk()
+            ->assertSet('bulan', "2027-01\n");
+
+        $xpath = $this->xpathDariHtml($komponen->html());
+        $this->assertSame('Desember 2026', trim((string) $xpath->query("//*[@id='judul-bulan']")->item(0)?->textContent));
+    }
+
     public function test_tabel_baris_rinci_dan_cara_hitung(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-12-03 08:00', 'Asia/Jakarta'));
