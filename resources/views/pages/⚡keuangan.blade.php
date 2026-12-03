@@ -300,7 +300,7 @@ new #[Title('Keuangan')] class extends Component
             Laporan Keuangan
         </h1>
         <p class="text-sm text-neutral-600">
-            Ringkasan keuangan {{ config('masjid.nama') }} berdasarkan bulan yang sudah Tutup Buku.
+            Ringkasan keuangan {{ config('masjid.nama') }} berdasarkan bulan yang sudah Tutup Buku. Angka bulan yang sudah Tutup Buku dikunci dan tidak berubah lagi; koreksi dicatat di bulan berikutnya.
         </p>
     </header>
 

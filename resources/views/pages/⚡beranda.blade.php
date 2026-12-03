@@ -298,6 +298,33 @@ new class extends Component
 
     <main id="isi" class="wadah">
         <div class="isi">
+            <nav class="pintas" aria-label="Pintasan">
+                <a href="{{ route('keuangan') }}" wire:navigate>
+                    <span class="ikon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
+                    </span>
+                    Keuangan
+                </a>
+                <a href="{{ route('galeri') }}" wire:navigate>
+                    <span class="ikon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg>
+                    </span>
+                    Galeri
+                </a>
+                <a href="{{ route('profil') }}" wire:navigate>
+                    <span class="ikon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20V10c3 0 5-4 7-6 2 2 4 6 7 6v10"/><path d="M10 20v-4a2 2 0 0 1 4 0v4"/></svg>
+                    </span>
+                    Profil
+                </a>
+                <a href="{{ route('kontak') }}" wire:navigate>
+                    <span class="ikon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
+                    </span>
+                    Kontak
+                </a>
+            </nav>
+
             <div class="kolom-utama">
                 @if ($this->kegiatanTerdekat->isNotEmpty())
                     <section class="bagian kegiatan" aria-labelledby="kegiatan-terdekat">

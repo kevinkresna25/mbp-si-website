@@ -43,16 +43,22 @@
                     <p>{{ $alamatMasjid }}</p>
                 @endif
 
-                @if (Route::has('kontak') || Route::has('struktur') || Route::has('profil') || Route::has('privasi'))
+                @if (Route::has('keuangan') || Route::has('galeri') || Route::has('profil') || Route::has('struktur') || Route::has('kontak') || Route::has('privasi'))
                     <nav aria-label="Tautan penutup">
-                        @if (Route::has('kontak'))
-                            <a href="{{ route('kontak') }}" wire:navigate>Kontak</a>
+                        @if (Route::has('keuangan'))
+                            <a href="{{ route('keuangan') }}" wire:navigate>Keuangan</a>
+                        @endif
+                        @if (Route::has('galeri'))
+                            <a href="{{ route('galeri') }}" wire:navigate>Galeri</a>
+                        @endif
+                        @if (Route::has('profil'))
+                            <a href="{{ route('profil') }}" wire:navigate>Profil</a>
                         @endif
                         @if (Route::has('struktur'))
                             <a href="{{ route('struktur') }}" wire:navigate>Struktur</a>
                         @endif
-                        @if (Route::has('profil'))
-                            <a href="{{ route('profil') }}" wire:navigate>Profil</a>
+                        @if (Route::has('kontak'))
+                            <a href="{{ route('kontak') }}" wire:navigate>Kontak</a>
                         @endif
                         @if (Route::has('privasi'))
                             <a href="{{ route('privasi') }}" wire:navigate>Privasi</a>
@@ -123,11 +129,6 @@
         <div id="lainnya" popover class="lainnya">
             <nav aria-label="Menu lainnya">
                 <ul class="lainnya-daftar">
-                    @if (Route::has('keuangan'))
-                        <li>
-                            <a href="{{ route('keuangan') }}" wire:navigate @if (request()->routeIs('keuangan')) aria-current="page" @endif>Keuangan</a>
-                        </li>
-                    @endif
                     @if (Route::has('kabar'))
                         <li>
                             <a href="{{ route('kabar') }}" wire:navigate @if (request()->routeIs('kabar')) aria-current="page" @elseif (request()->routeIs('kabar.detail')) aria-current="true" @endif>Kabar</a>
@@ -138,29 +139,9 @@
                             <a href="{{ route('donatur') }}" wire:navigate @if (request()->routeIs('donatur')) aria-current="page" @endif>Donatur</a>
                         </li>
                     @endif
-                    @if (Route::has('galeri'))
-                        <li>
-                            <a href="{{ route('galeri') }}" wire:navigate @if (request()->routeIs('galeri')) aria-current="page" @endif>Galeri</a>
-                        </li>
-                    @endif
-                    @if (Route::has('profil'))
-                        <li>
-                            <a href="{{ route('profil') }}" wire:navigate @if (request()->routeIs('profil')) aria-current="page" @endif>Profil</a>
-                        </li>
-                    @endif
                     @if (Route::has('struktur'))
                         <li>
                             <a href="{{ route('struktur') }}" wire:navigate @if (request()->routeIs('struktur')) aria-current="page" @endif>Struktur</a>
-                        </li>
-                    @endif
-                    @if (Route::has('kontak'))
-                        <li>
-                            <a href="{{ route('kontak') }}" wire:navigate @if (request()->routeIs('kontak')) aria-current="page" @endif>Kontak</a>
-                        </li>
-                    @endif
-                    @if (Route::has('privasi'))
-                        <li>
-                            <a href="{{ route('privasi') }}" wire:navigate @if (request()->routeIs('privasi')) aria-current="page" @endif>Privasi</a>
                         </li>
                     @endif
                 </ul>
