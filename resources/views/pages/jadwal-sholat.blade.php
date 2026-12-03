@@ -278,7 +278,7 @@ new #[Title('Jadwal Sholat')] class extends Component
 
             <div class="jadwal-bulan-kepala">
                 <h2 id="judul-bulan">{{ $namaBulanTampil }}</h2>
-                <button type="button" class="jadwal-pil" data-cetak>
+                <button type="button" class="pil" data-cetak>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
                     Cetak
                 </button>
@@ -289,14 +289,14 @@ new #[Title('Jadwal Sholat')] class extends Component
                     <a
                         href="?bulan={{ $this->bulanSebelum->format('Y-m') }}"
                         wire:navigate
-                        class="jadwal-pil"
+                        class="pil"
                         aria-label="Jadwal {{ $namaBulanSebelumLengkap }}"
                     >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
                         {{ $namaBulanSebelum }}
                     </a>
                 @else
-                    <span class="jadwal-pil" aria-disabled="true">
+                    <span class="pil" aria-disabled="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
                         {{ $namaBulanSebelum }}
                     </span>
@@ -306,14 +306,14 @@ new #[Title('Jadwal Sholat')] class extends Component
                     <a
                         href="?bulan={{ $this->bulanSesudah->format('Y-m') }}"
                         wire:navigate
-                        class="jadwal-pil"
+                        class="pil"
                         aria-label="Jadwal {{ $namaBulanSesudahLengkap }}"
                     >
                         {{ $namaBulanSesudah }}
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
                     </a>
                 @else
-                    <span class="jadwal-pil" aria-disabled="true">
+                    <span class="pil" aria-disabled="true">
                         {{ $namaBulanSesudah }}
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
                     </span>

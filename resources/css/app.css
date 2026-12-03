@@ -1363,6 +1363,42 @@
     }
 }
 
+/* Tombol/tautan pil sekunder bersama (Cetak, pindah bulan, Bagikan). */
+.pil {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1.5px solid color-mix(in srgb, var(--color-teks) 30%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: 700 0.9rem var(--font-judul);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .pil:hover {
+        background: color-mix(in srgb, var(--color-teks) 8%, transparent);
+    }
+}
+
+.pil svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+}
+
+.pil[aria-disabled='true'] {
+    color: var(--color-redup);
+    border-color: var(--color-garis);
+    pointer-events: none;
+    cursor: default;
+}
+
 /* Jadwal Sholat */
 main:has(.jadwal) {
     max-width: var(--maks);
@@ -1589,39 +1625,6 @@ main:has(.jadwal) {
 
 .jadwal-bulan-kepala h2 {
     font: 700 1.25rem / 1.3 var(--font-judul);
-}
-
-.jadwal-pil {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 14px;
-    border: 1.5px solid color-mix(in srgb, var(--color-teks) 30%, transparent);
-    border-radius: 999px;
-    background: transparent;
-    color: inherit;
-    font: 700 0.85rem var(--font-judul);
-    text-decoration: none;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.jadwal-pil:hover {
-    background: color-mix(in srgb, var(--color-teks) 8%, transparent);
-}
-
-.jadwal-pil svg {
-    width: 18px;
-    height: 18px;
-    flex: none;
-}
-
-.jadwal-pil[aria-disabled='true'] {
-    color: var(--color-redup);
-    border-color: var(--color-garis);
-    pointer-events: none;
-    cursor: default;
 }
 
 .jadwal-geser {
@@ -2349,36 +2352,6 @@ main:has(.kegiatan-detail) {
 }
 
 .kegiatan-kembali svg {
-    width: 18px;
-    height: 18px;
-    flex: none;
-}
-
-.kegiatan-pil {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: 999px;
-    border: 1.5px solid color-mix(in srgb, var(--color-teks) 30%, transparent);
-    background: transparent;
-    color: inherit;
-    font-family: var(--font-judul);
-    font-weight: 700;
-    font-size: 0.9rem;
-    text-decoration: none;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-@media (hover: hover) {
-    .kegiatan-pil:hover {
-        background: color-mix(in srgb, var(--color-teks) 8%, transparent);
-    }
-}
-
-.kegiatan-pil svg {
     width: 18px;
     height: 18px;
     flex: none;
