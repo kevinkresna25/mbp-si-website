@@ -328,3 +328,17 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   `~/backups/mbp-{db,storage}-pre-beranda-isi-20261203-050433.*`; image `pre-perapian-beranda` dihapus.
 - Data contoh deploy uji: render ASC sebagai gambar Kampanye, foto survei di Kabar 2, Kegiatan Sholat Jumat dengan khatib.
 - Render `.impeccable/review/build/beranda-isi/`.
+
+## 2026-12-03 — Halaman Jadwal Sholat (E16) + lantai di semua halaman publik
+
+- Grilling Jadwal Sholat Q1–Q12 (ikut saran Claude), prototipe dinilai pemilik, tambahan E16 no. 13: lantai mode terang ikut
+  langit di semua halaman publik supaya warna tidak berganti saat pindah dari Beranda.
+- AG: ejaan Zuhur/Asar (E12) di kegiatan dan pengaturan; `resources/js/lantai.js` + `body[data-jadwal]`; halaman baru (strip 7
+  hari, daftar tujuh waktu, waktu berikutnya emas + sisa, sesudah Isya pindah ke besok, tabel bulan `?bulan` ±12, HP 5 kolom + ketuk
+  baris, desktop dua kolom, Cetak A4); `resources/js/jadwal-sholat.js`; CSS layar + cetak.
+- Code review dua sumbu → R1–R4 oleh AG: `parseJam` satu di `langit.js`, `JadwalSholat::untukJs()`, `?bulan` dengan `\z`,
+  cetak Jumat. Claude: `DESIGN.md`, dua perbaikan CSS cetak.
+- Suite VM `f600e80`: PHP 1000 lulus (13680 asersi), Pint 337 berkas, JS 52.
+- Merge lokal ff `f600e80` lalu `3ad58ad` di `main`; deploy uji tanpa migrasi, image `mbp-website:pre-jadwal-sholat` (= `fb3c5a9`), cadangan
+  `~/backups/mbp-{db,storage}-pre-jadwal-sholat-20261203-100327.*`; image `pre-pita-terang` dihapus.
+- Hambatan: kuota AG habis sekali (Task 5), dilanjutkan sesudah diisi pemilik.

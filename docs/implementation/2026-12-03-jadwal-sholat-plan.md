@@ -1,7 +1,7 @@
 # Halaman Jadwal Sholat (Atap Sujud) + lantai ikut langit di semua halaman — rencana
 
 - **Branch:** `jadwal-sholat` (dibuat Claude dari `main` `e876207`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai, merge lokal `3ad58ad`, deploy uji 2026-12-03
 - **Keputusan sumber:** spek `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` baris **E16** (no. 1–13) dan
   **E12** (ejaan Zuhur/Asar); grilling `docs/superpowers/specs/2026-12-03-jadwal-sholat-grilling.md`. Prototipe yang disetujui
   pemilik: `.impeccable/mocks/decision/jadwal-sholat-v1.html` (berkas lokal, gitignored, ada di working tree; buka dengan
@@ -271,3 +271,11 @@ Log eksekusi.
   `display: block;` (body memakai kelas `flex flex-col` dari layout). Tanpa tes (CSS); verifikasi:
   `git grep -n "jumat td" resources/css/app.css` nihil dan `sh scripts/vm-test.sh --filter JadwalSholatPageTest` lulus.
   | status: selesai (e52713c, 918888e)
+
+## Hasil
+
+- AG: Task 1–6 + R1–R4, semua `approve`. Kuota AG habis sekali di Task 5 (sesudah commit), dilanjutkan sesudah pemilik mengisi kuota.
+- Claude: `DESIGN.md` (lantai semua halaman publik, komponen Jadwal Sholat), hapus aturan cetak Jumat tanpa efek (`918888e`), garis judul tabel cetak tanpa celah (`3ad58ad`).
+- Suite VM `f600e80`: PHP 1000 lulus (13680 asersi), Pint 337 berkas, JS 52 lulus. `3ad58ad` hanya CSS cetak.
+- Render Playwright (Edge) di deploy uji: HP 360 terang 13:30 (Asar berikut, 1 jam 17 menit lagi), HP gelap 20:00 (pindah ke besok, Subuh 7 jam 41 menit lagi), ketuk baris → Imsak · Terbit, 760, 1440 terang/gelap, PDF A4 satu halaman; lantai Beranda → Jadwal → Kontak sama `rgb(227, 229, 227)`; tanpa error JS.
+- Temuan lain (tidak dikerjakan): angka di tabel tampak tidak tabular (`11:21` lebih sempit dari `11:20`) karena huruf Schibsted yang di-host sendiri mungkin tanpa fitur `tnum`; berlaku juga di Beranda.

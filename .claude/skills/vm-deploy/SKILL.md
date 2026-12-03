@@ -130,7 +130,7 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
 - 2026-12-03 perapian Beranda (`0d7b1d2`, tanpa migrasi): image `mbp-website:pre-perapian-beranda` (= `af5b449`), cadangan
   `~/backups/mbp-db-pre-perapian-beranda-20261202-233226.sql.gz` dan `~/backups/mbp-storage-pre-perapian-beranda-20261202-233226.tar.gz`.
   Rollback cukup image. Image `pre-redesain-1-perbaikan` sudah dihapus.
-- 2026-12-03 pita Sedekah mode terang (`3197fcb`, tanpa migrasi, hanya CSS): image `mbp-website:pre-pita-terang` (= `0d7b1d2`), cadangan
+- 2026-12-03 pita Sedekah mode terang (`3197fcb`, tanpa migrasi, hanya CSS): image `mbp-website:pre-pita-terang` (= `0d7b1d2`) sudah dihapus, cadangan
   `~/backups/mbp-db-pre-pita-terang-20261203-023520.sql.gz` dan `~/backups/mbp-storage-pre-pita-terang-20261203-023520.tar.gz`.
   Rollback cukup image. Image `pre-lantai-langit` sudah dihapus.
 - 2026-12-03 isi Beranda (`fb3c5a9`, tanpa migrasi): image `mbp-website:pre-beranda-isi` (= `3197fcb`), cadangan
@@ -138,3 +138,6 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   Rollback cukup image. Image `pre-perapian-beranda` sudah dihapus. Data contoh di luar seeder (di volume storage dan DB deploy uji):
   `storage/app/private/kampanye/contoh-atap-menara.webp` (render ASC, jangan dibawa ke produksi tanpa izin),
   `storage/app/private/kabar/contoh-survei.webp`, Kegiatan "(Contoh) Sholat Jumat".
+- 2026-12-03 halaman Jadwal Sholat + lantai semua halaman publik (`f600e80` lalu `3ad58ad`, tanpa migrasi): image
+  `mbp-website:pre-jadwal-sholat` (= `fb3c5a9`), cadangan `~/backups/mbp-db-pre-jadwal-sholat-20261203-100327.sql.gz` dan
+  `~/backups/mbp-storage-pre-jadwal-sholat-20261203-100327.tar.gz`. Rollback cukup image. Image `pre-pita-terang` sudah dihapus.

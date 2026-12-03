@@ -88,7 +88,11 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** `main` = isi Beranda (merge `fb3c5a9`, 2026-12-03, spek E15: pintasan Keuangan/Galeri/Profil/Kontak <1080px, pita
+- **Posisi:** `main` = halaman Jadwal Sholat (merge `f600e80` + perbaikan cetak `3ad58ad`, 2026-12-03, spek E16: strip 7 hari, daftar tujuh
+  waktu dengan waktu berikutnya emas + sisa, sesudah Isya pindah ke besok, tabel bulan `?bulan` ±12, HP 5 kolom + ketuk baris
+  Imsak · Terbit, desktop dua kolom, Cetak A4; ejaan Zuhur/Asar di semua tempat (E12); lantai mode terang ikut langit di semua
+  halaman publik lewat `resources/js/lantai.js` + `body[data-jadwal]`, `JadwalSholat::untukJs()`, `parseJam` di `langit.js`) di
+  atas isi Beranda (merge `fb3c5a9`, 2026-12-03, spek E15: pintasan Keuangan/Galeri/Profil/Kontak <1080px, pita
   Sedekah ringkas tanpa kas dengan gambar kampanye dan angka singkat, pemateri kegiatan, kabar teratas berfoto, Lainnya hanya
   Kabar/Donatur/Struktur, kas dan Tutup Buku hanya di Keuangan) di atas pita Sedekah kartu terang (`3197fcb`, E14) dan perapian Beranda (`0d7b1d2`: ujung menara ≥24 px di bawah kop, nominal kas di baris sendiri,
   tiap Kegiatan sekali di "Kegiatan terdekat"), lantai mode terang ikut langit (`af5b449`, spek E13) dan redesain 1 Beranda Atap Sujud + kerangka publik (`daecd09`): Beranda baru (langit dari
@@ -100,21 +104,22 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   tahap 1–5. Perapian Kecil tertunda: rencana `2026-11-30-*`, R1–R4 `2026-11-27-papan-sedekah-v2-plan.md`, navigasi publik diulang
   di 5 tempat (kop, bilah, Lainnya, penutup, pintasan Beranda), warna langit di JS (review standar redesain 1), dan "N jamaah" di pita
   Sedekah yang masih menghitung semua Sedekah QRIS, belum per Kampanye (benar selama QRIS web hanya untuk Pembangunan).
-- **Deploy uji:** `fb3c5a9` di `https://masjid.thelol.me` (2026-12-03; redesain 1 sampai isi Beranda, tanpa migrasi) + data contoh
+- **Deploy uji:** `3ad58ad` di `https://masjid.thelol.me` (2026-12-03; redesain 1 sampai halaman Jadwal Sholat, tanpa migrasi) + data contoh
   `KeuanganContohSeeder`, `DonasiContohSeeder`, `KontenContohSeeder`, `SedekahQrisContohSeeder`, `RelawanContohSeeder` (+ gambar
   Kampanye/Kabar dan Sholat Jumat contoh di luar seeder, lihat `vm-deploy`); `.env` deploy
   uji berisi `QRIS_SIMULASI=true` dan `QRIS_GERBANG=statis`; Setting `qris.statis` = QRIS poster Pembangunan. Login Google jalan (OAuth
   client milik pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user; redirect URI tetap `/auth/google/callback`).
-- **Rollback terbaru:** image `mbp-website:pre-beranda-isi` (= `3197fcb`), `mbp-website:pre-pita-terang` (= `0d7b1d2`) atau
+- **Rollback terbaru:** image `mbp-website:pre-jadwal-sholat` (= `fb3c5a9`), `mbp-website:pre-beranda-isi` (= `3197fcb`) atau
   `mbp-website:pre-redesain-1-beranda` (= `96c94e7`, sebelum redesain); tanpa migrasi, cukup image. Cadangan
   `~/backups/mbp-*-pre-redesain-1-beranda-20261202-124837.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik.
-- **▶ Berikutnya:** grilling **Jadwal Sholat** sedang berjalan. Ronde 1 (Q1–Q8) sudah diajukan 2026-12-03, **jawaban pemilik
-  belum ada**. Mulai dari `docs/superpowers/specs/2026-12-03-jadwal-sholat-grilling.md`: tampilkan ulang Q1–Q8, minta jawaban,
-  lalu ikuti langkah "Sesudah dijawab" di berkas itu (E16 → ronde berikutnya → prototipe → `autopilot`). Ejaan Zuhur/Asar (E12)
-  ikut tahap ini. Sesudah halaman publik satu per satu: tema Dasbor. Render ASC sebagai gambar Kampanye di produksi menunggu izin
-  ASC/pengurus (**Butuh pemilik**).
+- **▶ Berikutnya:** grilling halaman publik berikutnya dalam arah Atap Sujud, usulan Claude: **Kegiatan** (`/activities`, ada di bilah
+  bawah, paling sering dibuka sesudah Beranda dan Jadwal). Belum diajukan. Mulai dengan membuat
+  `docs/superpowers/specs/<tanggal>-kegiatan-grilling.md` (fakta + ronde 1) meniru berkas grilling Jadwal Sholat, lalu jawaban →
+  baris E17 di spek redesain → ronde berikutnya → prototipe → `autopilot`. Sesudah halaman publik satu per satu: tema Dasbor.
+  Temuan Jadwal: angka tabel tampak tidak tabular (huruf Schibsted tanpa `tnum`?), masuk Perapian Kecil. Render ASC sebagai
+  gambar Kampanye di produksi menunggu izin ASC/pengurus (**Butuh pemilik**).
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):
   - **QRIS BSI langsung:** pemilik mengurus ke BSI awal Desember 2026 (API SNAP, biaya, nego bila berbayar; juga QRIS kedua untuk
