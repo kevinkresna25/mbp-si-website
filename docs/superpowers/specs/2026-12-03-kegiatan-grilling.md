@@ -4,6 +4,14 @@
   sebagai **E17**. Frontier kosong. Prototipe `.impeccable/mocks/decision/kegiatan-v1.html` (lokal, data contoh) dibuat 2026-12-03,
   menunggu penilaian pemilik. Temuan dari prototipe: rutin pekanan (TPQ, Tahsin) memenuhi agenda 30 hari dan mengulang isi kolom
   Kegiatan rutin; varian `?agenda=ringkas` (rutin pekanan hanya muncul di agenda bila Libur) disediakan untuk dibandingkan.
+- **Revisi prototipe 2026-12-03** (pemilik: di HP gulir ke Rutin/Sudah lewat terlalu panjang; minta perbaikan lewat Mobbin, skill
+  desain, `modern-web-guidance`), disetujui pemilik ("bolehh wes"), tercatat E17 no. 17–20: (a) **agenda ringkas**; (b) HP/tablet <1080px: **tab
+  Agenda · Rutin · Sudah lewat** dalam satu lintasan (ala Strava/Luma/Meetup), menempel saat gulir, tab terpilih = isi gelap + garis
+  pendek (bukan warna saja), `role=tablist/tab/tabpanel`, panah kiri/kanan + Enter, panel lain `hidden="until-found"` (Cari di
+  halaman tetap menemukan, `beforematch` memindah tab), `?bagian=` di alamat, `scroll-padding-block` untuk kop tab dan bilah;
+  desktop tanpa tab; (c) judul bagian "Agenda" + keterangan "30 hari ke depan" (sama dengan nama tab); (d) blok tanggal detail
+  terbaca pembaca layar; paginasi disembunyikan bila satu halaman; hover hanya untuk pointer. Catatan implementasi: panel awal
+  harus dirender server dengan `hidden` yang benar (bukan menunggu JS), dan di ≥1080px dibuka lagi lewat CSS.
 - **Sesudah dijawab:** ulangi tafsiran sebagai tabel bila jawabannya singkat atau bersyarat, lalu catat sebagai baris **E17** di
   `2026-11-30-publik-dasbor-redesain-design.md`. Ronde berikutnya: susunan desktop ≥1080px (bergantung pada Q1/Q2), urutan Kegiatan
   rutin, dan detail lain yang terbuka. Sesudah frontier kosong, prototipe `.impeccable/mocks/decision/kegiatan-v1.html` (HP 360 di
