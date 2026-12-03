@@ -463,12 +463,18 @@ class KontenPublikTest extends TestCase
 
         $response->assertOk()
             ->assertSee('<title>Kajian Tafsir Ahad — Masjid Bukit Palma</title>', false)
+            ->assertSee('href="'.route('kegiatan').'"', false)
             ->assertSee('Kajian Tafsir Ahad')
             ->assertSee('Kajian')
             ->assertSee('Ustadz Hasan')
             ->assertSee('Tadabbur Surah Al-Kahfi')
             ->assertSee('Ruang Utama Masjid')
-            ->assertSee("Setiap Ahad ba'da Subuh")
+            ->assertSee("ba'da Subuh")
+            ->assertSee('Setiap Ahad')
+            ->assertDontSee("Setiap Ahad ba'da Subuh")
+            ->assertSee('Buka di peta')
+            ->assertSee('href="https://www.google.com/maps/search/?api=1&amp;query=Ruang%20Utama%20Masjid%2C%20Surabaya"', false)
+            ->assertSee('Bagikan')
             ->assertSee('Terbuka untuk jamaah.')
             ->assertSee('Membawa mushaf.')
             ->assertSee('&lt;b&gt;teks polos&lt;/b&gt;', false)
@@ -477,57 +483,104 @@ class KontenPublikTest extends TestCase
             ->assertSeeInOrder([
                 'Ahad, 29 November 2026',
                 'Libur',
-                'Pemateri berhalangan',
+                'Alasan: Pemateri berhalangan',
                 'Ahad, 6 Desember 2026',
                 'Ahad, 13 Desember 2026',
                 'Ahad, 20 Desember 2026',
                 'Ahad, 27 Desember 2026',
             ])
+            ->assertDontSee('Alasan Libur:')
             ->assertDontSee('Minggu')
             ->assertSee($rutin->urlGambar(), false)
             ->assertSee('alt=""', false)
             ->assertDontSee('alt="Kajian Tafsir Ahad"', false)
             ->assertSee('loading="lazy"', false)
-            ->assertSee('max-h-[80vh]', false)
+            ->assertSee('kegiatan-poster-gambar', false)
+            ->assertSee('Buka poster ukuran penuh (buka di tab baru)')
             ->assertDontSee('aspect-[4/3]', false)
             ->assertSee('href="https://photos.app.goo.gl/albumkajian1"', false)
             ->assertSee('rel="noopener noreferrer"', false)
             ->assertSee('target="_blank"', false)
-            ->assertSee('tab baru');
+            ->assertSee('tab baru')
+            ->assertDontSee('M2 12V8a6 6 0 0 1 12 0v4', false)
+            ->assertDontSee('max-w-3xl', false)
+            ->assertDontSee('neutral-', false);
 
         $htmlDetail = $response->getContent();
-        $this->assertDoesNotMatchRegularExpression('/<header\b[^>]*>.*?Kajian\s*<\/p>/s', $htmlDetail);
+        $this->assertMatchesRegularExpression('/<article\b[^>]*class="[^"]*\bkegiatan-detail\b[^"]*\bberposter\b[^"]*"[^>]*>/', $htmlDetail);
+        $this->assertSame(1, preg_match('/<header\b[^>]*class="[^"]*\bkepala-detail\b[^"]*"[^>]*>(.*?)<\/header>/s', $htmlDetail, $kepalaDetail));
+        $this->assertMatchesRegularExpression('/<p\b[^>]*>\s*Kajian\s*<\/p>.*?<h1\b[^>]*>\s*Kajian Tafsir Ahad\s*<\/h1>/s', $kepalaDetail[1]);
+        $this->assertSame(1, preg_match('/<div\b[^>]*class="[^"]*\btumpuk\b(?![^"]*\blalu\b)[^"]*"[^>]*>(.*?)<\/div>/s', $kepalaDetail[1], $blokTanggal));
+        $this->assertMatchesRegularExpression('/Ahad.*?<b\b[^>]*class="[^"]*\bangka\b[^"]*"[^>]*>\s*6\s*<\/b>.*?Des/s', $blokTanggal[1]);
+        $this->assertSame(1, preg_match('/<div\b[^>]*class="[^"]*\bkapan\b[^"]*"[^>]*>(.*?)<\/div>/s', $kepalaDetail[1], $bagianKapan));
+        $teksKapan = html_entity_decode($bagianKapan[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $this->assertStringContainsString("ba'da Subuh", $teksKapan);
+        $this->assertStringContainsString('Setiap Ahad', $teksKapan);
+
+        $this->assertSame(1, preg_match('/<dl\b[^>]*class="[^"]*\binfo\b[^"]*"[^>]*>(.*?)<\/dl>/s', $htmlDetail, $daftarInfo));
+        $this->assertStringContainsString('<dt>Pemateri</dt>', $daftarInfo[1]);
+        $this->assertStringContainsString('<dt>Tema</dt>', $daftarInfo[1]);
+        $this->assertStringContainsString('<dt>Tempat</dt>', $daftarInfo[1]);
+        $this->assertStringNotContainsString('<dt>Jenis</dt>', $daftarInfo[1]);
+        $this->assertStringNotContainsString('<dt>Jadwal</dt>', $daftarInfo[1]);
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote($rutin->urlGambar(), '/').'")[^>]*>\s*<img\b(?=[^>]*src="'.preg_quote($rutin->urlGambar(), '/').'")(?=[^>]*alt="")(?=[^>]*max-h-\[80vh\])[^>]*>/s',
+            '/<a\b(?=[^>]*href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&(?:amp;)?query=Ruang%20Utama%20Masjid%2C%20Surabaya")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>\s*Buka di peta\s*<span\b[^>]*class="[^"]*\bsr-only\b[^"]*"[^>]*>\s*\(buka di tab baru\)\s*<\/span>\s*<\/a>/s',
+            $daftarInfo[1],
+        );
+
+        $this->assertMatchesRegularExpression('/<button\b[^>]*type="button"[^>]*>.*?Bagikan\s*<\/button>/s', $htmlDetail);
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote($rutin->urlGambar(), '/').'")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>\s*<img\b(?=[^>]*src="'.preg_quote($rutin->urlGambar(), '/').'")(?=[^>]*alt="")(?=[^>]*loading="lazy")(?=[^>]*kegiatan-poster-gambar)[^>]*>/s',
             $htmlDetail,
         );
-        $this->assertSame(1, preg_match('/<li\b[^>]*wire:key="berikutnya-0"[^>]*>(.*?)<\/li>/s', $htmlDetail, $barisLibur));
-        $teksBarisLibur = html_entity_decode($barisLibur[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $this->assertSame(1, preg_match('/<li\b([^>]*wire:key="berikutnya-0"[^>]*)>(.*?)<\/li>/s', $htmlDetail, $barisLibur));
+        $this->assertDoesNotMatchRegularExpression('/\bclass="[^"]*\bpertama\b/', $barisLibur[1]);
+        $teksBarisLibur = html_entity_decode($barisLibur[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $this->assertStringContainsString('Libur', $teksBarisLibur);
+        $this->assertStringContainsString('Alasan: Pemateri berhalangan', $teksBarisLibur);
         $this->assertStringNotContainsString("ba'da Subuh", $teksBarisLibur);
-        $this->assertSame(1, preg_match('/<li\b[^>]*wire:key="berikutnya-1"[^>]*>(.*?)<\/li>/s', $htmlDetail, $barisNormal));
-        $teksBarisNormal = html_entity_decode($barisNormal[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        $this->assertSame(1, preg_match('/<li\b([^>]*wire:key="berikutnya-1"[^>]*)>(.*?)<\/li>/s', $htmlDetail, $barisNormal));
+        $this->assertMatchesRegularExpression('/\bclass="[^"]*\bpertama\b/', $barisNormal[1]);
+        $teksBarisNormal = html_entity_decode($barisNormal[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $this->assertStringContainsString('Ahad, 6 Desember 2026', $teksBarisNormal);
         $this->assertStringContainsString("ba'da Subuh", $teksBarisNormal);
+
+        $this->assertSame(1, preg_match('/<li\b([^>]*wire:key="berikutnya-2"[^>]*)>(.*?)<\/li>/s', $htmlDetail, $barisKetiga));
+        $this->assertDoesNotMatchRegularExpression('/\bclass="[^"]*\bpertama\b/', $barisKetiga[1]);
 
         $sekali = Kegiatan::factory()->create([
             'judul' => 'Santunan Anak Yatim',
             'jenis' => JenisKegiatan::Sosial,
             'pemateri' => null,
             'tema' => null,
+            'tempat' => 'Masjid Bukit Palma',
             'rutin' => false,
             'mulai' => '2026-12-12',
             'jam' => '09:00',
+            'badal' => null,
             'gambar' => null,
             'tautan_album' => null,
             'tampil' => true,
         ]);
 
-        $this->get(route('kegiatan.detail', $sekali))
-            ->assertOk()
+        $responseSekali = $this->get(route('kegiatan.detail', $sekali));
+        $responseSekali->assertOk()
             ->assertSee('<title>Santunan Anak Yatim — Masjid Bukit Palma</title>', false)
-            ->assertSee('Sabtu, 12 Desember 2026 pukul 09:00')
+            ->assertSee('09:00')
+            ->assertSee('Sabtu, 12 Desember 2026')
+            ->assertDontSee('pukul 09:00')
+            ->assertDontSee('Sudah berlangsung')
+            ->assertDontSee('Buka di peta')
             ->assertDontSee('5 jadwal berikutnya')
             ->assertDontSee('Buka album foto');
+
+        $htmlSekali = $responseSekali->getContent();
+        $this->assertMatchesRegularExpression('/<article\b[^>]*class="[^"]*\bkegiatan-detail\b(?![^"]*\bberposter\b)[^"]*"[^>]*>/', $htmlSekali);
+        $this->assertSame(1, preg_match('/<div\b[^>]*class="[^"]*\btumpuk\b(?![^"]*\blalu\b)[^"]*"[^>]*>(.*?)<\/div>/s', $htmlSekali, $blokTanggalSekali));
+        $this->assertMatchesRegularExpression('/Sabtu.*?<b\b[^>]*class="[^"]*\bangka\b[^"]*"[^>]*>\s*12\s*<\/b>.*?Des/s', $blokTanggalSekali[1]);
+        $this->assertSame(1, preg_match('/<div\b[^>]*class="[^"]*\bkapan\b[^"]*"[^>]*>(.*?)<\/div>/s', $htmlSekali, $kapanSekali));
+        $this->assertMatchesRegularExpression('/<p\b[^>]*class="[^"]*\bw\b[^"]*"[^>]*>\s*09:00\s*<\/p>\s*<p\b[^>]*class="[^"]*\bp\b[^"]*"[^>]*>\s*Sabtu, 12 Desember 2026\s*<\/p>/s', $kapanSekali[1]);
 
         $tersembunyi = Kegiatan::factory()->create([
             'judul' => 'Kegiatan Internal',
@@ -536,6 +589,84 @@ class KontenPublikTest extends TestCase
 
         $this->get(route('kegiatan.detail', $tersembunyi))->assertNotFound();
         $this->get('/events/'.$rutin->id)->assertNotFound();
+    }
+
+    public function test_detail_kegiatan_sudah_berlangsung_hari_ini_dan_peta_tempat(): void
+    {
+        $sekaliLewat = Kegiatan::factory()->create([
+            'judul' => 'Bakti Sosial November',
+            'jenis' => JenisKegiatan::Sosial,
+            'pemateri' => null,
+            'tema' => null,
+            'tempat' => 'masjid bukit palma',
+            'rutin' => false,
+            'mulai' => '2026-11-15',
+            'jam' => '08:00',
+            'badal' => null,
+            'tampil' => true,
+        ]);
+
+        $responseLewat = $this->get(route('kegiatan.detail', $sekaliLewat));
+        $responseLewat->assertOk()
+            ->assertSee('Sudah berlangsung')
+            ->assertSee('Ahad, 15 November 2026')
+            ->assertSee('08:00')
+            ->assertSee('Bagikan')
+            ->assertDontSee('Buka di peta')
+            ->assertDontSee('5 jadwal berikutnya');
+
+        $htmlLewat = $responseLewat->getContent();
+        $this->assertSame(1, preg_match('/<div\b[^>]*class="[^"]*\btumpuk\b[^"]*\blalu\b[^"]*"[^>]*>(.*?)<\/div>/s', $htmlLewat, $blokLewat));
+        $this->assertMatchesRegularExpression('/Ahad.*?<b\b[^>]*class="[^"]*\bangka\b[^"]*"[^>]*>\s*15\s*<\/b>.*?Nov/s', $blokLewat[1]);
+        $this->assertDoesNotMatchRegularExpression('/\bclass="[^"]*\bpertama\b/', $htmlLewat);
+
+        $rutinLewat = Kegiatan::factory()->rutin([5])->create([
+            'judul' => 'Kajian Tafsir Berakhir',
+            'jenis' => JenisKegiatan::Kajian,
+            'tempat' => '',
+            'mulai' => '2026-10-01',
+            'sampai' => '2026-11-20',
+            'jam' => '05:30',
+            'badal' => null,
+            'tampil' => true,
+        ]);
+
+        $responseRutinLewat = $this->get(route('kegiatan.detail', $rutinLewat));
+        $responseRutinLewat->assertOk()
+            ->assertSee('Sudah berlangsung')
+            ->assertSee('Setiap Jumat pukul 05:30 sampai 20 November 2026')
+            ->assertDontSee('Buka di peta')
+            ->assertDontSee('<dt>Tempat</dt>', false)
+            ->assertDontSee('5 jadwal berikutnya');
+
+        $htmlRutinLewat = $responseRutinLewat->getContent();
+        $this->assertSame(1, preg_match('/<div\b[^>]*class="[^"]*\btumpuk\b[^"]*\blalu\b[^"]*"[^>]*>(.*?)<\/div>/s', $htmlRutinLewat, $blokRutinLewat));
+        $this->assertMatchesRegularExpression('/Jumat.*?<b\b[^>]*class="[^"]*\bangka\b[^"]*"[^>]*>\s*20\s*<\/b>.*?Nov/s', $blokRutinLewat[1]);
+        $this->assertDoesNotMatchRegularExpression('/\bclass="[^"]*\bpertama\b/', $htmlRutinLewat);
+
+        $hariIni = Kegiatan::factory()->create([
+            'judul' => 'Kajian Malam Ini',
+            'jenis' => JenisKegiatan::Kajian,
+            'tempat' => 'Balai RW 05 Kelurahan Lontar',
+            'rutin' => false,
+            'mulai' => '2026-11-25',
+            'jam' => '19:30',
+            'badal' => null,
+            'tampil' => true,
+        ]);
+
+        $responseHariIni = $this->get(route('kegiatan.detail', $hariIni));
+        $responseHariIni->assertOk()
+            ->assertSee('Hari ini')
+            ->assertSee('19:30')
+            ->assertSee('Rabu, 25 November 2026')
+            ->assertSee('Buka di peta')
+            ->assertSee('href="https://www.google.com/maps/search/?api=1&amp;query=Balai%20RW%2005%20Kelurahan%20Lontar%2C%20Surabaya"', false)
+            ->assertDontSee('Sudah berlangsung');
+
+        $htmlHariIni = $responseHariIni->getContent();
+        $this->assertSame(1, preg_match('/<div\b[^>]*class="[^"]*\btumpuk\b(?![^"]*\blalu\b)[^"]*"[^>]*>(.*?)<\/div>/s', $htmlHariIni, $blokHariIni));
+        $this->assertMatchesRegularExpression('/Hari ini.*?<b\b[^>]*class="[^"]*\bangka\b[^"]*"[^>]*>\s*25\s*<\/b>.*?Nov/s', $blokHariIni[1]);
     }
 
     public function test_halaman_kabar_daftar_paginasi_dan_keadaan_kosong(): void
