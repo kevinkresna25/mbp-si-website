@@ -43,7 +43,7 @@ new #[Title('Jadwal Sholat')] class extends Component
     {
         $berjalan = $this->hariIni->startOfMonth();
 
-        if ($this->bulan === null || preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $this->bulan, $cocok) !== 1) {
+        if ($this->bulan === null || preg_match('/^(\d{4})-(0[1-9]|1[0-2])\z/', $this->bulan, $cocok) !== 1) {
             return $berjalan;
         }
 
