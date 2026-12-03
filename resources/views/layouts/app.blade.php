@@ -1,5 +1,14 @@
 @php
     $alamatMasjid = \App\Support\ProfilMasjid::ambil()['alamat'];
+    $jadwalHariIni = \App\Support\JadwalSholat::hari(now('Asia/Jakarta')->toImmutable());
+    $jadwalLantai = [
+        'subuh' => $jadwalHariIni['subuh'],
+        'terbit' => $jadwalHariIni['terbit'],
+        'zuhur' => $jadwalHariIni['dzuhur'],
+        'asar' => $jadwalHariIni['ashar'],
+        'maghrib' => $jadwalHariIni['maghrib'],
+        'isya' => $jadwalHariIni['isya'],
+    ];
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -16,7 +25,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
     </head>
-    <body class="flex min-h-screen flex-col bg-batu text-teks antialiased">
+    <body class="flex min-h-screen flex-col bg-batu text-teks antialiased" data-jadwal='@json($jadwalLantai)'>
         <a href="#isi" class="sr-only rounded-lg bg-white px-4 py-3 font-semibold text-teks focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50">
             Langsung ke isi
         </a>

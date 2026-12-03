@@ -108,7 +108,6 @@ export default function atapSujud(data) {
             this.timeoutBuka = null;
             this.timeoutGanti = null;
             this.pengamatUkuran = null;
-            document.documentElement.style.removeProperty('--lantai');
         },
 
         sekarangWib() {

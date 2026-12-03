@@ -1,4 +1,5 @@
 import atapSujud from './atap-sujud.js';
+import { mulaiLantai } from './lantai.js';
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('atapSujud', atapSujud);
@@ -43,5 +44,11 @@ window.addEventListener('storage', (event) => {
     if (event.key === KUNCI_TEMA) terapkanTema();
 });
 
-// wire:navigate menukar isi <head>; terapkan lagi pilihan tema sesudah tiap navigasi.
-document.addEventListener('livewire:navigated', () => terapkanTema());
+let hentikanLantai = mulaiLantai(window);
+
+// wire:navigate menukar isi <head>; terapkan lagi pilihan tema dan lantai sesudah tiap navigasi.
+document.addEventListener('livewire:navigated', () => {
+    terapkanTema();
+    hentikanLantai();
+    hentikanLantai = mulaiLantai(window);
+});
