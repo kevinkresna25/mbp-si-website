@@ -240,6 +240,7 @@ Datar. Kedalaman datang dari pertemuan langit dan batu di garis atap, dari satu 
 ### Shadow Vocabulary
 - **Lembar melayang** (`box-shadow: 0 -12px 32px -8px rgb(0 0 0 / 0.25)` di HP, `0 12px 32px -8px rgb(0 0 0 / 0.25)` ≥1080px): hanya lembar Lainnya. Di HP disertai tirai `rgb(0 0 0 / 0.35)`; di desktop tanpa tirai.
 - **Pendar lampu** (`box-shadow: 0 2px 16px 3px #f0d3a080`): hanya lampu waktu berikutnya di garis atap.
+- **Pengecualian halaman Kegiatan (E17, prototipe disetujui pemilik):** bayangan tipis `0 6px 12px -8px rgb(0 0 0 / 0.35)` pada tab Agenda · Rutin · Sudah lewat hanya saat menempel (`scroll-state(stuck: top)`), dan pendar emas 4px pada titik hari ini di garis waktu agenda (lampu hari ini).
 
 ### Named Rules
 **Aturan Datar di Bawah Atap.** Tidak ada bayangan pada bagian, baris, tombol, atau pita. Bayangan hanya untuk lapisan yang benar-benar melayang (Lainnya) dan untuk cahaya lampu yang menyala.
@@ -329,8 +330,8 @@ Semua gerak memakai `cubic-bezier(0.16, 1, 0.3, 1)` dan hanya berjalan bila `pre
 - **Don't** susun halaman sebagai foto besar, sapaan, dan kartu menu berikon. Pengecualian satu-satunya: baris Pintasan Beranda (empat ikon garis monokrom, tanpa kartu).
 - **Don't** ulang kurva atap sebagai gelombang hiasan di bagian atau halaman lain.
 - **Don't** gambar matahari atau bulan di langit.
-- **Don't** pakai kartu atau wadah berlatar kedua di bawah atap; pita Sedekah satu-satunya.
-- **Don't** pakai bayangan selain lembar Lainnya dan pendar lampu.
+- **Don't** pakai kartu atau wadah berlatar kedua di bawah atap; pita Sedekah satu-satunya. Pengecualian: pita sorotan `--sorot` (E16/E17) dan lintasan tab Kegiatan di HP (E17).
+- **Don't** pakai bayangan selain lembar Lainnya, pendar lampu, dan pengecualian Kegiatan di Shadow Vocabulary.
 - **Don't** pakai hijau logo sebagai warna halaman.
 - **Don't** pakai foto stok atau gambar kubah.
 - **Don't** pakai `grafit-garis`, `aktif`, atau `aktif-teks` di permukaan baru; itu sisa arah Shaf.
