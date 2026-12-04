@@ -147,3 +147,5 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
 - 2026-12-04 halaman Kegiatan E17 (`8e276e6` lalu `9435971`, tanpa migrasi): image `mbp-website:pre-kegiatan` (= `5b5c467`), cadangan
   `~/backups/mbp-db-pre-kegiatan-20261204-002833.sql.gz` dan `~/backups/mbp-storage-pre-kegiatan-20261204-002833.tar.gz`. Rollback cukup
   image. Image `pre-beranda-isi` sudah dihapus. Verifikasi tambahan: `/events`, `/events/contoh-kajian-ahad-pagi`, `/events?bagian=rutin|lewat|abc` → 200.
+- 2026-12-04 warna tombol Sedekah + lintasan tab Kegiatan (`a163a44`, hanya CSS): image `mbp-website:pre-warna-sedekah` (= `9435971`), tanpa
+  cadangan DB (data tidak berubah). Rollback cukup image.

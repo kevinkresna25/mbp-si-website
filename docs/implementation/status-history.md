@@ -371,3 +371,12 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
 - Fungsi bersama di `JadwalKegiatan` (agenda, urutRutin, polaHari, helper baris yang dipindah dari Beranda); kelas `.pil` bersama
   Jadwal + Kegiatan; `.baris-meta` bersama Beranda + Kegiatan.
 - Suite VM `9435971`: PHP 1008 lulus + Pint, JS 69. Deploy uji `9435971`, image `mbp-website:pre-kegiatan` (= `5b5c467`), tanpa migrasi.
+
+## 2026-12-04 — Warna tombol Sedekah dan lintasan tab Kegiatan (mode terang)
+
+- Masukan pemilik: warna tab Kegiatan dan tombol Sedekah "kureng". Penilaian `impeccable` + `better-colors`: tombol emas pasir di
+  pita terang hanya ~1,6:1 terhadap kartu; lintasan tab `batu-2` krem tetap, tidak ikut lantai yang mengikuti langit. Mode gelap tetap.
+- Pemilik memilih saran Claude (opsi A dari tiga render): tombol Sedekah mode terang = grafit berhuruf `emas-terang`; lintasan tab
+  mode terang = tinta 8% tembus pandang. DESIGN.md diperbarui (Aturan Emas Adalah Cahaya, Grafit, Emas Lampu, pengecualian E17).
+- Suite VM `a163a44`: PHP 1008 lulus + Pint, JS 69 (tes BerandaTest yang mengunci warna lama diperbarui). Deploy uji `a163a44`,
+  image `mbp-website:pre-warna-sedekah` (= `9435971`), hanya CSS, tanpa migrasi.
