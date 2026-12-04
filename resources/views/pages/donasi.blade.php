@@ -145,7 +145,12 @@ new #[Title('Infaq dan Donasi')] class extends Component
                                     <div class="progres-isi" style="width: {{ $item['persen'] }}%"></div>
                                 </div>
 
-                                <p class="donasi-lain-angka"><b>{{ Rupiah::format($item['terkumpul']) }}</b> dari {{ Rupiah::format($kampanye->target) }} · {{ $item['jamaah'] }} jamaah@if ($item['tercapai']) · <strong>Target tercapai</strong>@endif</p>
+                                <p class="donasi-lain-angka">
+                                    <b>{{ Rupiah::format($item['terkumpul']) }}</b> dari {{ Rupiah::format($kampanye->target) }} · {{ $item['jamaah'] }} jamaah
+                                    @if ($item['tercapai'])
+                                        · <strong>Target tercapai</strong>
+                                    @endif
+                                </p>
                             </div>
 
                             @if (filled($kampanye->gambar))
