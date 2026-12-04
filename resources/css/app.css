@@ -2905,10 +2905,11 @@ main:has(> .donasi) {
     background: color-mix(in srgb, var(--color-teks) 12%, transparent);
 }
 
+/* Di luar pita emas hanya cahaya (DESIGN.md), jadi isian mode gelap memakai gading. */
 .donasi-lain .progres-isi {
     height: 100%;
     border-radius: 999px;
-    background: light-dark(#b08850, var(--color-emas));
+    background: light-dark(#b08850, var(--color-teks));
 }
 
 /* Tanpa tabular-nums: titik ribuan tabular di Schibsted Grotesk terlihat renggang. */
