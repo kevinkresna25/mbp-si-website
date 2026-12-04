@@ -289,7 +289,7 @@ new #[Title('Kegiatan')] class extends Component
                                             <a href="{{ route('kegiatan.detail', $kegiatan) }}" wire:navigate>{{ JadwalKegiatan::judulDenganTema($kegiatan) }}</a>
                                         </h3>
 
-                                        <p class="meta">
+                                        <p class="baris-meta">
                                             @if ($item->libur !== null)
                                                 <span class="libur">Libur</span>
                                             @else
@@ -346,7 +346,7 @@ new #[Title('Kegiatan')] class extends Component
                             @endif
 
                             @if ($pemateri !== null || $tempat !== null)
-                                <p class="meta">
+                                <p class="baris-meta">
                                     @if ($pemateri !== null)
                                         <span class="pemateri">{{ $pemateri }}</span>
                                     @endif
@@ -396,7 +396,7 @@ new #[Title('Kegiatan')] class extends Component
                                     </h4>
 
                                     @if ($ringkasanJadwal !== '')
-                                        <p class="meta">{{ $ringkasanJadwal }}</p>
+                                        <p class="baris-meta">{{ $ringkasanJadwal }}</p>
                                     @endif
                                 </li>
                             @endforeach

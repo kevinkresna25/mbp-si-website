@@ -991,6 +991,9 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0 0.35em;
+    font-size: 0.85rem;
+    color: var(--color-redup);
+    overflow-wrap: anywhere;
 }
 
 .baris-meta .pemateri {
@@ -2055,35 +2058,20 @@ main:has(.kegiatan-detail) {
     inset: 0;
 }
 
-.kegiatan-bagian .meta {
-    font-size: 0.85rem;
-    color: var(--color-redup);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 0.35em;
-    margin-top: 2px;
-    overflow-wrap: anywhere;
-}
-
-.kegiatan-bagian .meta > span + span::before {
+.kegiatan-bagian .baris-meta > span + span::before {
     content: '· ' / '';
     color: var(--color-redup);
     font-weight: 400;
 }
 
-.kegiatan-bagian .meta .kegiatan-waktu {
+.kegiatan-bagian .baris-meta .kegiatan-waktu {
     color: var(--color-teks);
     font-weight: 700;
     font-family: var(--font-judul);
     font-variant-numeric: tabular-nums;
 }
 
-.kegiatan-bagian .meta .pemateri {
-    color: var(--color-teks);
-    font-weight: 700;
-}
-
-.kegiatan-bagian .meta .libur {
+.kegiatan-bagian .baris-meta .libur {
     color: var(--color-teks);
     font-weight: 800;
     font-family: var(--font-judul);
