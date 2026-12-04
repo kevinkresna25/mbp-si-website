@@ -267,8 +267,8 @@ class BerandaTest extends TestCase
 
             if ($selektor === '.sedekah .tombol') {
                 $ditemukanTombol = true;
-                $this->assertMatchesRegularExpression('/\bbackground:\s*var\(--color-emas\)\s*;/', $isiAturan);
-                $this->assertMatchesRegularExpression('/\bcolor:\s*#1a1612\s*;/', $isiAturan);
+                $this->assertMatchesRegularExpression('/\bbackground:\s*light-dark\(var\(--color-grafit\),\s*var\(--color-emas\)\)\s*;/', $isiAturan);
+                $this->assertMatchesRegularExpression('/\bcolor:\s*light-dark\(var\(--color-emas-terang\),\s*#1a1612\)\s*;/', $isiAturan);
 
                 continue;
             }
