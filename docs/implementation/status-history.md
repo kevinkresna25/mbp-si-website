@@ -390,3 +390,15 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
 - Fungsi `namaHari` di `JadwalKegiatan` dan `kegiatan-detail` masih punya kasus khusus "Ahad" sendiri; kini berlebih, belum dihapus.
 - Suite VM `c4ebec2`: PHP 1009 lulus + Pint (tes baru `NamaHariTest`). Deploy uji `c4ebec2`, image `mbp-website:pre-hari-ahad`
   (= `a163a44`), tanpa migrasi.
+
+## 2026-12-04 — Halaman Donasi Atap Sujud (E18)
+
+- Grilling Donasi Q1–Q16 + revisi pemilik no. 11–14 (Transfer bank dihapus, tanpa Kampanye satu kolom, halaman publik tidak menyebut
+  cara bayar). `/donate`: gambar, judul, keterangan Kampanye teratas di batu; pita dengan Terkumpul · Target · Jamaah (rupiah penuh),
+  progres, "Sampai …", tombol "Sedekah sekarang", catatan tamu; Kampanye lain berupa baris; "Laporan terbuka" (Keuangan, Donatur).
+  Desktop pita menempel di kanan.
+- `Kampanye::jumlahJamaah()` (jamaah unik dari sedekah lunas + transfer diterima per Dana dan rentang Kampanye), dipakai Beranda dan
+  Donasi (menutup perapian tertunda "N jamaah"). Beranda tanpa "Lewat QRIS."; tautan Donatur "Sedekah sekarang".
+- AG Task 1–3; Claude menyesuaikan `DasborTransferTest`, isian progres Kampanye lain mode gelap → gading, `DESIGN.md`. Review
+  keamanan tanpa temuan.
+- Suite VM `2f68298`: PHP 1014 lulus + Pint. Deploy uji `2f68298`, image `mbp-website:pre-donasi` (= `c4ebec2`), tanpa migrasi.

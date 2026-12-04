@@ -151,3 +151,6 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   cadangan DB (data tidak berubah). Rollback cukup image.
 - 2026-12-04 hari Ahad dalam singkatan (`72f0209` lalu `c4ebec2`, tanpa migrasi): image `mbp-website:pre-hari-ahad` (= `a163a44`), tanpa
   cadangan DB. Rollback cukup image.
+- 2026-12-04 halaman Donasi E18 (`2f68298`, tanpa migrasi): image `mbp-website:pre-donasi` (= `c4ebec2`), cadangan
+  `~/backups/mbp-db-pre-donasi-20261204-072024.sql.gz` dan `~/backups/mbp-storage-pre-donasi-20261204-072024.tar.gz`. Rollback cukup
+  image. Verifikasi tambahan: `/donate`, `/donors` → 200, `/donate` tanpa kata "QRIS".

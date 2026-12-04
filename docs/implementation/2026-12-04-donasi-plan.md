@@ -1,7 +1,7 @@
 # Halaman Donasi (Atap Sujud): cerita Kampanye, pita Sedekah tiga angka, jamaah per Kampanye — rencana
 
 - **Branch:** `donasi-atap-sujud` (dibuat Claude dari `main` `1293e7e`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai 2026-12-04, merge lokal `2f68298`, deploy uji (lihat Hasil)
 - **Keputusan sumber:** spek `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` baris **E18** (no. 1–14; no. 11
   mengganti no. 7, no. 13 mengganti catatan cara bayar E15 no. 5); grilling `docs/superpowers/specs/2026-12-04-donasi-grilling.md`.
   Prototipe yang disetujui pemilik: `.impeccable/mocks/decision/donasi-v1.html` (berkas lokal, gitignored, ada di working tree; baca
@@ -203,3 +203,21 @@ baris Kampanye lain **tidak** memakai kelas `angka`/`tabular-nums` (titik ribuan
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
+
+## Hasil
+
+- AG: Task 1–3 selesai dan di-approve reviewer AG; Task 4 BLOCKED karena `DasborTransferTest::test_donasi_publik_tanpa_rekening_dan_qris`
+  masih memeriksa teks `/donate` lama (kekeliruan rencana, bukan keputusan produk). Claude menyesuaikannya (`3346a4a`): asersi
+  tanpa kebocoran rekening/kanal/rute QRIS tetap, ditambah `assertDontSee` QRIS dan Transfer Manual.
+- Code review: Spec bersih (ambang 520px container query memang sesuai catatan prototipe). Standards: isian progres Kampanye lain
+  mode gelap memakai `emas` di atas batu (melanggar Aturan Emas Adalah Cahaya) → gading (`5bca2bf`); `DESIGN.md` diperbarui
+  (`2f68298`): pita Donasi, tanpa cara bayar di halaman publik, pengecualian tabular rupiah. Review keamanan (satu agen, diff
+  `main...donasi-atap-sujud`): tanpa temuan.
+- Suite VM `2f68298`: PHP 1014 lulus (14006 asersi); Pint bersih di `3346a4a` (sesudahnya hanya CSS dan md); JS 69 (run AG, JS tidak berubah).
+- Merge lokal ff `2f68298`. Deploy uji `2f68298`, tanpa migrasi; image rollback `mbp-website:pre-donasi` (= `c4ebec2`), cadangan
+  `~/backups/mbp-*-pre-donasi-20261204-072024.*`. Dilihat lewat tangkapan layar situs uji: HP 360 dan desktop 1440 (mode gelap).
+- Dicatat, tidak diubah: duplikasi CSS/Blade kecil (progressbar dua kali, gaya gambar mirip `.kampanye-gambar`, dua baris tautan),
+  literal `'Asia/Jakarta'` di `Kampanye::jumlahJamaah` (ada `SedekahQris::TIMEZONE`), satu kueri jamaah per Kampanye; route
+  gambar Kampanye hanya memeriksa `aktif`, bukan rentang tanggal (kode lama, risiko rendah).
+- Belum teruji: mode terang di situs uji (pita terang sudah teruji di Beranda), keadaan tanpa Kampanye dan beberapa Kampanye di situs
+  uji (hanya lewat tes dan prototipe), pembaca layar.
