@@ -1152,10 +1152,11 @@
     filter: brightness(1.12);
 }
 
+/* Mode terang: emas pasir di kartu pucat hanya ~1,6:1; grafit berhuruf emas meniru dinding grafit berkaligrafi emas. */
 .sedekah .tombol {
     margin-top: 16px;
-    background: var(--color-emas);
-    color: #1a1612;
+    background: light-dark(var(--color-grafit), var(--color-emas));
+    color: light-dark(var(--color-emas-terang), #1a1612);
 }
 
 .catatan {
@@ -2259,7 +2260,8 @@ main:has(.kegiatan-detail) {
     grid-template-columns: 1fr 1fr auto;
     padding: 4px;
     border-radius: 999px;
-    background: var(--color-batu-2);
+    /* Mode terang: tinta tembus pandang supaya lintasan ikut lantai yang mengikuti langit. */
+    background: light-dark(color-mix(in srgb, var(--color-teks) 8%, transparent), var(--color-batu-2));
     border-bottom: 1px solid transparent;
 }
 

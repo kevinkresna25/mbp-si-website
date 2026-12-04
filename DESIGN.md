@@ -160,12 +160,12 @@ Mode terang dan gelap mengikuti perangkat dan bisa diganti dari lembar Lainnya. 
 Batu hangat dan tinta sebagai bahan dasar, langit yang dihitung, dan emas pasir yang hanya menyala.
 
 ### Primary
-- **Emas Pasir** (`emas`): lampu yang sudah lewat, garis aktif di bilah bawah, tombol "Sedekah lewat QRIS" di pita (kedua mode), isian progres dan cincin fokus di pita gelap, aksi utama di mode gelap, warna seleksi teks dan `accent-color`.
-- **Emas Lampu Menyala** (`emas-terang`): lampu waktu berikutnya beserta pendarnya, lengkung lampu menara, nama waktu di langit saat teks langit gading.
+- **Emas Pasir** (`emas`): lampu yang sudah lewat, garis aktif di bilah bawah, tombol "Sedekah lewat QRIS" di pita gelap (mode gelap), isian progres dan cincin fokus di pita gelap, aksi utama di mode gelap, warna seleksi teks dan `accent-color`.
+- **Emas Lampu Menyala** (`emas-terang`): lampu waktu berikutnya beserta pendarnya, lengkung lampu menara, nama waktu di langit saat teks langit gading, huruf tombol Sedekah di pita terang.
 - **Emas Tulisan** (`emas-teks`): satu-satunya bentuk emas sebagai teks di atas batu: tautan "Semua", label waktu berikutnya di bawah garis, titik lencana status, garis bawah halaman aktif di Lainnya, hover tautan penutup, dan cincin fokus bawaan. Di mode gelap ia kembali menjadi emas pasir.
 
 ### Secondary
-- **Grafit Fasad** (`grafit`): teks di pita terang dan aksi utama di mode terang (`aksi`).
+- **Grafit Fasad** (`grafit`): teks di pita terang, aksi utama di mode terang (`aksi`), dan bidang tombol Sedekah di pita terang (huruf `emas-terang`, meniru dinding grafit berkaligrafi emas; emas pasir di kartu pucat hanya ~1,6:1, keputusan pemilik 2026-12-04).
 - **Pita** (`pita`): di mode terang kartu sedikit lebih cerah dari lantai, `color-mix(in srgb, var(--lantai) 40%, #fbfaf7)`, sehingga ikut langit dan transisinya; garis tepi `rgb(16 33 58 / 0.1)`, keterangan `#5a5650`, tautan dan cincin fokus `emas-teks`, isian progres `#b08850`. Di mode gelap bidang `#1f2129` (sedikit lebih biru dari grafit agar terbaca di atas batu gelap).
 - **Gading** (`gading`): teks di atas pita gelap dan di atas langit gelap; juga teks tombol aksi di mode terang (`aksi-teks`).
 - **Gading Redup** (`gading-redup`): keterangan di pita gelap (bukti kas, angka kampanye, catatan login).
@@ -189,7 +189,7 @@ Skala Tailwind `neutral-50…950` dan `white` dipetakan ulang ke nilai batu dan 
 ### Named Rules
 **Aturan Langit Milik Matahari.** Langit hanya ada di atas garis atap Beranda, warnanya dihitung dari ketinggian matahari, dan sama di mode terang maupun gelap. Teks di langit memilih gading atau tinta yang kontras minimumnya terbesar terhadap stop atas dan tengah (label di garis: terhadap stop bawah); stop disetel agar teks tetap ≥4,5:1 dan aksen ≥3:1 di **semua** ketinggian matahari (tes `langit.test.js`), termasuk stop tengah dan atas siang yang digelapkan (disetujui pemilik 2026-12-02) dan tengah fajar `#5f669c` (2026-12-03). Karena kontras hanya dijamin terhadap stop atas dan tengah, titik `--l2` di gradien diletakkan di bawah baris tanggal: 66% di bawah 1080px, 85% di desktop (`--l2-di`).
 
-**Aturan Emas Adalah Cahaya.** `emas` dan `emas-terang` hanya muncul sebagai cahaya: lampu, menara, aksen nama waktu di langit, garis aktif bilah, tombol Sedekah di pita, dan progres di pita gelap. Di atas batu terang emas tidak pernah menjadi teks; tulisan emas di batu selalu `emas-teks` (sekitar 6:1).
+**Aturan Emas Adalah Cahaya.** `emas` dan `emas-terang` hanya muncul sebagai cahaya: lampu, menara, aksen nama waktu di langit, garis aktif bilah, tombol Sedekah di pita (isian emas di mode gelap, huruf emas di atas grafit di mode terang), dan progres di pita gelap. Di atas batu terang emas tidak pernah menjadi teks; tulisan emas di batu selalu `emas-teks` (sekitar 6:1).
 
 **Aturan Satu Wadah.** Di bawah atap hanya pita Sedekah yang berlatar: kartu terang yang ikut lantai di mode terang, satu-satunya bidang gelap di mode gelap. Bagian lain berdiri langsung di batu.
 
@@ -330,7 +330,7 @@ Semua gerak memakai `cubic-bezier(0.16, 1, 0.3, 1)` dan hanya berjalan bila `pre
 - **Don't** susun halaman sebagai foto besar, sapaan, dan kartu menu berikon. Pengecualian satu-satunya: baris Pintasan Beranda (empat ikon garis monokrom, tanpa kartu).
 - **Don't** ulang kurva atap sebagai gelombang hiasan di bagian atau halaman lain.
 - **Don't** gambar matahari atau bulan di langit.
-- **Don't** pakai kartu atau wadah berlatar kedua di bawah atap; pita Sedekah satu-satunya. Pengecualian: pita sorotan `--sorot` (E16/E17) dan lintasan tab Kegiatan di HP (E17).
+- **Don't** pakai kartu atau wadah berlatar kedua di bawah atap; pita Sedekah satu-satunya. Pengecualian: pita sorotan `--sorot` (E16/E17) dan lintasan tab Kegiatan di HP (E17; di mode terang tinta 8% tembus pandang supaya ikut lantai, di mode gelap `batu-2`).
 - **Don't** pakai bayangan selain lembar Lainnya, pendar lampu, dan pengecualian Kegiatan di Shadow Vocabulary.
 - **Don't** pakai hijau logo sebagai warna halaman.
 - **Don't** pakai foto stok atau gambar kubah.
