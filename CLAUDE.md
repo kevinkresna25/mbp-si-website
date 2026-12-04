@@ -110,7 +110,10 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik.
 - **▶ Berikutnya:** grilling halaman **Keuangan** (`/finance`), usulan Claude 2026-12-04: satu-satunya halaman di menu atas desktop
   yang belum Atap Sujud dan tujuan "Laporan terbuka" di Donasi; sesudahnya Donatur (`/donors`, ditaut dari Donasi dan Beranda, masih
-  `neutral-*`). Pemilik membuka sesi baru dengan "lanjut grilling Keuangan". Urutan sama seperti Donasi: fakta halaman sekarang +
+  `neutral-*`). Usulan ronde 1 Donatur yang sudah disetujui pemilik untuk dibawa (2026-12-04, jamaah sepuh tidak sadar tombol
+  pengubah daftar): tanpa tombol fitur tambahan; terbuka langsung satu daftar "bulan ini" terbaru; satu baris 3 tab berkata jelas
+  ("Terbaru", "Terbesar", "Paling rutin"); periode bukan deret tombol (mis. tautan "Lihat sepanjang masa"); judul daftar menyebut isi
+  ("Sedekah terbesar bulan ini"). Pemilik membuka sesi baru dengan "lanjut grilling Keuangan". Urutan sama seperti Donasi: fakta halaman sekarang +
   ronde 1 di `docs/superpowers/specs/<tanggal>-keuangan-grilling.md` (tiru `2026-12-04-donasi-grilling.md`, referensi Mobbin) →
   tabel konfirmasi → baris **E19** di `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` → prototipe (360px
   beberapa jam langit, terang + gelap, desktop 1440) → `autopilot`. Keuangan = area review keamanan bila kode laporan/transaksi
