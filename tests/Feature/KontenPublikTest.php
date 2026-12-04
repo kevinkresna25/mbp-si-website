@@ -363,6 +363,56 @@ class KontenPublikTest extends TestCase
             ->assertJs("document.getElementById('sudah-lewat-heading')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })");
     }
 
+    public function test_agenda_kosong_menampilkan_tautan_kegiatan_rutin_hanya_bila_ada_rutin(): void
+    {
+        $tanpaKegiatan = $this->get(route('kegiatan'));
+
+        $tanpaKegiatan->assertOk()
+            ->assertSee('Belum ada kegiatan dalam 30 hari ke depan.')
+            ->assertDontSee('Lihat kegiatan rutin')
+            ->assertDontSee('?bagian=rutin#kegiatan-rutin-heading', false);
+
+        Kegiatan::factory()->rutin([5])->create([
+            'judul' => 'Kajian Rutin Jumat Saja',
+            'jenis' => JenisKegiatan::Kajian,
+            'pemateri' => 'Ustadz Rizal',
+            'tempat' => 'Masjid Bukit Palma',
+            'mulai' => '2026-11-01',
+            'jam' => null,
+            'badal' => 'maghrib',
+            'tampil' => true,
+        ]);
+
+        $rutinSaja = $this->get(route('kegiatan'));
+
+        $rutinSaja->assertOk()
+            ->assertSee('Belum ada kegiatan dalam 30 hari ke depan.')
+            ->assertSee('Lihat kegiatan rutin')
+            ->assertSee('Kajian Rutin Jumat Saja');
+
+        $htmlRutinSaja = $rutinSaja->getContent();
+        $this->assertSame(1, preg_match('/id="agenda-heading".*?id="kegiatan-rutin-heading"/s', $htmlRutinSaja, $bagianAgenda));
+        $this->assertMatchesRegularExpression(
+            '/Belum ada kegiatan dalam 30 hari ke depan\..*?<a\b(?=[^>]*href="\?bagian=rutin#kegiatan-rutin-heading")(?![^>]*\bwire:navigate\b)[^>]*>\s*Lihat kegiatan rutin\s*<\/a>/s',
+            $bagianAgenda[0],
+        );
+
+        Kegiatan::factory()->create([
+            'judul' => 'Kerja Bakti Terjadwal',
+            'rutin' => false,
+            'mulai' => '2026-11-28',
+            'jam' => '08:00',
+            'tampil' => true,
+        ]);
+
+        $agendaTerisi = $this->get(route('kegiatan'));
+
+        $agendaTerisi->assertOk()
+            ->assertSee('Kerja Bakti Terjadwal')
+            ->assertDontSee('Belum ada kegiatan dalam 30 hari ke depan.')
+            ->assertDontSee('Lihat kegiatan rutin');
+    }
+
     public function test_tab_kegiatan_dirender_server_sesuai_bagian(): void
     {
         $periksaKeadaanTab = function (string $html, string $aktif): void {
