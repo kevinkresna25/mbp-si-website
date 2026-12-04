@@ -1,7 +1,6 @@
 <?php
 
 use App\Filament\Pages\Dasbor\Sedekah;
-use App\Filament\Pages\Dasbor\TransferManual;
 use App\Models\Kampanye;
 use App\Support\Rupiah;
 use Illuminate\Support\Collection;
@@ -12,7 +11,7 @@ use Livewire\Component;
 new #[Title('Infaq dan Donasi')] class extends Component
 {
     /**
-     * @return Collection<int, array{model: Kampanye, terkumpul: int, tercapai: bool, persen: int}>
+     * @return Collection<int, array{model: Kampanye, terkumpul: int, tercapai: bool, persen: int, jamaah: int}>
      */
     #[Computed]
     public function daftarKampanye(): Collection
@@ -27,6 +26,7 @@ new #[Title('Infaq dan Donasi')] class extends Component
                     'terkumpul' => $terkumpul,
                     'tercapai' => $kampanye->tercapai($terkumpul),
                     'persen' => $kampanye->persen($terkumpul),
+                    'jamaah' => $kampanye->jumlahJamaah(),
                 ];
             });
     }
@@ -34,105 +34,155 @@ new #[Title('Infaq dan Donasi')] class extends Component
 ?>
 
 @php
-    $lengkung = '<svg aria-hidden="true" viewBox="0 0 16 12" class="mr-2 inline size-[0.8em] align-[-0.05em]" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12V8a6 6 0 0 1 12 0v4"/></svg>';
-    $tautanInline = 'rounded-sm font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-4 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
+    $daftar = $this->daftarKampanye;
+    $utama = $daftar->first();
+    $lain = $daftar->slice(1)->values();
 @endphp
 
-<div class="mx-auto max-w-3xl space-y-10">
-    <header class="space-y-2">
-        <h1 class="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-            Infaq dan Donasi
-        </h1>
-    </header>
+<div class="donasi">
+    <div class="donasi-judul">
+        <h1>Infaq dan Donasi</h1>
+    </div>
 
-    <section aria-labelledby="sedekah-qris-heading" class="space-y-4">
-        <h2 id="sedekah-qris-heading" class="text-xl font-bold text-neutral-900">
-            {!! $lengkung !!}Sedekah lewat QRIS
-        </h2>
-        <p class="text-neutral-700">
-            Sedekah Anda tercatat atas nama Anda dan tampil di daftar Donatur.
-        </p>
-        <div>
-            <a
-                href="{{ Sedekah::getUrl() }}"
-                class="flex min-h-12 w-full items-center justify-center rounded-[1.75rem_1.75rem_0.75rem_0.75rem] bg-grafit px-6 text-center text-lg font-bold text-[#f6f3ee] ring-1 ring-grafit-garis hover:bg-[#33363c] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 sm:w-fit"
-            >
-                Sedekah Sekarang
-            </a>
-        </div>
-    </section>
+    <div @class(['donasi-susun', 'donasi-tanpa' => $utama === null])>
+        @if ($utama !== null)
+            @php
+                $kampanyeUtama = $utama['model'];
+            @endphp
+            <article class="donasi-cerita" aria-labelledby="donasi-utama-judul">
+                @if (filled($kampanyeUtama->gambar))
+                    <img
+                        src="{{ route('donasi.kampanye.gambar', $kampanyeUtama) }}"
+                        alt="{{ $kampanyeUtama->judul }}"
+                    >
+                @endif
 
-    @if ($this->daftarKampanye->isNotEmpty())
-        <section aria-labelledby="kampanye-heading" class="space-y-5">
-            <h2 id="kampanye-heading" class="text-xl font-bold text-neutral-900">
-                {!! $lengkung !!}Kampanye
-            </h2>
+                <h2 id="donasi-utama-judul">{{ $kampanyeUtama->judul }}</h2>
 
-            <div class="divide-y divide-neutral-200 border-y border-neutral-200">
-                @foreach ($this->daftarKampanye as $item)
-                    @php
-                        $kampanye = $item['model'];
-                    @endphp
-                    <article wire:key="kampanye-{{ $kampanye->id }}" aria-labelledby="kampanye-{{ $kampanye->id }}-judul" class="space-y-4 py-6">
-                        @if (filled($kampanye->gambar))
-                            <img
-                                src="{{ route('donasi.kampanye.gambar', $kampanye) }}"
-                                alt="{{ $kampanye->judul }}"
-                                loading="lazy"
-                                class="w-full rounded-lg border border-neutral-200 object-cover"
-                            >
-                        @endif
+                @if (filled($kampanyeUtama->keterangan))
+                    <p>{{ $kampanyeUtama->keterangan }}</p>
+                @endif
+            </article>
 
-                        <div class="space-y-2">
-                            <h3 id="kampanye-{{ $kampanye->id }}-judul" class="text-xl font-bold text-neutral-900">
-                                {{ $kampanye->judul }}
-                            </h3>
+            <section class="sedekah donasi-pita" aria-label="Sedekah untuk {{ $kampanyeUtama->judul }}">
+                <dl class="donasi-angka">
+                    <div class="donasi-angka-utama">
+                        <dt>Terkumpul</dt>
+                        <dd>{{ Rupiah::format($utama['terkumpul']) }}</dd>
+                    </div>
+                    <div class="donasi-angka-sekunder">
+                        <dt>Target</dt>
+                        <dd>{{ Rupiah::format($kampanyeUtama->target) }}</dd>
+                    </div>
+                    <div class="donasi-angka-sekunder">
+                        <dt>Jamaah</dt>
+                        <dd>{{ $utama['jamaah'] }}</dd>
+                    </div>
+                </dl>
 
-                            @if (filled($kampanye->keterangan))
-                                <p class="whitespace-pre-line text-neutral-700">
-                                    {{ $kampanye->keterangan }}
-                                </p>
-                            @endif
-                        </div>
+                <div
+                    class="progres-jalur"
+                    role="progressbar"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow="{{ $utama['persen'] }}"
+                    aria-valuetext="{{ Rupiah::format($utama['terkumpul']) }} dari {{ Rupiah::format($kampanyeUtama->target) }}{{ $utama['tercapai'] ? ' · Target tercapai' : '' }}"
+                    aria-label="Progres {{ $kampanyeUtama->judul }}"
+                >
+                    <div class="progres-isi" style="width: {{ $utama['persen'] }}%"></div>
+                </div>
 
-                        <div class="space-y-2">
-                            <div
-                                role="progressbar"
-                                aria-valuemin="0"
-                                aria-valuemax="100"
-                                aria-valuenow="{{ $item['persen'] }}"
-                                aria-valuetext="{{ Rupiah::format($item['terkumpul']) }} terkumpul dari target {{ Rupiah::format($kampanye->target) }}"
-                                aria-labelledby="kampanye-{{ $kampanye->id }}-judul"
-                                class="h-2 w-full overflow-hidden rounded-full bg-neutral-200"
-                            >
-                                <div class="h-full rounded-full bg-emas" style="width: {{ $item['persen'] }}%"></div>
+                @if ($kampanyeUtama->selesai !== null)
+                    <p class="donasi-sampai">Sampai {{ $kampanyeUtama->selesai->locale('id')->translatedFormat('j F Y') }}</p>
+                @endif
+
+                @if ($utama['tercapai'])
+                    <p class="donasi-tercapai">Target tercapai, alhamdulillah.</p>
+                @endif
+
+                <a href="{{ Sedekah::getUrl() }}" class="tombol">Sedekah sekarang</a>
+
+                @guest
+                    <p class="catatan">Masuk dengan akun Google dulu.</p>
+                @endguest
+
+                <p class="donasi-diperbarui">Angka diperbarui setiap ada sedekah tercatat.</p>
+            </section>
+        @else
+            <section class="sedekah donasi-pita" aria-labelledby="donasi-infaq-judul">
+                <h2 id="donasi-infaq-judul">Infaq untuk masjid</h2>
+                <p class="donasi-ajak">Tujuan sedekah Anda pilih di langkah berikutnya.</p>
+                <a href="{{ Sedekah::getUrl() }}" class="tombol">Sedekah sekarang</a>
+
+                @guest
+                    <p class="catatan">Masuk dengan akun Google dulu.</p>
+                @endguest
+            </section>
+        @endif
+
+        @if ($lain->isNotEmpty())
+            <section class="donasi-bagian donasi-lain" aria-labelledby="donasi-lain-judul">
+                <h2 id="donasi-lain-judul">Kampanye lain</h2>
+
+                <ul>
+                    @foreach ($lain as $item)
+                        @php
+                            $kampanye = $item['model'];
+                        @endphp
+                        <li wire:key="donasi-kampanye-{{ $kampanye->id }}">
+                            <div>
+                                <h3>{{ $kampanye->judul }}</h3>
+
+                                <div
+                                    class="progres-jalur"
+                                    role="progressbar"
+                                    aria-valuemin="0"
+                                    aria-valuemax="100"
+                                    aria-valuenow="{{ $item['persen'] }}"
+                                    aria-valuetext="{{ Rupiah::format($item['terkumpul']) }} dari {{ Rupiah::format($kampanye->target) }}{{ $item['tercapai'] ? ' · Target tercapai' : '' }}"
+                                    aria-label="Progres {{ $kampanye->judul }}"
+                                >
+                                    <div class="progres-isi" style="width: {{ $item['persen'] }}%"></div>
+                                </div>
+
+                                <p class="donasi-lain-angka"><b>{{ Rupiah::format($item['terkumpul']) }}</b> dari {{ Rupiah::format($kampanye->target) }} · {{ $item['jamaah'] }} jamaah@if ($item['tercapai']) · <strong>Target tercapai</strong>@endif</p>
                             </div>
 
-                            <p class="font-semibold tabular-nums text-neutral-900">
-                                {{ Rupiah::format($item['terkumpul']) }} terkumpul dari target {{ Rupiah::format($kampanye->target) }}
-                            </p>
-
-                            @if ($item['tercapai'])
-                                <p class="font-semibold text-neutral-900">
-                                    Target tercapai, alhamdulillah.
-                                </p>
+                            @if (filled($kampanye->gambar))
+                                <img
+                                    src="{{ route('donasi.kampanye.gambar', $kampanye) }}"
+                                    alt=""
+                                    loading="lazy"
+                                >
                             @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
 
-                            <p class="text-sm text-neutral-600">
-                                Angka diperbarui setiap ada donasi tercatat, sebelum Tutup Buku.
-                            </p>
-                        </div>
-                    </article>
-                @endforeach
-            </div>
-        </section>
-    @endif
+        <nav class="donasi-bagian" aria-labelledby="donasi-terbuka-judul">
+            <h2 id="donasi-terbuka-judul">Laporan terbuka</h2>
 
-    <p class="border-t border-neutral-200 pt-6 text-neutral-700">
-        Ingin transfer manual? Nomor rekening masjid tersedia di Dasbor sesudah Anda masuk.
-        <a
-            href="{{ TransferManual::getUrl() }}"
-            class="{{ $tautanInline }}"
-        >Transfer Manual</a>
-    </p>
+            <a href="{{ route('keuangan') }}" wire:navigate class="donasi-baris">
+                <div>
+                    <b>Laporan keuangan</b>
+                    <span>Pemasukan dan pengeluaran masjid tiap bulan.</span>
+                </div>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M9 6l6 6-6 6" />
+                </svg>
+            </a>
+
+            <a href="{{ route('donatur') }}" wire:navigate class="donasi-baris">
+                <div>
+                    <b>Daftar donatur</b>
+                    <span>Jamaah yang sudah bersedekah.</span>
+                </div>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M9 6l6 6-6 6" />
+                </svg>
+            </a>
+        </nav>
+    </div>
 </div>

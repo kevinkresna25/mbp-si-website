@@ -2677,3 +2677,371 @@ main:has(.kegiatan-detail) {
         }
     }
 }
+
+/* Donasi */
+main:has(> .donasi) {
+    max-width: var(--maks);
+    padding-inline: var(--tepi);
+    padding-block: 0 28px;
+}
+
+.donasi-judul {
+    padding-block: 12px 4px;
+}
+
+.donasi-judul h1 {
+    font: 800 1.75rem / 1.15 var(--font-judul);
+    letter-spacing: -0.02em;
+}
+
+.donasi-susun {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.donasi-bagian {
+    padding-block: 28px 8px;
+    border-top: 1px solid var(--color-garis);
+}
+
+.donasi-bagian > h2 {
+    font: 700 1.25rem / 1.3 var(--font-judul);
+    margin-bottom: 4px;
+}
+
+.donasi-cerita {
+    padding-block: 16px 24px;
+}
+
+.donasi-cerita img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    object-fit: cover;
+    object-position: 50% 30%;
+    border-radius: 12px;
+    background: var(--color-batu-2);
+}
+
+.donasi-cerita h2 {
+    font: 800 1.4rem / 1.2 var(--font-judul);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    margin-top: 16px;
+}
+
+.donasi-cerita h2:first-child {
+    margin-top: 0;
+}
+
+.donasi-cerita p {
+    white-space: pre-line;
+    margin-top: 8px;
+    max-width: 62ch;
+    overflow-wrap: anywhere;
+}
+
+/* Memakai .sedekah yang ada tanpa mewarisi urutan Beranda (.sedekah { order: 2 }). */
+.donasi-susun > .donasi-pita {
+    order: 0;
+    padding: 28px var(--tepi);
+    container: donasi-pita / inline-size;
+}
+
+.donasi-susun > .donasi-pita:first-child {
+    margin-top: 12px;
+}
+
+.donasi-pita h2 {
+    font: 700 1.25rem / 1.3 var(--font-judul);
+    margin-bottom: 6px;
+}
+
+.donasi-ajak {
+    color: var(--pita-redup);
+}
+
+/* Tanpa tabular-nums: titik ribuan tabular di Schibsted Grotesk terlihat renggang. */
+.donasi-angka {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.donasi-angka dt {
+    font-size: 0.85rem;
+    color: var(--pita-redup);
+}
+
+.donasi-angka-utama {
+    grid-column: 1 / -1;
+}
+
+.donasi-angka-utama dd {
+    font: 800 2rem / 1.1 var(--font-judul);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+}
+
+.donasi-angka-sekunder {
+    margin-top: 14px;
+    padding-top: 12px;
+    padding-right: 12px;
+    border-top: 1px solid var(--pita-garis);
+}
+
+.donasi-angka-sekunder + .donasi-angka-sekunder {
+    padding-right: 0;
+    padding-left: 12px;
+    border-left: 1px solid var(--pita-garis);
+}
+
+.donasi-angka-sekunder dd {
+    font: 700 1.05rem / 1.25 var(--font-judul);
+    overflow-wrap: anywhere;
+}
+
+@container donasi-pita (min-width: 520px) {
+    .donasi-angka {
+        grid-template-columns: 1.3fr 1fr 1fr;
+        column-gap: 16px;
+        align-items: start;
+    }
+
+    .donasi-angka-utama {
+        grid-column: auto;
+    }
+
+    .donasi-angka-utama dd {
+        font-size: 1.6rem;
+    }
+
+    .donasi-angka-sekunder {
+        margin-top: 0;
+        padding-top: 0;
+        padding-right: 0;
+        padding-left: 16px;
+        border-top: 0;
+        border-left: 1px solid var(--pita-garis);
+    }
+
+    .donasi-angka-sekunder + .donasi-angka-sekunder {
+        padding-left: 16px;
+    }
+}
+
+.donasi-pita .progres-jalur {
+    margin-top: 14px;
+}
+
+.donasi-sampai {
+    font-size: 0.9rem;
+    margin-top: 12px;
+}
+
+.donasi-tercapai {
+    font: 700 1rem var(--font-judul);
+    margin-top: 10px;
+}
+
+.donasi-pita .tombol {
+    margin-top: 18px;
+}
+
+.donasi-pita .catatan {
+    text-align: center;
+}
+
+.donasi-diperbarui {
+    font-size: 0.8rem;
+    color: var(--pita-redup);
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--pita-garis);
+}
+
+.donasi-pita + .donasi-bagian {
+    border-top: 0;
+}
+
+.donasi-lain ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.donasi-lain li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    padding-block: 14px;
+    border-top: 1px solid var(--color-garis);
+}
+
+.donasi-lain li:first-child {
+    border-top: 0;
+}
+
+.donasi-lain li:not(:has(img)) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.donasi-lain h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+.donasi-lain .progres-jalur {
+    height: 6px;
+    width: 100%;
+    margin-top: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-teks) 12%, transparent);
+}
+
+.donasi-lain .progres-isi {
+    height: 100%;
+    border-radius: 999px;
+    background: light-dark(#b08850, var(--color-emas));
+}
+
+/* Tanpa tabular-nums: titik ribuan tabular di Schibsted Grotesk terlihat renggang. */
+.donasi-lain-angka {
+    font-family: var(--font-judul);
+    font-size: 0.85rem;
+    color: var(--color-redup);
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+}
+
+.donasi-lain-angka b,
+.donasi-lain-angka strong {
+    color: var(--color-teks);
+    font-family: var(--font-judul);
+}
+
+.donasi-lain img {
+    display: block;
+    width: 84px;
+    height: 84px;
+    object-fit: cover;
+    border-radius: 10px;
+    background: var(--color-batu-2);
+}
+
+.donasi-baris {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding-block: 12px;
+    min-height: 44px;
+    text-decoration: none;
+    border-top: 1px solid var(--color-garis);
+}
+
+.donasi-baris:first-of-type {
+    border-top: 0;
+}
+
+.donasi-baris b {
+    display: block;
+    font: 700 1rem var(--font-judul);
+}
+
+.donasi-baris span {
+    display: block;
+    font-size: 0.88rem;
+    color: var(--color-redup);
+}
+
+.donasi-baris svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    color: var(--color-emas-teks);
+}
+
+@media (hover: hover) {
+    .donasi-baris:hover b {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+}
+
+@media (min-width: 720px) {
+    .donasi-susun > .donasi-pita {
+        margin: 8px 0 0;
+        padding: 28px;
+        border-radius: 24px;
+    }
+
+    .donasi-susun > .donasi-pita:first-child {
+        margin-top: 12px;
+    }
+
+    .donasi-cerita h2 {
+        font-size: 1.7rem;
+    }
+}
+
+@media (min-width: 1080px) {
+    .donasi-judul {
+        padding-block: 20px 8px;
+    }
+
+    .donasi-judul h1 {
+        font-size: 2.1rem;
+    }
+
+    .donasi-susun {
+        grid-template-columns: minmax(0, 1.6fr) minmax(360px, 1fr);
+        column-gap: 64px;
+        align-items: start;
+    }
+
+    .donasi-susun > * {
+        grid-column: 1;
+    }
+
+    .donasi-susun > .donasi-pita {
+        grid-column: 2;
+        grid-row: 1 / span 9;
+        position: sticky;
+        top: 20px;
+        margin-top: 16px;
+    }
+
+    .donasi-cerita {
+        padding-top: 16px;
+    }
+
+    .donasi-susun.donasi-tanpa {
+        grid-template-columns: minmax(0, 720px);
+    }
+
+    .donasi-susun.donasi-tanpa > .donasi-pita {
+        grid-column: 1;
+        grid-row: auto;
+        position: static;
+        margin-top: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .donasi .progres-isi {
+        animation: donasi-isi 0.9s var(--keluar) backwards 0.15s;
+    }
+
+    @keyframes donasi-isi {
+        from {
+            width: 0;
+        }
+    }
+}
