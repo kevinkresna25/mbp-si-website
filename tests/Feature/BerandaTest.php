@@ -804,7 +804,7 @@ class BerandaTest extends TestCase
                 'Sab',
                 $sabtu->judul,
                 '29',
-                'Min',
+                'Ahad',
                 $ahadLibur->judul,
                 'Libur',
                 'Ruang Utama',
@@ -999,7 +999,7 @@ class BerandaTest extends TestCase
                 $rutin->judul,
                 '18:30',
                 '06',
-                'Min',
+                'Ahad',
                 $sekali->judul,
                 '09:00',
             ]);
