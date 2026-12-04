@@ -2230,6 +2230,10 @@ main:has(.kegiatan-detail) {
     margin-top: 2px;
 }
 
+.kegiatan-lewat > h2 {
+    scroll-margin-top: 1.5rem;
+}
+
 .kegiatan-lewat-bulan {
     font: 700 0.8rem var(--font-judul);
     color: var(--color-redup);
@@ -2309,7 +2313,7 @@ main:has(.kegiatan-detail) {
 
 @media (max-width: 1079px) {
     html:has(main > .kegiatan) {
-        scroll-padding-block: 84px 84px;
+        scroll-padding-block: calc(var(--tinggi-bilah) + 12px);
     }
 
     .kegiatan-bagian[role='tabpanel'] {

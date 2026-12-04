@@ -362,7 +362,7 @@ new class extends Component
         @if (filled($kegiatan->keterangan))
             <section class="keterangan" aria-labelledby="keterangan-heading">
                 <h2 id="keterangan-heading">Keterangan</h2>
-                <p class="whitespace-pre-line">{{ $kegiatan->keterangan }}</p>
+                <p>{{ $kegiatan->keterangan }}</p>
             </section>
         @endif
 

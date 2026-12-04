@@ -371,7 +371,7 @@ new #[Title('Kegiatan')] class extends Component
         data-heading="sudah-lewat-heading"
         @if ($bagianAktif !== 'lewat') hidden="until-found" @endif
     >
-        <h2 id="sudah-lewat-heading" class="scroll-mt-6">Sudah lewat</h2>
+        <h2 id="sudah-lewat-heading">Sudah lewat</h2>
 
         @if ($this->sudahLewat->isEmpty())
             <p class="kegiatan-kosong">Belum ada kegiatan yang sudah lewat.</p>
