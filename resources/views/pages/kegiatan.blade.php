@@ -253,6 +253,11 @@ new #[Title('Kegiatan')] class extends Component
 
             @if ($this->agenda->isEmpty())
                 <p class="kegiatan-kosong">Belum ada kegiatan dalam 30 hari ke depan.</p>
+                @if ($this->kegiatanRutin->isNotEmpty())
+                    <p>
+                        <a href="?bagian=rutin#kegiatan-rutin-heading" class="kegiatan-tautan">Lihat kegiatan rutin</a>
+                    </p>
+                @endif
             @else
                 <ol class="kegiatan-agenda kegiatan-muncul">
                     @foreach ($this->agenda as $grup)
