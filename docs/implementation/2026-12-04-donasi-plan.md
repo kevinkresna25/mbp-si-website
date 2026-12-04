@@ -194,6 +194,8 @@ baris Kampanye lain **tidak** memakai kelas `angka`/`tabular-nums` (titik ribuan
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
 - Task 1: SELESAI | commit bf0421e | `sh scripts/vm-test.sh --filter "KampanyeJamaah|BerandaTest"` → Tests: 33 passed (269 assertions) | merah dulu (3b86746): Call to undefined method App\Models\Kampanye::jumlahJamaah(); `BerandaTest.php` tidak perlu diubah; `use` `DaftarDonatur`/`PeriodeDonatur` di `beranda.blade.php` tetap dipakai `donaturTerbaru()`
+- Task 2: SELESAI | commit 4260dac | `sh scripts/vm-test.sh --filter DonasiPublikTest` → Tests: 6 passed (143 assertions) | merah dulu (1f3733a): 5 failed, 1 passed (`To contain: Infaq untuk masjid`, `Sedekah sekarang`, `Kampanye lain`, `Terkumpul`, `aria-valuetext`); `tests/Feature/DonasiPublikTest.php:401-403` (`test_tidak_memuat_nama_donatur_dan_catatan`) disesuaikan dari teks lama ke nominal + `aria-valuetext` baru; `git grep -En "neutral-|lengkung|QRIS|TransferManual" resources/views/pages/donasi.blade.php` nihil; catatan: `scripts/vm-test.sh` tidak menjalankan `npm run build` (aset Vite dibangun di image deploy sesuai `tests/TestCase.php:15`)
+- Di luar cakupan terlihat: tests/Feature/DasborTransferTest.php:62-114 (`test_donasi_publik_tanpa_rekening_dan_qris`) memeriksa teks lama di `/donate` (`Sedekah lewat QRIS`, `Sedekah Sekarang`, `Transfer Manual`) sehingga akan gagal pada suite penuh Task 4 jika tidak disesuaikan (tidak disentuh)
 
 ## Review
 
