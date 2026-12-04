@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Support\Qris\BsiTiruan;
 use App\Support\Qris\GerbangQris;
 use App\Support\Qris\QrisStatisMasjid;
+use Carbon\Carbon;
+use Carbon\Translator;
 use Filament\Forms\Components\Select;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -33,6 +35,15 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::define('ubahProfilMasjid', fn (User $user): bool => $user->hasRole(Role::Sekretariat));
+
+        // Hari Minggu ditulis "Ahad" di seluruh situs, juga dalam singkatan. Translator global (locale aplikasi) dan
+        // translator per-locale (->locale('id')) adalah objek berbeda, jadi keduanya diisi.
+        $hari = [
+            'weekdays' => ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'],
+            'weekdays_short' => ['Ahad', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'],
+        ];
+        Carbon::getTranslator()->setMessages('id', $hari);
+        Translator::get('id')->setMessages('id', $hari);
 
         Select::configureUsing(fn (Select $select): Select => $select->placeholder(fn (Select $s): string => 'Pilih '.Str::lower((string) $s->getLabel())));
     }
