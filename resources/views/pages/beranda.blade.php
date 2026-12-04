@@ -421,9 +421,7 @@ new class extends Component
                     </a>
 
                     @guest
-                        <p class="catatan">Lewat QRIS. Masuk dengan akun Google dulu.</p>
-                    @else
-                        <p class="catatan">Lewat QRIS.</p>
+                        <p class="catatan">Masuk dengan akun Google dulu.</p>
                     @endguest
                 </section>
 

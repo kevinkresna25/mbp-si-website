@@ -164,7 +164,7 @@ new #[Title('Donatur Masjid Bukit Palma')] class extends Component
             wire:navigate
             class="inline-flex min-h-11 items-center font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
         >
-            Sedekah lewat QRIS
+            Sedekah sekarang
         </a>
     </header>
 
