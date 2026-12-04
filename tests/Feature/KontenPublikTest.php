@@ -245,7 +245,8 @@ class KontenPublikTest extends TestCase
             ->assertDontSee('M2 12V8a6 6 0 0 1 12 0v4', false)
             ->assertDontSee('max-w-3xl', false)
             ->assertDontSee('neutral-', false)
-            ->assertDontSee('class="meta"', false);
+            ->assertDontSee('class="meta"', false)
+            ->assertDontSee('scroll-mt-', false);
 
         $htmlKegiatan = $response->getContent();
         $this->assertSame(1, substr_count($htmlKegiatan, $rutinBerakhir->judul));
@@ -313,7 +314,12 @@ class KontenPublikTest extends TestCase
             ->assertDontSee('Arsip Kegiatan 01');
 
         $htmlSatu = $halamanSatu->getContent();
-        $this->assertMatchesRegularExpression('/<h2\b[^>]*id="sudah-lewat-heading"[^>]*\bscroll-mt-/', $htmlSatu);
+        $this->assertMatchesRegularExpression('/<section\b[^>]*class="[^"]*\bkegiatan-lewat\b[^"]*"[^>]*>\s*<h2\b(?![^>]*\bscroll-mt-)[^>]*id="sudah-lewat-heading"(?![^>]*\bscroll-mt-)[^>]*>\s*Sudah lewat\s*<\/h2>/s', $htmlSatu);
+        $css = file_get_contents(resource_path('css/app.css'));
+        $this->assertIsString($css);
+        $this->assertMatchesRegularExpression('/\.kegiatan-lewat\s*>\s*h2\s*\{[^}]*scroll-margin-top:\s*1\.5rem\s*;/s', $css);
+        $this->assertMatchesRegularExpression('/html:has\(main\s*>\s*\.kegiatan\)\s*\{[^}]*scroll-padding-block:\s*calc\(var\(--tinggi-bilah\)\s*\+\s*12px\)(?:\s+calc\(var\(--tinggi-bilah\)\s*\+\s*12px\))?\s*;/s', $css);
+        $this->assertStringNotContainsString('scroll-padding-block: 84px 84px', $css);
         $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlSatu);
         $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="nextPage")(?![^>]*aria-disabled)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlSatu);
 
@@ -511,7 +517,12 @@ class KontenPublikTest extends TestCase
             ->assertDontSee('M2 12V8a6 6 0 0 1 12 0v4', false)
             ->assertDontSee('max-w-3xl', false)
             ->assertDontSee('neutral-', false)
-            ->assertDontSee('kegiatan-pil', false);
+            ->assertDontSee('kegiatan-pil', false)
+            ->assertDontSee('whitespace-pre-line', false);
+
+        $cssDetail = file_get_contents(resource_path('css/app.css'));
+        $this->assertIsString($cssDetail);
+        $this->assertMatchesRegularExpression('/\.kegiatan-detail\s+\.keterangan\s+p\s*\{[^}]*white-space:\s*pre-line\s*;/s', $cssDetail);
 
         $htmlDetail = $response->getContent();
         $this->assertMatchesRegularExpression('/<article\b[^>]*class="[^"]*\bkegiatan-detail\b[^"]*\bberposter\b[^"]*"[^>]*>/', $htmlDetail);
