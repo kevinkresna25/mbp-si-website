@@ -380,3 +380,13 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   mode terang = tinta 8% tembus pandang. DESIGN.md diperbarui (Aturan Emas Adalah Cahaya, Grafit, Emas Lampu, pengecualian E17).
 - Suite VM `a163a44`: PHP 1008 lulus + Pint, JS 69 (tes BerandaTest yang mengunci warna lama diperbarui). Deploy uji `a163a44`,
   image `mbp-website:pre-warna-sedekah` (= `9435971`), hanya CSS, tanpa migrasi.
+
+## 2026-12-04 — Hari Minggu ditulis "Ahad" juga dalam singkatan
+
+- Keputusan pemilik: singkatan "Min" (bawaan Carbon) diganti "Ahad", seragam dengan nama lengkap. Terjemahan Carbon `id`
+  (`weekdays`, `weekdays_short`) ditimpa di `AppServiceProvider` untuk translator global dan translator per-locale; berlaku di blok
+  tanggal Beranda, agenda Kegiatan, strip 7 hari dan tabel Jadwal Sholat, juga judul tanggal lengkap ("Ahad, 6 Desember").
+- Kolom tanggal tabel Jadwal HP 3,4 → 3,6rem + jarak 3px agar "10 Ahad" tidak menempel ke jam Subuh (dicek 320 dan 360px).
+- Fungsi `namaHari` di `JadwalKegiatan` dan `kegiatan-detail` masih punya kasus khusus "Ahad" sendiri; kini berlebih, belum dihapus.
+- Suite VM `c4ebec2`: PHP 1009 lulus + Pint (tes baru `NamaHariTest`). Deploy uji `c4ebec2`, image `mbp-website:pre-hari-ahad`
+  (= `a163a44`), tanpa migrasi.

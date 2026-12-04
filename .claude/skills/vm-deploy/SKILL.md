@@ -149,3 +149,5 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   image. Image `pre-beranda-isi` sudah dihapus. Verifikasi tambahan: `/events`, `/events/contoh-kajian-ahad-pagi`, `/events?bagian=rutin|lewat|abc` → 200.
 - 2026-12-04 warna tombol Sedekah + lintasan tab Kegiatan (`a163a44`, hanya CSS): image `mbp-website:pre-warna-sedekah` (= `9435971`), tanpa
   cadangan DB (data tidak berubah). Rollback cukup image.
+- 2026-12-04 hari Ahad dalam singkatan (`72f0209` lalu `c4ebec2`, tanpa migrasi): image `mbp-website:pre-hari-ahad` (= `a163a44`), tanpa
+  cadangan DB. Rollback cukup image.
