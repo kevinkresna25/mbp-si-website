@@ -4,11 +4,14 @@ namespace App\Models;
 
 use App\Enums\Arah;
 use App\Enums\JenisTransaksi;
+use App\Enums\StatusKonfirmasi;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable([
     'judul',
@@ -115,5 +118,30 @@ class Kampanye extends Model
         }
 
         return min(100, (int) floor(($terkumpul ?? $this->terkumpul()) * 100 / $this->target));
+    }
+
+    /** Jumlah jamaah unik dari Sedekah QRIS lunas dan konfirmasi transfer diterima dalam rentang kampanye. */
+    public function jumlahJamaah(): int
+    {
+        $mulai = $this->mulai->format('Y-m-d');
+        $akhir = ($this->selesai ?? now('Asia/Jakarta'))->format('Y-m-d');
+        $awalWaktu = CarbonImmutable::parse($mulai, 'Asia/Jakarta')->startOfDay();
+        $akhirWaktu = CarbonImmutable::parse($akhir, 'Asia/Jakarta')->startOfDay();
+
+        $qris = SedekahQris::query()
+            ->lunasAntara($awalWaktu, $akhirWaktu)
+            ->where('dana_id', $this->dana_id)
+            ->select('user_id');
+
+        $transfer = KonfirmasiDonasi::query()
+            ->where('status', StatusKonfirmasi::Diterima)
+            ->whereHas('kanal', fn (Builder $query): Builder => $query->where('dana_id', $this->dana_id))
+            ->where('tanggal_transfer', '>=', $mulai)
+            ->where('tanggal_transfer', '<=', $akhir)
+            ->select('user_id');
+
+        return DB::query()
+            ->fromSub($qris->toBase()->union($transfer->toBase()), 'jamaah')
+            ->count();
     }
 }

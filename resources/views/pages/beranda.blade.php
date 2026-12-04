@@ -156,7 +156,7 @@ new class extends Component
             'label' => Rupiah::format($terkumpul).' dari '.Rupiah::format($kampanye->target),
             'tercapai' => $kampanye->tercapai($terkumpul),
             'persen' => $kampanye->persen($terkumpul),
-            'jamaah' => DaftarDonatur::ringkasan(PeriodeDonatur::Semua, $this->sekarang)['donatur'],
+            'jamaah' => $kampanye->jumlahJamaah(),
         ];
     }
 
