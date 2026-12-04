@@ -193,6 +193,8 @@ baris Kampanye lain **tidak** memakai kelas `angka`/`tabular-nums` (titik ribuan
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
+- Task 1: SELESAI | commit bf0421e | `sh scripts/vm-test.sh --filter "KampanyeJamaah|BerandaTest"` → Tests: 33 passed (269 assertions) | merah dulu (3b86746): Call to undefined method App\Models\Kampanye::jumlahJamaah(); `BerandaTest.php` tidak perlu diubah; `use` `DaftarDonatur`/`PeriodeDonatur` di `beranda.blade.php` tetap dipakai `donaturTerbaru()`
+
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
