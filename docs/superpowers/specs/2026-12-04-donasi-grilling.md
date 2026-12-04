@@ -1,7 +1,9 @@
 # Grilling halaman Donasi (arah Atap Sujud)
 
 - **Status:** ronde 1 (Q1–Q9), ronde referensi (Q10–Q11), dan ronde 2 (Q12–Q16) dijawab 2026-12-04 (ikut saran Claude "sementara", tabel
-  tafsiran dikonfirmasi), tercatat sebagai **E18**. Frontier kosong. Berikutnya prototipe `.impeccable/mocks/decision/donasi-v1.html`.
+  tafsiran dikonfirmasi), tercatat sebagai **E18**. Frontier kosong. Prototipe `.impeccable/mocks/decision/donasi-v1.html` (lokal, data contoh, render ASC) dibuat 2026-12-04,
+  tangkapan layar di `.impeccable/review/donasi-v1/`; menunggu penilaian pemilik. Catatan prototipe: tiga angka sejajar memakai
+  lebar pita (container query ≥520px), bukan lebar layar, sehingga di desktop (pita ~400px) tetap 1 + 2 seperti HP.
 - **Sesudah dijawab:** ulangi tafsiran sebagai tabel bila jawabannya singkat atau bersyarat, lalu catat sebagai baris **E18** di
   `2026-11-30-publik-dasbor-redesain-design.md`. Ronde berikutnya: susunan desktop ≥1080px dan detail yang bergantung pada ronde 1.
   Sesudah frontier kosong, prototipe `.impeccable/mocks/decision/donasi-v1.html` (HP 360 di beberapa jam langit, terang + gelap;
