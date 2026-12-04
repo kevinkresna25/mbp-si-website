@@ -88,23 +88,18 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi:** `main` = hari Minggu ditulis "Ahad" juga dalam singkatan (terjemahan Carbon ditimpa di `AppServiceProvider`, `72f0209` + kolom tabel Jadwal `c4ebec2`) di atas warna mode terang tombol Sedekah (grafit berhuruf emas) dan lintasan tab Kegiatan (tinta tembus pandang, ikut lantai) `a163a44` (2026-12-04) di atas halaman Kegiatan (2026-12-04, spek E17, merge `8e276e6` + perbaikan baris jadwal `9435971`: agenda 30 hari ringkas bergaris waktu, Kegiatan rutin urut kemunculan berikutnya, Sudah lewat per bulan, tab Agenda · Rutin · Sudah lewat <1080px (`resources/js/tab-kegiatan.js`), detail tanggal bertumpuk + Bagikan (`resources/js/bagikan.js`) + Buka di peta; fungsi bersama di `JadwalKegiatan`, kelas `.pil` dan `.baris-meta` bersama; rincian dan temuan tertunda di Hasil rencana `2026-12-03-kegiatan-plan.md`) di atas halaman Jadwal Sholat (merge `f600e80` + perbaikan cetak `3ad58ad` + tabel HP `938ec99` + pita sorotan untuk jamaah sepuh `d207e3f`; Beranda: garis atap tanpa kotak sorotan, waktu lewat huruf 400 `f19e13e`, lingkaran pintasan 2px `emas-teks` `10809fe`; review UI (kontras teks langit semua jam, tombol tabel Jadwal di ≥720px, jam `HH:MM`, label tanggal huruf biasa) `5b5c467`; nama file halaman tanpa ⚡ sejak `74aa322`; 2026-12-03, spek E16: strip 7 hari, daftar tujuh
-  waktu dengan waktu berikutnya emas + sisa, sesudah Isya pindah ke besok, tabel bulan `?bulan` ±12, HP 5 kolom + ketuk baris
-  Imsak · Terbit, desktop dua kolom, Cetak A4; ejaan Zuhur/Asar di semua tempat (E12); lantai mode terang ikut langit di semua
-  halaman publik lewat `resources/js/lantai.js` + `body[data-jadwal]`, `JadwalSholat::untukJs()`, `parseJam` di `langit.js`) di
-  atas isi Beranda (merge `fb3c5a9`, 2026-12-03, spek E15: pintasan Keuangan/Galeri/Profil/Kontak <1080px, pita
-  Sedekah ringkas tanpa kas dengan gambar kampanye dan angka singkat, pemateri kegiatan, kabar teratas berfoto, Lainnya hanya
-  Kabar/Donatur/Struktur, kas dan Tutup Buku hanya di Keuangan) di atas pita Sedekah kartu terang (`3197fcb`, E14) dan perapian Beranda (`0d7b1d2`: ujung menara ≥24 px di bawah kop, nominal kas di baris sendiri,
-  tiap Kegiatan sekali di "Kegiatan terdekat"), lantai mode terang ikut langit (`af5b449`, spek E13) dan redesain 1 Beranda Atap Sujud + kerangka publik (`daecd09`): Beranda baru (langit dari
-  ketinggian matahari menurut jadwal sholat, garis atap dengan lima lampu waktu, menara, jam berdetak, pita Sedekah satu tombol QRIS,
-  3 Donatur terbaru), kerangka semua halaman publik (kop, menu atas desktop, bilah bawah HP, lembar Lainnya, penutup), token batu +
-  huruf Schibsted Grotesk/Atkinson Hyperlegible Next di-host sendiri; JS `resources/js/langit.js` (+ `node:test`, `vm-test.sh --js`)
-  dan `atap-sujud.js`; uji tampilan `?jam=HH:MM`, `?hari=0-6`, `?demo=N`. `DESIGN.md` = Atap Sujud. Halaman publik lain hanya ikut
-  token; Dasbor (Filament) belum diubah. Sebelumnya: perapian data + Relawan (`96c94e7`), struktur publik vs Dasbor (`dc709a1`),
-  tahap 1–5. Perapian Kecil tertunda: rencana `2026-11-30-*`, R1–R4 `2026-11-27-papan-sedekah-v2-plan.md`, navigasi publik diulang
-  di 5 tempat (kop, bilah, Lainnya, penutup, pintasan Beranda), warna langit di JS (review standar redesain 1), dan "N jamaah" di pita
-  Sedekah yang masih menghitung semua Sedekah QRIS, belum per Kampanye (benar selama QRIS web hanya untuk Pembangunan).
-- **Deploy uji:** `c4ebec2` di `https://masjid.thelol.me` (2026-12-04; redesain 1 sampai halaman Kegiatan, tanpa migrasi) + data contoh
+- **Posisi (2026-12-04):** kode terakhir di `main` = `c4ebec2` (sesudahnya hanya catatan `docs:`). Halaman publik yang sudah Atap Sujud: Beranda (E13–E15), Jadwal Sholat (E16),
+  Kegiatan (E17); terakhir tombol Sedekah mode terang grafit berhuruf emas + lintasan tab Kegiatan ikut lantai (`a163a44`) dan hari
+  Minggu "Ahad" juga dalam singkatan (terjemahan Carbon ditimpa di `AppServiceProvider`, `72f0209` + `c4ebec2`). Halaman publik
+  lain (Donasi, Keuangan, Profil, Kabar, Galeri, Kontak, Struktur, Donatur) baru ikut token; Dasbor (Filament) belum diubah.
+  `DESIGN.md` = Atap Sujud; uji tampilan `?jam=HH:MM`, `?hari=0-6`, `?demo=N`. Rincian per tahap (SHA, berkas, keputusan):
+  `docs/implementation/status-history.md`; temuan tertunda Kegiatan di Hasil rencana `2026-12-03-kegiatan-plan.md`.
+- **Perapian kecil tertunda:** rencana `2026-11-30-*`; R1–R4 `2026-11-27-papan-sedekah-v2-plan.md`; navigasi publik diulang di 5
+  tempat (kop, bilah, Lainnya, penutup, pintasan Beranda); warna langit di JS (review standar redesain 1); "N jamaah" di pita Sedekah
+  masih menghitung semua Sedekah QRIS, belum per Kampanye (benar selama QRIS web hanya untuk Pembangunan); kasus khusus "Ahad" di
+  `JadwalKegiatan::namaHari` dan `kegiatan-detail.blade.php` kini berlebih; `/impeccable doctor` melaporkan surface brief Beranda
+  yang menunjuk nama file lama (⚡) dan sidecar `.impeccable/design.json` lebih tua dari `DESIGN.md`.
+- **Deploy uji:** `c4ebec2` di `https://masjid.thelol.me` (2026-12-04; redesain 1 sampai "Ahad", tanpa migrasi) + data contoh
   `KeuanganContohSeeder`, `DonasiContohSeeder`, `KontenContohSeeder`, `SedekahQrisContohSeeder`, `RelawanContohSeeder` (+ gambar
   Kampanye/Kabar dan Sholat Jumat contoh di luar seeder, lihat `vm-deploy`); `.env` deploy
   uji berisi `QRIS_SIMULASI=true` dan `QRIS_GERBANG=statis`; Setting `qris.statis` = QRIS poster Pembangunan. Login Google jalan (OAuth
@@ -114,13 +109,14 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   `~/backups/mbp-*-pre-redesain-1-beranda-20261202-124837.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik.
-- **▶ Berikutnya:** grilling halaman publik berikutnya dalam arah Atap Sujud, usulan Claude: **Donasi** (`/donasi`, satu-satunya halaman
-  bilah bawah yang belum Atap Sujud; masih `neutral-*` dan judul berikon lengkung). Belum diajukan (sesi Kegiatan sudah diringkas otomatis);
-  pemilik membuka sesi baru dengan "lanjut grilling Donasi". Mulai dengan
-  `docs/superpowers/specs/<tanggal>-donasi-grilling.md` (fakta + ronde 1) meniru berkas grilling Kegiatan, lalu jawaban → baris E18 di
-  spek redesain → prototipe (render 360px di beberapa jam langit, terang + gelap) → `autopilot` (Donasi = area review keamanan bila kode
-  form/transaksi tersentuh). Sesudah halaman publik satu
-  per satu: tema Dasbor. Render ASC sebagai gambar Kampanye di produksi menunggu izin ASC/pengurus (**Butuh pemilik**).
+- **▶ Berikutnya:** grilling halaman **Donasi** (`/donasi`), usulan Claude yang sudah disampaikan ke pemilik 2026-12-04: satu-satunya
+  tujuan bilah bawah yang belum Atap Sujud (masih `neutral-*` dan judul berikon lengkung). Pemilik membuka sesi baru dengan "lanjut
+  grilling Donasi". Urutan: fakta halaman sekarang + ronde 1 di `docs/superpowers/specs/<tanggal>-donasi-grilling.md` (tiru
+  `2026-12-03-kegiatan-grilling.md`, referensi Mobbin) → jawaban dikonfirmasi lewat tabel → baris **E18** di
+  `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` → prototipe (render 360px beberapa jam langit, terang + gelap)
+  → `autopilot`. Donasi = area review keamanan bila kode form/transaksi tersentuh. Tombol Sedekah/donasi di permukaan terang =
+  grafit berhuruf `emas-terang`, emas penuh hanya di mode gelap (`DESIGN.md`). Sesudah halaman publik satu per satu: tema Dasbor.
+  Render ASC sebagai gambar Kampanye di produksi menunggu izin ASC/pengurus (**Butuh pemilik**).
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):
   - **QRIS BSI langsung:** pemilik mengurus ke BSI awal Desember 2026 (API SNAP, biaya, nego bila berbayar; juga QRIS kedua untuk
