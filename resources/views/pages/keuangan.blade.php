@@ -61,12 +61,6 @@ new #[Title('Keuangan')] class extends Component
         return app(Keuangan::class)->bulanTerakhirDitutup();
     }
 
-    #[Computed]
-    public function namaBulanTerakhirDitutup(): string
-    {
-        return $this->bulanTerakhirDitutup?->locale('id')->translatedFormat('F Y') ?? '';
-    }
-
     /**
      * @return Collection<int, array{tahun: int, bulan: int, kunci: string, label: string}>
      */
@@ -108,30 +102,6 @@ new #[Title('Keuangan')] class extends Component
     }
 
     /**
-     * @return list<array{id: int, nama: string, saldo_akhir_bulan: int}>
-     */
-    #[Computed]
-    public function saldoAkhirPerDana(): array
-    {
-        $terakhir = $this->bulanTerakhirDitutup;
-
-        if ($terakhir === null) {
-            return [];
-        }
-
-        $laporan = $this->laporanBulan($terakhir->year, $terakhir->month);
-
-        return array_map(
-            static fn (array $dana): array => [
-                'id' => $dana['id'],
-                'nama' => $dana['nama'],
-                'saldo_akhir_bulan' => $dana['saldo_akhir_bulan'],
-            ],
-            $laporan['dana'],
-        );
-    }
-
-    /**
      * @return array{
      *     periode: string,
      *     dana: list<array{
@@ -162,87 +132,228 @@ new #[Title('Keuangan')] class extends Component
     }
 
     /**
-     * @return array{
-     *     tahun: int,
-     *     bulan: list<array{
-     *         nama: string,
-     *         ditutup: bool,
-     *         pemasukan: int|null,
-     *         pengeluaran: int|null,
-     *         persen_pemasukan: string,
-     *         persen_pengeluaran: string,
-     *     }>,
-     * }
+     * @return array{saldo: int, masuk: int, keluar: int, selisih: int}
      */
     #[Computed]
-    public function grafikTahunan(): array
+    public function ringkasan(): array
     {
-        $periode = $this->periodeTerpilih;
+        $laporan = $this->laporanTerpilih;
 
-        if ($periode === null) {
+        if ($laporan === null) {
             return [
-                'tahun' => 0,
-                'bulan' => [],
+                'saldo' => 0,
+                'masuk' => 0,
+                'keluar' => 0,
+                'selisih' => 0,
             ];
         }
 
-        $tahun = $periode->year;
-        $timezone = config('app.timezone');
-        $ditutupDiTahun = $this->daftarBulanDitutup
-            ->where('tahun', $tahun)
-            ->keyBy('bulan');
+        $saldo = (int) array_sum(array_column($laporan['dana'], 'saldo_akhir_bulan'));
+        $masuk = (int) array_sum(array_column($laporan['dana'], 'total_pemasukan'));
+        $keluar = (int) array_sum(array_column($laporan['dana'], 'total_pengeluaran'));
 
-        $mentah = [];
-        $maksimum = 0;
+        return [
+            'saldo' => $saldo,
+            'masuk' => $masuk,
+            'keluar' => $keluar,
+            'selisih' => $masuk - $keluar,
+        ];
+    }
 
-        for ($bulan = 1; $bulan <= 12; $bulan++) {
-            $namaBulan = CarbonImmutable::create($tahun, $bulan, 1, 0, 0, 0, $timezone)
-                ->locale('id')
-                ->translatedFormat('F');
+    /**
+     * @return list<array{kategori: string, dana: string, jumlah: int}>
+     */
+    #[Computed]
+    public function dipakaiUntuk(): array
+    {
+        $laporan = $this->laporanTerpilih;
 
-            if ($ditutupDiTahun->has($bulan)) {
-                $laporan = $this->laporanBulan($tahun, $bulan);
-                $pemasukan = array_sum(array_column($laporan['dana'], 'total_pemasukan'));
-                $pengeluaran = array_sum(array_column($laporan['dana'], 'total_pengeluaran'));
+        if ($laporan === null) {
+            return [];
+        }
 
-                $maksimum = max($maksimum, $pemasukan, $pengeluaran);
+        $daftar = [];
 
-                $mentah[] = [
-                    'nama' => $namaBulan,
-                    'ditutup' => true,
-                    'pemasukan' => $pemasukan,
-                    'pengeluaran' => $pengeluaran,
-                ];
-            } else {
-                $mentah[] = [
-                    'nama' => $namaBulan,
-                    'ditutup' => false,
-                    'pemasukan' => null,
-                    'pengeluaran' => null,
+        foreach ($laporan['dana'] as $dana) {
+            foreach ($dana['pengeluaran'] as $item) {
+                $daftar[] = [
+                    'kategori' => $item['kategori'],
+                    'dana' => $dana['nama'],
+                    'jumlah' => $item['jumlah'],
                 ];
             }
         }
 
-        $baris = array_map(
-            static fn (array $item): array => [
-                'nama' => $item['nama'],
-                'ditutup' => $item['ditutup'],
-                'pemasukan' => $item['pemasukan'],
-                'pengeluaran' => $item['pengeluaran'],
-                'persen_pemasukan' => $item['ditutup']
-                    ? self::persenBatang($item['pemasukan'] ?? 0, $maksimum)
-                    : '0',
-                'persen_pengeluaran' => $item['ditutup']
-                    ? self::persenBatang($item['pengeluaran'] ?? 0, $maksimum)
-                    : '0',
-            ],
-            $mentah,
-        );
+        usort($daftar, static fn (array $a, array $b): int => $b['jumlah'] <=> $a['jumlah']);
 
-        return [
-            'tahun' => $tahun,
-            'bulan' => $baris,
-        ];
+        return $daftar;
+    }
+
+    /**
+     * @return list<array{
+     *     id: int,
+     *     nama: string,
+     *     saldo_awal_bulan: int,
+     *     saldo_awal_peralihan: int,
+     *     pemasukan: list<array{kategori: string, jumlah: int}>,
+     *     total_pemasukan: int,
+     *     pengeluaran: list<array{kategori: string, jumlah: int}>,
+     *     total_pengeluaran: int,
+     *     pindah_dana_masuk: int,
+     *     pindah_dana_keluar: int,
+     *     saldo_akhir_bulan: int,
+     *     bergerak: bool,
+     *     terbuka: bool,
+     *     catatan: string,
+     * }>
+     */
+    #[Computed]
+    public function danaRinci(): array
+    {
+        $laporan = $this->laporanTerpilih;
+
+        if ($laporan === null) {
+            return [];
+        }
+
+        $sudahAdaTerbuka = false;
+        $hasil = [];
+
+        foreach ($laporan['dana'] as $dana) {
+            $pemasukan = $dana['pemasukan'];
+            usort($pemasukan, static fn (array $a, array $b): int => $b['jumlah'] <=> $a['jumlah']);
+
+            $pengeluaran = $dana['pengeluaran'];
+            usort($pengeluaran, static fn (array $a, array $b): int => $b['jumlah'] <=> $a['jumlah']);
+
+            $bergerak = $dana['total_pemasukan'] !== 0
+                || $dana['total_pengeluaran'] !== 0
+                || $dana['pindah_dana_masuk'] !== 0
+                || $dana['pindah_dana_keluar'] !== 0
+                || $dana['saldo_awal_peralihan'] !== 0;
+
+            $terbuka = $bergerak && ! $sudahAdaTerbuka;
+
+            if ($terbuka) {
+                $sudahAdaTerbuka = true;
+            }
+
+            $bagianCatatan = [];
+
+            if ($dana['saldo_awal_bulan'] !== 0 || $dana['saldo_awal_peralihan'] === 0) {
+                $bagianCatatan[] = 'Saldo awal bulan '.Rupiah::format($dana['saldo_awal_bulan']).'.';
+            }
+
+            if ($dana['saldo_awal_peralihan'] !== 0) {
+                $bagianCatatan[] = 'Saldo dari catatan lama '.Rupiah::format($dana['saldo_awal_peralihan']).'.';
+            }
+
+            if ($dana['pindah_dana_masuk'] !== 0) {
+                $bagianCatatan[] = 'Pindahan dari dana lain '.Rupiah::format($dana['pindah_dana_masuk']).'.';
+            }
+
+            if ($dana['pindah_dana_keluar'] !== 0) {
+                $bagianCatatan[] = 'Dipindah ke dana lain '.Rupiah::format($dana['pindah_dana_keluar']).'.';
+            }
+
+            $hasil[] = [
+                ...$dana,
+                'pemasukan' => $pemasukan,
+                'pengeluaran' => $pengeluaran,
+                'bergerak' => $bergerak,
+                'terbuka' => $terbuka,
+                'catatan' => implode(' ', $bagianCatatan),
+            ];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * @return array{tahun: int, bulan: int, kunci: string, label: string}|null
+     */
+    #[Computed]
+    public function bulanSebelum(): ?array
+    {
+        $kunciAktif = $this->periodeTerpilih?->format('Y-m');
+
+        if ($kunciAktif === null) {
+            return null;
+        }
+
+        $daftar = $this->daftarBulanDitutup->values();
+        $indeks = $daftar->search(static fn (array $item): bool => $item['kunci'] === $kunciAktif);
+
+        if ($indeks === false) {
+            return null;
+        }
+
+        return $daftar->get($indeks + 1);
+    }
+
+    /**
+     * @return array{tahun: int, bulan: int, kunci: string, label: string}|null
+     */
+    #[Computed]
+    public function bulanSesudah(): ?array
+    {
+        $kunciAktif = $this->periodeTerpilih?->format('Y-m');
+
+        if ($kunciAktif === null) {
+            return null;
+        }
+
+        $daftar = $this->daftarBulanDitutup->values();
+        $indeks = $daftar->search(static fn (array $item): bool => $item['kunci'] === $kunciAktif);
+
+        if ($indeks === false || $indeks === 0) {
+            return null;
+        }
+
+        return $daftar->get($indeks - 1);
+    }
+
+    /**
+     * @return list<array{tahun: int, kunci: string}>
+     */
+    #[Computed]
+    public function daftarTahun(): array
+    {
+        return $this->daftarBulanDitutup
+            ->unique('tahun')
+            ->map(static fn (array $item): array => [
+                'tahun' => $item['tahun'],
+                'kunci' => $item['kunci'],
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return list<array{kunci: string, nama: string}>
+     */
+    #[Computed]
+    public function bulanDiTahun(): array
+    {
+        $periode = $this->periodeTerpilih;
+
+        if ($periode === null) {
+            return [];
+        }
+
+        $timezone = config('app.timezone');
+
+        return $this->daftarBulanDitutup
+            ->where('tahun', $periode->year)
+            ->sortBy('bulan')
+            ->map(static fn (array $item): array => [
+                'kunci' => $item['kunci'],
+                'nama' => CarbonImmutable::create($item['tahun'], $item['bulan'], 1, 0, 0, 0, $timezone)
+                    ->locale('id')
+                    ->translatedFormat('F'),
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -279,300 +390,198 @@ new #[Title('Keuangan')] class extends Component
 
         return $this->cacheLaporan[$kunci];
     }
-
-    private static function persenBatang(int $nilai, int $maksimum): string
-    {
-        if ($maksimum <= 0 || $nilai <= 0) {
-            return '0';
-        }
-
-        $persen = min(100.0, ($nilai / $maksimum) * 100);
-        $formatted = number_format($persen, 1, '.', '');
-
-        return rtrim(rtrim($formatted, '0'), '.');
-    }
 };
 ?>
 
-<div class="space-y-8">
-    <header class="space-y-2">
-        <h1 class="text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl">
-            Laporan Keuangan
-        </h1>
-        <p class="text-sm text-neutral-600">
-            Ringkasan keuangan {{ config('masjid.nama') }} berdasarkan bulan yang sudah Tutup Buku. Angka bulan yang sudah Tutup Buku dikunci dan tidak berubah lagi; koreksi dicatat di bulan berikutnya.
-        </p>
-    </header>
+<div class="keuangan">
+    <div class="keuangan-judul">
+        <h1>Laporan Keuangan</h1>
+        <p>Laporan tiap bulan sesudah Tutup Buku; angkanya dikunci, koreksi dicatat di bulan berikutnya.</p>
+    </div>
 
     @if ($this->laporanTerpilih === null)
-        <section class="rounded-lg border border-neutral-200 bg-neutral-50 p-6">
-            <p class="text-sm text-neutral-700">Laporan keuangan belum tersedia.</p>
-        </section>
+        <p class="keuangan-kosong">Laporan pertama tampil sesudah Bendahara menutup buku bulan pertama.</p>
     @else
-        <section aria-labelledby="saldo-dana-heading" class="space-y-4">
-            <div>
-                <h2 id="saldo-dana-heading" class="text-lg font-semibold text-neutral-900">
-                    Saldo per Dana
-                </h2>
-                <p class="mt-1 text-sm text-neutral-600">
-                    Posisi akhir {{ $this->namaBulanTerakhirDitutup }} (bulan terakhir Tutup Buku).
-                </p>
-            </div>
+        @php
+            $laporan = $this->laporanTerpilih;
+            $ringkasan = $this->ringkasan;
+            $bulanSebelum = $this->bulanSebelum;
+            $bulanSesudah = $this->bulanSesudah;
+            $tahunTerpilih = $this->periodeTerpilih->year;
+            $kunciAktif = $this->periodeTerpilih->format('Y-m');
+            $daftarTahun = $this->daftarTahun;
+        @endphp
 
-            <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                @foreach ($this->saldoAkhirPerDana as $dana)
-                    <div class="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3">
-                        <dt class="text-xs font-medium text-neutral-600">{{ $dana['nama'] }}</dt>
-                        <dd class="mt-1 text-lg font-semibold tabular-nums text-neutral-900">
-                            {{ Rupiah::format($dana['saldo_akhir_bulan']) }}
-                        </dd>
-                    </div>
-                @endforeach
-            </dl>
-        </section>
+        <div class="keuangan-susun">
+            <div class="keuangan-utama">
+                <nav class="keuangan-pilih" aria-label="Pilih bulan laporan">
+                    @if ($bulanSebelum !== null)
+                        <a
+                            class="keuangan-panah"
+                            href="{{ route('keuangan', ['bulan' => $bulanSebelum['kunci']]) }}"
+                            wire:navigate
+                            aria-label="Bulan sebelumnya: {{ $bulanSebelum['label'] }}"
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                <path d="M15 6l-6 6 6 6" />
+                            </svg>
+                        </a>
+                    @else
+                        <span class="keuangan-panah" aria-hidden="true"></span>
+                    @endif
 
-        <section aria-labelledby="pilih-bulan-heading" class="space-y-3">
-            <h2 id="pilih-bulan-heading" class="text-lg font-semibold text-neutral-900">
-                Pilih Bulan Laporan
-            </h2>
+                    <p>{{ $laporan['periode'] }}</p>
 
-            <nav aria-label="Pilih bulan laporan">
-                <ul class="flex flex-wrap gap-2">
-                    @foreach ($this->daftarBulanDitutup as $opsi)
-                        @php
-                            $terpilih = $opsi['kunci'] === $this->bulanKunci;
-                        @endphp
-                        <li>
-                            <a
-                                href="{{ route('keuangan', ['bulan' => $opsi['kunci']]) }}"
-                                wire:navigate
-                                @if ($terpilih) aria-current="true" @endif
-                                @class([
-                                    'inline-flex rounded-md border px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900',
-                                    'border-neutral-900 bg-neutral-900 text-white' => $terpilih,
-                                    'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900' => ! $terpilih,
-                                ])
-                            >
-                                {{ $opsi['label'] }}
-                            </a>
-                        </li>
-                    @endforeach
-                </ul>
-            </nav>
-        </section>
+                    @if ($bulanSesudah !== null)
+                        <a
+                            class="keuangan-panah"
+                            href="{{ route('keuangan', ['bulan' => $bulanSesudah['kunci']]) }}"
+                            wire:navigate
+                            aria-label="Bulan berikutnya: {{ $bulanSesudah['label'] }}"
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                <path d="M9 6l6 6-6 6" />
+                            </svg>
+                        </a>
+                    @else
+                        <span class="keuangan-panah" aria-hidden="true"></span>
+                    @endif
+                </nav>
 
-        <section aria-labelledby="ringkasan-bulanan-heading" class="space-y-4">
-            <h2 id="ringkasan-bulanan-heading" class="text-lg font-semibold text-neutral-900">
-                Ringkasan Bulan {{ $this->laporanTerpilih['periode'] }}
-            </h2>
+                <section class="keuangan-inti" aria-label="Ringkasan {{ $laporan['periode'] }}">
+                    <h2>
+                        Uang masjid di akhir bulan
+                        <span class="keuangan-rp">{{ Rupiah::format($ringkasan['saldo']) }}</span>
+                    </h2>
 
-            <div class="space-y-6">
-                @foreach ($this->laporanTerpilih['dana'] as $dana)
-                    <article aria-labelledby="dana-{{ $dana['id'] }}-heading" class="rounded-lg border border-neutral-200 p-4 sm:p-5">
-                        <h3 id="dana-{{ $dana['id'] }}-heading" class="text-base font-semibold text-neutral-900">
-                            {{ $dana['nama'] }}
-                        </h3>
+                    <p class="keuangan-ubah">
+                        @if ($ringkasan['selisih'] > 0)
+                            Bulan ini <b>bertambah {{ Rupiah::format($ringkasan['selisih']) }}</b>.
+                        @elseif ($ringkasan['selisih'] < 0)
+                            Bulan ini <b>berkurang {{ Rupiah::format(abs($ringkasan['selisih'])) }}</b>.
+                        @else
+                            Bulan ini <b>tetap</b>.
+                        @endif
+                    </p>
 
-                        <div class="mt-3 overflow-x-auto">
-                            <table class="min-w-full divide-y divide-neutral-200 text-sm">
-                                <caption class="pb-2 text-left text-xs text-neutral-600">
-                                    Ringkasan pemasukan dan pengeluaran {{ $dana['nama'] }} bulan {{ $this->laporanTerpilih['periode'] }}.
-                                </caption>
-                                <thead class="bg-neutral-50">
-                                    <tr>
-                                        <th scope="col" class="px-3 py-2 text-left font-medium text-neutral-700">Uraian</th>
-                                        <th scope="col" class="px-3 py-2 text-right font-medium text-neutral-700">Jumlah</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-neutral-200 bg-white">
-                                    <tr>
-                                        <th scope="row" class="px-3 py-2 text-left font-normal text-neutral-700">Saldo Awal Bulan</th>
-                                        <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums text-neutral-900">
-                                            {{ Rupiah::format($dana['saldo_awal_bulan']) }}
-                                        </td>
-                                    </tr>
-
-                                    @if ($dana['saldo_awal_peralihan'] !== 0)
-                                        <tr>
-                                            <th scope="row" class="px-3 py-2 text-left font-normal text-neutral-700">Saldo Awal Peralihan</th>
-                                            <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums text-neutral-900">
-                                                {{ Rupiah::format($dana['saldo_awal_peralihan']) }}
-                                            </td>
-                                        </tr>
-                                    @endif
-
-                                    <tr class="bg-neutral-50">
-                                        <th scope="colgroup" colspan="2" class="px-3 py-2 text-left font-semibold text-neutral-900">Pemasukan</th>
-                                    </tr>
-                                    @forelse ($dana['pemasukan'] as $item)
-                                        <tr>
-                                            <th scope="row" class="py-2 pl-6 pr-3 text-left font-normal text-neutral-700">{{ $item['kategori'] }}</th>
-                                            <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums text-neutral-900">
-                                                {{ Rupiah::format($item['jumlah']) }}
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="2" class="py-2 pl-6 pr-3 italic text-neutral-500">Tidak ada pemasukan.</td>
-                                        </tr>
-                                    @endforelse
-                                    <tr class="bg-neutral-50/60">
-                                        <th scope="row" class="px-3 py-2 text-left font-semibold text-neutral-900">Total Pemasukan</th>
-                                        <td class="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums text-neutral-900">
-                                            {{ Rupiah::format($dana['total_pemasukan']) }}
-                                        </td>
-                                    </tr>
-
-                                    <tr class="bg-neutral-50">
-                                        <th scope="colgroup" colspan="2" class="px-3 py-2 text-left font-semibold text-neutral-900">Pengeluaran</th>
-                                    </tr>
-                                    @forelse ($dana['pengeluaran'] as $item)
-                                        <tr>
-                                            <th scope="row" class="py-2 pl-6 pr-3 text-left font-normal text-neutral-700">{{ $item['kategori'] }}</th>
-                                            <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums text-neutral-900">
-                                                {{ Rupiah::format($item['jumlah']) }}
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="2" class="py-2 pl-6 pr-3 italic text-neutral-500">Tidak ada pengeluaran.</td>
-                                        </tr>
-                                    @endforelse
-                                    <tr class="bg-neutral-50/60">
-                                        <th scope="row" class="px-3 py-2 text-left font-semibold text-neutral-900">Total Pengeluaran</th>
-                                        <td class="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums text-neutral-900">
-                                            {{ Rupiah::format($dana['total_pengeluaran']) }}
-                                        </td>
-                                    </tr>
-
-                                    @if ($dana['pindah_dana_masuk'] !== 0)
-                                        <tr>
-                                            <th scope="row" class="px-3 py-2 text-left font-normal text-neutral-700">Pindah Dana Masuk</th>
-                                            <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums text-neutral-900">
-                                                {{ Rupiah::format($dana['pindah_dana_masuk']) }}
-                                            </td>
-                                        </tr>
-                                    @endif
-
-                                    @if ($dana['pindah_dana_keluar'] !== 0)
-                                        <tr>
-                                            <th scope="row" class="px-3 py-2 text-left font-normal text-neutral-700">Pindah Dana Keluar</th>
-                                            <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums text-neutral-900">
-                                                {{ Rupiah::format($dana['pindah_dana_keluar']) }}
-                                            </td>
-                                        </tr>
-                                    @endif
-                                </tbody>
-                                <tfoot class="border-t-2 border-neutral-300 bg-neutral-50">
-                                    <tr>
-                                        <th scope="row" class="px-3 py-2.5 text-left font-semibold text-neutral-900">Saldo Akhir Bulan</th>
-                                        <td class="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-neutral-900">
-                                            {{ Rupiah::format($dana['saldo_akhir_bulan']) }}
-                                        </td>
-                                    </tr>
-                                </tfoot>
-                            </table>
+                    <dl class="keuangan-dua">
+                        <div class="keuangan-baris">
+                            <dt>Masuk</dt>
+                            <dd class="keuangan-rp">{{ Rupiah::format($ringkasan['masuk']) }}</dd>
                         </div>
-                    </article>
-                @endforeach
-            </div>
-        </section>
+                        <div class="keuangan-baris">
+                            <dt>Keluar</dt>
+                            <dd class="keuangan-rp">{{ Rupiah::format($ringkasan['keluar']) }}</dd>
+                        </div>
+                    </dl>
+                </section>
 
-        <section aria-labelledby="grafik-tahunan-heading" class="space-y-4">
-            <div>
-                <h2 id="grafik-tahunan-heading" class="text-lg font-semibold text-neutral-900">
-                    Grafik Pemasukan dan Pengeluaran Tahun {{ $this->grafikTahunan['tahun'] }}
-                </h2>
-                <p class="mt-1 text-sm text-neutral-600">
-                    Total semua Dana per bulan yang sudah Tutup Buku (tidak termasuk Saldo Awal peralihan, Transfer, dan Pindah Dana).
-                </p>
-            </div>
+                <section class="keuangan-bagian" aria-labelledby="keuangan-pakai">
+                    <h2 id="keuangan-pakai">Dipakai untuk</h2>
 
-            <div class="rounded-lg border border-neutral-200 p-4 sm:p-5" aria-hidden="true">
-                <div class="mb-4 flex flex-wrap items-center gap-4 text-xs text-neutral-700">
-                    <span class="inline-flex items-center gap-1.5">
-                        <span class="inline-block h-3 w-3 rounded-xs bg-emerald-600"></span>
-                        Pemasukan
-                    </span>
-                    <span class="inline-flex items-center gap-1.5">
-                        <span class="inline-block h-3 w-3 rounded-xs bg-neutral-700"></span>
-                        Pengeluaran
-                    </span>
-                </div>
+                    @if ($this->dipakaiUntuk === [])
+                        <p>Tidak ada pengeluaran bulan ini.</p>
+                    @else
+                        <ul>
+                            @foreach ($this->dipakaiUntuk as $item)
+                                <li class="keuangan-baris">
+                                    <span>{{ $item['kategori'] }}<small>{{ $item['dana'] }}</small></span>
+                                    <span class="keuangan-rp">{{ Rupiah::format($item['jumlah']) }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </section>
 
-                <div class="space-y-3">
-                    @foreach ($this->grafikTahunan['bulan'] as $baris)
-                        <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-[7rem_1fr] sm:items-center sm:gap-3">
-                            <div class="text-xs font-medium text-neutral-700">{{ $baris['nama'] }}</div>
+                <section class="keuangan-bagian" aria-labelledby="keuangan-dana">
+                    <h2 id="keuangan-dana">Uang per dana</h2>
 
-                            @if ($baris['ditutup'])
-                                <div class="space-y-1">
-                                    <div class="flex items-center gap-2">
-                                        <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-neutral-100">
-                                            <div
-                                                class="h-full rounded-full bg-emerald-600"
-                                                style="width: {{ $baris['persen_pemasukan'] }}%"
-                                            ></div>
-                                        </div>
-                                        <span class="w-28 text-right text-xs tabular-nums text-neutral-700">
-                                            {{ Rupiah::format($baris['pemasukan']) }}
-                                        </span>
-                                    </div>
-                                    <div class="flex items-center gap-2">
-                                        <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-neutral-100">
-                                            <div
-                                                class="h-full rounded-full bg-neutral-700"
-                                                style="width: {{ $baris['persen_pengeluaran'] }}%"
-                                            ></div>
-                                        </div>
-                                        <span class="w-28 text-right text-xs tabular-nums text-neutral-700">
-                                            {{ Rupiah::format($baris['pengeluaran']) }}
-                                        </span>
-                                    </div>
+                    @foreach ($this->danaRinci as $dana)
+                        @if ($dana['bergerak'])
+                            <details wire:key="dana-{{ $dana['id'] }}" class="keuangan-dana" @if ($dana['terbuka']) open @endif>
+                                <summary>
+                                    <b>{{ $dana['nama'] }}</b>
+                                    <span class="keuangan-rp">{{ Rupiah::format($dana['saldo_akhir_bulan']) }}</span>
+                                    <span class="keuangan-buka">
+                                        <span class="keuangan-t-buka">Lihat rincian</span>
+                                        <span class="keuangan-t-tutup">Tutup rincian</span>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                            <path d="M6 9l6 6 6-6" />
+                                        </svg>
+                                    </span>
+                                </summary>
+                                <div class="keuangan-dana-isi">
+                                    <h3>Masuk {{ Rupiah::format($dana['total_pemasukan']) }}</h3>
+                                    <ul>
+                                        @forelse ($dana['pemasukan'] as $item)
+                                            <li class="keuangan-baris">
+                                                <span>{{ $item['kategori'] }}</span>
+                                                <span class="keuangan-rp">{{ Rupiah::format($item['jumlah']) }}</span>
+                                            </li>
+                                        @empty
+                                            <li class="keuangan-baris">
+                                                <span>Tidak ada pemasukan.</span>
+                                            </li>
+                                        @endforelse
+                                    </ul>
+
+                                    <h3>Keluar {{ Rupiah::format($dana['total_pengeluaran']) }}</h3>
+                                    <ul>
+                                        @forelse ($dana['pengeluaran'] as $item)
+                                            <li class="keuangan-baris">
+                                                <span>{{ $item['kategori'] }}</span>
+                                                <span class="keuangan-rp">{{ Rupiah::format($item['jumlah']) }}</span>
+                                            </li>
+                                        @empty
+                                            <li class="keuangan-baris">
+                                                <span>Tidak ada pengeluaran.</span>
+                                            </li>
+                                        @endforelse
+                                    </ul>
+
+                                    <p class="keuangan-catat">{{ $dana['catatan'] }}</p>
                                 </div>
-                            @else
-                                <div class="text-xs italic text-neutral-500">Belum Tutup Buku</div>
-                            @endif
-                        </div>
+                            </details>
+                        @else
+                            <div wire:key="dana-{{ $dana['id'] }}" class="keuangan-dana keuangan-diam">
+                                <b>{{ $dana['nama'] }}</b>
+                                <span class="keuangan-rp">{{ Rupiah::format($dana['saldo_akhir_bulan']) }}</span>
+                                <p>Tidak ada transaksi bulan ini.</p>
+                            </div>
+                        @endif
                     @endforeach
-                </div>
+                </section>
             </div>
 
-            <div class="overflow-x-auto rounded-lg border border-neutral-200">
-                <table class="min-w-full divide-y divide-neutral-200 text-sm">
-                    <caption class="caption-top border-b border-neutral-200 bg-neutral-50 px-4 py-2.5 text-left text-xs text-neutral-600">
-                        Ringkasan pemasukan dan pengeluaran bulanan tahun {{ $this->grafikTahunan['tahun'] }} (hanya bulan yang sudah Tutup Buku).
-                    </caption>
-                    <thead class="bg-neutral-50">
-                        <tr>
-                            <th scope="col" class="px-3 py-2 text-left font-medium text-neutral-700">Bulan</th>
-                            <th scope="col" class="px-3 py-2 text-right font-medium text-neutral-700">Pemasukan</th>
-                            <th scope="col" class="px-3 py-2 text-right font-medium text-neutral-700">Pengeluaran</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-neutral-200 bg-white">
-                        @foreach ($this->grafikTahunan['bulan'] as $baris)
-                            <tr>
-                                <th scope="row" class="whitespace-nowrap px-3 py-2 text-left font-medium text-neutral-900">
-                                    {{ $baris['nama'] }}
-                                </th>
-                                @if ($baris['ditutup'])
-                                    <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums text-neutral-900">
-                                        {{ Rupiah::format($baris['pemasukan']) }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums text-neutral-900">
-                                        {{ Rupiah::format($baris['pengeluaran']) }}
-                                    </td>
-                                @else
-                                    <td colspan="2" class="px-3 py-2 text-right italic text-neutral-500">
-                                        Belum Tutup Buku
-                                    </td>
-                                @endif
-                            </tr>
+            <section class="keuangan-bagian keuangan-lain" aria-labelledby="keuangan-lain-judul">
+                <h2 id="keuangan-lain-judul">Laporan bulan lain</h2>
+
+                @if (count($daftarTahun) > 1)
+                    <p class="keuangan-tahun">Tahun</p>
+                    <nav class="keuangan-kotak keuangan-kotak-tahun" aria-label="Pilih tahun">
+                        @foreach ($daftarTahun as $item)
+                            <a
+                                wire:key="tahun-{{ $item['tahun'] }}"
+                                href="{{ route('keuangan', ['bulan' => $item['kunci']]) }}"
+                                wire:navigate
+                                @if ($item['tahun'] === $tahunTerpilih) aria-current="true" @endif
+                            >{{ $item['tahun'] }}</a>
                         @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </section>
+                    </nav>
+                @endif
+
+                <p class="keuangan-tahun">Bulan di tahun {{ $tahunTerpilih }}</p>
+                <nav class="keuangan-kotak" aria-label="Bulan tahun {{ $tahunTerpilih }}">
+                    @foreach ($this->bulanDiTahun as $item)
+                        <a
+                            wire:key="bulan-{{ $item['kunci'] }}"
+                            href="{{ route('keuangan', ['bulan' => $item['kunci']]) }}"
+                            wire:navigate
+                            @if ($item['kunci'] === $kunciAktif) aria-current="page" @endif
+                        >{{ $item['nama'] }}</a>
+                    @endforeach
+                </nav>
+            </section>
+        </div>
     @endif
 </div>
