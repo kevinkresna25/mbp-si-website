@@ -91,14 +91,12 @@ class DasborTransferTest extends TestCase
         $response = $this->get('/donate');
 
         $response->assertOk()
-            ->assertSee('Sedekah lewat QRIS')
-            ->assertSee('Sedekah Anda tercatat atas nama Anda dan tampil di daftar Donatur.')
-            ->assertSee('Sedekah Sekarang')
+            ->assertSee('Sedekah sekarang')
             ->assertSee('href="'.Sedekah::getUrl().'"', false)
             ->assertSee('Atap dan Menara')
-            ->assertSee('Ingin transfer manual? Nomor rekening masjid tersedia di Dasbor sesudah Anda masuk.')
-            ->assertSee('Transfer Manual')
-            ->assertSee('href="'.TransferManual::getUrl().'"', false)
+            ->assertDontSee('QRIS')
+            ->assertDontSee('Transfer Manual')
+            ->assertDontSee('href="'.TransferManual::getUrl().'"', false)
             ->assertDontSee('7123 456 789')
             ->assertDontSee('Masjid Contoh')
             ->assertDontSee('Salin nomor')
@@ -108,7 +106,7 @@ class DasborTransferTest extends TestCase
             ->assertDontSee('Konfirmasi Donasi');
 
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(Sedekah::getUrl(), '/').'")(?![^>]*wire:navigate)[^>]*>\s*Sedekah Sekarang\s*<\/a>/',
+            '/<a\b(?=[^>]*href="'.preg_quote(Sedekah::getUrl(), '/').'")(?![^>]*wire:navigate)[^>]*>\s*Sedekah sekarang\s*<\/a>/',
             $response->getContent(),
         );
     }
