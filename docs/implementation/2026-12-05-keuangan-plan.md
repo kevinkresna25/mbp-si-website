@@ -213,6 +213,8 @@ tanpa garis tebal di satu sisi kotak. **Pengecualian disengaja:** angka rupiah d
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
+- Task 1: SELESAI | commit 43c7176 (tes b25507b) | `sh scripts/vm-test.sh --filter "KeuanganPublikTest|KeuanganContohSeederTest"` → Tests: 13 passed (195 assertions) | merah dulu (b25507b): 6 failed, 2 passed; `KeuanganPublikTest` 8 tes (7 butir rencana + `test_navigasi_memuat_link_keuangan`), `KeuanganContohSeederTest` 5 tes lulus tanpa ubah; sesuaikan tes lama di `tests/Feature/KeuanganPublikTest.php:50-306`; `git grep -nE "neutral-|emerald|<table|grafik" resources/views/pages/keuangan.blade.php` nihil
+
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
