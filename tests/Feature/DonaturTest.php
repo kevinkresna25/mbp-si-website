@@ -465,7 +465,14 @@ class DonaturTest extends TestCase
             ->assertDontSee('bg-emas', false)
             ->assertDontSee('border-emas', false)
             ->assertDontSee('#d7aa58', false)
-            ->assertDontSee('<polyline', false);
+            ->assertDontSee('<polyline', false)
+            ->assertDontSee('Sedekah lewat QRIS')
+            ->assertDontSee('QRIS');
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(route('donasi'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Sedekah sekarang\s*<\/a>/',
+            $response->getContent(),
+        );
 
         $this->assertDoesNotMatchRegularExpression('/[\x{1F300}-\x{1FAFF}]/u', $response->getContent());
 

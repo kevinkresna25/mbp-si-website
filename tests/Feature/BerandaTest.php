@@ -373,11 +373,12 @@ class BerandaTest extends TestCase
     {
         $tamu = $this->get('/');
         $tamu->assertOk()
-            ->assertDontSee('Perlu masuk dengan akun Google.');
+            ->assertDontSee('Perlu masuk dengan akun Google.')
+            ->assertDontSee('QRIS');
 
         $sedekahTamu = $this->ambilBagianSedekah($tamu->getContent());
         $this->assertMatchesRegularExpression(
-            '/<p\b[^>]*class="[^"]*\bcatatan\b[^"]*"[^>]*>\s*Lewat QRIS\. Masuk dengan akun Google dulu\.\s*<\/p>/',
+            '/<p\b[^>]*class="[^"]*\bcatatan\b[^"]*"[^>]*>\s*Masuk dengan akun Google dulu\.\s*<\/p>/',
             $sedekahTamu,
         );
 
@@ -386,11 +387,12 @@ class BerandaTest extends TestCase
         $login = $this->actingAs($user)->get('/');
         $login->assertOk()
             ->assertDontSee('Masuk dengan akun Google dulu.')
-            ->assertDontSee('Perlu masuk dengan akun Google.');
+            ->assertDontSee('Perlu masuk dengan akun Google.')
+            ->assertDontSee('QRIS');
 
         $sedekahLogin = $this->ambilBagianSedekah($login->getContent());
-        $this->assertMatchesRegularExpression(
-            '/<p\b[^>]*class="[^"]*\bcatatan\b[^"]*"[^>]*>\s*Lewat QRIS\.\s*<\/p>/',
+        $this->assertDoesNotMatchRegularExpression(
+            '/class="[^"]*\bcatatan\b[^"]*"/',
             $sedekahLogin,
         );
     }
