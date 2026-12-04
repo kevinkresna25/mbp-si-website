@@ -359,3 +359,15 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
 - Suite VM `5b5c467`: PHP 1000 lulus + Pint, JS 54. Deploy uji `5b5c467`, image `mbp-website:pre-review-ui` (= `10809fe`), tanpa migrasi.
 - Review ulang sesudah deploy: kontras langit lulus di 72 jam × 5 lebar (terendah teks biasa 4,58, aksen 3,62), axe 0, Tab desktop tanpa
   tombol tabel, 320px dan teks 200% tanpa luber.
+
+## 2026-12-04 — Halaman Kegiatan (E17): agenda bergaris waktu, tab di HP, detail baru
+
+- Rencana `2026-12-03-kegiatan-plan.md`, Task 1–6 + R1–R4 oleh AG (kuota sempat habis di Task 1 pada run pertama; dijalankan ulang
+  atas perintah pemilik). `run-sd.ps1` kini mengurai JSON AG yang menempel di ujung kalimat (`c7a9261`).
+- `/events`: agenda 30 hari ringkas (rutin pekanan hanya bila Libur), garis waktu bertitik (titik hari ini emas + pita `--sorot`),
+  Kegiatan rutin urut kemunculan berikutnya, Sudah lewat per bulan; <1080px tab Agenda · Rutin · Sudah lewat (`?bagian=`,
+  `hidden="until-found"`), ≥1080px dua kolom + Sudah lewat dua kolom. `/events/{slug}`: tanggal bertumpuk, waktu besar + pola,
+  Pemateri/Tema/Tempat, Bagikan (Web Share/WhatsApp), Buka di peta, 5 jadwal berikutnya berpita, Sudah berlangsung.
+- Fungsi bersama di `JadwalKegiatan` (agenda, urutRutin, polaHari, helper baris yang dipindah dari Beranda); kelas `.pil` bersama
+  Jadwal + Kegiatan; `.baris-meta` bersama Beranda + Kegiatan.
+- Suite VM `9435971`: PHP 1008 lulus + Pint, JS 69. Deploy uji `9435971`, image `mbp-website:pre-kegiatan` (= `5b5c467`), tanpa migrasi.

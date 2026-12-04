@@ -290,3 +290,18 @@ Grotesk), isi Atkinson; tanpa ikon lengkung di judul bagian.
   Kegiatan rutin, tambahkan sesudah kalimat itu tautan `Lihat kegiatan rutin` ke `?bagian=rutin#kegiatan-rutin-heading`
   (`wire:navigate` tidak dipakai agar tab JS/anchor bekerja biasa; boleh `<a href>` biasa). Tes dulu di `KontenPublikTest`: rutin pekanan
   saja → tautan ada; tanpa Kegiatan sama sekali → tautan tidak ada. Verifikasi: `sh scripts/vm-test.sh --filter KontenPublikTest` | status: selesai (e26d35c)
+
+## Hasil
+
+- Merge lokal ke `main` (ff) `8e276e6`, lalu perbaikan Claude `9435971` (baris "5 jadwal berikutnya": tanggal tanpa `tabular-nums`
+  yang melebarkan koma, grid agar jam selalu di kanan). Suite VM `9435971`: PHP 1008 lulus (13901 asersi), JS 69, Pint bersih.
+- Deploy uji `9435971`, tanpa migrasi; image rollback `mbp-website:pre-kegiatan` (= `5b5c467`), cadangan
+  `~/backups/mbp-*-pre-kegiatan-20261204-002833.*`. Dilihat di Camoufox: HP 360 (tiga tab, detail) dan desktop 1440 (daftar, detail).
+- Code review: Standards (duplikasi pil/meta, sisa Tailwind, angka ajaib → R1–R3; bayangan tab, pil tab berlatar, pendar titik hari
+  ini = keputusan E17 dari prototipe → dicatat sebagai pengecualian di `DESIGN.md`), Spec (agenda kosong tanpa petunjuk → R4).
+- Dicatat, tidak diubah: singkatan "Min" di blok tanggal agenda/Beranda vs "Ahad" di tempat lain (ikut prototipe; tunggu pemilik);
+  detail rutin yang semua jadwal ke depannya Libur menampilkan tanggal Libur pertama di blok tanggal tanpa tanda Libur (jarang);
+  logika jadwal di komponen detail (`tanggalAcuan`, `waktuTeks`, `dataBagikan`) belum dipindah ke `JadwalKegiatan`; literal
+  `'Asia/Jakarta'` di view; `tab-kegiatan.js` bisa diperkecil dengan direktif Alpine; `paginasi.blade.php` masih `neutral-*`.
+- Belum teruji: mode gelap di peramban nyata, Bagikan di HP asli (Web Share), tab menempel saat gulir panjang, pembaca layar, tablet
+  720–1080px.

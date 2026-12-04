@@ -28,7 +28,7 @@
 - [2026-11-30 Perapian data, nominal, Kontak, pendaftaran Relawan](implementation/2026-11-30-perapian-data-relawan-plan.md)
 - [2026-12-01 Redesain 1: Beranda Atap Sujud + kerangka publik](implementation/2026-12-01-redesain-1-beranda-plan.md)
 - [2026-12-03 Halaman Jadwal Sholat + lantai ikut langit di semua halaman](implementation/2026-12-03-jadwal-sholat-plan.md) (selesai, deploy uji `3ad58ad`)
-- [2026-12-03 Halaman Kegiatan: agenda bergaris waktu, tab di HP, detail baru](implementation/2026-12-03-kegiatan-plan.md) (siap dikerjakan AG)
+- [2026-12-03 Halaman Kegiatan: agenda bergaris waktu, tab di HP, detail baru](implementation/2026-12-03-kegiatan-plan.md) (selesai 2026-12-04, deploy uji `9435971`)
 - [2026-12-02 Lantai mode terang ikut langit (Beranda)](implementation/2026-12-02-lantai-langit-plan.md)
 - [2026-12-03 Perapian Beranda (menara, teks kas, kegiatan sekali)](implementation/2026-12-03-perapian-beranda-plan.md)
 - [2026-12-03 Pita Sedekah mode terang jadi kartu terang](implementation/2026-12-03-pita-terang-plan.md)
