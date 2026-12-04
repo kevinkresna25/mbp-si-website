@@ -390,7 +390,7 @@ new class extends Component
                             wire:key="berikutnya-{{ $index }}"
                             @class(['pertama' => $baris['pertama']])
                         >
-                            <span class="angka">{{ $baris['tanggal'] }}</span>
+                            <span class="tgl-teks">{{ $baris['tanggal'] }}</span>
                             @if ($baris['apakah_libur'])
                                 <span class="libur">Libur</span>
                                 @if (filled($baris['alasan_libur']))

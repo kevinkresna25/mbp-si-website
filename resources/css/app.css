@@ -2523,11 +2523,11 @@ main:has(.kegiatan-detail) {
     padding: 0;
 }
 
+/* Grid, bukan flex-wrap: jam selalu di kanan, tanggal panjang turun di kolomnya sendiri. */
 .kegiatan-detail .berikutnya li {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
-    flex-wrap: wrap;
     gap: 4px 12px;
     padding: 12px 0;
     border-top: 1px solid var(--color-garis);
@@ -2559,8 +2559,13 @@ main:has(.kegiatan-detail) {
     font: 800 1rem var(--font-judul);
 }
 
+/* Tanggal berupa frasa: huruf judul tanpa tabular-nums, yang melebarkan koma ("Ahad , 13"). */
+.kegiatan-detail .berikutnya .tgl-teks {
+    font-family: var(--font-judul);
+}
+
 .kegiatan-detail .berikutnya .alasan {
-    flex-basis: 100%;
+    grid-column: 1 / -1;
     font-size: 0.85rem;
     font-weight: 400;
     color: var(--color-redup);
