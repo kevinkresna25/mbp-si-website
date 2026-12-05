@@ -245,3 +245,331 @@ test('komponen Alpine bagikan membuka WhatsApp saat tombol diklik tanpa navigato
         komponen.destroy();
     });
 });
+
+const CONTOH_KABAR = {
+    judul: 'Pembangunan Menara Masjid',
+    teks: 'Kabar Masjid Bukit Palma: Pembangunan Menara Masjid',
+    url: 'https://masjid.test/news/pembangunan-menara-masjid',
+    cadangan: 'salin',
+};
+
+function buatWadah(tombolBagikan) {
+    const wadah = buatTombol();
+    const spanStatus = buatTombol();
+
+    return {
+        wadah: {
+            ...wadah,
+            querySelector(selektor) {
+                return selektor === '[data-bagikan]' ? tombolBagikan : null;
+            },
+        },
+        spanStatus: {
+            ...spanStatus,
+            click() {
+                spanStatus.click();
+                wadah.click();
+            },
+        },
+    };
+}
+
+test('bagikanTautan dengan cadangan salin menyalin url lewat clipboard saat navigator.share tidak ada', async () => {
+    const panggilanSalin = [];
+    let konteksClipboard = null;
+    const nav = {
+        clipboard: {
+            async writeText(teks) {
+                konteksClipboard = this;
+                panggilanSalin.push(teks);
+            },
+        },
+    };
+    const panggilanOpen = [];
+    const win = {
+        location: { href: CONTOH_KABAR.url },
+        open(url, target, fitur) {
+            panggilanOpen.push({ url, target, fitur });
+        },
+    };
+
+    const hasil = await bagikanTautan(CONTOH_KABAR, { nav, win });
+
+    assert.equal(hasil, 'salin');
+    assert.equal(konteksClipboard, nav.clipboard);
+    assert.deepEqual(panggilanSalin, [CONTOH_KABAR.url]);
+    assert.equal(panggilanOpen.length, 0);
+});
+
+test('bagikanTautan dengan cadangan salin mengembalikan gagal tanpa membuka WhatsApp bila clipboard tidak tersedia', async () => {
+    const panggilanOpen = [];
+    const win = {
+        location: { href: CONTOH_KABAR.url },
+        open(url, target, fitur) {
+            panggilanOpen.push({ url, target, fitur });
+        },
+    };
+
+    const hasil = await bagikanTautan(CONTOH_KABAR, { nav: {}, win });
+
+    assert.equal(hasil, 'gagal');
+    assert.equal(panggilanOpen.length, 0);
+});
+
+test('bagikanTautan dengan cadangan salin mengembalikan gagal tanpa membuka WhatsApp bila clipboard.writeText gagal', async () => {
+    const nav = {
+        clipboard: {
+            async writeText() {
+                throw new Error('Izin papan klip ditolak');
+            },
+        },
+    };
+    const panggilanOpen = [];
+    const win = {
+        location: { href: CONTOH_KABAR.url },
+        open(url, target, fitur) {
+            panggilanOpen.push({ url, target, fitur });
+        },
+    };
+
+    const hasil = await bagikanTautan(CONTOH_KABAR, { nav, win });
+
+    assert.equal(hasil, 'gagal');
+    assert.equal(panggilanOpen.length, 0);
+});
+
+test('bagikanTautan dengan cadangan salin tetap memakai navigator.share bila tersedia', async () => {
+    const panggilanShare = [];
+    const panggilanSalin = [];
+    const nav = {
+        async share(muatan) {
+            panggilanShare.push(muatan);
+        },
+        clipboard: {
+            async writeText(teks) {
+                panggilanSalin.push(teks);
+            },
+        },
+    };
+    const panggilanOpen = [];
+    const win = {
+        location: { href: CONTOH_KABAR.url },
+        open(url, target, fitur) {
+            panggilanOpen.push({ url, target, fitur });
+        },
+    };
+
+    const hasil = await bagikanTautan(CONTOH_KABAR, { nav, win });
+
+    assert.equal(hasil, 'share');
+    assert.deepEqual(panggilanShare, [
+        {
+            title: CONTOH_KABAR.judul,
+            text: CONTOH_KABAR.teks,
+            url: CONTOH_KABAR.url,
+        },
+    ]);
+    assert.equal(panggilanSalin.length, 0);
+    assert.equal(panggilanOpen.length, 0);
+});
+
+test('bagikanTautan dengan cadangan salin mengembalikan batal pada AbortError tanpa menyalin', async () => {
+    const panggilanSalin = [];
+    const nav = {
+        async share() {
+            const batal = new Error('Pengguna membatalkan berbagi');
+            batal.name = 'AbortError';
+            throw batal;
+        },
+        clipboard: {
+            async writeText(teks) {
+                panggilanSalin.push(teks);
+            },
+        },
+    };
+    const panggilanOpen = [];
+    const win = {
+        location: { href: CONTOH_KABAR.url },
+        open(url, target, fitur) {
+            panggilanOpen.push({ url, target, fitur });
+        },
+    };
+
+    const hasil = await bagikanTautan(CONTOH_KABAR, { nav, win });
+
+    assert.equal(hasil, 'batal');
+    assert.equal(panggilanSalin.length, 0);
+    assert.equal(panggilanOpen.length, 0);
+});
+
+test('bagikanTautan dengan cadangan salin jatuh ke salin saat navigator.share gagal selain AbortError', async () => {
+    const panggilanSalin = [];
+    const nav = {
+        async share() {
+            const gagal = new Error('Berbagi tidak diizinkan');
+            gagal.name = 'NotAllowedError';
+            throw gagal;
+        },
+        clipboard: {
+            async writeText(teks) {
+                panggilanSalin.push(teks);
+            },
+        },
+    };
+    const panggilanOpen = [];
+    const win = {
+        location: { href: CONTOH_KABAR.url },
+        open(url, target, fitur) {
+            panggilanOpen.push({ url, target, fitur });
+        },
+    };
+
+    const hasil = await bagikanTautan(CONTOH_KABAR, { nav, win });
+
+    assert.equal(hasil, 'salin');
+    assert.deepEqual(panggilanSalin, [CONTOH_KABAR.url]);
+    assert.equal(panggilanOpen.length, 0);
+});
+
+test('komponen Alpine bagikan memasang dan melepas pendengar klik pada anak data-bagikan atau elemen sendiri', async () => {
+    const panggilanSalin = [];
+    const navSalin = {
+        clipboard: {
+            async writeText(teks) {
+                panggilanSalin.push(teks);
+            },
+        },
+    };
+
+    await denganLingkungan({ nav: navSalin, href: CONTOH_KABAR.url }, async ({ panggilanOpen }) => {
+        const tombolBagikan = buatTombol();
+        const { wadah, spanStatus } = buatWadah(tombolBagikan);
+        const komponen = bagikan(CONTOH_KABAR);
+        komponen.$el = wadah;
+        komponen.init();
+
+        assert.equal(tombolBagikan.jumlahPendengar('click'), 1);
+        assert.equal(wadah.jumlahPendengar('click'), 0);
+
+        spanStatus.click();
+        wadah.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        assert.equal(panggilanSalin.length, 0);
+        assert.equal(komponen.status, '');
+
+        tombolBagikan.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        assert.deepEqual(panggilanSalin, [CONTOH_KABAR.url]);
+        assert.equal(komponen.status, 'Tautan disalin.');
+        assert.equal(panggilanOpen.length, 0);
+
+        komponen.destroy();
+        assert.equal(tombolBagikan.jumlahPendengar('click'), 0);
+
+        tombolBagikan.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        assert.equal(panggilanSalin.length, 1);
+    });
+
+    await denganLingkungan({ nav: {} }, async ({ panggilanOpen }) => {
+        const tombolKegiatan = {
+            ...buatTombol(),
+            querySelector() {
+                return null;
+            },
+        };
+        const komponen = bagikan(CONTOH);
+        komponen.$el = tombolKegiatan;
+        komponen.init();
+
+        assert.equal(tombolKegiatan.jumlahPendengar('click'), 1);
+
+        tombolKegiatan.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        assert.equal(panggilanOpen.length, 1);
+
+        komponen.destroy();
+        assert.equal(tombolKegiatan.jumlahPendengar('click'), 0);
+
+        tombolKegiatan.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        assert.equal(panggilanOpen.length, 1);
+    });
+});
+
+test('komponen Alpine bagikan mengatur status sesuai hasil salin, gagal, share, batal, dan menolak klik ganda saat berbagi', async () => {
+    const panggilanSalin = [];
+    let selesaikanSalin = null;
+    const navSalinTertunda = {
+        clipboard: {
+            writeText(teks) {
+                panggilanSalin.push(teks);
+                return new Promise((resolve) => {
+                    selesaikanSalin = resolve;
+                });
+            },
+        },
+    };
+
+    await denganLingkungan({ nav: navSalinTertunda, href: CONTOH_KABAR.url }, async () => {
+        const komponen = bagikan(CONTOH_KABAR);
+        assert.equal(komponen.status, '');
+
+        const pertama = komponen.kirim();
+        const kedua = await komponen.kirim();
+
+        assert.equal(kedua, null);
+        assert.equal(panggilanSalin.length, 1);
+
+        selesaikanSalin();
+        assert.equal(await pertama, 'salin');
+        assert.equal(komponen.status, 'Tautan disalin.');
+    });
+
+    await denganLingkungan({ nav: {}, href: CONTOH_KABAR.url }, async () => {
+        const komponen = bagikan(CONTOH_KABAR);
+        assert.equal(komponen.status, '');
+
+        assert.equal(await komponen.kirim(), 'gagal');
+        assert.equal(komponen.status, 'Salin alamat dari bilah alamat.');
+    });
+
+    await denganLingkungan(
+        {
+            nav: {
+                async share() {},
+            },
+            href: CONTOH_KABAR.url,
+        },
+        async () => {
+            const komponen = bagikan(CONTOH_KABAR);
+            komponen.status = 'Tautan disalin.';
+
+            assert.equal(await komponen.kirim(), 'share');
+            assert.equal(komponen.status, '');
+        },
+    );
+
+    await denganLingkungan(
+        {
+            nav: {
+                async share() {
+                    const batal = new Error('Pengguna membatalkan berbagi');
+                    batal.name = 'AbortError';
+                    throw batal;
+                },
+            },
+            href: CONTOH_KABAR.url,
+        },
+        async () => {
+            const komponen = bagikan(CONTOH_KABAR);
+            komponen.status = 'Tautan disalin.';
+
+            assert.equal(await komponen.kirim(), 'batal');
+            assert.equal(komponen.status, '');
+        },
+    );
+});
