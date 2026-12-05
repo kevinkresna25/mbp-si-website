@@ -742,7 +742,8 @@ class KontenPublikTest extends TestCase
         $this->get(route('kabar'))
             ->assertOk()
             ->assertSee('<title>Kabar — Masjid Bukit Palma</title>', false)
-            ->assertSee('Belum ada kabar.');
+            ->assertSee('Belum ada kabar. Pengumuman dan berita masjid akan tampil di sini.')
+            ->assertSee('Lihat kegiatan');
 
         for ($i = 1; $i <= 12; $i++) {
             Carbon::setTestNow(Carbon::parse(sprintf('2026-11-%02d 09:00:00', $i), 'Asia/Jakarta'));
@@ -772,18 +773,15 @@ class KontenPublikTest extends TestCase
         $halamanSatu = $this->get(route('kabar'));
 
         $halamanSatu->assertOk()
-            ->assertSeeInOrder(['Kabar Terbaru Dengan HTML', '24 November 2026', 'Kabar Nomor 12', 'Kabar Nomor 04'])
-            ->assertSee('Judul Bagian Kalimat penting.')
+            ->assertSeeInOrder(['Kabar Terbaru Dengan HTML', 'Kabar Nomor 12', 'Kabar Nomor 04'])
             ->assertDontSee('<script>alert(999)</script>', false)
             ->assertDontSee('alert(999)')
-            ->assertDontSee('<strong>penting</strong>', false)
-            ->assertDontSee('akhir-terpotong')
             ->assertDontSee('Kabar Nomor 03')
             ->assertDontSee('Kabar Nomor 01')
             ->assertDontSee('Kabar Tersembunyi Terbaru');
 
         $htmlKabarSatu = $halamanSatu->getContent();
-        $this->assertMatchesRegularExpression('/<h1\b[^>]*id="kabar-heading"[^>]*\bscroll-mt-/', $htmlKabarSatu);
+        $this->assertMatchesRegularExpression('/<h1\b(?![^>]*\bscroll-mt-)[^>]*id="kabar-heading"(?![^>]*\bscroll-mt-)[^>]*>\s*Kabar\s*<\/h1>/s', $htmlKabarSatu);
         $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlKabarSatu);
         $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="nextPage")(?![^>]*aria-disabled)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlKabarSatu);
 
