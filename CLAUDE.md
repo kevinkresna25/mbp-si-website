@@ -111,7 +111,8 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik. Kuota AG habis
   2026-12-05 siang (reset ±2,5 jam): run berikutnya bisa ditolak 429.
-- **▶ Berikutnya:** grilling **Profil + Struktur** (`/about`, `/organization`), lalu Galeri, Kontak, dengan urutan seperti Donatur/Kabar:
+- **▶ Berikutnya:** grilling **Profil + Struktur** (`/about`, `/organization`; satu grilling dan satu tahap E22, tetap dua halaman, disetujui pemilik
+  2026-12-06), lalu Galeri, Kontak, lalu tema Dasbor. Tiap grilling berurutan seperti Donatur/Kabar:
   fakta + 20 referensi Mobbin → ronde → prototipe (dicek sendiri di 360/430/768/1440, terang, gelap, beberapa jam langit; bandingkan dengan
   halaman yang sudah disetujui sebelum ditunjukkan) → tabel konfirmasi → baris E berikutnya (E22) → `autopilot`. Pelajaran Kabar: pakai ulang
   pola halaman yang sudah disetujui (Beranda/Kegiatan/Donatur) sebelum membuat pola baru; PC selalu lebar 1200 sejajar logo. Belum teruji dari
