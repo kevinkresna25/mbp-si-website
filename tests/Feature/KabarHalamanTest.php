@@ -509,6 +509,160 @@ class KabarHalamanTest extends TestCase
         $this->assertStringNotContainsString('<h1>', $htmlTingkatLain);
     }
 
+    public function test_css_kabar(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css'));
+        $this->assertIsString($css);
+
+        $posKabar = strpos($css, '/* Kabar */');
+        $this->assertNotFalse($posKabar);
+        $bagianKabar = substr($css, $posKabar);
+
+        $this->assertMatchesRegularExpression(
+            '/main:has\(>\s*\.kegiatan\)[^{]*main:has\(>\s*\.kabar-halaman\)[^{]*main:has\(>\s*\.kabar-detail\)\s*\{/s',
+            $css,
+        );
+        $this->assertMatchesRegularExpression('/\.kegiatan-judul,\s*\.kabar-judul\s*\{/', $css);
+        $this->assertMatchesRegularExpression('/\.kegiatan-judul\s+h1,\s*\.kabar-judul\s+h1\s*\{/', $css);
+        $this->assertMatchesRegularExpression('/\.kegiatan-tautan,\s*\.kabar-tautan\s*\{/', $css);
+        $this->assertMatchesRegularExpression('/\.kegiatan-tautan\s+svg,\s*\.kabar-tautan\s+svg\s*\{/', $css);
+        $this->assertMatchesRegularExpression(
+            '/\.kegiatan-judul,\s*\.kabar-judul\s*\{[^}]*padding-block:\s*20px\s+8px\s*;/s',
+            $css,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.kegiatan-judul\s+h1,\s*\.kabar-judul\s+h1\s*\{[^}]*font-size:\s*2\.1rem\s*;/s',
+            $css,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-judul\s+h1\s*\{[^}]*scroll-margin-top:\s*0\.5rem\s*;/s',
+            $bagianKabar,
+        );
+
+        // Selektor Beranda .baris/.sorotan h3 sudah diperluas ke :is(h2, h3).
+        $this->assertDoesNotMatchRegularExpression('/\.(?:baris|sorotan)(?::hover)?\s+h3\b/', $css);
+        $this->assertMatchesRegularExpression('/^\.baris:hover\s+:is\(h2,\s*h3\)\s*\{/m', $css);
+        $this->assertMatchesRegularExpression('/^\.baris\s+:is\(h2,\s*h3\)\s*\{/m', $css);
+        $this->assertMatchesRegularExpression('/^\.sorotan:hover\s+:is\(h2,\s*h3\)\s*\{/m', $css);
+        $this->assertSame(2, preg_match_all('/^\s*\.sorotan\s+:is\(h2,\s*h3\)\s*\{/m', $css));
+
+        // Sorotan, daftar, baris, foto baris, label tahun, kosong, dan hover di bagian /* Kabar */.
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-halaman\s+\.sorotan\s*\{(?=[^}]*border-bottom:\s*0\s*;)(?=[^}]*padding-block:\s*4px\s+14px\s*;)[^}]*\}/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-halaman\s+\.sorotan\s+\.meta\s*\{[^}]*font-size:\s*0\.85rem\s*;/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-halaman\s+\.sorotan\s+:is\(h2,\s*h3\)\s*\{(?=[^}]*font:\s*700\s+1\.25rem\s*\/\s*1\.3\s+var\(--font-judul\)\s*;)(?=[^}]*text-wrap:\s*balance\s*;)[^}]*\}/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-daftar\s*\{(?=[^}]*list-style:\s*none\s*;)(?=[^}]*padding:\s*0\s*;)[^}]*\}/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-daftar\s+li\s*\+\s*li\s*\{[^}]*border-top:\s*1px\s+solid\s+var\(--color-garis\)\s*;/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-halaman\s+\.sorotan\s*\+\s*\.kabar-kolom\s*>\s*\.kabar-daftar:first-child\s*\{[^}]*border-top:\s*1px\s+solid\s+var\(--color-garis\)\s*;/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-halaman\s+\.baris(?:,\s*\.kabar-daftar\s+\.baris)?\s*\{(?=[^}]*align-items:\s*center\s*;)(?=[^}]*min-height:\s*44px\s*;)(?=[^}]*padding-block:\s*12px\s*;)[^}]*\}/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.baris\.berfoto\s*\{[^}]*align-items:\s*start\s*;/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.baris\.berfoto\s+\.tgl\s*\{[^}]*padding-top:\s*2px\s*;/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.baris\.berfoto\s+:is\(h2,\s*h3\)\s*\{[^}]*text-wrap:\s*pretty\s*;/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/^\.baris-foto\s*\{(?=[^}]*display:\s*block\s*;)(?=[^}]*width:\s*100%\s*;)(?=[^}]*max-width:\s*400px\s*;)(?=[^}]*height:\s*auto\s*;)(?=[^}]*max-height:\s*280px\s*;)(?=[^}]*margin-top:\s*10px\s*;)(?=[^}]*object-fit:\s*cover\s*;)(?=[^}]*border-radius:\s*14px\s*;)(?=[^}]*background:\s*var\(--color-batu-2\)\s*;)[^}]*\}/ms',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-tahun\s*\{(?=[^}]*display:\s*flex\s*;)(?=[^}]*align-items:\s*center\s*;)(?=[^}]*gap:\s*12px\s*;)(?=[^}]*padding-block:\s*28px\s+10px\s*;)(?=[^}]*font:\s*800\s+1\.35rem\s*\/\s*1\s+var\(--font-judul\)\s*;)(?=[^}]*letter-spacing:\s*-0\.01em\s*;)[^}]*\}/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-tahun::after\s*\{(?=[^}]*content:\s*\'\'\s*;)(?=[^}]*flex:\s*1\s*;)(?=[^}]*border-top:\s*1px\s+solid\s+var\(--color-garis\)\s*;)[^}]*\}/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-tahun\s*\+\s*\.kabar-daftar\s*\{[^}]*border-top:\s*0\s*;/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-kosong\s*\{(?=[^}]*padding-block:\s*20px\s+8px\s*;)(?=[^}]*font-size:\s*1rem\s*;)[^}]*\}/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-kosong\s+a\s*\{(?=[^}]*display:\s*inline-flex\s*;)(?=[^}]*min-height:\s*44px\s*;)(?=[^}]*font-weight:\s*700\s*;)(?=[^}]*color:\s*var\(--color-emas-teks\)\s*;)[^}]*\}/s',
+            $bagianKabar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/@media\s*\(hover:\s*hover\)\s*\{[^@]*\.kabar-halaman\s+\.sorotan:hover\s+:is\(h2,\s*h3\)[^}]*text-decoration:\s*underline\s*;/s',
+            $bagianKabar,
+        );
+
+        // Responsif tablet >=720px dan desktop >=1080px di bagian /* Kabar */.
+        $posTablet = strpos($bagianKabar, '@media (min-width: 720px)');
+        $this->assertNotFalse($posTablet);
+        $posDesktop = strpos($bagianKabar, '@media (min-width: 1080px)');
+        $this->assertNotFalse($posDesktop);
+
+        $cssTablet = substr($bagianKabar, $posTablet, $posDesktop - $posTablet);
+        $this->assertMatchesRegularExpression('/\.kabar-halaman\s+\.sorotan\s*\{[^}]*padding-block:\s*8px\s+16px\s*;/s', $cssTablet);
+        $this->assertMatchesRegularExpression('/\.kabar-halaman\s+\.sorotan\s+:is\(h2,\s*h3\)\s*\{[^}]*font-size:\s*1\.35rem\s*;/s', $cssTablet);
+        $this->assertMatchesRegularExpression('/\.kabar-halaman\s+\.baris\s+:is\(h2,\s*h3\)(?:,\s*\.kabar-daftar\s+\.baris\s+:is\(h2,\s*h3\))?\s*\{[^}]*font-size:\s*1\.1rem\s*;/s', $cssTablet);
+
+        $cssDesktop = substr($bagianKabar, $posDesktop);
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-halaman\s+\.sorotan\s*\{(?=[^}]*grid-template-columns:\s*minmax\(0,\s*520px\)\s+minmax\(0,\s*1fr\)\s*;)(?=[^}]*gap:\s*40px\s*;)(?=[^}]*padding-block:\s*8px\s+24px\s*;)[^}]*\}/s',
+            $cssDesktop,
+        );
+        $this->assertMatchesRegularExpression('/\.kabar-halaman\s+\.sorotan\s+img\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9\s*;/s', $cssDesktop);
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-halaman\s+\.sorotan\s+:is\(h2,\s*h3\)\s*\{(?=[^}]*font-size:\s*1\.75rem\s*;)(?=[^}]*max-width:\s*22ch\s*;)[^}]*\}/s',
+            $cssDesktop,
+        );
+        $this->assertMatchesRegularExpression('/\.kabar-halaman\s+\.sorotan\s+\.meta\s*\{[^}]*font-size:\s*0\.95rem\s*;/s', $cssDesktop);
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-kolom\s*\{(?=[^}]*column-count:\s*2\s*;)(?=[^}]*column-gap:\s*64px\s*;)(?=[^}]*border-top:\s*1px\s+solid\s+var\(--color-garis\)\s*;)[^}]*\}/s',
+            $cssDesktop,
+        );
+        $this->assertMatchesRegularExpression('/\.kabar-kolom\s+li,\s*\.kabar-kolom\s+\.kabar-tahun\s*\{[^}]*break-inside:\s*avoid\s*;/s', $cssDesktop);
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-kolom\s+\.kabar-daftar\s+li\s*\{(?=[^}]*border-top:\s*0\s*;)(?=[^}]*border-bottom:\s*1px\s+solid\s+var\(--color-garis\)\s*;)[^}]*\}/s',
+            $cssDesktop,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-kolom\s+\.kabar-tahun\s*\{(?=[^}]*column-span:\s*all\s*;)(?=[^}]*padding-top:\s*32px\s*;)[^}]*\}/s',
+            $cssDesktop,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.kabar-halaman\s+\.sorotan\s*\+\s*\.kabar-kolom\s*>\s*\.kabar-daftar:first-child\s*\{[^}]*border-top:\s*0\s*;/s',
+            $cssDesktop,
+        );
+
+        // Aturan desain: tidak menambah color-aktif, grafit-garis, box-shadow, atau .kabar { baru.
+        $this->assertSame(2, substr_count($css, 'color-aktif'));
+        $this->assertStringNotContainsString('grafit-garis', $bagianKabar);
+        $this->assertStringNotContainsString('box-shadow', $bagianKabar);
+        $this->assertSame(1, preg_match_all('/\.kabar\s*\{/', $css));
+    }
+
     /**
      * @param  list<array{tahun: ?int, kabar: list<Kabar>}>  $kelompok
      * @return list<array{tahun: ?int, ids: list<int>}>
