@@ -427,6 +427,8 @@ dibedakan dengan bobot/garis, bukan warna pudar; tanpa tanda "Baru", tanpa label
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
+- Task 1: SELESAI | commit d2cad61 | `sh scripts/vm-test.sh --filter "KabarHalamanTest|BerandaTest|KontenPublikTest"` → Tests: 43 passed (668 assertions) | merah dulu (f5a4779): urutan belum sematan & Property [$susunan] not found on component: [pages::kabar]; KontenPublikTest tidak terdampak
+
 ## Review
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
