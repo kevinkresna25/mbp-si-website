@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Kabar;
 use Carbon\Carbon;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Livewire\Livewire;
@@ -766,6 +768,310 @@ class KabarHalamanTest extends TestCase
             preg_match('/<main\b[^>]*id="isi"[^>]*>(.*?)<\/main>/s', $satuHalaman->getContent(), $mainCocok),
         );
         $this->assertStringNotContainsString('<nav', $mainCocok[1]);
+    }
+
+    public function test_detail_susunan_dan_tanggal(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-04 09:00:00', 'Asia/Jakarta'));
+        $kabarJumat = Kabar::factory()->create([
+            'judul' => 'Rancangan Masjid Dipamerkan',
+            'isi' => '<p>Gambar rancangan dan maket masjid baru bisa dilihat di serambi selatan.</p>',
+            'gambar' => 'kabar/rancangan.webp',
+            'tautan_album' => 'https://drive.google.com/drive/folders/rancangan2026',
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-06 08:00:00', 'Asia/Jakarta'));
+        $kabarAhad = Kabar::factory()->create([
+            'judul' => 'Tabligh Akbar Ahad Pagi',
+            'isi' => '<p>Kajian pekan ini diganti tabligh akbar di ruang utama.</p>',
+            'gambar' => null,
+            'tautan_album' => 'http://tidak-aman.example.com/album',
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-06 10:00:00', 'Asia/Jakarta'));
+
+        $responseJumat = $this->get(route('kabar.detail', $kabarJumat));
+        $responseJumat->assertOk()
+            ->assertDontSee('neutral-', false)
+            ->assertDontSee('max-w-3xl', false);
+
+        $htmlJumat = $responseJumat->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/<nav\b[^>]*aria-label="Navigasi kembali"[^>]*>(?:\s|<!--.*?-->)*<a\b(?=[^>]*href="'.preg_quote(route('kabar'), '/').'")(?=[^>]*wire:navigate)(?=[^>]*class="[^"]*\bkabar-kembali\b[^"]*")[^>]*>(?:\s|<!--.*?-->)*<svg\b[^>]*aria-hidden="true"[^>]*>.*?M13 4 7 10l6 6.*?<\/svg>\s*Kabar\s*<\/a>(?:\s|<!--.*?-->)*<\/nav>/s',
+            $htmlJumat,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/<p\b[^>]*class="[^"]*\bkabar-tanggal\b[^"]*"[^>]*>(?:\s|<!--.*?-->)*<time\b(?![^>]*\bangka\b)[^>]*datetime="2026-12-04T09:00:00\+07:00"(?![^>]*\bangka\b)[^>]*>\s*Jumat, 4 Desember 2026\s*<\/time>(?:\s|<!--.*?-->)*<\/p>/s',
+            $htmlJumat,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="https:\/\/drive\.google\.com\/drive\/folders\/rancangan2026")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>.*?Buka album foto.*?<span\b[^>]*class="[^"]*\bsr-only\b[^"]*"[^>]*>\s*\(buka di tab baru\)\s*<\/span>.*?<\/a>/s',
+            $htmlJumat,
+        );
+
+        $posisiKembali = strpos($htmlJumat, 'aria-label="Navigasi kembali"');
+        $posisiJudul = strpos($htmlJumat, '<h1>Rancangan Masjid Dipamerkan</h1>');
+        $posisiTanggal = strpos($htmlJumat, 'Jumat, 4 Desember 2026');
+        $posisiBagikan = strpos($htmlJumat, 'data-bagikan');
+        $posisiFoto = strpos($htmlJumat, 'class="kabar-foto"');
+        $posisiIsi = strpos($htmlJumat, 'class="isi-tulisan"');
+        $posisiAlbum = strpos($htmlJumat, 'Buka album foto');
+        $posisiLainnya = strpos($htmlJumat, 'Kabar lainnya');
+
+        foreach ([
+            'kembali' => $posisiKembali,
+            'judul' => $posisiJudul,
+            'tanggal' => $posisiTanggal,
+            'bagikan' => $posisiBagikan,
+            'foto' => $posisiFoto,
+            'isi' => $posisiIsi,
+            'album' => $posisiAlbum,
+            'lainnya' => $posisiLainnya,
+        ] as $nama => $pos) {
+            $this->assertNotFalse($pos, "Bagian {$nama} tidak ditemukan pada detail kabar.");
+        }
+
+        $this->assertLessThan($posisiJudul, $posisiKembali);
+        $this->assertLessThan($posisiTanggal, $posisiJudul);
+        $this->assertLessThan($posisiBagikan, $posisiTanggal);
+        $this->assertLessThan($posisiFoto, $posisiBagikan);
+        $this->assertLessThan($posisiIsi, $posisiFoto);
+        $this->assertLessThan($posisiAlbum, $posisiIsi);
+        $this->assertLessThan($posisiLainnya, $posisiAlbum);
+
+        $responseAhad = $this->get(route('kabar.detail', $kabarAhad));
+        $responseAhad->assertOk()
+            ->assertDontSee('Buka album foto')
+            ->assertDontSee('http://tidak-aman.example.com/album', false);
+
+        $this->assertMatchesRegularExpression(
+            '/<p\b[^>]*class="[^"]*\bkabar-tanggal\b[^"]*"[^>]*>(?:\s|<!--.*?-->)*<time\b(?![^>]*\bangka\b)[^>]*datetime="2026-12-06T08:00:00\+07:00"(?![^>]*\bangka\b)[^>]*>\s*Ahad, 6 Desember 2026\s*<\/time>(?:\s|<!--.*?-->)*<\/p>/s',
+            $responseAhad->getContent(),
+        );
+    }
+
+    public function test_detail_foto_dialog(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-06 10:00:00', 'Asia/Jakarta'));
+
+        $berfoto = Kabar::factory()->create([
+            'judul' => 'Pameran Maket Masjid',
+            'gambar' => 'kabar/pameran.webp',
+            'tampil' => true,
+        ]);
+
+        $tanpaFoto = Kabar::factory()->create([
+            'judul' => 'Pengumuman Tanpa Foto',
+            'gambar' => null,
+            'tampil' => true,
+        ]);
+
+        $urlGambar = $berfoto->urlGambar();
+        $this->assertNotNull($urlGambar);
+
+        $htmlBerfoto = $this->get(route('kabar.detail', $berfoto))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/<div\b(?=[^>]*class="[^"]*\bkabar-foto\b[^"]*")(?=[^>]*\bx-data\b)[^>]*>(.*?)<\/div>/s',
+            $htmlBerfoto,
+        );
+        $this->assertSame(
+            1,
+            preg_match('/<div\b(?=[^>]*class="[^"]*\bkabar-foto\b[^"]*")(?=[^>]*\bx-data\b)[^>]*>(.*?)<\/div>/s', $htmlBerfoto, $bagianFoto),
+        );
+
+        $this->assertStringNotContainsString('target="_blank"', $bagianFoto[1]);
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*class="[^"]*\bkabar-foto-buka\b[^"]*")(?=[^>]*href="'.preg_quote($urlGambar, '/').'")(?=[^>]*aria-label="Lihat foto layar penuh")(?=[^>]*x-on:click\.prevent="\$refs\.dialog\.showModal\(\)")(?![^>]*target="_blank")[^>]*>(?:\s|<!--.*?-->)*<img\b(?=[^>]*src="'.preg_quote($urlGambar, '/').'")(?=[^>]*alt="")(?=[^>]*loading="lazy")[^>]*>(?:\s|<!--.*?-->)*<\/a>/s',
+            $bagianFoto[1],
+        );
+        $this->assertMatchesRegularExpression(
+            '/<dialog\b(?=[^>]*x-ref="dialog")(?=[^>]*class="[^"]*\bkabar-dialog\b[^"]*")(?=[^>]*aria-label="Foto kabar: Pameran Maket Masjid")(?=[^>]*x-on:click="if \(\$event\.target === \$el\) \$el\.close\(\)")[^>]*>(?:\s|<!--.*?-->)*<img\b(?=[^>]*src="'.preg_quote($urlGambar, '/').'")(?=[^>]*alt="")(?=[^>]*loading="lazy")[^>]*>(?:\s|<!--.*?-->)*<button\b(?=[^>]*type="button")(?=[^>]*class="[^"]*\bkabar-dialog-tutup\b[^"]*")(?=[^>]*x-on:click="\$refs\.dialog\.close\(\)")[^>]*>\s*Tutup\s*<\/button>(?:\s|<!--.*?-->)*<\/dialog>/s',
+            $bagianFoto[1],
+        );
+
+        $this->get(route('kabar.detail', $tanpaFoto))
+            ->assertOk()
+            ->assertDontSee('kabar-foto', false)
+            ->assertDontSee('<dialog', false);
+    }
+
+    public function test_kabar_lainnya(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2025-05-10 09:00:00', 'Asia/Jakarta'));
+        $tersemat2025 = Kabar::factory()->create([
+            'judul' => 'Arsip Qurban 2025 Disematkan',
+            'gambar' => null,
+            'sematkan_sampai' => '2026-12-20',
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-10-01 09:00:00', 'Asia/Jakarta'));
+        $kabarKedua = Kabar::factory()->create([
+            'judul' => 'Kabar Oktober 2026',
+            'gambar' => null,
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-10 09:00:00', 'Asia/Jakarta'));
+        $kabarKetiga = Kabar::factory()->create([
+            'judul' => 'Kabar November Awal',
+            'gambar' => null,
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-20 09:00:00', 'Asia/Jakarta'));
+        $kabarKeempat = Kabar::factory()->create([
+            'judul' => 'Kabar November Akhir',
+            'gambar' => null,
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-05 09:00:00', 'Asia/Jakarta'));
+        $kabarKelima = Kabar::factory()->create([
+            'judul' => 'Kabar Yang Sedang Dibuka',
+            'gambar' => null,
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-06 08:00:00', 'Asia/Jakarta'));
+        Kabar::factory()->create([
+            'judul' => 'Kabar Tersembunyi Paling Baru',
+            'gambar' => null,
+            'tampil' => false,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-06 10:00:00', 'Asia/Jakarta'));
+
+        $response = $this->get(route('kabar.detail', $kabarKelima));
+        $response->assertOk();
+        $html = $response->getContent();
+
+        $this->assertMatchesRegularExpression('/<div\b[^>]*\bclass="kabar-detail"[^>]*>/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<div\b[^>]*\bclass="(?:[^"]*\s)?kabar(?:\s[^"]*)?"/', $html);
+
+        $xpath = $this->xpathDariHtml($html);
+        $susun = $xpath->query("//div[contains(concat(' ', normalize-space(@class), ' '), ' kabar-detail ')]/div[contains(concat(' ', normalize-space(@class), ' '), ' kabar-susun ')]");
+        $this->assertNotFalse($susun);
+        $this->assertSame(1, $susun->length);
+
+        $anakSusun = $xpath->query('./article|./aside', $susun->item(0));
+        $this->assertNotFalse($anakSusun);
+        $this->assertSame(2, $anakSusun->length);
+        $this->assertSame('article', $anakSusun->item(0)?->nodeName);
+        $this->assertSame('kabar-artikel', trim((string) $anakSusun->item(0)?->attributes?->getNamedItem('class')?->nodeValue));
+        $this->assertSame('aside', $anakSusun->item(1)?->nodeName);
+        $this->assertSame('kabar-lainnya', trim((string) $anakSusun->item(1)?->attributes?->getNamedItem('class')?->nodeValue));
+
+        $asideNode = $anakSusun->item(1);
+        $labelledBy = $asideNode?->attributes?->getNamedItem('aria-labelledby')?->nodeValue;
+        $this->assertNotNull($labelledBy);
+        $this->assertNotSame('', $labelledBy);
+
+        $judulAside = $xpath->query("./h2[@id='{$labelledBy}']", $asideNode);
+        $this->assertNotFalse($judulAside);
+        $this->assertSame(1, $judulAside->length);
+        $this->assertSame('Kabar lainnya', trim((string) $judulAside->item(0)?->textContent));
+
+        $this->assertSame(1, preg_match('/<aside\b[^>]*class="[^"]*\bkabar-lainnya\b[^"]*"[^>]*>(.*?)<\/aside>/s', $html, $bagianAside));
+        $this->assertSame(3, preg_match_all('/<a\b[^>]*class="[^"]*\bbaris\b[^"]*"[^>]*>/', $bagianAside[1]));
+        $this->assertSame(3, preg_match_all('/<h3>.*?<\/h3>/s', $bagianAside[1]));
+        $this->assertStringNotContainsString($kabarKelima->judul, $bagianAside[1]);
+        $this->assertStringNotContainsString('Kabar Tersembunyi Paling Baru', $bagianAside[1]);
+        $this->assertStringNotContainsString($tersemat2025->judul, $bagianAside[1]);
+
+        $posKeempat = strpos($bagianAside[1], $kabarKeempat->judul);
+        $posKetiga = strpos($bagianAside[1], $kabarKetiga->judul);
+        $posKedua = strpos($bagianAside[1], $kabarKedua->judul);
+        $this->assertNotFalse($posKeempat);
+        $this->assertNotFalse($posKetiga);
+        $this->assertNotFalse($posKedua);
+        $this->assertLessThan($posKetiga, $posKeempat);
+        $this->assertLessThan($posKedua, $posKetiga);
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*class="[^"]*\bkabar-tautan\b[^"]*")(?=[^>]*href="'.preg_quote(route('kabar'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Semua kabar\s*<svg\b[^>]*aria-hidden="true"[^>]*>.*?<\/svg>\s*<\/a>/s',
+            $bagianAside[1],
+        );
+
+        // Baris tahun lalu memuat tahun (Mei 2025); baris tahun ini tanpa tahun.
+        $kabarKedua->delete();
+        $kabarKetiga->delete();
+
+        $htmlDenganTahunLalu = $this->get(route('kabar.detail', $kabarKelima))
+            ->assertOk()
+            ->getContent();
+        $this->assertSame(1, preg_match('/<aside\b[^>]*class="[^"]*\bkabar-lainnya\b[^"]*"[^>]*>(.*?)<\/aside>/s', $htmlDenganTahunLalu, $asideTahunLalu));
+        $this->assertMatchesRegularExpression('/<b>10<\/b>\s*<span>Mei 2025<\/span>/', $asideTahunLalu[1]);
+        $this->assertMatchesRegularExpression('/<b>20<\/b>\s*<span>Nov<\/span>/', $asideTahunLalu[1]);
+
+        // Hanya 1 kabar tampil -> tidak ada Kabar lainnya dan tidak ada <aside.
+        $tersemat2025->delete();
+        $kabarKeempat->delete();
+
+        $this->get(route('kabar.detail', $kabarKelima))
+            ->assertOk()
+            ->assertDontSee('Kabar lainnya')
+            ->assertDontSee('<aside', false);
+    }
+
+    public function test_data_bagikan(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-06 10:00:00', 'Asia/Jakarta'));
+
+        $kabar = Kabar::factory()->create([
+            'judul' => 'Pembangunan Menara Masjid',
+            'tampil' => true,
+        ]);
+
+        $html = $this->get(route('kabar.detail', $kabar))
+            ->assertOk()
+            ->getContent();
+
+        $xpath = $this->xpathDariHtml($html);
+        $wadah = $xpath->query("//div[contains(concat(' ', normalize-space(@class), ' '), ' kabar-bagikan ')]")->item(0);
+        $this->assertNotNull($wadah);
+
+        $xData = $wadah->attributes?->getNamedItem('x-data')?->nodeValue ?? '';
+        $this->assertSame(1, preg_match("/^bagikan\(JSON\.parse\('(.*)'\)\)$/", $xData, $cocokJs));
+        $dataBagikan = json_decode(
+            (string) json_decode('"'.$cocokJs[1].'"', true, 512, JSON_THROW_ON_ERROR),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+
+        $this->assertSame([
+            'judul' => 'Pembangunan Menara Masjid',
+            'teks' => 'Kabar Masjid Bukit Palma: Pembangunan Menara Masjid',
+            'url' => route('kabar.detail', $kabar),
+            'cadangan' => 'salin',
+        ], $dataBagikan);
+
+        $this->assertSame(1, preg_match('/<div\b[^>]*class="[^"]*\bkabar-bagikan\b[^"]*"[^>]*>(.*?)<\/div>/s', $html, $isiBagikan));
+        $this->assertMatchesRegularExpression(
+            '/<button\b(?=[^>]*type="button")(?=[^>]*class="[^"]*\bpil\b[^"]*")(?=[^>]*\bdata-bagikan\b)[^>]*>(?:\s|<!--.*?-->)*<svg\b[^>]*aria-hidden="true"[^>]*>.*?<\/svg>\s*Bagikan\s*<\/button>/s',
+            $isiBagikan[1],
+        );
+        $this->assertMatchesRegularExpression(
+            '/<span\b(?=[^>]*class="[^"]*\bkabar-bagikan-status\b[^"]*")(?=[^>]*role="status")(?=[^>]*x-text="status")[^>]*><\/span>/s',
+            $isiBagikan[1],
+        );
+    }
+
+    private function xpathDariHtml(string $html): DOMXPath
+    {
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+
+        return new DOMXPath($dom);
     }
 
     private function ambilNavPaginasi(string $html, string $label): string

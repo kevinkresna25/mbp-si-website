@@ -873,7 +873,7 @@ class KontenPublikTest extends TestCase
         $response->assertOk()
             ->assertSee('<title>Laporan Penyaluran Zakat — Masjid Bukit Palma</title>', false)
             ->assertSee('Laporan Penyaluran Zakat')
-            ->assertSee('24 November 2026')
+            ->assertSee('Selasa, 24 November 2026')
             ->assertSee('<p>Pengumuman', false)
             ->assertSee('href="https://example.com/resmi"', false)
             ->assertSee('rel="noopener noreferrer"', false)
@@ -882,7 +882,6 @@ class KontenPublikTest extends TestCase
             ->assertSee('alt=""', false)
             ->assertDontSee('alt="Laporan Penyaluran Zakat"', false)
             ->assertSee('loading="lazy"', false)
-            ->assertSee('max-h-[80vh]', false)
             ->assertDontSee('aspect-[4/3]', false)
             ->assertSee('href="https://drive.google.com/drive/folders/zakat123"', false)
             ->assertSee('tab baru')
@@ -893,11 +892,6 @@ class KontenPublikTest extends TestCase
             ->assertDontSee('<iframe', false)
             ->assertDontSee('style=', false)
             ->assertDontSee('alert(', false);
-
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote($kabar->urlGambar(), '/').'")[^>]*>\s*<img\b(?=[^>]*src="'.preg_quote($kabar->urlGambar(), '/').'")(?=[^>]*alt="")(?=[^>]*max-h-\[80vh\])[^>]*>/s',
-            $response->getContent(),
-        );
 
         $this->assertMatchesRegularExpression('/<div class="isi-tulisan[^"]*">(.*?)<\/div>/s', $response->getContent());
         preg_match('/<div class="isi-tulisan[^"]*">(.*?)<\/div>/s', $response->getContent(), $cocok);
