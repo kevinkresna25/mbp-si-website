@@ -301,6 +301,68 @@ new #[Title('Donatur')] class extends Component
     </div>
 
     <div class="donatur-susun">
+        <div class="donatur-kanan">
+            <div class="donatur-ringkas">
+                <nav class="donatur-periode" aria-label="Periode">
+                    <a
+                        href="{{ $this->tautan(['periode' => 'bulan', 'halaman' => 1]) }}"
+                        wire:navigate
+                        @if (! $this->semua) aria-current="true" @endif
+                    >Per bulan</a>
+                    <a
+                        href="{{ $this->tautan(['periode' => 'semua', 'halaman' => 1]) }}"
+                        wire:navigate
+                        @if ($this->semua) aria-current="true" @endif
+                    >Sepanjang masa</a>
+                </nav>
+
+                @if (! $this->semua)
+                    <nav class="donatur-bulan" aria-label="Pilih bulan">
+                        @if ($bulanSebelum !== null)
+                            <a
+                                class="donatur-panah"
+                                href="{{ $this->tautan(['bulan' => $bulanSebelum, 'halaman' => 1]) }}"
+                                wire:navigate
+                                aria-label="Bulan sebelumnya: {{ $this->labelBulan($bulanSebelum) }}"
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                    <path d="M15 6l-6 6 6 6" />
+                                </svg>
+                            </a>
+                        @else
+                            <span class="donatur-panah" aria-hidden="true"></span>
+                        @endif
+
+                        <p>{{ $labelPeriode }}</p>
+
+                        @if ($bulanSesudah !== null)
+                            <a
+                                class="donatur-panah"
+                                href="{{ $this->tautan(['bulan' => $bulanSesudah, 'halaman' => 1]) }}"
+                                wire:navigate
+                                aria-label="Bulan berikutnya: {{ $this->labelBulan($bulanSesudah) }}"
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                    <path d="M9 6l6 6-6 6" />
+                                </svg>
+                            </a>
+                        @else
+                            <span class="donatur-panah" aria-hidden="true"></span>
+                        @endif
+                    </nav>
+                @endif
+
+                <section class="donatur-total" aria-label="Ringkasan {{ $labelPeriode }}">
+                    <p class="donatur-rp">{{ Rupiah::format($ringkasan['total']) }}</p>
+                    @if ($ringkasan['donatur'] > 0)
+                        <p>dari {{ $ringkasan['donatur'] }} jamaah</p>
+                    @endif
+                </section>
+            </div>
+
+            <p class="donatur-catatan">Hanya sedekah lewat website yang dihitung.</p>
+        </div>
+
         <div class="donatur-kiri">
             <div class="donatur-pilih-wadah">
                 <div class="donatur-pilih" role="tablist" aria-label="Daftar donatur">
@@ -416,68 +478,6 @@ new #[Title('Donatur')] class extends Component
                     @endif
                 </section>
             @endforeach
-        </div>
-
-        <div class="donatur-kanan">
-            <div class="donatur-ringkas">
-                <nav class="donatur-periode" aria-label="Periode">
-                    <a
-                        href="{{ $this->tautan(['periode' => 'bulan', 'halaman' => 1]) }}"
-                        wire:navigate
-                        @if (! $this->semua) aria-current="true" @endif
-                    >Per bulan</a>
-                    <a
-                        href="{{ $this->tautan(['periode' => 'semua', 'halaman' => 1]) }}"
-                        wire:navigate
-                        @if ($this->semua) aria-current="true" @endif
-                    >Sepanjang masa</a>
-                </nav>
-
-                @if (! $this->semua)
-                    <nav class="donatur-bulan" aria-label="Pilih bulan">
-                        @if ($bulanSebelum !== null)
-                            <a
-                                class="donatur-panah"
-                                href="{{ $this->tautan(['bulan' => $bulanSebelum, 'halaman' => 1]) }}"
-                                wire:navigate
-                                aria-label="Bulan sebelumnya: {{ $this->labelBulan($bulanSebelum) }}"
-                            >
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-                                    <path d="M15 6l-6 6 6 6" />
-                                </svg>
-                            </a>
-                        @else
-                            <span class="donatur-panah" aria-hidden="true"></span>
-                        @endif
-
-                        <p>{{ $labelPeriode }}</p>
-
-                        @if ($bulanSesudah !== null)
-                            <a
-                                class="donatur-panah"
-                                href="{{ $this->tautan(['bulan' => $bulanSesudah, 'halaman' => 1]) }}"
-                                wire:navigate
-                                aria-label="Bulan berikutnya: {{ $this->labelBulan($bulanSesudah) }}"
-                            >
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-                                    <path d="M9 6l6 6-6 6" />
-                                </svg>
-                            </a>
-                        @else
-                            <span class="donatur-panah" aria-hidden="true"></span>
-                        @endif
-                    </nav>
-                @endif
-
-                <section class="donatur-total" aria-label="Ringkasan {{ $labelPeriode }}">
-                    <p class="donatur-rp">{{ Rupiah::format($ringkasan['total']) }}</p>
-                    @if ($ringkasan['donatur'] > 0)
-                        <p>dari {{ $ringkasan['donatur'] }} jamaah</p>
-                    @endif
-                </section>
-            </div>
-
-            <p class="donatur-catatan">Hanya sedekah lewat website yang dihitung.</p>
         </div>
     </div>
 </div>
