@@ -435,7 +435,7 @@ class KabarHalamanTest extends TestCase
             ),
         );
         $this->assertMatchesRegularExpression('/<b>10<\/b>\s*<span>Mei<\/span>/', $item2025[1]);
-        $this->assertStringNotContainsString('Mei 2025', $item2025[1]);
+        $this->assertDoesNotMatchRegularExpression('/<div\b[^>]*class="tgl"[^>]*>.*?2025.*?<\/div>/s', $item2025[1]);
 
         $this->assertSame(
             1,
@@ -497,7 +497,7 @@ class KabarHalamanTest extends TestCase
         );
 
         $this->assertMatchesRegularExpression('/<b>12<\/b>\s*<span>Mei<\/span>/', $htmlTahunIni);
-        $this->assertStringNotContainsString('Mei 2026', $htmlTahunIni);
+        $this->assertDoesNotMatchRegularExpression('/<div\b[^>]*class="tgl"[^>]*>.*?2026.*?<\/div>/s', $htmlTahunIni);
         $this->assertMatchesRegularExpression('/<h3>\s*Kajian Mei 2026\s*<\/h3>/', $htmlTahunIni);
 
         $htmlTingkatLain = Blade::render(
