@@ -65,6 +65,20 @@ class Kabar extends Model
     }
 
     /**
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function urutanSematan(Builder $query): void
+    {
+        $hariIni = now('Asia/Jakarta')->toDateString();
+
+        $query
+            ->orderByRaw('CASE WHEN sematkan_sampai IS NOT NULL AND sematkan_sampai >= ? THEN 0 ELSE 1 END', [$hariIni])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+    }
+
+    /**
      * Mengambil Kabar tampil untuk beranda: yang disematkan (sematkan_sampai >= hari ini) dulu, lalu terbaru.
      *
      * @return Collection<int, self>
@@ -75,13 +89,9 @@ class Kabar extends Model
             return collect();
         }
 
-        $hariIni = now('Asia/Jakarta')->toDateString();
-
         return static::query()
             ->tampil()
-            ->orderByRaw('CASE WHEN sematkan_sampai IS NOT NULL AND sematkan_sampai >= ? THEN 0 ELSE 1 END', [$hariIni])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
+            ->urutanSematan()
             ->limit($maks)
             ->get();
     }

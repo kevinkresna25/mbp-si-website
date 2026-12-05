@@ -30,9 +30,7 @@ new #[Title('Kabar')] class extends Component
     #[Computed]
     public function daftarKabar(): LengthAwarePaginator
     {
-        $query = Kabar::tampil()
-            ->orderByDesc('created_at')
-            ->orderByDesc('id');
+        $query = Kabar::tampil()->urutanSematan();
 
         $hasil = $query->paginate(10);
         if ($hasil->currentPage() > $hasil->lastPage()) {
@@ -41,6 +39,55 @@ new #[Title('Kabar')] class extends Component
         }
 
         return $hasil;
+    }
+
+    /**
+     * @return array{sorotan: ?Kabar, kelompok: list<array{tahun: ?int, kabar: list<Kabar>}>}
+     */
+    #[Computed]
+    public function susunan(): array
+    {
+        $paginator = $this->daftarKabar;
+        /** @var list<Kabar> $daftar */
+        $daftar = array_values($paginator->items());
+
+        $sorotan = null;
+        if ($paginator->currentPage() === 1 && $daftar !== [] && filled($daftar[0]->gambar)) {
+            $sorotan = array_shift($daftar);
+        }
+
+        $tahunAktif = now('Asia/Jakarta')->year;
+        $kelompok = [];
+
+        foreach ($daftar as $kabar) {
+            $tahunKabar = $kabar->created_at?->copy()->setTimezone('Asia/Jakarta')->year;
+
+            if ($tahunKabar !== null && $tahunKabar !== $tahunAktif) {
+                $tahunAktif = $tahunKabar;
+                $kelompok[] = [
+                    'tahun' => $tahunKabar,
+                    'kabar' => [$kabar],
+                ];
+
+                continue;
+            }
+
+            if ($kelompok === []) {
+                $kelompok[] = [
+                    'tahun' => null,
+                    'kabar' => [$kabar],
+                ];
+
+                continue;
+            }
+
+            $kelompok[array_key_last($kelompok)]['kabar'][] = $kabar;
+        }
+
+        return [
+            'sorotan' => $sorotan,
+            'kelompok' => $kelompok,
+        ];
     }
 
     public function formatTanggal(Kabar $kabar): string
