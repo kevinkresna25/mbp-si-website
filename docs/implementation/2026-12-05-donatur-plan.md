@@ -257,6 +257,7 @@ lingkaran nomor, warna emas/perak/perunggu, kata "peringkat", "juara", "top". **
 - Task N: SELESAI | commit <sha7> | `<perintah tes>` → <ringkasan tes> | <catatan singkat>
 - Task N: BLOCKED | <pertanyaan yang harus dijawab Claude/pemilik>
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
+- Task 1: BLOCKED | (1) Menghapus `PeriodeDonatur::Pekan` di Task 1 membuat `resources/views/pages/donatur.blade.php:109` (`PeriodeDonatur::Pekan->value`) galat fatal saat `DonaturTest` merender `/donors`, tetapi berkas itu di luar cakupan Task 1 (Task 3): pilih (A) izinkan hapus baris `Pekan` di `resources/views/pages/donatur.blade.php:109` pada Task 1, atau (B) tunda penghapusan `PeriodeDonatur::Pekan` ke Task 3? (2) Kriteria `git grep -n "Pekan" app resources tests` nihil cocok dengan 5 berkas Kegiatan (`KegiatanForm.php`, `JadwalKegiatan.php`, `JadwalKegiatanTest.php`, `KegiatanResourceTest.php`, `KontenPublikTest.php`): apakah kriterianya diganti menjadi `git grep -n "PeriodeDonatur::Pekan" app resources tests` nihil?
 
 ## Review
 
