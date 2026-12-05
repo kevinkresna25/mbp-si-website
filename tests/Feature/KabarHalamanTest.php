@@ -1226,6 +1226,173 @@ class KabarHalamanTest extends TestCase
         $this->assertSame(1, preg_match_all('/\.kabar\s*\{/', $css));
     }
 
+    public function test_meta_detail_berfoto(): void
+    {
+        $kabar = Kabar::factory()->create([
+            'judul' => 'Pameran Maket Masjid Baru',
+            'isi' => '<p>Pameran dibuka hari ini di serambi selatan. Jamaah dipersilakan hadir bersama keluarga.</p>',
+            'gambar' => 'kabar/pameran-og.webp',
+            'tampil' => true,
+        ]);
+
+        $urlGambar = $kabar->urlGambar();
+        $urlDetail = route('kabar.detail', $kabar);
+        $this->assertNotNull($urlGambar);
+        $this->assertStringStartsWith('http', $urlGambar);
+
+        $html = $this->get($urlDetail)
+            ->assertOk()
+            ->getContent();
+
+        $head = $this->ambilHead($html);
+        $this->assertStringNotContainsString('twitter:', $head);
+
+        $xpath = $this->xpathDariHtml($html);
+        $this->assertSame('Pameran Maket Masjid Baru', $this->nilaiMeta($xpath, 'property', 'og:title'));
+        $this->assertSame('Pameran dibuka hari ini di serambi selatan.', $this->nilaiMeta($xpath, 'property', 'og:description'));
+        $this->assertSame('Pameran dibuka hari ini di serambi selatan.', $this->nilaiMeta($xpath, 'name', 'description'));
+        $this->assertSame($urlGambar, $this->nilaiMeta($xpath, 'property', 'og:image'));
+        $this->assertSame($urlDetail, $this->nilaiMeta($xpath, 'property', 'og:url'));
+        $this->assertSame('article', $this->nilaiMeta($xpath, 'property', 'og:type'));
+        $this->assertSame('Masjid Bukit Palma', $this->nilaiMeta($xpath, 'property', 'og:site_name'));
+    }
+
+    public function test_meta_detail_tanpa_foto_memakai_logo(): void
+    {
+        $kabar = Kabar::factory()->create([
+            'judul' => 'Pengumuman Tanpa Foto',
+            'isi' => '<p>Kerja bakti dilaksanakan Ahad pagi.</p>',
+            'gambar' => null,
+            'tampil' => true,
+        ]);
+
+        $urlLogo = asset('images/logo-mbp.webp');
+        $this->assertStringStartsWith('http', $urlLogo);
+
+        $html = $this->get(route('kabar.detail', $kabar))
+            ->assertOk()
+            ->getContent();
+
+        $xpath = $this->xpathDariHtml($html);
+        $this->assertSame($urlLogo, $this->nilaiMeta($xpath, 'property', 'og:image'));
+    }
+
+    public function test_kalimat_pertama(): void
+    {
+        $kabarDuaKalimat = new Kabar(['isi' => '<p>Pameran dibuka hari ini. Datang ya.</p>']);
+        $this->assertSame('Pameran dibuka hari ini.', $kabarDuaKalimat->kalimatPertama());
+
+        $kabarTanya = new Kabar(['isi' => '<p>Apakah besok kajian? InsyaAllah pukul 05.30.</p>']);
+        $this->assertSame('Apakah besok kajian?', $kabarTanya->kalimatPertama());
+
+        $kabarSeru = new Kabar(['isi' => '<p>Alhamdulillah selesai! Mari bersyukur.</p>']);
+        $this->assertSame('Alhamdulillah selesai!', $kabarSeru->kalimatPertama());
+
+        $kabarTanpaTandaBaca = new Kabar(['isi' => '<p>Pengumuman kerja bakti pekan ini bersama seluruh warga</p>']);
+        $this->assertSame('Pengumuman kerja bakti pekan ini bersama seluruh warga', $kabarTanpaTandaBaca->kalimatPertama());
+
+        $isiPanjang = str_repeat('a', 220);
+        $kabarPanjang = new Kabar(['isi' => "<p>{$isiPanjang}</p>"]);
+        $potong = $kabarPanjang->kalimatPertama();
+        $this->assertSame(str_repeat('a', 199).'…', $potong);
+        $this->assertSame(200, mb_strlen($potong));
+
+        $kabarBlok = new Kabar(['isi' => '<h2>Judul</h2><p>Isi.</p>']);
+        $this->assertSame('Judul Isi.', $kabarBlok->teksPolos());
+        $this->assertSame('Judul Isi.', $kabarBlok->kalimatPertama());
+
+        $kabarEntitas = Kabar::factory()->create([
+            'judul' => 'Kajian Pekan Ini',
+            'isi' => '<p>Kajian <strong>Subuh</strong> &amp; <em>diskusi</em>. Hadir ya.</p>',
+            'gambar' => null,
+            'tampil' => true,
+        ]);
+        $this->assertSame('Kajian Subuh & diskusi.', $kabarEntitas->kalimatPertama());
+
+        $headEntitas = $this->ambilHead(
+            $this->get(route('kabar.detail', $kabarEntitas))
+                ->assertOk()
+                ->getContent(),
+        );
+        $this->assertStringContainsString('<meta property="og:description" content="Kajian Subuh &amp; diskusi.">', $headEntitas);
+        $this->assertStringContainsString('<meta name="description" content="Kajian Subuh &amp; diskusi.">', $headEntitas);
+
+        $this->assertSame('', (new Kabar(['isi' => '']))->kalimatPertama());
+        $this->assertSame('', (new Kabar(['isi' => null]))->kalimatPertama());
+
+        $kabarKosong = Kabar::factory()->create([
+            'judul' => 'Kabar Isi Kosong',
+            'isi' => '<p>   </p>',
+            'gambar' => null,
+            'tampil' => true,
+        ]);
+        $this->assertSame('', $kabarKosong->kalimatPertama());
+
+        $htmlKosong = $this->get(route('kabar.detail', $kabarKosong))
+            ->assertOk()
+            ->getContent();
+        $xpathKosong = $this->xpathDariHtml($htmlKosong);
+        $this->assertSame('Kabar terbaru dari Masjid Bukit Palma.', $this->nilaiMeta($xpathKosong, 'property', 'og:description'));
+        $this->assertSame('Kabar terbaru dari Masjid Bukit Palma.', $this->nilaiMeta($xpathKosong, 'name', 'description'));
+    }
+
+    public function test_meta_aman(): void
+    {
+        $kabar = Kabar::factory()->create([
+            'judul' => 'Ahad "Spesial" <b>&',
+            'isi' => '<p>"><script>alert(1)</script> Halo.</p>',
+            'gambar' => null,
+            'tampil' => true,
+        ]);
+
+        $html = $this->get(route('kabar.detail', $kabar))
+            ->assertOk()
+            ->getContent();
+
+        $head = $this->ambilHead($html);
+        $this->assertStringNotContainsString('<script>alert', $head);
+        $this->assertStringNotContainsString('"><', $head);
+        $this->assertStringContainsString(
+            '<meta property="og:title" content="Ahad &quot;Spesial&quot; &lt;b&gt;&amp;">',
+            $head,
+        );
+        $this->assertStringContainsString(
+            '<meta property="og:description" content="&quot;&gt; Halo.">',
+            $head,
+        );
+        $this->assertStringContainsString(
+            '<meta name="description" content="&quot;&gt; Halo.">',
+            $head,
+        );
+
+        foreach ([route('beranda'), route('kabar'), route('kegiatan')] as $urlLain) {
+            $htmlLain = $this->get($urlLain)
+                ->assertOk()
+                ->getContent();
+
+            $headLain = $this->ambilHead($htmlLain);
+            $this->assertStringNotContainsString('og:', $headLain, "Halaman {$urlLain} tidak boleh memuat meta og:.");
+            $this->assertStringNotContainsString('<meta name="description"', $headLain, "Halaman {$urlLain} tidak boleh memuat meta description.");
+        }
+    }
+
+    private function ambilHead(string $html): string
+    {
+        $cocok = [];
+        $this->assertSame(1, preg_match('/<head\b[^>]*>(.*?)<\/head>/is', $html, $cocok));
+
+        return $cocok[1];
+    }
+
+    private function nilaiMeta(DOMXPath $xpath, string $atribut, string $nama): ?string
+    {
+        $daftar = $xpath->query("//head/meta[@{$atribut}='{$nama}']");
+        $this->assertNotFalse($daftar);
+        $this->assertSame(1, $daftar->length, "Meta {$atribut}=\"{$nama}\" harus ada tepat satu.");
+
+        return $daftar->item(0)?->attributes?->getNamedItem('content')?->nodeValue;
+    }
+
     private function xpathDariHtml(string $html): DOMXPath
     {
         $dom = new DOMDocument;
