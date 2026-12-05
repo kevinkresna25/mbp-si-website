@@ -1,6 +1,6 @@
 # Grilling halaman Kabar (arah Atap Sujud)
 
-- **Status:** berjalan, ronde 1 (2026-12-05). Pemilik setuju Kabar dulu, cara mulai sama dengan Donatur, dan baris Hamba Allah tanpa jam
+- **Status:** selesai 2026-12-06, tabel akhir dikonfirmasi pemilik, dicatat sebagai **E21** di `2026-11-30-publik-dasbor-redesain-design.md`; prototipe acuan `kabar-v7.html`. Berikutnya: `autopilot` tahap Kabar. Riwayat: Pemilik setuju Kabar dulu, cara mulai sama dengan Donatur, dan baris Hamba Allah tanpa jam
   (bawaan dari laporan tahap Donatur, lihat "Keputusan bawaan").
 
 ## Keputusan bawaan
@@ -113,3 +113,11 @@ Pemilik: "yaa aku ikut saranmu deh" (semua saran Claude, 2026-12-05).
   tanpa foto pakai logo masjid (render ASC belum boleh di produksi). **Q15** pesan Bagikan "Kabar Masjid Bukit Palma: <judul>" + tautan.
   **Q16** baris "Kabar terbaru" Beranda ikut foto kecil kanan. **Q17** foto detail dibuka penuh layar di halaman yang sama, tombol Tutup
   besar. Tidak disarankan: tanda "Baru".
+- Pemilik: foto di baris "kok kecil", minta dicek di berbagai perangkat dan warna. **v7** (`kabar-v7.html`) dua varian, dicek di 360 terang,
+  430 gelap, 768 Maghrib, 1440 gelap (`.impeccable/review/kabar-v7/lembar-A.png`, `lembar-B.png`, `lembar-pc.png`): B foto kanan 4:3
+  lebih besar (104×78 HP, 160×120 tablet, 144×108 PC) menjepit judul jadi 4 baris di 360px; A (`?foto=lebar`) foto 16:9 selebar kolom
+  judul (maks 400px) di bawah judul, judul utuh 2 baris di semua lebar. Saran Claude: A.
+- Pemilik: gambar kabar 4 Des "agak gimana". Penyebab: `kabar-v7.html` terbuka di varian B; foto panorama (±2,2:1) dipotong jadi 4:3
+  kecil (bangunan terpotong kiri-kanan) dan judul terjepit 4 baris. Perbaikan v7: varian A jadi bawaan (`?foto=kanan` = B), foto baris
+  memakai **rasio asli** (panorama utuh), lebar kolom judul maks 400px, tinggi maks 280px (foto tegak dipotong tengah).
+  Perbandingan: `.impeccable/review/kabar-v7/banding-4des.png`.

@@ -110,10 +110,13 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik. Kuota AG habis
   2026-12-05 siang (reset ±2,5 jam): run berikutnya bisa ditolak 429.
-- **▶ Berikutnya:** grilling halaman publik berikutnya yang masih gaya lama: **Kabar** (`/news`, ditaut dari Beranda "Kabar terbaru",
-  konten paling sering berubah, berfoto), lalu Profil + Struktur, Galeri, Kontak. Urutan seperti Donatur (tiru `2026-12-05-donatur-grilling.md`):
-  fakta + 20 referensi Mobbin → ronde → prototipe (360px beberapa jam langit, terang + gelap, desktop 1440, dilihat sendiri dulu) → tabel
-  konfirmasi → baris **E21** → `autopilot`. Sesudah halaman publik satu per satu: tema Dasbor. Render ASC
+- **▶ Berikutnya:** `autopilot` tahap **Kabar** (`/news`, **E21** di spek redesain, grilling `2026-12-05-kabar-grilling.md` selesai
+  2026-12-06, prototipe acuan `.impeccable/mocks/decision/kabar-v7.html`; termasuk `x-paginasi` pola Donatur, Open Graph detail, Beranda
+  "Kabar terbaru", perapian Hamba Allah tanpa jam → review keamanan). Lalu grilling Profil + Struktur, Galeri, Kontak dengan urutan seperti
+  Donatur/Kabar: fakta + 20 referensi Mobbin → ronde → prototipe (dicek sendiri di 360/430/768/1440, terang, gelap, beberapa jam langit;
+  bandingkan dengan halaman yang sudah disetujui sebelum ditunjukkan) → tabel konfirmasi → baris E berikutnya → `autopilot`. Pelajaran
+  Kabar: pakai ulang pola halaman yang sudah disetujui (Beranda/Kegiatan/Donatur) sebelum membuat pola baru; PC selalu lebar 1200 sejajar
+  logo. Sesudah halaman publik satu per satu: tema Dasbor. Render ASC
   sebagai gambar Kampanye di produksi menunggu izin ASC/pengurus (**Butuh pemilik**).
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):
