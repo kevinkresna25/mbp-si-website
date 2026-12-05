@@ -478,6 +478,26 @@ class KeuanganPublikTest extends TestCase
         );
     }
 
+    public function test_bulan_tanpa_pemasukan_dan_pengeluaran(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $keuangan = app(Keuangan::class);
+
+        $keuangan->saldoAwal($this->dana('operasional')->id, $this->kasTunai()->id, 2_000_000, '2026-10-01', $bendahara);
+        $keuangan->tutupBuku(2026, 10, $bendahara);
+
+        $this->get('/finance')
+            ->assertOk()
+            ->assertSee('Rp2.000.000')
+            ->assertSee('Bulan ini <b>tetap</b>.', false)
+            ->assertSee('Tidak ada pengeluaran bulan ini.')
+            ->assertSee('Saldo dari catatan lama Rp2.000.000.')
+            ->assertDontSee('Bulan sebelumnya')
+            ->assertDontSee('Bulan berikutnya')
+            ->assertDontSee('bertambah')
+            ->assertDontSee('berkurang');
+    }
+
     public function test_navigasi_memuat_link_keuangan(): void
     {
         $beranda = $this->get('/');

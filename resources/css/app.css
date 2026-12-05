@@ -3191,9 +3191,8 @@ span.keuangan-panah {
 }
 
 .keuangan-bagian > p {
-    color: var(--color-redup);
-    font-size: 0.95rem;
-    margin-bottom: 8px;
+    font-size: 1.05rem;
+    padding-block: 12px;
 }
 
 .keuangan-bagian ul {
@@ -3317,8 +3316,8 @@ span.keuangan-panah {
 }
 
 .keuangan-bagian > .keuangan-tahun {
-    font: 700 0.95rem / 1.3 var(--font-judul);
-    color: var(--color-redup);
+    font: 700 1rem / 1.3 var(--font-judul);
+    padding-block: 0;
     margin-top: 16px;
     margin-bottom: 8px;
 }
@@ -3348,9 +3347,9 @@ span.keuangan-panah {
 }
 
 .keuangan-kotak a[aria-current] {
-    background: var(--color-aktif);
-    color: var(--color-aktif-teks);
-    border-color: var(--color-aktif);
+    background: var(--color-aksi);
+    color: var(--color-aksi-teks);
+    border-color: var(--color-aksi);
     font-weight: 800;
 }
 
