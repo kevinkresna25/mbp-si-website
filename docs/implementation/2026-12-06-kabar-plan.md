@@ -429,6 +429,8 @@ dibedakan dengan bobot/garis, bukan warna pudar; tanpa tanda "Baru", tanpa label
 
 - Task 1: SELESAI | commit d2cad61 | `sh scripts/vm-test.sh --filter "KabarHalamanTest|BerandaTest|KontenPublikTest"` → Tests: 43 passed (668 assertions) | merah dulu (f5a4779): urutan belum sematan & Property [$susunan] not found on component: [pages::kabar]; KontenPublikTest tidak terdampak
 - Task 2: SELESAI | commit 314648a | `sh scripts/vm-test.sh --filter "KabarHalamanTest|KontenPublikTest|PublicPagesTest|KontenContohSeederTest"` → Tests: 41 passed (876 assertions) | merah dulu (9a74893): cuplikan tampil, belum ada kabar-tahun, teks kosong lama, Unable to locate a class or view for component [kabar-baris]; implementasi 4219c6e; sesuaikan tests/Feature/KontenPublikTest.php:745-784; grep neutral-/max-w-3xl/cuplikan nihil & class="kabar" hanya beranda.blade.php
+- Task 3: SELESAI | commit fb80751 | `sh scripts/vm-test.sh --filter "KabarHalamanTest|BerandaTest|Kegiatan"` → Tests: 93 passed (1381 assertions) | merah dulu (63db755): Failed asserting that false is not false (bagian `/* Kabar */` belum ada di app.css); `/* Kabar */` di app.css:3740, `color-aktif` tetap 2, `.kabar {` tetap 1
+- Di luar cakupan terlihat: resources/css/app.css:949,1060 aturan hover .baris dan .sorotan Beranda tidak dibungkus @media (hover: hover) (tidak disentuh)
 
 ## Review
 
