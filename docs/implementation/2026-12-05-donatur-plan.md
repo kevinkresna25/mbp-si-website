@@ -1,7 +1,7 @@
 # Halaman Donatur (Atap Sujud): per bulan / sepanjang masa, pemilih bulan, tab, pagination — rencana
 
 - **Branch:** `donatur-e20` (dibuat Claude dari `main` `a18d8d7`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai 2026-12-05 (lihat Hasil)
 - **Keputusan sumber:** spek `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` baris **E20** (no. 1–13); riwayat grilling
   `docs/superpowers/specs/2026-12-05-donatur-grilling.md`. Prototipe yang disetujui pemilik: `.impeccable/mocks/decision/donatur-v2.html`
   (berkas lokal, gitignored, ada di working tree; baca dengan `Get-Content` untuk CSS dan markup; fungsi `halamanHtml()` = acuan struktur;
@@ -283,21 +283,26 @@ lingkaran nomor, warna emas/perak/perunggu, kata "peringkat", "juara", "top". **
   `x-on:click="sessionStorage.setItem('donatur-gulir', '{id panel}')"`; `<h2>` panel diberi `tabindex="-1"` dan `x-init="if (sessionStorage.
   getItem('donatur-gulir') === '{id panel}') { sessionStorage.removeItem('donatur-gulir'); $el.scrollIntoView({ block: 'start' });
   $el.focus({ preventScroll: true }) }"` (ganti `x-init` lama); `h2:focus-visible` tanpa kotak fokus aneh tidak perlu diubah. Tidak ada tes PHP
-  untuk perilaku klien; tes yang ada memeriksa atribut lama disesuaikan (cari `scrollIntoView` di `tests/`). | status: terbuka
+  untuk perilaku klien; tes yang ada memeriksa atribut lama disesuaikan (cari `scrollIntoView` di `tests/`). | status: selesai (`38f56cb`)
 - R3 (Penting, review spek Claude): pindah tab di klien saat URL memuat `halaman` membuat tab asal tetap di halaman N sementara URL sudah
   tanpa `halaman` (kembali ke tab itu = "Halaman N dari M" palsu) → di `resources/js/tab-halaman.js` `pilih()`: bila salah satu parameter di
   `hapus` ada di `window.location.search`, jangan ganti panel di klien; panggil `window.Livewire.navigate(urlBaru)` (fallback
   `window.location.assign(urlBaru)` bila `Livewire.navigate` tidak ada) lalu `return`. Tanpa parameter itu perilaku tetap (tanpa server).
-  Kegiatan (`hapus` kosong) tidak terpengaruh. Tes JS baru di `resources/js/tab-halaman.test.js` untuk kedua cabang. | status: terbuka
+  Kegiatan (`hapus` kosong) tidak terpengaruh. Tes JS baru di `resources/js/tab-halaman.test.js` untuk kedua cabang. | status: selesai (`7fb2fbb`)
 - R4 (Penting, review keamanan/spek Claude): parameter URL berbentuk larik (`?halaman[]=1`, `?tab[]=x`, `?periode[]=x`) belum dites; properti
   bertipe bisa memicu galat 500 → tambah tes di `tests/Feature/DonaturTest.php` (status 200 dan jatuh ke bawaan: halaman 1, tab Terbaru, Per
   bulan) seperti tes `bulan[]` yang ada; bila merah, perbaiki di komponen (mis. properti tanpa tipe ketat + normalisasi di computed) tanpa
-  mengubah perilaku lain. | status: terbuka
+  mengubah perilaku lain. | status: selesai (`a9ba6cf`)
 - R5 (Penting, review spek Claude, aksesibilitas): urutan DOM = daftar dulu baru periode/bulan/ringkasan, sedangkan tampilan HP sebaliknya
   (pembaca layar dan Tab papan ketik tidak sesuai urutan E20 no. 2) → di `donatur.blade.php` pindahkan `<div class="donatur-kanan">` ke
   **sebelum** `<div class="donatur-kiri">`; di `resources/css/app.css` sesuaikan: <1080px `order` tetap ringkas 1, kiri 2, catatan 3; ≥1080px
-  kiri `grid-column: 1; grid-row: 1`, kanan `grid-column: 2; grid-row: 1` (menempel seperti sekarang). Tampilan tidak berubah. | status: terbuka
+  kiri `grid-column: 1; grid-row: 1`, kanan `grid-column: 2; grid-row: 1` (menempel seperti sekarang). Tampilan tidak berubah. | status: selesai (`14c819a`)
 - R6 (Kecil, review standar Claude, "satu cara per hal"): CSS `.donatur-bulan`, `.donatur-panah` (termasuk `span` tak terlihat dan hover),
   `.donatur-rp`, `.donatur-judul h1`, `.donatur-kosong` menyalin nilai `keuangan-*` → hapus salinan dan tambahkan selector `donatur-*` ke
   aturan Keuangan yang sama (daftar selector), kecuali nilai yang memang beda (nama bulan 1.1rem <360px tetap). `PeriodeDonatur::label()`
-  tidak dipakai lagi → hapus beserta asersinya di `DonaturTest`. Tampilan tidak berubah. | status: terbuka
+  tidak dipakai lagi → hapus beserta asersinya di `DonaturTest`. Tampilan tidak berubah. | status: selesai (`02a52d8`)
+- R7 (Kecil, reviewer AG R2): akses `sessionStorage` tanpa `try` → dibungkus `try { … } catch (e) {}` | status: selesai (`ca55169`, tes `23c2eba`, dikerjakan Claude)
+- Dibiarkan (review standar/keamanan Claude): garis bawah periode (keputusan pemilik E20 no. 3, dicatat di `DESIGN.md`); daftar Terbesar/Paling rutin
+  dimuat penuh lalu dipotong per halaman (cukup untuk ukuran data sekarang; tambah cache/batas bila donatur ribuan); metode pembantu publik di
+  komponen (tanpa eksposur data, review keamanan); nama `bagian` di `tab-halaman.js`; baris Hamba Allah di Terbaru tetap memuat jam dan nominal
+  (perilaku lama, dicatat untuk pemilik).
