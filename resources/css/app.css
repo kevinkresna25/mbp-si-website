@@ -1169,11 +1169,11 @@
     color: var(--pita-redup);
 }
 
-.donatur ul {
+.bagian.donatur ul {
     padding: 0;
 }
 
-.donatur li {
+.bagian.donatur li {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
@@ -1184,12 +1184,12 @@
     list-style: none;
 }
 
-.donatur li span:first-child {
+.bagian.donatur li span:first-child {
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.donatur li .angka {
+.bagian.donatur li .angka {
     flex: none;
     font-weight: 700;
 }
@@ -1226,7 +1226,7 @@
         border-top: 0;
     }
 
-    .donatur {
+    .bagian.donatur {
         order: 4;
     }
 }
