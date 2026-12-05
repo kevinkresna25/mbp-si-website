@@ -114,6 +114,19 @@ export default function tabHalaman({
 
         pilih(bagian, { fokus = false, gulir = false } = {}) {
             const tujuan = normalisasiBagian(bagian, sah, bawaan);
+            const urlBaru = urlDenganBagian(window.location, tujuan, { param, sah, bawaan, hapus });
+            const params = new URLSearchParams(window.location?.search ?? '');
+
+            if (Array.isArray(hapus) && hapus.some((kunci) => params.has(kunci))) {
+                if (typeof window.Livewire?.navigate === 'function') {
+                    window.Livewire.navigate(urlBaru);
+                } else {
+                    window.location?.assign?.(urlBaru);
+                }
+
+                return;
+            }
+
             this.bagian = tujuan;
 
             for (const tab of this.$el?.querySelectorAll?.('[role="tab"]') ?? []) {
@@ -124,7 +137,6 @@ export default function tabHalaman({
 
             this.terapkanLebar(Boolean(this.media?.matches));
 
-            const urlBaru = urlDenganBagian(window.location, tujuan, { param, sah, bawaan, hapus });
             window.history?.replaceState?.(window.history?.state ?? null, '', urlBaru);
 
             if (fokus) {
