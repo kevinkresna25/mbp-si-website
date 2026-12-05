@@ -725,7 +725,7 @@ class DonaturTest extends TestCase
             );
         }
 
-        $xInitTerbaru = "if (sessionStorage.getItem('donatur-gulir') === 'panel-terbaru') { sessionStorage.removeItem('donatur-gulir'); \$el.scrollIntoView({ block: 'start' }); \$el.focus({ preventScroll: true }) }";
+        $xInitTerbaru = "try { if (sessionStorage.getItem('donatur-gulir') === 'panel-terbaru') { sessionStorage.removeItem('donatur-gulir'); \$el.scrollIntoView({ block: 'start' }); \$el.focus({ preventScroll: true }) } } catch (e) {}";
         $xKlikTerbaru = "try { sessionStorage.setItem('donatur-gulir', 'panel-terbaru') } catch (e) {}";
 
         $halaman1 = $this->get('/donors')->assertOk();
@@ -748,7 +748,7 @@ class DonaturTest extends TestCase
         $h2Terbesar = $this->buatXpath($this->isiPanel($halaman1->getContent(), 'panel-terbesar'))->query('//h2')->item(0);
         $this->assertSame('-1', $h2Terbesar?->attributes?->getNamedItem('tabindex')?->nodeValue);
         $this->assertSame(
-            "if (sessionStorage.getItem('donatur-gulir') === 'panel-terbesar') { sessionStorage.removeItem('donatur-gulir'); \$el.scrollIntoView({ block: 'start' }); \$el.focus({ preventScroll: true }) }",
+            "try { if (sessionStorage.getItem('donatur-gulir') === 'panel-terbesar') { sessionStorage.removeItem('donatur-gulir'); \$el.scrollIntoView({ block: 'start' }); \$el.focus({ preventScroll: true }) } } catch (e) {}",
             $h2Terbesar?->attributes?->getNamedItem('x-init')?->nodeValue,
         );
 
