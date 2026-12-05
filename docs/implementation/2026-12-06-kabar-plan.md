@@ -431,6 +431,7 @@ dibedakan dengan bobot/garis, bukan warna pudar; tanpa tanda "Baru", tanpa label
 - Task 2: SELESAI | commit 314648a | `sh scripts/vm-test.sh --filter "KabarHalamanTest|KontenPublikTest|PublicPagesTest|KontenContohSeederTest"` → Tests: 41 passed (876 assertions) | merah dulu (9a74893): cuplikan tampil, belum ada kabar-tahun, teks kosong lama, Unable to locate a class or view for component [kabar-baris]; implementasi 4219c6e; sesuaikan tests/Feature/KontenPublikTest.php:745-784; grep neutral-/max-w-3xl/cuplikan nihil & class="kabar" hanya beranda.blade.php
 - Task 3: SELESAI | commit fb80751 | `sh scripts/vm-test.sh --filter "KabarHalamanTest|BerandaTest|Kegiatan"` → Tests: 93 passed (1381 assertions) | merah dulu (63db755): Failed asserting that false is not false (bagian `/* Kabar */` belum ada di app.css); `/* Kabar */` di app.css:3740, `color-aktif` tetap 2, `.kabar {` tetap 1
 - Di luar cakupan terlihat: resources/css/app.css:949,1060 aturan hover .baris dan .sorotan Beranda tidak dibungkus @media (hover: hover) (tidak disentuh)
+- Task 4: SELESAI | commit c15ebde | `sh scripts/vm-test.sh --filter "KabarHalamanTest|KontenPublikTest|RelawanPublikTest"` → Tests: 29 passed (757 assertions) | merah dulu (d8bda12): 3 failed karena tombol Sebelumnya lama masih tampil di halaman 1 (`Not to contain: Sebelumnya`); sesuaikan tests/Feature/KontenPublikTest.php:323-358,797-832; RelawanPublikTest tidak perlu diubah; grep neutral-/aria-disabled/rounded-lg pada resources/views/components/paginasi.blade.php nihil
 
 ## Review
 
