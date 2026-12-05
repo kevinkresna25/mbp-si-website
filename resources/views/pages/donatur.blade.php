@@ -405,7 +405,7 @@ new #[Title('Donatur')] class extends Component
                 >
                     <h2
                         tabindex="-1"
-                        x-init="if (sessionStorage.getItem('donatur-gulir') === 'panel-{{ $idTab }}') { sessionStorage.removeItem('donatur-gulir'); $el.scrollIntoView({ block: 'start' }); $el.focus({ preventScroll: true }) }"
+                        x-init="try { if (sessionStorage.getItem('donatur-gulir') === 'panel-{{ $idTab }}') { sessionStorage.removeItem('donatur-gulir'); $el.scrollIntoView({ block: 'start' }); $el.focus({ preventScroll: true }) } } catch (e) {}"
                     >{{ $judulPanel }}</h2>
 
                     @if ($panel['baris'] === [])
@@ -448,7 +448,7 @@ new #[Title('Donatur')] class extends Component
                                     class="donatur-hal-seb"
                                     href="{{ $this->tautan(['tab' => $idTab, 'halaman' => $panel['halaman'] - 1]) }}"
                                     wire:navigate
-                                    x-on:click="sessionStorage.setItem('donatur-gulir', 'panel-{{ $idTab }}')"
+                                    x-on:click="try { sessionStorage.setItem('donatur-gulir', 'panel-{{ $idTab }}') } catch (e) {}"
                                 >
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                                         <path d="M15 6l-6 6 6 6" />
@@ -464,7 +464,7 @@ new #[Title('Donatur')] class extends Component
                                     class="donatur-hal-ses"
                                     href="{{ $this->tautan(['tab' => $idTab, 'halaman' => $panel['halaman'] + 1]) }}"
                                     wire:navigate
-                                    x-on:click="sessionStorage.setItem('donatur-gulir', 'panel-{{ $idTab }}')"
+                                    x-on:click="try { sessionStorage.setItem('donatur-gulir', 'panel-{{ $idTab }}') } catch (e) {}"
                                 >
                                     Berikutnya
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
