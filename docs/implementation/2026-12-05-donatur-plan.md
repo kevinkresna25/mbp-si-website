@@ -272,4 +272,27 @@ lingkaran nomor, warna emas/perak/perunggu, kata "peringkat", "juara", "top". **
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
-- R1 (Penting): Aturan Beranda `.donatur li span:first-child { min-width: 0; overflow-wrap: anywhere; }` (`resources/css/app.css:1187`, spesifisitas `(0,2,2)`) ikut cocok ke pembungkus `<div class="donatur">` di `/donors` (`resources/views/pages/donatur.blade.php:298`) dan mengalahkan `.donatur-no` (`:3602`, `(0,1,0)`) serta `.donatur-nama` (`:3614`, `(0,1,0)`). Akibatnya `min-width: 32px` pada `.donatur-no` tertimpa menjadi `0` (kotak nomor 32px gagal; di tab Terbesar/Paling rutin lebar kolom nomor menyusut sesuai digit dan menjadi `0px` pada baris Hamba Allah sehingga kolom nama antarbaris tidak sejajar), `overflow-wrap: break-word` pada `.donatur-nama` di tab Terbaru tertimpa menjadi `anywhere`, dan `.donatur li` (`:1176`) membocorkan `justify-content: space-between` serta `font-size: 0.9rem` → batasi selektor Beranda di `resources/css/app.css:1172-1195` (dan `:1229`) menjadi `.bagian.donatur` (Beranda memakai `<section class="bagian donatur">` di `resources/views/pages/beranda.blade.php:429` sehingga tampilan Beranda tetap sama) agar tidak ada aturan Beranda yang bocor ke `/donors` | status: terbuka
+- R1 (Penting): Aturan Beranda `.donatur li span:first-child { min-width: 0; overflow-wrap: anywhere; }` (`resources/css/app.css:1187`, spesifisitas `(0,2,2)`) ikut cocok ke pembungkus `<div class="donatur">` di `/donors` (`resources/views/pages/donatur.blade.php:298`) dan mengalahkan `.donatur-no` (`:3602`, `(0,1,0)`) serta `.donatur-nama` (`:3614`, `(0,1,0)`). Akibatnya `min-width: 32px` pada `.donatur-no` tertimpa menjadi `0` (kotak nomor 32px gagal; di tab Terbesar/Paling rutin lebar kolom nomor menyusut sesuai digit dan menjadi `0px` pada baris Hamba Allah sehingga kolom nama antarbaris tidak sejajar), `overflow-wrap: break-word` pada `.donatur-nama` di tab Terbaru tertimpa menjadi `anywhere`, dan `.donatur li` (`:1176`) membocorkan `justify-content: space-between` serta `font-size: 0.9rem` → batasi selektor Beranda di `resources/css/app.css:1172-1195` (dan `:1229`) menjadi `.bagian.donatur` (Beranda memakai `<section class="bagian donatur">` di `resources/views/pages/beranda.blade.php:429` sehingga tampilan Beranda tetap sama) agar tidak ada aturan Beranda yang bocor ke `/donors` | status: selesai (`503b405`)
+- R2 (Penting, review spek Claude): gulir ke judul daftar hanya saat `halaman > 1`, juga saat memuat langsung `?halaman=2`, dan tidak saat
+  kembali ke halaman 1 lewat "Sebelumnya"; fokus tidak pindah → di `resources/views/pages/donatur.blade.php`: tiap tautan pagination diberi
+  `x-on:click="sessionStorage.setItem('donatur-gulir', '{id panel}')"`; `<h2>` panel diberi `tabindex="-1"` dan `x-init="if (sessionStorage.
+  getItem('donatur-gulir') === '{id panel}') { sessionStorage.removeItem('donatur-gulir'); $el.scrollIntoView({ block: 'start' });
+  $el.focus({ preventScroll: true }) }"` (ganti `x-init` lama); `h2:focus-visible` tanpa kotak fokus aneh tidak perlu diubah. Tidak ada tes PHP
+  untuk perilaku klien; tes yang ada memeriksa atribut lama disesuaikan (cari `scrollIntoView` di `tests/`). | status: terbuka
+- R3 (Penting, review spek Claude): pindah tab di klien saat URL memuat `halaman` membuat tab asal tetap di halaman N sementara URL sudah
+  tanpa `halaman` (kembali ke tab itu = "Halaman N dari M" palsu) → di `resources/js/tab-halaman.js` `pilih()`: bila salah satu parameter di
+  `hapus` ada di `window.location.search`, jangan ganti panel di klien; panggil `window.Livewire.navigate(urlBaru)` (fallback
+  `window.location.assign(urlBaru)` bila `Livewire.navigate` tidak ada) lalu `return`. Tanpa parameter itu perilaku tetap (tanpa server).
+  Kegiatan (`hapus` kosong) tidak terpengaruh. Tes JS baru di `resources/js/tab-halaman.test.js` untuk kedua cabang. | status: terbuka
+- R4 (Penting, review keamanan/spek Claude): parameter URL berbentuk larik (`?halaman[]=1`, `?tab[]=x`, `?periode[]=x`) belum dites; properti
+  bertipe bisa memicu galat 500 → tambah tes di `tests/Feature/DonaturTest.php` (status 200 dan jatuh ke bawaan: halaman 1, tab Terbaru, Per
+  bulan) seperti tes `bulan[]` yang ada; bila merah, perbaiki di komponen (mis. properti tanpa tipe ketat + normalisasi di computed) tanpa
+  mengubah perilaku lain. | status: terbuka
+- R5 (Penting, review spek Claude, aksesibilitas): urutan DOM = daftar dulu baru periode/bulan/ringkasan, sedangkan tampilan HP sebaliknya
+  (pembaca layar dan Tab papan ketik tidak sesuai urutan E20 no. 2) → di `donatur.blade.php` pindahkan `<div class="donatur-kanan">` ke
+  **sebelum** `<div class="donatur-kiri">`; di `resources/css/app.css` sesuaikan: <1080px `order` tetap ringkas 1, kiri 2, catatan 3; ≥1080px
+  kiri `grid-column: 1; grid-row: 1`, kanan `grid-column: 2; grid-row: 1` (menempel seperti sekarang). Tampilan tidak berubah. | status: terbuka
+- R6 (Kecil, review standar Claude, "satu cara per hal"): CSS `.donatur-bulan`, `.donatur-panah` (termasuk `span` tak terlihat dan hover),
+  `.donatur-rp`, `.donatur-judul h1`, `.donatur-kosong` menyalin nilai `keuangan-*` → hapus salinan dan tambahkan selector `donatur-*` ke
+  aturan Keuangan yang sama (daftar selector), kecuali nilai yang memang beda (nama bulan 1.1rem <360px tetap). `PeriodeDonatur::label()`
+  tidak dipakai lagi → hapus beserta asersinya di `DonaturTest`. Tampilan tidak berubah. | status: terbuka
