@@ -154,3 +154,6 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
 - 2026-12-04 halaman Donasi E18 (`2f68298`, tanpa migrasi): image `mbp-website:pre-donasi` (= `c4ebec2`), cadangan
   `~/backups/mbp-db-pre-donasi-20261204-072024.sql.gz` dan `~/backups/mbp-storage-pre-donasi-20261204-072024.tar.gz`. Rollback cukup
   image. Verifikasi tambahan: `/donate`, `/donors` → 200, `/donate` tanpa kata "QRIS".
+- 2026-12-05 halaman Keuangan E19 (`a38fa31`, tanpa migrasi): image `mbp-website:pre-keuangan` (= `2f68298`), cadangan
+  `~/backups/mbp-db-pre-keuangan-20261205-003148.sql.gz` dan `~/backups/mbp-storage-pre-keuangan-20261205-003148.tar.gz`. Rollback cukup image.
+  Image `pre-sorot-beranda` sudah dihapus. Verifikasi tambahan: `/finance`, `/finance?bulan=2026-09`, `/finance?bulan=abc` → 200.

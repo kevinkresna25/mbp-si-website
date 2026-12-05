@@ -1,7 +1,7 @@
 # Halaman Keuangan (Atap Sujud): ringkasan sederhana, Dipakai untuk, rincian per Dana, pilihan tahun dan bulan — rencana
 
 - **Branch:** `keuangan-atap-sujud` (dibuat Claude dari `main` `cc4e4b0`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai 2026-12-05, merge lokal `a38fa31`, deploy uji (lihat Hasil)
 - **Keputusan sumber:** spek `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` baris **E19** (no. 1–13); riwayat grilling
   `docs/superpowers/specs/2026-12-04-keuangan-grilling.md`. Prototipe yang disetujui pemilik: `.impeccable/mocks/decision/keuangan-v3.html`
   (berkas lokal, gitignored, ada di working tree; baca dengan `Get-Content` untuk CSS dan markup; fungsi `danaBaris()` dan `halaman()` =
@@ -221,3 +221,21 @@ tanpa garis tebal di satu sisi kotak. **Pengecualian disengaja:** angka rupiah d
 
 <!-- Diisi reviewer AG (temuan Penting) atau Claude; status diubah Claude. Satu butir per temuan:
 - R1 (<Penting|Kecil>): <masalah> → <perbaikan yang diminta> | status: terbuka|selesai (<sha7>) -->
+
+- R1 (Penting, review standar Claude): kotak terpilih memakai `--color-aktif` (DESIGN.md: jangan di permukaan baru; salah di rencana) →
+  `--color-aksi`/`--color-aksi-teks` seperti pilihan hari Jadwal | status: selesai (`9e6b3cc`, dikerjakan Claude)
+- R2 (Kecil, review spek): label "Tahun"/"Bulan di tahun …" dan teks kosong Dipakai untuk redup 0.95rem, prototipe 1rem/1.05rem warna teks; tes
+  "tetap" dan tanpa panah di bulan tunggal belum ada | status: selesai (`9e6b3cc`)
+- R3 (Kecil, review standar): duplikasi kecil (pencarian indeks di `bulanSebelum`/`bulanSesudah`, pembanding urut terbesar 3×, larik `catat`
+  di tes); `KeuanganContohSeederTest:105` masih `assertDontSee` teks kosong lama | status: dibiarkan (selera, tanpa dampak perilaku)
+
+## Hasil
+
+- AG Task 1–3 disetujui reviewer AG; Claude: R1–R2 + tes `test_bulan_tanpa_pemasukan_dan_pengeluaran`, `DESIGN.md` (bagian Laporan Keuangan,
+  pengecualian tabular rupiah Keuangan). Review keamanan (agen, diff `main...keuangan-atap-sujud`): tanpa temuan; `$bulanKunci` publik
+  (sudah ada sebelumnya) divalidasi ulang lewat `periodeTerpilih` di setiap baca.
+- Suite VM `9e6b3cc`: PHP 1017 lulus (14071 asersi) + JS + Pint bersih. Merge ff `a38fa31`.
+- Deploy uji `a38fa31` (2026-12-05), image `mbp-website:pre-keuangan` (= `2f68298`), cadangan
+  `~/backups/mbp-{db,storage}-pre-keuangan-20261205-003148.*`, tanpa migrasi. Verifikasi: rute utama 200, `/finance?bulan=2026-09|abc` 200, aset
+  https 200, log bersih; tangkapan `.impeccable/review/keuangan-live/` (HP 360 dan desktop 1440 mode gelap) sesuai prototipe.
+- Belum teruji di peramban nyata: mode terang di deploy uji (dicek di prototipe), pembaca layar pada `<details>`.

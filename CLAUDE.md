@@ -88,34 +88,31 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi (2026-12-04):** kode terakhir di `main` = `2f68298` (sesudahnya hanya catatan `docs:`). Halaman publik yang sudah Atap Sujud: Beranda (E13–E15), Jadwal Sholat (E16),
-  Kegiatan (E17), Donasi (E18: cerita Kampanye + pita tiga angka, `Kampanye::jumlahJamaah` per Kampanye juga di Beranda, halaman
-  publik tidak menyebut cara bayar/QRIS). Semua tujuan bilah bawah kini Atap Sujud. Halaman publik lain (Keuangan, Profil, Kabar,
-  Galeri, Kontak, Struktur, Donatur) baru ikut token; Dasbor (Filament) belum diubah.
+- **Posisi (2026-12-05):** kode terakhir di `main` = `a38fa31`. Halaman publik yang sudah Atap Sujud: Beranda (E13–E15), Jadwal Sholat (E16),
+  Kegiatan (E17), Donasi (E18), Keuangan (E19: ringkasan + Dipakai untuk + rincian per Dana di `<details>`, kotak tahun/bulan, saldo ikut
+  bulan terpilih). Halaman publik lain (Profil, Kabar, Galeri, Kontak, Struktur, Donatur) baru ikut token; Dasbor (Filament) belum diubah.
   `DESIGN.md` = Atap Sujud; uji tampilan `?jam=HH:MM`, `?hari=0-6`, `?demo=N`. Rincian per tahap (SHA, berkas, keputusan):
   `docs/implementation/status-history.md`; temuan tertunda Kegiatan di Hasil rencana `2026-12-03-kegiatan-plan.md`.
 - **Perapian kecil tertunda:** rencana `2026-11-30-*`; R1–R4 `2026-11-27-papan-sedekah-v2-plan.md`; navigasi publik diulang di 5
   tempat (kop, bilah, Lainnya, penutup, pintasan Beranda); warna langit di JS (review standar redesain 1); temuan kecil Donasi di Hasil `2026-12-04-donasi-plan.md`; kasus khusus "Ahad" di
   `JadwalKegiatan::namaHari` dan `kegiatan-detail.blade.php` kini berlebih; `/impeccable doctor` melaporkan surface brief Beranda
   yang menunjuk nama file lama (⚡) dan sidecar `.impeccable/design.json` lebih tua dari `DESIGN.md`.
-- **Deploy uji:** `2f68298` di `https://masjid.thelol.me` (2026-12-04; redesain 1 sampai Donasi E18, tanpa migrasi) + data contoh
+- **Deploy uji:** `a38fa31` di `https://masjid.thelol.me` (2026-12-05; redesain 1 sampai Keuangan E19, tanpa migrasi) + data contoh
   `KeuanganContohSeeder`, `DonasiContohSeeder`, `KontenContohSeeder`, `SedekahQrisContohSeeder`, `RelawanContohSeeder` (+ gambar
   Kampanye/Kabar dan Sholat Jumat contoh di luar seeder, lihat `vm-deploy`); `.env` deploy
   uji berisi `QRIS_SIMULASI=true` dan `QRIS_GERBANG=statis`; Setting `qris.statis` = QRIS poster Pembangunan. Login Google jalan (OAuth
   client milik pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user; redirect URI tetap `/auth/google/callback`).
-- **Rollback terbaru:** image `mbp-website:pre-donasi` (= `c4ebec2`), `mbp-website:pre-hari-ahad` (= `a163a44`), `mbp-website:pre-warna-sedekah` (= `9435971`), `mbp-website:pre-kegiatan` (= `5b5c467`), `mbp-website:pre-review-ui` (= `10809fe`), `mbp-website:pre-sorot-beranda` (= `d207e3f`), `mbp-website:pre-jadwal-sholat` (= `fb3c5a9`) atau
+- **Rollback terbaru:** image `mbp-website:pre-keuangan` (= `2f68298`), `mbp-website:pre-donasi` (= `c4ebec2`), `mbp-website:pre-hari-ahad` (= `a163a44`), `mbp-website:pre-warna-sedekah` (= `9435971`), `mbp-website:pre-kegiatan` (= `5b5c467`), `mbp-website:pre-review-ui` (= `10809fe`), `mbp-website:pre-jadwal-sholat` (= `fb3c5a9`) atau
   `mbp-website:pre-redesain-1-beranda` (= `96c94e7`, sebelum redesain); tanpa migrasi, cukup image. Cadangan
   `~/backups/mbp-*-pre-redesain-1-beranda-20261202-124837.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik.
-- **▶ Berikutnya:** `autopilot` tahap **Keuangan** (`/finance`): grilling selesai 2026-12-05 dan disetujui pemilik, keputusan = baris **E19** di
-  `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` (riwayat di `2026-12-04-keuangan-grilling.md`), prototipe acuan
-  `.impeccable/mocks/decision/keuangan-v3.html` (gitignored, hanya di mesin pemilik). Rencana `docs/implementation/2026-12-05-keuangan-plan.md`;
-  Keuangan = area review keamanan (`LaporanBulanan`, data laporan publik); Tutup Buku hanya disebut di Keuangan (`DESIGN.md`). Sesudahnya grilling
-  Donatur (`/donors`, ditaut dari Donasi dan Beranda, masih `neutral-*`). Usulan ronde 1 Donatur yang sudah disetujui pemilik untuk dibawa
-  (2026-12-04, jamaah sepuh tidak sadar tombol pengubah daftar): tanpa tombol fitur tambahan; terbuka langsung satu daftar "bulan ini" terbaru;
-  satu baris 3 tab berkata jelas ("Terbaru", "Terbesar", "Paling rutin"); periode bukan deret tombol (mis. tautan "Lihat sepanjang masa");
-  judul daftar menyebut isi ("Sedekah terbesar bulan ini"). Sesudah halaman publik satu per satu: tema Dasbor. Render ASC
+- **▶ Berikutnya:** grilling halaman **Donatur** (`/donors`, ditaut dari Donasi dan Beranda, masih `neutral-*`). Usulan ronde 1 yang sudah
+  disetujui pemilik untuk dibawa (2026-12-04, jamaah sepuh tidak sadar tombol pengubah daftar): tanpa tombol fitur tambahan; terbuka langsung
+  satu daftar "bulan ini" terbaru; satu baris 3 tab berkata jelas ("Terbaru", "Terbesar", "Paling rutin"); periode bukan deret tombol
+  (mis. tautan "Lihat sepanjang masa"); judul daftar menyebut isi ("Sedekah terbesar bulan ini"). Urutan seperti Keuangan: fakta + ronde 1 di
+  `docs/superpowers/specs/<tanggal>-donatur-grilling.md` (referensi Mobbin) → tabel konfirmasi → baris **E20** → prototipe (360px beberapa jam
+  langit, terang + gelap, desktop 1440, dilihat sendiri dulu) → `autopilot`. Donatur = data donasi publik (area review keamanan). Sesudah halaman publik satu per satu: tema Dasbor. Render ASC
   sebagai gambar Kampanye di produksi menunggu izin ASC/pengurus (**Butuh pemilik**).
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):

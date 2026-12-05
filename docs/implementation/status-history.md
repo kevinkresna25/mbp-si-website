@@ -402,3 +402,12 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
 - AG Task 1–3; Claude menyesuaikan `DasborTransferTest`, isian progres Kampanye lain mode gelap → gading, `DESIGN.md`. Review
   keamanan tanpa temuan.
 - Suite VM `2f68298`: PHP 1014 lulus + Pint. Deploy uji `2f68298`, image `mbp-website:pre-donasi` (= `c4ebec2`), tanpa migrasi.
+
+## 2026-12-05 — Halaman Keuangan Atap Sujud (E19)
+
+- Grilling Keuangan ronde 1–2 lalu prototipe v1→v3 atas masukan pemilik (terlalu banyak angka, tanpa ajakan bersedekah, layout laptop
+  seperti halaman lain, laporan bertahun-tahun). `/finance`: "Uang masjid di akhir bulan" + bertambah/berkurang/tetap + Masuk/Keluar;
+  "Dipakai untuk" (semua pengeluaran, terbesar dulu); "Uang per dana" dengan `<details>` "Lihat rincian", Dana pertama yang bergerak terbuka;
+  "Laporan bulan lain" (kotak tahun bila >1 tahun + nama bulan). Saldo per Dana kini ikut bulan terpilih. Grafik hijau dan tabel dihapus.
+- AG Task 1–3; Claude: token kotak terpilih `aksi`, label/teks kosong tidak redup, tes bulan "tetap", `DESIGN.md`. Review keamanan tanpa temuan.
+- Suite VM `9e6b3cc`: PHP 1017 lulus + JS + Pint. Deploy uji `a38fa31`, image `mbp-website:pre-keuangan` (= `2f68298`), tanpa migrasi.
