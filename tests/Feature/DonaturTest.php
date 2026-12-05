@@ -19,9 +19,9 @@ use App\Support\Qris\SedekahQrisLayanan;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use DOMDocument;
+use DOMNode;
 use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class DonaturTest extends TestCase
@@ -537,27 +537,38 @@ class DonaturTest extends TestCase
 
     public function test_halaman_donatur(): void
     {
+        Carbon::setTestNow('2026-12-05 15:00:00');
+
         $response = $this->get('/donors');
 
         $response->assertOk()
-            ->assertSee('<title>Donatur Masjid Bukit Palma — Masjid Bukit Palma</title>', false)
-            ->assertSee('Donatur Masjid Bukit Palma')
+            ->assertSee('<title>Donatur — Masjid Bukit Palma</title>', false)
+            ->assertSee('<h1>Donatur</h1>', false)
+            ->assertSee('Per bulan')
+            ->assertSee('Sepanjang masa')
+            ->assertSee('Desember 2026')
             ->assertSee('Terbaru')
             ->assertSee('Terbesar')
-            ->assertSee('Paling Rutin')
-            ->assertDontSee('Pekan ini')
-            ->assertSee('Bulan ini')
-            ->assertSee('Sepanjang masa')
-            ->assertSee('Rp0 dari 0 donatur · November 2026')
-            ->assertSee('Belum ada sedekah pada periode ini.')
+            ->assertSee('Paling rutin')
+            ->assertSee('Sedekah terbaru Desember 2026')
+            ->assertSee('Belum ada sedekah lewat website.')
+            ->assertSee('Rp0')
             ->assertSee('Hanya sedekah lewat website yang dihitung.')
             ->assertSee('role="tablist"', false)
+            ->assertSee('x-data="tabHalaman(', false)
+            ->assertDontSee('Sedekah sekarang')
+            ->assertDontSee('Pekan ini')
+            ->assertDontSee('neutral-', false)
+            ->assertDontSee('Lihat sepanjang masa')
+            ->assertDontSee('dari 0 jamaah')
             ->assertDontSee('Perunggu')
             ->assertDontSee('Perak')
             ->assertDontSee('Emas')
             ->assertDontSee('Berlian')
             ->assertDontSee('Istiqomah')
             ->assertDontSee('Perlombaan')
+            ->assertDontSee('Peringkat')
+            ->assertDontSee('Juara')
             ->assertDontSee('Terajin')
             ->assertDontSee('Posisi Anda')
             ->assertDontSee('Papan Sedekah')
@@ -568,11 +579,6 @@ class DonaturTest extends TestCase
             ->assertDontSee('<polyline', false)
             ->assertDontSee('Sedekah lewat QRIS')
             ->assertDontSee('QRIS');
-
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('donasi'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Sedekah sekarang\s*<\/a>/',
-            $response->getContent(),
-        );
 
         $this->assertDoesNotMatchRegularExpression('/[\x{1F300}-\x{1FAFF}]/u', $response->getContent());
 
@@ -588,29 +594,331 @@ class DonaturTest extends TestCase
             ->assertSee('href="'.route('donatur').'"', false);
     }
 
-    public function test_ringkasan_tampil(): void
+    public function test_ringkasan_per_bulan_dan_semua(): void
     {
-        Carbon::setTestNow('2026-11-26 10:00:00');
+        Carbon::setTestNow('2026-12-05 15:00:00');
 
-        $jamaahA = User::factory()->create(['name' => 'Jamaah Pertama']);
-        $jamaahB = User::factory()->create(['name' => 'Jamaah Kedua']);
-        $jamaahC = User::factory()->create(['name' => 'Jamaah Rahasia']);
+        $jamaahA = User::factory()->create(['name' => 'Jamaah Desember']);
+        $jamaahRahasia = User::factory()->create(['name' => 'Jamaah Rahasia Desember']);
+        $jamaahNov = User::factory()->create(['name' => 'Jamaah November']);
 
-        $this->buatLunas($jamaahA, 10_000, CarbonImmutable::create(2026, 11, 24, 9, 0, 0, 'Asia/Jakarta'));
-        $this->buatLunas($jamaahB, 20_000, CarbonImmutable::create(2026, 11, 10, 9, 0, 0, 'Asia/Jakarta'));
-        $this->buatLunas($jamaahC, 5_000, CarbonImmutable::create(2026, 11, 25, 9, 0, 0, 'Asia/Jakarta'), true);
+        $this->buatLunas($jamaahA, 200_000, CarbonImmutable::create(2026, 12, 3, 9, 0, 0, 'Asia/Jakarta'));
+        $this->buatLunas($jamaahRahasia, 150_000, CarbonImmutable::create(2026, 12, 4, 10, 0, 0, 'Asia/Jakarta'), true);
+        $this->buatLunas($jamaahNov, 1_000_000, CarbonImmutable::create(2026, 11, 20, 8, 0, 0, 'Asia/Jakarta'));
 
-        $this->get(route('donatur'))
+        $this->get('/donors')
             ->assertOk()
-            ->assertSee('Rp35.000 dari 3 donatur · November 2026');
+            ->assertSee('Desember 2026')
+            ->assertSee('Rp350.000')
+            ->assertSee('dari 2 jamaah')
+            ->assertSee('aria-label="Ringkasan Desember 2026"', false)
+            ->assertDontSee('Jamaah Rahasia Desember');
 
-        $this->get(route('donatur', ['periode' => 'pekan']))
+        $this->get('/donors?bulan=2026-11')
             ->assertOk()
-            ->assertSee('Rp35.000 dari 3 donatur · November 2026');
+            ->assertSee('November 2026')
+            ->assertSee('Rp1.000.000')
+            ->assertSee('dari 1 jamaah')
+            ->assertSee('Sedekah terbaru November 2026');
 
-        $this->get(route('donatur', ['periode' => 'semua']))
+        $semua = $this->get('/donors?periode=semua')->assertOk();
+        $semua
+            ->assertSee('Rp1.350.000')
+            ->assertSee('dari 3 jamaah')
+            ->assertSee('Sedekah terbesar sepanjang masa')
+            ->assertSee('Paling rutin sepanjang masa')
+            ->assertDontSee('data-pilih="terbaru"', false)
+            ->assertDontSee('id="panel-terbaru"', false)
+            ->assertDontSee('aria-label="Pilih bulan"', false)
+            ->assertDontSee('Jamaah Rahasia Desember');
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*aria-current="true")[^>]*>\s*Sepanjang masa\s*<\/a>/s',
+            $semua->getContent(),
+        );
+    }
+
+    public function test_pemilih_bulan(): void
+    {
+        Carbon::setTestNow('2026-12-05 15:00:00');
+
+        $jamaah = User::factory()->create(['name' => 'Jamaah Pemilih Bulan']);
+        $this->buatLunas($jamaah, 50_000, CarbonImmutable::create(2025, 10, 15, 10, 0, 0, 'Asia/Jakarta'));
+        $this->buatLunas($jamaah, 100_000, CarbonImmutable::create(2026, 12, 2, 10, 0, 0, 'Asia/Jakarta'));
+
+        $desember = $this->get('/donors')->assertOk();
+        $desember
+            ->assertSee('Desember 2026')
+            ->assertDontSee('Bulan berikutnya');
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*class="donatur-panah")(?=[^>]*href="[^"]*bulan=2026-11")(?=[^>]*wire:navigate)(?=[^>]*aria-label="Bulan sebelumnya: November 2026")[^>]*>/s',
+            $desember->getContent(),
+        );
+
+        $oktober = $this->get('/donors?bulan=2025-10')->assertOk();
+        $oktober
+            ->assertSee('Oktober 2025')
+            ->assertDontSee('Bulan sebelumnya');
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*class="donatur-panah")(?=[^>]*href="[^"]*bulan=2025-11")(?=[^>]*wire:navigate)(?=[^>]*aria-label="Bulan berikutnya: November 2025")[^>]*>/s',
+            $oktober->getContent(),
+        );
+
+        $februari = $this->get('/donors?bulan=2026-02')->assertOk();
+        $februari
+            ->assertSee('Februari 2026')
+            ->assertSee('Belum ada sedekah lewat website bulan ini.')
+            ->assertSee('Rp0')
+            ->assertDontSee('dari 0 jamaah')
+            ->assertSee('aria-label="Bulan sebelumnya: Januari 2026"', false)
+            ->assertSee('aria-label="Bulan berikutnya: Maret 2026"', false);
+
+        foreach (['2025-09', '2027-01', 'bukan', '2026-13'] as $bulanTidakSah) {
+            $this->get('/donors?bulan='.urlencode($bulanTidakSah))
+                ->assertOk()
+                ->assertSee('Desember 2026')
+                ->assertSee('Rp100.000');
+        }
+
+        $this->get('/donors?bulan[]=2026-11')
             ->assertOk()
-            ->assertSee('Rp35.000 dari 3 donatur · sepanjang masa');
+            ->assertSee('Desember 2026')
+            ->assertSee('Rp100.000');
+    }
+
+    public function test_periode_pekan_jatuh_ke_bulan(): void
+    {
+        Carbon::setTestNow('2026-12-05 15:00:00');
+
+        $jamaahDes = User::factory()->create(['name' => 'Jamaah Bulan Ini']);
+        $jamaahOkt = User::factory()->create(['name' => 'Jamaah Oktober']);
+
+        $this->buatLunas($jamaahDes, 75_000, CarbonImmutable::create(2026, 12, 4, 9, 0, 0, 'Asia/Jakarta'));
+        $this->buatLunas($jamaahOkt, 500_000, CarbonImmutable::create(2026, 10, 10, 9, 0, 0, 'Asia/Jakarta'));
+
+        $response = $this->get('/donors?periode=pekan')->assertOk();
+
+        $response
+            ->assertSee('Desember 2026')
+            ->assertSee('data-pilih="terbaru"', false)
+            ->assertSee('Terbaru')
+            ->assertSee('Jamaah Bulan Ini')
+            ->assertDontSee('Jamaah Oktober');
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*aria-current="true")[^>]*>\s*Per bulan\s*<\/a>/s',
+            $response->getContent(),
+        );
+    }
+
+    public function test_pagination(): void
+    {
+        Carbon::setTestNow('2026-12-05 15:00:00');
+
+        $jamaah = User::factory()->create(['name' => 'Jamaah Paginasi']);
+
+        for ($i = 1; $i <= 45; $i++) {
+            $this->buatLunas(
+                $jamaah,
+                $i * 1_000,
+                CarbonImmutable::create(2026, 12, 1, 8, 0, 0, 'Asia/Jakarta')->addHours($i),
+            );
+        }
+
+        $halaman1 = $this->get('/donors')->assertOk();
+        $panel1 = $this->isiPanel($halaman1->getContent(), 'panel-terbaru');
+
+        $this->assertStringContainsString('Halaman 1 dari 3', $panel1);
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*class="donatur-hal-ses")(?=[^>]*href="[^"]*halaman=2")(?=[^>]*wire:navigate)[^>]*>.*?Berikutnya.*?<\/a>/s',
+            $panel1,
+        );
+        $this->assertDoesNotMatchRegularExpression('/<a\b[^>]*class="donatur-hal-seb"[^>]*>/s', $panel1);
+        $this->assertStringNotContainsString('x-init=', $panel1);
+
+        $xpath1 = $this->buatXpath($panel1);
+        $this->assertSame(20, $xpath1->query('//ul/li')->length);
+
+        $halaman3 = $this->get('/donors?halaman=3')->assertOk();
+        $panel3 = $this->isiPanel($halaman3->getContent(), 'panel-terbaru');
+
+        $this->assertStringContainsString('Halaman 3 dari 3', $panel3);
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*class="donatur-hal-seb")(?=[^>]*href="[^"]*halaman=2")(?=[^>]*wire:navigate)[^>]*>.*?Sebelumnya.*?<\/a>/s',
+            $panel3,
+        );
+        $this->assertDoesNotMatchRegularExpression('/<a\b[^>]*class="donatur-hal-ses"[^>]*>/s', $panel3);
+
+        $xpath3 = $this->buatXpath($panel3);
+        $this->assertSame(
+            "\$el.scrollIntoView({ block: 'start' })",
+            $xpath3->query('//h2')->item(0)?->attributes?->getNamedItem('x-init')?->nodeValue,
+        );
+        $this->assertSame(5, $xpath3->query('//ul/li')->length);
+        $this->assertStringContainsString('Rp5.000', $panel3);
+        $this->assertStringContainsString('Rp1.000', $panel3);
+
+        $halaman2 = $this->get('/donors?halaman=2')->assertOk();
+        $panel2 = $this->isiPanel($halaman2->getContent(), 'panel-terbaru');
+        $xpath2 = $this->buatXpath($panel2);
+        $this->assertSame(route('donatur'), $xpath2->query('//a[contains(@class, "donatur-hal-seb")]')->item(0)?->attributes?->getNamedItem('href')?->nodeValue);
+        $this->assertSame(route('donatur', ['halaman' => 3]), $xpath2->query('//a[contains(@class, "donatur-hal-ses")]')->item(0)?->attributes?->getNamedItem('href')?->nodeValue);
+
+        $halaman9 = $this->get('/donors?halaman=9')->assertOk();
+        $panel9 = $this->isiPanel($halaman9->getContent(), 'panel-terbaru');
+        $this->assertStringContainsString('Halaman 3 dari 3', $panel9);
+        $this->assertSame(5, $this->buatXpath($panel9)->query('//ul/li')->length);
+
+        foreach (['0', 'abc'] as $tidakSah) {
+            $panelBawaan = $this->isiPanel($this->get('/donors?halaman='.$tidakSah)->assertOk()->getContent(), 'panel-terbaru');
+            $this->assertStringContainsString('Halaman 1 dari 3', $panelBawaan);
+            $this->assertSame(20, $this->buatXpath($panelBawaan)->query('//ul/li')->length);
+        }
+
+        // 15 sedekah saja: hanya 1 halaman sehingga pagination tidak tampil.
+        SedekahQris::query()->delete();
+        for ($i = 1; $i <= 15; $i++) {
+            $this->buatLunas(
+                $jamaah,
+                $i * 1_000,
+                CarbonImmutable::create(2026, 12, 1, 8, 0, 0, 'Asia/Jakarta')->addHours($i),
+            );
+        }
+
+        $satuHalaman = $this->get('/donors')->assertOk();
+        $satuHalaman->assertDontSee('Halaman 1 dari');
+        $this->assertSame(15, $this->buatXpath($this->isiPanel($satuHalaman->getContent(), 'panel-terbaru'))->query('//ul/li')->length);
+    }
+
+    public function test_urutan_berlanjut_dan_hamba_allah_di_halaman_terakhir(): void
+    {
+        Carbon::setTestNow('2026-12-05 15:00:00');
+
+        for ($i = 1; $i <= 21; $i++) {
+            $jamaah = User::factory()->create(['name' => sprintf('Donatur Urut %02d', $i)]);
+            $this->buatLunas(
+                $jamaah,
+                (22 - $i) * 10_000,
+                CarbonImmutable::create(2026, 12, 1, 8, 0, 0, 'Asia/Jakarta')->addHours($i),
+            );
+        }
+
+        $pemilikRahasia = User::factory()->create(['name' => 'Nama Rahasia Tidak Boleh Tampil']);
+        $this->buatLunas($pemilikRahasia, 40_000, CarbonImmutable::create(2026, 12, 4, 10, 0, 0, 'Asia/Jakarta'), true);
+        $this->buatLunas($pemilikRahasia, 60_000, CarbonImmutable::create(2026, 12, 4, 11, 0, 0, 'Asia/Jakarta'), true);
+
+        $halaman1 = $this->get('/donors?tab=terbesar')->assertOk();
+        $halaman1->assertDontSee('Nama Rahasia Tidak Boleh Tampil');
+        $panel1 = $this->isiPanel($halaman1->getContent(), 'panel-terbesar');
+        $xpath1 = $this->buatXpath($panel1);
+
+        $baris1 = $xpath1->query('//ol/li');
+        $this->assertSame(20, $baris1->length);
+        $this->assertStringNotContainsString('Hamba Allah', $panel1);
+        $this->assertSame('1', trim($xpath1->query('//ol/li[1]//span[contains(@class, "donatur-no")]')->item(0)->textContent));
+        $this->assertSame('20', trim($xpath1->query('//ol/li[20]//span[contains(@class, "donatur-no")]')->item(0)->textContent));
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*class="donatur-hal-ses")(?=[^>]*href="[^"]*(?:tab=terbesar[^"]*halaman=2|halaman=2[^"]*tab=terbesar)")(?=[^>]*wire:navigate)[^>]*>/s',
+            $panel1,
+        );
+
+        $halaman2 = $this->get('/donors?tab=terbesar&halaman=2')->assertOk();
+        $halaman2->assertDontSee('Nama Rahasia Tidak Boleh Tampil');
+        $panel2 = $this->isiPanel($halaman2->getContent(), 'panel-terbesar');
+        $xpath2 = $this->buatXpath($panel2);
+
+        $baris2 = $xpath2->query('//ol/li');
+        $this->assertSame(2, $baris2->length);
+        $this->assertSame('21', trim($xpath2->query('//ol/li[1]//span[contains(@class, "donatur-no")]')->item(0)->textContent));
+        $this->assertStringContainsString('Donatur Urut 21', $baris2->item(0)->textContent);
+
+        $barisHa = $xpath2->query('//ol/li[contains(@class, "donatur-ha")]');
+        $this->assertSame(1, $barisHa->length);
+        $this->assertStringContainsString('Hamba Allah', $barisHa->item(0)->textContent);
+        $this->assertStringContainsString('2 sedekah', $barisHa->item(0)->textContent);
+        $this->assertStringContainsString('Rp100.000', $barisHa->item(0)->textContent);
+
+        // Nama asli pemilik sedekah Hamba Allah tidak bocor di tab lain atau halaman lain.
+        $this->get('/donors')->assertOk()->assertDontSee('Nama Rahasia Tidak Boleh Tampil');
+        $this->get('/donors?halaman=2')->assertOk()->assertDontSee('Nama Rahasia Tidak Boleh Tampil');
+        $this->get('/donors?tab=rutin')->assertOk()->assertDontSee('Nama Rahasia Tidak Boleh Tampil');
+        $this->get('/donors?tab=rutin&halaman=2')->assertOk()->assertDontSee('Nama Rahasia Tidak Boleh Tampil');
+        $this->get('/donors?periode=semua')->assertOk()->assertDontSee('Nama Rahasia Tidak Boleh Tampil');
+    }
+
+    public function test_urutan_berbagi_lintas_halaman(): void
+    {
+        Carbon::setTestNow('2026-12-05 15:00:00');
+
+        for ($i = 1; $i <= 22; $i++) {
+            $jamaah = User::factory()->create(['name' => sprintf('Donatur Seri %02d', $i)]);
+            $nominal = $i === 21 ? 30_000 : (23 - $i) * 10_000;
+            $this->buatLunas(
+                $jamaah,
+                $nominal,
+                CarbonImmutable::create(2026, 12, 1, 8, 0, 0, 'Asia/Jakarta')->addHours($i),
+            );
+        }
+
+        $panel1 = $this->isiPanel($this->get('/donors?tab=terbesar')->assertOk()->getContent(), 'panel-terbesar');
+        $xpath1 = $this->buatXpath($panel1);
+        $this->assertSame('20', trim($xpath1->query('//ol/li[20]//span[contains(@class, "donatur-no")]')->item(0)->textContent));
+
+        $panel2 = $this->isiPanel($this->get('/donors?tab=terbesar&halaman=2')->assertOk()->getContent(), 'panel-terbesar');
+        $xpath2 = $this->buatXpath($panel2);
+        $this->assertSame('20', trim($xpath2->query('//ol/li[1]//span[contains(@class, "donatur-no")]')->item(0)->textContent));
+        $this->assertSame('22', trim($xpath2->query('//ol/li[2]//span[contains(@class, "donatur-no")]')->item(0)->textContent));
+    }
+
+    public function test_waktu_terbaru(): void
+    {
+        Carbon::setTestNow('2026-12-05 15:00:00');
+
+        $jamaah = User::factory()->create(['name' => 'Jamaah Waktu']);
+        $this->buatLunas($jamaah, 10_000, CarbonImmutable::create(2026, 12, 5, 14, 5, 0, 'Asia/Jakarta'));
+        $this->buatLunas($jamaah, 20_000, CarbonImmutable::create(2026, 12, 4, 9, 12, 0, 'Asia/Jakarta'));
+        $this->buatLunas($jamaah, 30_000, CarbonImmutable::create(2026, 12, 3, 9, 12, 0, 'Asia/Jakarta'));
+
+        $panel = $this->isiPanel($this->get('/donors')->assertOk()->getContent(), 'panel-terbaru');
+
+        $this->assertStringContainsString('Hari ini, 14:05', $panel);
+        $this->assertStringContainsString('Kemarin, 09:12', $panel);
+        $this->assertStringContainsString('3 Des, 09:12', $panel);
+        $this->assertStringNotContainsString('3 Des 2026, 09:12', $panel);
+
+        SedekahQris::query()->delete();
+        Carbon::setTestNow('2026-01-02 10:00:00');
+        $this->buatLunas($jamaah, 40_000, CarbonImmutable::create(2025, 12, 28, 20, 30, 0, 'Asia/Jakarta'));
+
+        $panelTahunLalu = $this->isiPanel($this->get('/donors?bulan=2025-12')->assertOk()->getContent(), 'panel-terbaru');
+        $this->assertStringContainsString('28 Des 2025, 20:30', $panelTahunLalu);
+    }
+
+    public function test_tab_awal_dari_url(): void
+    {
+        Carbon::setTestNow('2026-12-05 15:00:00');
+
+        $htmlRutin = $this->get('/donors?tab=rutin')->assertOk()->getContent();
+        $xpathRutin = $this->buatXpath($htmlRutin);
+
+        $this->assertSame('true', $xpathRutin->query("//*[@id='tab-rutin']")->item(0)?->attributes?->getNamedItem('aria-selected')?->nodeValue);
+        $this->assertSame('0', $xpathRutin->query("//*[@id='tab-rutin']")->item(0)?->attributes?->getNamedItem('tabindex')?->nodeValue);
+        $this->assertSame('false', $xpathRutin->query("//*[@id='tab-terbaru']")->item(0)?->attributes?->getNamedItem('aria-selected')?->nodeValue);
+        $this->assertSame('-1', $xpathRutin->query("//*[@id='tab-terbaru']")->item(0)?->attributes?->getNamedItem('tabindex')?->nodeValue);
+        $this->assertNull($xpathRutin->query("//*[@id='panel-rutin']")->item(0)?->attributes?->getNamedItem('hidden'));
+        $this->assertSame('until-found', $xpathRutin->query("//*[@id='panel-terbaru']")->item(0)?->attributes?->getNamedItem('hidden')?->nodeValue);
+        $this->assertSame('until-found', $xpathRutin->query("//*[@id='panel-terbesar']")->item(0)?->attributes?->getNamedItem('hidden')?->nodeValue);
+
+        $htmlSemua = $this->get('/donors?tab=terbaru&periode=semua')->assertOk()->getContent();
+        $xpathSemua = $this->buatXpath($htmlSemua);
+
+        $this->assertSame(0, $xpathSemua->query("//*[@id='tab-terbaru']")->length);
+        $this->assertSame(0, $xpathSemua->query("//*[@id='panel-terbaru']")->length);
+        $this->assertSame('true', $xpathSemua->query("//*[@id='tab-terbesar']")->item(0)?->attributes?->getNamedItem('aria-selected')?->nodeValue);
+        $this->assertNull($xpathSemua->query("//*[@id='panel-terbesar']")->item(0)?->attributes?->getNamedItem('hidden'));
+        $this->assertSame('until-found', $xpathSemua->query("//*[@id='panel-rutin']")->item(0)?->attributes?->getNamedItem('hidden')?->nodeValue);
     }
 
     public function test_halaman_donatur_tab_dan_periode(): void
@@ -624,7 +932,7 @@ class DonaturTest extends TestCase
         $bulanLalu = User::factory()->create(['name' => 'Jamaah Oktober Saja']);
         $rahasia = User::factory()->create(['name' => 'Jamaah Tersembunyi']);
 
-        // Pertama: 3 kali di November (Rp30.000), terakhir 30 Nov 2026 14.05.
+        // Pertama: 3 kali di November (Rp30.000), terakhir 30 Nov 2026 14:05.
         $this->buatLunas($pertama, 10_000, CarbonImmutable::create(2026, 11, 2, 9, 0, 0, 'Asia/Jakarta'));
         $this->buatLunas($pertama, 10_000, CarbonImmutable::create(2026, 11, 10, 9, 0, 0, 'Asia/Jakarta'));
         $this->buatLunas($pertama, 10_000, CarbonImmutable::create(2026, 11, 30, 14, 5, 0, 'Asia/Jakarta'));
@@ -646,7 +954,7 @@ class DonaturTest extends TestCase
         // Disembunyikan di bulan ini.
         $this->buatLunas($rahasia, 15_000, CarbonImmutable::create(2026, 11, 30, 8, 0, 0, 'Asia/Jakarta'), true);
 
-        // Tab bawaan = Terbaru: hanya panel Terbaru yang dirender, Hamba Allah tampil per baris tanpa ringkasan Hamba Allah.
+        // Semua panel Per bulan dirender untuk pindah tab di klien; panel tidak aktif bertanda hidden="until-found".
         $halamanTerbaru = $this->get(route('donatur'))->assertOk();
         $htmlTerbaru = $halamanTerbaru->getContent();
 
@@ -654,96 +962,62 @@ class DonaturTest extends TestCase
             ->assertSee('id="tab-terbaru"', false)
             ->assertSee('id="tab-terbesar"', false)
             ->assertSee('id="tab-rutin"', false)
-            ->assertSee('30 Nov 2026, 14:05')
+            ->assertSee('Hari ini, 14:05')
             ->assertSee('Hamba Allah')
-            ->assertDontSee('Hamba Allah: 1 sedekah')
             ->assertDontSee('Jamaah Oktober Saja')
             ->assertDontSee('Jamaah Tersembunyi')
-            ->assertDontSee('id="panel-terbesar"', false)
-            ->assertDontSee('id="panel-rutin"', false)
             ->assertDontSee('sm:grid-cols-3', false)
             ->assertDontSee('<ol start="4"', false);
 
         $panelTerbaru = $this->isiPanel($htmlTerbaru, 'panel-terbaru');
         $this->assertStringContainsString('Jamaah Peringkat Satu', $panelTerbaru);
         $this->assertStringContainsString('Rp10.000', $panelTerbaru);
-        $this->assertStringContainsString('30 Nov 2026, 14:05', $panelTerbaru);
+        $this->assertStringContainsString('Hari ini, 14:05', $panelTerbaru);
         $this->assertStringContainsString('Hamba Allah', $panelTerbaru);
+        $this->assertStringNotContainsString('1 sedekah', $panelTerbaru);
 
-        // Tab Terbesar: hanya panel Terbesar + baris Hamba Allah tanpa akhiran periode.
-        $halamanTerbesar = $this->get(route('donatur', ['tab' => 'terbesar']))->assertOk();
-        $htmlTerbesar = $halamanTerbesar->getContent();
-
-        $halamanTerbesar
-            ->assertDontSee('id="panel-terbaru"', false)
-            ->assertDontSee('id="panel-rutin"', false)
-            ->assertSee('Hamba Allah: 1 sedekah, Rp15.000')
-            ->assertDontSee('Hamba Allah: 1 sedekah, Rp15.000 bulan ini')
-            ->assertDontSee('Jamaah Tersembunyi');
-
-        $panelTerbesar = $this->isiPanel($htmlTerbesar, 'panel-terbesar');
+        $panelTerbesar = $this->isiPanel($htmlTerbaru, 'panel-terbesar');
         $this->assertStringContainsString('Jamaah Peringkat Dua', $panelTerbesar);
         $this->assertStringContainsString('Rp120.000', $panelTerbesar);
         $this->assertStringContainsString('Rp75.000', $panelTerbesar);
         $this->assertStringContainsString('Rp30.000', $panelTerbesar);
         $this->assertStringContainsString('Rp25.000', $panelTerbesar);
+        $this->assertStringContainsString('1 sedekah', $panelTerbesar);
+        $this->assertStringContainsString('Rp15.000', $panelTerbesar);
 
-        // Tab Paling Rutin: hanya panel Paling Rutin + urutan seri + baris Hamba Allah tanpa akhiran periode.
-        $halamanRutin = $this->get(route('donatur', ['tab' => 'rutin']))->assertOk();
-        $htmlRutin = $halamanRutin->getContent();
-
-        $halamanRutin
-            ->assertDontSee('id="panel-terbaru"', false)
-            ->assertDontSee('id="panel-terbesar"', false)
-            ->assertSee('Hamba Allah: 1 sedekah, Rp15.000')
-            ->assertDontSee('Hamba Allah: 1 sedekah, Rp15.000 bulan ini');
-
-        $panelRutin = $this->isiPanel($htmlRutin, 'panel-rutin');
+        $panelRutin = $this->isiPanel($htmlTerbaru, 'panel-rutin');
         $this->assertStringContainsString('Jamaah Peringkat Satu', $panelRutin);
         $this->assertStringContainsString('3 kali', $panelRutin);
         $this->assertStringContainsString('2 kali', $panelRutin);
         $this->assertStringContainsString('1 kali', $panelRutin);
-        $this->assertStringContainsString('4.', $panelRutin);
-
-        // Periode pekan sudah dihapus dan jatuh ke bawaan (bulan).
-        $halamanPekan = $this->get(route('donatur', ['tab' => 'terbesar', 'periode' => 'pekan']))->assertOk();
-        $halamanPekan
-            ->assertSee('Rp265.000 dari 5 donatur · November 2026')
-            ->assertSee('Jamaah Peringkat Dua')
-            ->assertDontSee('Jamaah Oktober Saja');
+        $this->assertStringContainsString('1 sedekah', $panelRutin);
+        $xpathRutin = $this->buatXpath($panelRutin);
+        $nomorRutin = array_map(
+            static fn (DOMNode $node): string => trim($node->textContent),
+            iterator_to_array($xpathRutin->query('//ol/li[not(contains(@class, "donatur-ha"))]//span[contains(@class, "donatur-no")]')),
+        );
+        $this->assertSame(['1', '2', '2', '4'], $nomorRutin);
 
         // Periode sepanjang masa menyertakan Oktober.
         $this->get(route('donatur', ['tab' => 'terbesar', 'periode' => 'semua']))
             ->assertOk()
             ->assertSee('Jamaah Oktober Saja')
             ->assertSee('Rp500.000')
-            ->assertSee('sepanjang masa');
+            ->assertSee('Sedekah terbesar sepanjang masa');
 
-        // Nilai tab dan periode tidak valid jatuh ke bawaan (terbaru dan bulan).
+        // Nilai tab dan periode tidak valid jatuh ke bawaan (terbaru dan Per bulan).
         $ngawur = $this->get(route('donatur', ['tab' => 'ngawur', 'periode' => 'ngawur']))->assertOk();
-        $ngawur
-            ->assertSee('id="panel-terbaru"', false)
-            ->assertDontSee('Jamaah Oktober Saja');
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-pressed="true")[^>]*>\s*Bulan ini\s*<\/button>/s', $ngawur->getContent());
+        $ngawur->assertDontSee('Jamaah Oktober Saja');
+        $xpathNgawur = $this->buatXpath($ngawur->getContent());
+        $this->assertSame('true', $xpathNgawur->query("//*[@id='tab-terbaru']")->item(0)?->attributes?->getNamedItem('aria-selected')?->nodeValue);
+        $this->assertNull($xpathNgawur->query("//*[@id='panel-terbaru']")->item(0)?->attributes?->getNamedItem('hidden'));
+        $this->assertMatchesRegularExpression('/<a\b(?=[^>]*aria-current="true")[^>]*>\s*Per bulan\s*<\/a>/s', $ngawur->getContent());
 
         // Pengguna login juga tidak melihat "Posisi Anda".
         $this->actingAs($pertama)
             ->get(route('donatur', ['tab' => 'rutin']))
             ->assertOk()
             ->assertDontSee('Posisi Anda');
-
-        // Interaksi Livewire mengganti tab dan periode.
-        Livewire::test('pages::donatur')
-            ->assertSet('tab', 'terbaru')
-            ->assertSet('periode', 'bulan')
-            ->call('pilihTab', 'terbesar')
-            ->assertSet('tab', 'terbesar')
-            ->assertSee('id="panel-terbesar"', false)
-            ->call('pilihPeriode', 'semua')
-            ->assertSet('periode', 'semua')
-            ->assertSee('sepanjang masa')
-            ->call('pilihPeriode', 'pekan')
-            ->assertSet('periode', 'bulan');
     }
 
     public function test_terbaru_tanpa_nomor_urut(): void
@@ -760,29 +1034,23 @@ class DonaturTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        $dom = new DOMDocument;
-        $dom->loadHTML('<?xml encoding="UTF-8">'.$htmlTerbaru, LIBXML_NOERROR | LIBXML_NOWARNING);
-        $xpath = new DOMXPath($dom);
+        $xpath = $this->buatXpath($htmlTerbaru);
 
         $this->assertSame(1, $xpath->query("//*[@id='panel-terbaru']//ul")->length);
         $this->assertSame(0, $xpath->query("//*[@id='panel-terbaru']//ol")->length);
+        $this->assertSame(0, $xpath->query("//*[@id='panel-terbaru']//*[contains(@class, 'donatur-no')]")->length);
 
         $barisTerbaru = $xpath->query("//*[@id='panel-terbaru']//ul/li");
         $this->assertSame(2, $barisTerbaru->length);
         $this->assertStringStartsWith('Jamaah Kedua', trim($barisTerbaru->item(0)->textContent));
         $this->assertStringStartsWith('Jamaah Pertama', trim($barisTerbaru->item(1)->textContent));
 
-        $panelTerbaru = $this->isiPanel($htmlTerbaru, 'panel-terbaru');
-        $this->assertDoesNotMatchRegularExpression('/>\s*[12]\.\s*</', $panelTerbaru);
-
-        // Tab Terbesar dan Paling Rutin tetap memakai daftar bernomor (<ol>).
-        $htmlTerbesar = $this->get(route('donatur', ['tab' => 'terbesar']))
-            ->assertOk()
-            ->getContent();
-        $panelTerbesar = $this->isiPanel($htmlTerbesar, 'panel-terbesar');
-        $this->assertStringContainsString('<ol', $panelTerbesar);
-        $this->assertStringContainsString('1.', $panelTerbesar);
-        $this->assertStringContainsString('2.', $panelTerbesar);
+        // Tab Terbesar dan Paling rutin memakai daftar bernomor polos (<ol class="donatur-daftar donatur-urut">).
+        $panelTerbesar = $this->isiPanel($htmlTerbaru, 'panel-terbesar');
+        $xpathTerbesar = $this->buatXpath($panelTerbesar);
+        $this->assertSame(1, $xpathTerbesar->query('//ol[contains(@class, "donatur-urut")]')->length);
+        $this->assertSame('1', trim($xpathTerbesar->query('//ol/li[1]//span[contains(@class, "donatur-no")]')->item(0)->textContent));
+        $this->assertSame('2', trim($xpathTerbesar->query('//ol/li[2]//span[contains(@class, "donatur-no")]')->item(0)->textContent));
     }
 
     private function buatLunas(
@@ -806,6 +1074,14 @@ class DonaturTest extends TestCase
             'lunas_at' => $lunasAt,
             'sumber_lunas' => 'simulasi',
         ]);
+    }
+
+    private function buatXpath(string $html): DOMXPath
+    {
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+
+        return new DOMXPath($dom);
     }
 
     private function isiPanel(string $html, string $idPanel): string
