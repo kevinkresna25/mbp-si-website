@@ -210,7 +210,7 @@ new #[Title('Kegiatan')] class extends Component
     ];
 @endphp
 
-<div class="kegiatan" x-data="tabKegiatan()">
+<div class="kegiatan" x-data="tabHalaman({ sah: ['agenda', 'rutin', 'lewat'], bawaan: 'agenda', param: 'bagian', penuhDesktop: true, judul: '.kegiatan-judul', wadah: '.kegiatan-pilih-wadah' })">
     <header class="kegiatan-judul">
         <h1>Kegiatan</h1>
 

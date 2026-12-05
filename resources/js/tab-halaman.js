@@ -1,8 +1,6 @@
-const BAGIAN_SAH = ['agenda', 'rutin', 'lewat'];
-
-/** Pastikan nilai bagian termasuk daftar yang sah; selain itu kembali ke agenda. */
-export function normalisasiBagian(nilai) {
-    return typeof nilai === 'string' && BAGIAN_SAH.includes(nilai) ? nilai : 'agenda';
+/** Pastikan nilai bagian termasuk daftar yang sah; selain itu kembali ke nilai bawaan. */
+export function normalisasiBagian(nilai, sah, bawaan = sah?.[0]) {
+    return typeof nilai === 'string' && Array.isArray(sah) && sah.includes(nilai) ? nilai : bawaan;
 }
 
 /** Hitung indeks tab tujuan untuk navigasi papan ketik melingkar; null bila tombol bukan navigasi fokus. */
@@ -17,11 +15,14 @@ export function indeksBerikutnya(indeksSekarang, jumlah, tombol) {
     return null;
 }
 
-/** Susun URL baru dengan parameter bagian diperbarui sambil mempertahankan parameter query lain dan hash. */
-export function urlDenganBagian(lokasi, bagian) {
-    const sah = normalisasiBagian(bagian);
+/** Susun URL baru dengan parameter tab diperbarui sambil mempertahankan query lain dan hash. */
+export function urlDenganBagian(lokasi, bagian, { param = 'bagian', sah, bawaan, hapus = [] } = {}) {
+    const nilai = normalisasiBagian(bagian, sah, bawaan);
     const params = new URLSearchParams(lokasi?.search ?? '');
-    params.set('bagian', sah);
+    for (const kunci of hapus) {
+        params.delete(kunci);
+    }
+    params.set(param, nilai);
 
     const pathname = lokasi?.pathname ?? '';
     const hash = lokasi?.hash ?? '';
@@ -29,10 +30,18 @@ export function urlDenganBagian(lokasi, bagian) {
     return `${pathname}?${params.toString()}${hash}`;
 }
 
-/** Komponen Alpine untuk tab Agenda · Rutin · Sudah lewat di bawah 1080px dan dua kolom penuh di desktop. */
-export default function tabKegiatan() {
+/** Komponen Alpine tab halaman umum dengan dukungan ARIA, papan ketik, sinkronisasi URL, dan mode penuh desktop opsional. */
+export default function tabHalaman({
+    sah = [],
+    bawaan = sah[0],
+    param = 'bagian',
+    penuhDesktop = false,
+    judul = null,
+    wadah = null,
+    hapus = [],
+} = {}) {
     return {
-        bagian: 'agenda',
+        bagian: bawaan,
         media: null,
         tanganiKlik: null,
         tanganiTombol: null,
@@ -96,15 +105,15 @@ export default function tabKegiatan() {
         bagianDariDom() {
             const tabTerpilih = this.$el?.querySelector?.('[role="tab"][aria-selected="true"]');
             if (tabTerpilih) {
-                return normalisasiBagian(tabTerpilih.getAttribute('data-pilih'));
+                return normalisasiBagian(tabTerpilih.getAttribute('data-pilih'), sah, bawaan);
             }
 
             const params = new URLSearchParams(window.location?.search ?? '');
-            return normalisasiBagian(params.get('bagian'));
+            return normalisasiBagian(params.get(param), sah, bawaan);
         },
 
         pilih(bagian, { fokus = false, gulir = false } = {}) {
-            const tujuan = normalisasiBagian(bagian);
+            const tujuan = normalisasiBagian(bagian, sah, bawaan);
             this.bagian = tujuan;
 
             for (const tab of this.$el?.querySelectorAll?.('[role="tab"]') ?? []) {
@@ -115,7 +124,7 @@ export default function tabKegiatan() {
 
             this.terapkanLebar(Boolean(this.media?.matches));
 
-            const urlBaru = urlDenganBagian(window.location, tujuan);
+            const urlBaru = urlDenganBagian(window.location, tujuan, { param, sah, bawaan, hapus });
             window.history?.replaceState?.(window.history?.state ?? null, '', urlBaru);
 
             if (fokus) {
@@ -123,19 +132,21 @@ export default function tabKegiatan() {
                 tabAktif?.focus?.();
             }
 
-            if (gulir) {
-                const wadahTab = this.$el?.querySelector?.('.kegiatan-pilih-wadah');
+            if (gulir && wadah && judul) {
+                const wadahTab = this.$el?.querySelector?.(wadah);
                 if (typeof wadahTab?.getBoundingClientRect === 'function' && wadahTab.getBoundingClientRect().top <= 0) {
-                    this.$el?.querySelector?.('.kegiatan-judul')?.scrollIntoView?.();
+                    this.$el?.querySelector?.(judul)?.scrollIntoView?.();
                 }
             }
         },
 
         terapkanLebar(desktop) {
+            const tampilPenuh = Boolean(penuhDesktop) && Boolean(desktop);
+
             for (const panel of this.$el?.querySelectorAll?.('[data-panel]') ?? []) {
                 const kunci = panel.getAttribute('data-panel');
 
-                if (desktop) {
+                if (tampilPenuh) {
                     panel.removeAttribute('hidden');
                     panel.removeAttribute('role');
                     const headingId = panel.getAttribute('data-heading') ?? panel.querySelector?.('h2')?.getAttribute?.('id');
