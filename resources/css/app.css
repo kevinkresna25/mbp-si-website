@@ -4012,7 +4012,7 @@ main:has(> .donatur) {
     max-width: none;
     height: 100dvh;
     max-height: none;
-    background: #0d0e12;
+    background: var(--color-grafit);
     color: var(--color-gading);
     overscroll-behavior: contain;
 }

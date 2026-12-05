@@ -1165,7 +1165,7 @@ class KabarHalamanTest extends TestCase
         $this->assertStringNotContainsString('transition', $blokDialog[1]);
         $this->assertStringNotContainsString('animation', $blokDialog[1]);
         $this->assertMatchesRegularExpression(
-            '/\.kabar-dialog\s*\{(?=[^}]*margin:\s*0\s*;)(?=[^}]*padding:\s*0\s*;)(?=[^}]*border:\s*0\s*;)(?=[^}]*width:\s*100vw\s*;)(?=[^}]*max-width:\s*none\s*;)(?=[^}]*height:\s*100dvh\s*;)(?=[^}]*max-height:\s*none\s*;)(?=[^}]*background:\s*#0d0e12\s*;)(?=[^}]*color:\s*var\(--color-gading\)\s*;)(?=[^}]*overscroll-behavior:\s*contain\s*;)[^}]*\}/s',
+            '/\.kabar-dialog\s*\{(?=[^}]*margin:\s*0\s*;)(?=[^}]*padding:\s*0\s*;)(?=[^}]*border:\s*0\s*;)(?=[^}]*width:\s*100vw\s*;)(?=[^}]*max-width:\s*none\s*;)(?=[^}]*height:\s*100dvh\s*;)(?=[^}]*max-height:\s*none\s*;)(?=[^}]*background:\s*var\(--color-grafit\)\s*;)(?=[^}]*color:\s*var\(--color-gading\)\s*;)(?=[^}]*overscroll-behavior:\s*contain\s*;)[^}]*\}/s',
             $bagianKabar,
         );
         $this->assertMatchesRegularExpression(
