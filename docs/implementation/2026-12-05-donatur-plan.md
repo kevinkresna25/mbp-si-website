@@ -79,7 +79,8 @@ lingkaran nomor, warna emas/perak/perunggu, kata "peringkat", "juara", "top". **
 ### Task 1: Data — periode per bulan, halaman, bulan pertama
 
 - **Tujuan:** `DaftarDonatur` dan `PeriodeDonatur` mendukung bulan mana pun, daftar tanpa batas, dan lewati (offset).
-- **Berkas:** `app/Enums/PeriodeDonatur.php` (ubah), `app/Support/Qris/DaftarDonatur.php` (ubah), `tests/Feature/DonaturTest.php` (tes).
+- **Berkas:** `app/Enums/PeriodeDonatur.php` (ubah), `app/Support/Qris/DaftarDonatur.php` (ubah), `tests/Feature/DonaturTest.php` (tes),
+  `resources/views/pages/donatur.blade.php` (hanya hapus opsi `Pekan` dari `$pilihanPeriode`, jawaban BLOCKED Task 1; sisanya Task 3).
 - **Langkah:**
   1. Tes dulu (GAGAL sebelum implementasi), di `DonaturTest` memakai helper `buatLunas` yang ada:
      - `test_periode_bulan_dan_semua` (ganti `test_periode_pekan_bulan_semua`): `PeriodeDonatur::cases()` hanya `Bulan` dan `Semua`;
@@ -100,7 +101,8 @@ lingkaran nomor, warna emas/perak/perunggu, kata "peringkat", "juara", "top". **
      - `jumlahSedekah(PeriodeDonatur $periode, CarbonImmutable $kini): int` = `COUNT(*)` dari `kueriLunasPeriode`.
      - `bulanPertama(): ?CarbonImmutable` = awal bulan WIB dari `MIN(lunas_at)` sedekah berstatus Lunas.
   4. Tes LULUS (semua `DonaturTest`, `BerandaTest`, `DasborRingkasanTest`).
-- **Kriteria selesai:** tes di atas lulus; `git grep -n "Pekan" app resources tests` nihil.
+- **Kriteria selesai:** tes di atas lulus; `git grep -n "PeriodeDonatur::Pekan\|pekan ini" app resources tests` nihil (kata "Pekan" di
+  Kegiatan tidak terkait).
 - **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "DonaturTest|BerandaTest|DasborRingkasanTest"`
 - **Di luar cakupan:** halaman Donatur (Task 3), Beranda, Dasbor.
 
