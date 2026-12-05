@@ -214,6 +214,7 @@ tanpa garis tebal di satu sisi kotak. **Pengecualian disengaja:** angka rupiah d
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
 - Task 1: SELESAI | commit 43c7176 (tes b25507b) | `sh scripts/vm-test.sh --filter "KeuanganPublikTest|KeuanganContohSeederTest"` → Tests: 13 passed (195 assertions) | merah dulu (b25507b): 6 failed, 2 passed; `KeuanganPublikTest` 8 tes (7 butir rencana + `test_navigasi_memuat_link_keuangan`), `KeuanganContohSeederTest` 5 tes lulus tanpa ubah; sesuaikan tes lama di `tests/Feature/KeuanganPublikTest.php:50-306`; `git grep -nE "neutral-|emerald|<table|grafik" resources/views/pages/keuangan.blade.php` nihil
+- Task 2: SELESAI | commit 8e523fc | `sh scripts/vm-test.sh --filter KeuanganPublikTest` → Tests: 8 passed (130 assertions) | tambah bagian `/* Keuangan */` di `resources/css/app.css:3050-3411`; `git grep -n "Keuangan" resources/css/app.css` → `resources/css/app.css:3050:/* Keuangan */` (`rg` tidak tersedia di PATH Windows); catatan: `scripts/vm-test.sh` tidak menjalankan `npm run build` (aset Vite dibangun di image deploy sesuai `tests/TestCase.php:15`)
 
 ## Review
 
