@@ -14,6 +14,16 @@
 
         <title>{{ filled($title ?? null) && $title !== config('masjid.nama') ? $title.' — '.config('masjid.nama') : config('masjid.nama') }}</title>
 
+        @isset($og)
+            <meta name="description" content="{{ $og['deskripsi'] }}">
+            <meta property="og:title" content="{{ $og['judul'] }}">
+            <meta property="og:description" content="{{ $og['deskripsi'] }}">
+            <meta property="og:image" content="{{ $og['gambar'] }}">
+            <meta property="og:url" content="{{ $og['url'] }}">
+            <meta property="og:type" content="article">
+            <meta property="og:site_name" content="{{ config('masjid.nama') }}">
+        @endisset
+
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
     </head>

@@ -75,7 +75,15 @@ new class extends Component
         }
 
         return $this->view()
-            ->title($this->kabar->judul);
+            ->title($this->kabar->judul)
+            ->layoutData([
+                'og' => [
+                    'judul' => $this->kabar->judul,
+                    'deskripsi' => $this->kabar->kalimatPertama() ?: 'Kabar terbaru dari '.config('masjid.nama').'.',
+                    'gambar' => $this->kabar->urlGambar() ?? asset('images/logo-mbp.webp'),
+                    'url' => route('kabar.detail', $this->kabar),
+                ],
+            ]);
     }
 };
 ?>

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\PunyaGambar;
+use App\Support\HtmlBersih;
 use Database\Factories\KabarFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -94,6 +95,41 @@ class Kabar extends Model
             ->urutanSematan()
             ->limit($maks)
             ->get();
+    }
+
+    public function teksPolos(): string
+    {
+        $bersih = HtmlBersih::dari($this->isi);
+        if ($bersih === '') {
+            return '';
+        }
+
+        $denganSpasi = preg_replace('#</(?:p|h2|h3|li|blockquote)>|<br\b[^>]*>#i', ' ', $bersih) ?? $bersih;
+        $teks = html_entity_decode(strip_tags($denganSpasi), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return trim(preg_replace('/[\p{Z}\s]+/u', ' ', $teks) ?? '');
+    }
+
+    public function kalimatPertama(int $maks = 200): string
+    {
+        if ($maks <= 0) {
+            return '';
+        }
+
+        $teks = $this->teksPolos();
+        if ($teks === '') {
+            return '';
+        }
+
+        // shortcut: kalimat dipotong di tanda baca + spasi pertama, singkatan seperti "Dr." memotong lebih awal; ganti ringkasan tersimpan bila pengurus mengeluh
+        $potongan = preg_split('/(?<=[.!?])\s+/u', $teks, 2);
+        $kalimat = is_array($potongan) ? $potongan[0] : $teks;
+
+        if (mb_strlen($kalimat) <= $maks) {
+            return $kalimat;
+        }
+
+        return rtrim(mb_substr($kalimat, 0, $maks - 1)).'…';
     }
 
     protected function routeGambar(): string
