@@ -334,47 +334,10 @@ new class extends Component
                         </div>
 
                         @foreach ($this->daftarKabar as $kabar)
-                            @php
-                                $waktuKabar = $kabar->created_at?->setTimezone('Asia/Jakarta');
-                            @endphp
                             @if ($loop->first && filled($kabar->gambar))
-                                <a
-                                    href="{{ route('kabar.detail', $kabar) }}"
-                                    wire:navigate
-                                    wire:key="beranda-kabar-{{ $kabar->id }}"
-                                    class="sorotan"
-                                >
-                                    <img
-                                        src="{{ route('kabar.gambar', $kabar) }}"
-                                        alt=""
-                                        loading="lazy"
-                                    >
-                                    @if ($waktuKabar !== null)
-                                        <span class="meta">
-                                            <time datetime="{{ $waktuKabar->toIso8601String() }}">{{ $waktuKabar->locale('id')->translatedFormat('j F Y') }}</time>
-                                        </span>
-                                    @endif
-                                    <h3>{{ $kabar->judul }}</h3>
-                                </a>
+                                <x-kabar-sorotan :kabar="$kabar" tingkat="h3" wire:key="beranda-kabar-{{ $kabar->id }}" />
                             @else
-                                <a
-                                    href="{{ route('kabar.detail', $kabar) }}"
-                                    wire:navigate
-                                    wire:key="beranda-kabar-{{ $kabar->id }}"
-                                    class="baris"
-                                >
-                                    <div class="tgl">
-                                        @if ($waktuKabar !== null)
-                                            <time datetime="{{ $waktuKabar->toIso8601String() }}">
-                                                <b>{{ $waktuKabar->format('d') }}</b>
-                                                <span>{{ $waktuKabar->locale('id')->translatedFormat('M') }}</span>
-                                            </time>
-                                        @endif
-                                    </div>
-                                    <div>
-                                        <h3>{{ $kabar->judul }}</h3>
-                                    </div>
-                                </a>
+                                <x-kabar-baris :kabar="$kabar" tingkat="h3" wire:key="beranda-kabar-{{ $kabar->id }}" />
                             @endif
                         @endforeach
                     </section>
