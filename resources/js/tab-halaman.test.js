@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import tabKegiatan, { indeksBerikutnya, normalisasiBagian, urlDenganBagian } from './tab-kegiatan.js';
+import tabHalaman, { indeksBerikutnya, normalisasiBagian, urlDenganBagian } from './tab-halaman.js';
 
 function cocokBagian(el, bagian) {
     if (!el || el.nodeType !== 1) return false;
@@ -274,6 +274,107 @@ function buatDomKegiatan({ aktif = 'agenda', topWadahTab = 40 } = {}) {
     return { akar, judul, pilihWadah, tablist, tabs, panels, isiPanel, fokusLog, gulirLog };
 }
 
+const OPSI_KEGIATAN = {
+    sah: ['agenda', 'rutin', 'lewat'],
+    bawaan: 'agenda',
+    param: 'bagian',
+    penuhDesktop: true,
+    judul: '.kegiatan-judul',
+    wadah: '.kegiatan-pilih-wadah',
+};
+
+const OPSI_DONATUR = {
+    sah: ['terbaru', 'terbesar', 'rutin'],
+    bawaan: 'terbaru',
+    param: 'tab',
+    penuhDesktop: false,
+    judul: '.donatur-judul',
+    wadah: '.donatur-pilih-wadah',
+    hapus: ['halaman'],
+};
+
+function buatDomDonatur({ aktif = 'terbaru', topWadahTab = 40 } = {}) {
+    const fokusLog = [];
+    const gulirLog = [];
+    const konteks = {
+        onFokus: (el) => {
+            fokusLog.push(el);
+        },
+        onGulir: (el) => {
+            gulirLog.push(el);
+        },
+    };
+
+    const akar = buatElemen('div', { kelas: ['donatur'] }, konteks);
+    const judul = buatElemen('div', { kelas: ['donatur-judul'] }, konteks);
+    judul.append(buatElemen('h1', { teks: 'Donatur' }, konteks));
+
+    const pilihWadah = buatElemen('div', { kelas: ['donatur-pilih-wadah'] }, konteks);
+    pilihWadah.getBoundingClientRect = () => ({ top: topWadahTab });
+
+    const tablist = buatElemen(
+        'div',
+        { kelas: ['donatur-pilih'], atribut: { role: 'tablist', 'aria-label': 'Daftar donatur' } },
+        konteks,
+    );
+
+    const definisi = [
+        ['terbaru', 'Terbaru'],
+        ['terbesar', 'Terbesar'],
+        ['rutin', 'Paling rutin'],
+    ];
+
+    const tabs = new Map();
+    for (const [kunci, label] of definisi) {
+        const terpilih = kunci === aktif;
+        const tombol = buatElemen(
+            'button',
+            {
+                atribut: {
+                    type: 'button',
+                    role: 'tab',
+                    id: `tab-${kunci}`,
+                    'aria-controls': `panel-${kunci}`,
+                    'aria-selected': terpilih ? 'true' : 'false',
+                    tabindex: terpilih ? '0' : '-1',
+                    'data-pilih': kunci,
+                },
+                teks: label,
+            },
+            konteks,
+        );
+        tablist.append(tombol);
+        tabs.set(kunci, tombol);
+    }
+
+    pilihWadah.append(tablist);
+
+    const panels = new Map();
+    for (const [kunci, label] of definisi) {
+        const terpilih = kunci === aktif;
+        const panel = buatElemen(
+            'section',
+            {
+                kelas: ['donatur-panel'],
+                atribut: {
+                    id: `panel-${kunci}`,
+                    role: 'tabpanel',
+                    'aria-labelledby': `tab-${kunci}`,
+                    'data-panel': kunci,
+                    ...(terpilih ? {} : { hidden: 'until-found' }),
+                },
+            },
+            konteks,
+        );
+        panel.append(buatElemen('h2', { teks: label }, konteks));
+        panels.set(kunci, panel);
+    }
+
+    akar.append(judul, pilihWadah, ...panels.values());
+
+    return { akar, judul, pilihWadah, tablist, tabs, panels, fokusLog, gulirLog };
+}
+
 function denganLingkungan(
     { pathname = '/events', search = '', hash = '', desktop = false, historyState = null } = {},
     dom,
@@ -359,14 +460,21 @@ function denganLingkungan(
     }
 }
 
-test('normalisasiBagian hanya meloloskan agenda, rutin, dan lewat serta mengembalikan agenda untuk nilai lain', () => {
-    assert.equal(normalisasiBagian('agenda'), 'agenda');
-    assert.equal(normalisasiBagian('rutin'), 'rutin');
-    assert.equal(normalisasiBagian('lewat'), 'lewat');
-    assert.equal(normalisasiBagian('abc'), 'agenda');
-    assert.equal(normalisasiBagian(''), 'agenda');
-    assert.equal(normalisasiBagian('LEWAT'), 'agenda');
-    assert.equal(normalisasiBagian(null), 'agenda');
+test('normalisasiBagian hanya meloloskan nilai dalam daftar sah dan mengembalikan bawaan untuk nilai lain', () => {
+    assert.equal(normalisasiBagian('agenda', OPSI_KEGIATAN.sah, 'agenda'), 'agenda');
+    assert.equal(normalisasiBagian('rutin', OPSI_KEGIATAN.sah, 'agenda'), 'rutin');
+    assert.equal(normalisasiBagian('lewat', OPSI_KEGIATAN.sah, 'agenda'), 'lewat');
+    assert.equal(normalisasiBagian('abc', OPSI_KEGIATAN.sah, 'agenda'), 'agenda');
+    assert.equal(normalisasiBagian('', OPSI_KEGIATAN.sah, 'agenda'), 'agenda');
+    assert.equal(normalisasiBagian('LEWAT', OPSI_KEGIATAN.sah, 'agenda'), 'agenda');
+    assert.equal(normalisasiBagian(null, OPSI_KEGIATAN.sah, 'agenda'), 'agenda');
+
+    assert.equal(normalisasiBagian('rutin', ['terbaru', 'terbesar', 'rutin'], 'terbaru'), 'rutin');
+    assert.equal(normalisasiBagian('terbaru', ['terbaru', 'terbesar', 'rutin'], 'terbaru'), 'terbaru');
+    assert.equal(normalisasiBagian('terbesar', ['terbaru', 'terbesar', 'rutin'], 'terbaru'), 'terbesar');
+    assert.equal(normalisasiBagian('lain', ['terbaru', 'terbesar', 'rutin'], 'terbaru'), 'terbaru');
+    assert.equal(normalisasiBagian('', ['terbaru', 'terbesar', 'rutin'], 'terbaru'), 'terbaru');
+    assert.equal(normalisasiBagian(null, ['terbaru', 'terbesar', 'rutin'], 'terbaru'), 'terbaru');
 });
 
 test('indeksBerikutnya menghitung pergerakan fokus melingkar untuk ArrowRight, ArrowLeft, Home, End', () => {
@@ -381,14 +489,40 @@ test('indeksBerikutnya menghitung pergerakan fokus melingkar untuk ArrowRight, A
     assert.equal(indeksBerikutnya(1, 3, 'Tab'), null);
 });
 
-test('urlDenganBagian mengganti bagian sambil mempertahankan parameter query lain dan hash', () => {
+test('urlDenganBagian mengganti parameter tab, mempertahankan query lain dan hash, serta membuang parameter di hapus', () => {
     assert.equal(
-        urlDenganBagian({ pathname: '/events', search: '?page=2&uji=1', hash: '#arsip' }, 'rutin'),
+        urlDenganBagian({ pathname: '/events', search: '?page=2&uji=1', hash: '#arsip' }, 'rutin', {
+            param: 'bagian',
+            sah: ['agenda', 'rutin', 'lewat'],
+            bawaan: 'agenda',
+        }),
         '/events?page=2&uji=1&bagian=rutin#arsip',
     );
     assert.equal(
-        urlDenganBagian({ pathname: '/events', search: '?bagian=agenda&page=2', hash: '' }, 'lewat'),
+        urlDenganBagian({ pathname: '/events', search: '?bagian=agenda&page=2', hash: '' }, 'lewat', {
+            param: 'bagian',
+            sah: ['agenda', 'rutin', 'lewat'],
+            bawaan: 'agenda',
+        }),
         '/events?bagian=lewat&page=2',
+    );
+    assert.equal(
+        urlDenganBagian({ pathname: '/donors', search: '?bulan=2026-11&tab=terbaru&halaman=3', hash: '' }, 'terbesar', {
+            param: 'tab',
+            sah: ['terbaru', 'terbesar', 'rutin'],
+            bawaan: 'terbaru',
+            hapus: ['halaman'],
+        }),
+        '/donors?bulan=2026-11&tab=terbesar',
+    );
+    assert.equal(
+        urlDenganBagian({ pathname: '/donors', search: '?bulan=2026-11&halaman=2', hash: '#atas' }, 'salah', {
+            param: 'tab',
+            sah: ['terbaru', 'terbesar', 'rutin'],
+            bawaan: 'terbaru',
+            hapus: ['halaman'],
+        }),
+        '/donors?bulan=2026-11&tab=terbaru#atas',
     );
 });
 
@@ -397,7 +531,7 @@ test('pilih("rutin") memperbarui aria-selected, tabindex, hidden="until-found", 
     const stateAwal = { livewire: 'contoh' };
 
     denganLingkungan({ search: '?page=2&uji=1', desktop: false, historyState: stateAwal }, dom, ({ riwayatReplace }) => {
-        const komponen = tabKegiatan();
+        const komponen = tabHalaman(OPSI_KEGIATAN);
         komponen.$el = dom.akar;
         komponen.init();
 
@@ -426,7 +560,7 @@ test('ArrowRight, ArrowLeft melingkar, Home, dan End memindah fokus dan tabindex
     const dom = buatDomKegiatan({ aktif: 'agenda' });
 
     denganLingkungan({ desktop: false }, dom, ({ riwayatReplace }) => {
-        const komponen = tabKegiatan();
+        const komponen = tabHalaman(OPSI_KEGIATAN);
         komponen.$el = dom.akar;
         komponen.init();
 
@@ -488,7 +622,7 @@ test('event beforematch pada panel tersembunyi memilih tab panel itu tanpa memin
     const dom = buatDomKegiatan({ aktif: 'agenda' });
 
     denganLingkungan({ desktop: false }, dom, ({ riwayatReplace }) => {
-        const komponen = tabKegiatan();
+        const komponen = tabHalaman(OPSI_KEGIATAN);
         komponen.$el = dom.akar;
         komponen.init();
 
@@ -510,11 +644,11 @@ test('event beforematch pada panel tersembunyi memilih tab panel itu tanpa memin
     });
 });
 
-test('saat matchMedia (min-width: 1080px) cocok semua panel tanpa hidden dan role, lalu keadaan tab pulih saat kembali <1080px', () => {
+test('dengan penuhDesktop true, saat matchMedia (min-width: 1080px) cocok semua panel tanpa hidden dan role, lalu pulih saat <1080px', () => {
     const dom = buatDomKegiatan({ aktif: 'agenda' });
 
     denganLingkungan({ desktop: true }, dom, ({ mediaQueries, ubahDesktop, pendengarMedia }) => {
-        const komponen = tabKegiatan();
+        const komponen = tabHalaman(OPSI_KEGIATAN);
         komponen.$el = dom.akar;
         komponen.init();
 
@@ -564,7 +698,7 @@ test('klik tab saat wadah tab menempel menggulir judul ke tampilan, dan destroy 
     const dom = buatDomKegiatan({ aktif: 'agenda', topWadahTab: 0 });
 
     denganLingkungan({ desktop: false }, dom, ({ riwayatReplace }) => {
-        const komponen = tabKegiatan();
+        const komponen = tabHalaman(OPSI_KEGIATAN);
         komponen.$el = dom.akar;
         komponen.init();
 
@@ -577,5 +711,100 @@ test('klik tab saat wadah tab menempel menggulir judul ke tampilan, dan destroy 
         dom.tabs.get('lewat').click();
         assert.equal(dom.tabs.get('rutin').getAttribute('aria-selected'), 'true');
         assert.equal(riwayatReplace.length, 1);
+    });
+});
+
+test('dengan penuhDesktop false, di media >=1080px panel nonaktif tetap hidden dan ber-role tabpanel serta pindah tab membuang hapus', () => {
+    const dom = buatDomDonatur({ aktif: 'terbaru' });
+
+    denganLingkungan(
+        { pathname: '/donors', search: '?bulan=2026-11&tab=terbaru&halaman=3', desktop: true },
+        dom,
+        ({ riwayatReplace, ubahDesktop, pendengarMedia }) => {
+            const komponen = tabHalaman(OPSI_DONATUR);
+            komponen.$el = dom.akar;
+            komponen.init();
+
+            assert.equal(dom.panels.get('terbaru').hasAttribute('hidden'), false);
+            assert.equal(dom.panels.get('terbaru').getAttribute('role'), 'tabpanel');
+            assert.equal(dom.panels.get('terbaru').getAttribute('aria-labelledby'), 'tab-terbaru');
+
+            for (const nonaktif of ['terbesar', 'rutin']) {
+                const panel = dom.panels.get(nonaktif);
+                assert.equal(panel.getAttribute('hidden'), 'until-found');
+                assert.equal(panel.getAttribute('role'), 'tabpanel');
+                assert.equal(panel.getAttribute('aria-labelledby'), `tab-${nonaktif}`);
+            }
+
+            dom.tabs.get('terbesar').click();
+            assert.equal(dom.panels.get('terbesar').hasAttribute('hidden'), false);
+            assert.equal(dom.panels.get('terbesar').getAttribute('role'), 'tabpanel');
+            assert.equal(dom.panels.get('terbaru').getAttribute('hidden'), 'until-found');
+            assert.equal(dom.panels.get('terbaru').getAttribute('role'), 'tabpanel');
+            assert.equal(dom.panels.get('rutin').getAttribute('hidden'), 'until-found');
+            assert.equal(dom.panels.get('rutin').getAttribute('role'), 'tabpanel');
+            assert.equal(riwayatReplace.at(-1).url, '/donors?bulan=2026-11&tab=terbesar');
+
+            ubahDesktop(false);
+            ubahDesktop(true);
+            assert.equal(dom.panels.get('terbesar').hasAttribute('hidden'), false);
+            assert.equal(dom.panels.get('terbaru').getAttribute('hidden'), 'until-found');
+            assert.equal(dom.panels.get('terbaru').getAttribute('role'), 'tabpanel');
+
+            komponen.destroy();
+            assert.equal(pendengarMedia.size, 0);
+        },
+    );
+});
+
+test('gulir sesudah klik memakai selector judul dan wadah dari konfigurasi, dan aman bila keduanya null', () => {
+    const domDonatur = buatDomDonatur({ aktif: 'terbaru', topWadahTab: 0 });
+
+    denganLingkungan({ pathname: '/donors', desktop: false }, domDonatur, () => {
+        const komponen = tabHalaman(OPSI_DONATUR);
+        komponen.$el = domDonatur.akar;
+        komponen.init();
+
+        domDonatur.tabs.get('rutin').click();
+        assert.equal(domDonatur.gulirLog.length, 1);
+        assert.equal(domDonatur.gulirLog[0], domDonatur.judul);
+
+        komponen.destroy();
+    });
+
+    const domTanpaSelector = buatDomDonatur({ aktif: 'terbaru', topWadahTab: 0 });
+
+    denganLingkungan({ pathname: '/donors', desktop: true }, domTanpaSelector, () => {
+        const komponen = tabHalaman({
+            sah: ['terbaru', 'terbesar', 'rutin'],
+            bawaan: 'terbaru',
+            param: 'tab',
+        });
+        komponen.$el = domTanpaSelector.akar;
+        komponen.init();
+
+        assert.equal(domTanpaSelector.panels.get('terbesar').getAttribute('hidden'), 'until-found');
+        assert.equal(domTanpaSelector.panels.get('terbesar').getAttribute('role'), 'tabpanel');
+
+        domTanpaSelector.tabs.get('terbesar').click();
+        assert.equal(domTanpaSelector.gulirLog.length, 0);
+
+        komponen.destroy();
+    });
+});
+
+test('bagianDariDom memakai parameter query sesuai opsi param saat tidak ada tab aria-selected="true"', () => {
+    const dom = buatDomDonatur({ aktif: null });
+
+    denganLingkungan({ pathname: '/donors', search: '?tab=rutin', desktop: false }, dom, () => {
+        const komponen = tabHalaman(OPSI_DONATUR);
+        komponen.$el = dom.akar;
+        komponen.init();
+
+        assert.equal(komponen.bagian, 'rutin');
+        assert.equal(dom.panels.get('rutin').hasAttribute('hidden'), false);
+        assert.equal(dom.panels.get('terbaru').getAttribute('hidden'), 'until-found');
+
+        komponen.destroy();
     });
 });

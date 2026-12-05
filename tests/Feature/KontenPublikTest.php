@@ -453,7 +453,7 @@ class KontenPublikTest extends TestCase
 
         $tanpaQuery = $this->get(route('kegiatan'));
         $tanpaQuery->assertOk()
-            ->assertSee('x-data="tabKegiatan()"', false);
+            ->assertSee('x-data="tabHalaman({ sah: [\'agenda\', \'rutin\', \'lewat\'], bawaan: \'agenda\', param: \'bagian\', penuhDesktop: true, judul: \'.kegiatan-judul\', wadah: \'.kegiatan-pilih-wadah\' })"', false);
         $periksaKeadaanTab($tanpaQuery->getContent(), 'agenda');
 
         $rutin = $this->get(route('kegiatan', ['bagian' => 'rutin']));
