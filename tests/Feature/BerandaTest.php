@@ -446,6 +446,9 @@ class BerandaTest extends TestCase
             '/<a\b(?=[^>]*href="'.preg_quote(route('donatur'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Semua\s*<\/a>/',
             $response->getContent(),
         );
+
+        $bagianDonatur = $this->ambilBagianDonatur($response->getContent());
+        $this->assertDoesNotMatchRegularExpression('/\d{1,2}:\d{2}/', $bagianDonatur);
     }
 
     public function test_donatur_kosong_tidak_tampil(): void
@@ -1321,6 +1324,16 @@ class BerandaTest extends TestCase
         $this->assertSame(
             1,
             preg_match('/<section\b[^>]*class="[^"]*\bsedekah\b[^"]*"[^>]*>(.*?)<\/section>/s', $html, $cocok),
+        );
+
+        return $cocok[0];
+    }
+
+    private function ambilBagianDonatur(string $html): string
+    {
+        $this->assertSame(
+            1,
+            preg_match('/<section\b[^>]*aria-labelledby="donatur-terbaru"[^>]*>(.*?)<\/section>/s', $html, $cocok),
         );
 
         return $cocok[0];

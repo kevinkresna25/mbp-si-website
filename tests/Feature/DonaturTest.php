@@ -138,15 +138,18 @@ class DonaturTest extends TestCase
         $this->assertSame(10_000, $terbaru[0]['nominal']);
         $this->assertInstanceOf(CarbonImmutable::class, $terbaru[0]['waktu']);
         $this->assertTrue($terbaru[0]['waktu']->equalTo($waktuTerbaru));
-        $this->assertSame(['nama', 'nominal', 'waktu'], array_keys($terbaru[0]));
+        $this->assertFalse($terbaru[0]['hamba_allah']);
+        $this->assertSame(['nama', 'nominal', 'waktu', 'hamba_allah'], array_keys($terbaru[0]));
 
         $this->assertSame('Hamba Allah', $terbaru[1]['nama']);
         $this->assertSame(50_000, $terbaru[1]['nominal']);
         $this->assertTrue($terbaru[1]['waktu']->equalTo($waktuRahasia));
+        $this->assertTrue($terbaru[1]['hamba_allah']);
 
         $this->assertSame('Jamaah Pertama', $terbaru[2]['nama']);
         $this->assertSame(25_000, $terbaru[2]['nominal']);
         $this->assertTrue($terbaru[2]['waktu']->equalTo($waktuLama));
+        $this->assertFalse($terbaru[2]['hamba_allah']);
 
         // Batas bawaan adalah 20 baris dan batas khusus dihormati.
         for ($i = 1; $i <= 20; $i++) {
@@ -913,6 +916,141 @@ class DonaturTest extends TestCase
         $this->assertStringContainsString('28 Des 2025, 20:30', $panelTahunLalu);
     }
 
+    public function test_waktu_hamba_allah_tanpa_jam(): void
+    {
+        Carbon::setTestNow('2026-12-05 15:00:00');
+
+        $pemilikRahasia = User::factory()->tanpaDataDiri()->create([
+            'name' => 'Pemilik Rahasia Akun',
+            'email' => 'pemilik-rahasia@contoh.test',
+        ]);
+        Jamaah::factory()->create([
+            'user_id' => $pemilikRahasia->id,
+            'nama' => 'Pemilik Rahasia Jamaah',
+            'no_wa' => '6281999888777',
+            'email' => 'pemilik-rahasia@contoh.test',
+        ]);
+
+        $bernama = User::factory()->create([
+            'name' => 'Jamaah Bernama Waktu',
+            'email' => 'jamaah-bernama@contoh.test',
+        ]);
+
+        $haHariIni = $this->buatLunas($pemilikRahasia, 11_000, CarbonImmutable::create(2026, 12, 5, 14, 5, 0, 'Asia/Jakarta'), true);
+        $haKemarin = $this->buatLunas($pemilikRahasia, 22_000, CarbonImmutable::create(2026, 12, 4, 9, 12, 0, 'Asia/Jakarta'), true);
+        $haTanggal = $this->buatLunas($pemilikRahasia, 33_000, CarbonImmutable::create(2026, 12, 3, 9, 12, 0, 'Asia/Jakarta'), true);
+
+        // Hanya baris Hamba Allah: tidak ada jam sama sekali di panel Terbaru maupun halaman.
+        $htmlHaSaja = $this->get('/donors')->assertOk()->getContent();
+        $panelHaSaja = $this->isiPanel($htmlHaSaja, 'panel-terbaru');
+
+        $this->assertSame([
+            ['Hamba Allah', 'Hari ini', 'Rp11.000'],
+            ['Hamba Allah', 'Kemarin', 'Rp22.000'],
+            ['Hamba Allah', '3 Des', 'Rp33.000'],
+        ], $this->barisTerbaru($panelHaSaja));
+        $this->assertStringNotContainsString('14:05', $panelHaSaja);
+        $this->assertStringNotContainsString('09:12', $panelHaSaja);
+        $this->assertDoesNotMatchRegularExpression('/\d{1,2}:\d{2}/', $panelHaSaja);
+
+        foreach ([
+            'Pemilik Rahasia Akun',
+            'Pemilik Rahasia Jamaah',
+            'pemilik-rahasia@contoh.test',
+            '6281999888777',
+            $haHariIni->referensi,
+            $haKemarin->referensi,
+            $haTanggal->referensi,
+            'user_id',
+            'transaksi_id',
+        ] as $rahasia) {
+            $this->assertStringNotContainsString($rahasia, $htmlHaSaja);
+        }
+
+        $xpathHaSaja = $this->buatXpath($panelHaSaja);
+        foreach ($xpathHaSaja->query('//ul/li') as $li) {
+            $atribut = [];
+            foreach ($li->attributes ?? [] as $attr) {
+                $atribut[] = $attr->name;
+            }
+            $this->assertSame(['wire:key'], $atribut);
+            $this->assertMatchesRegularExpression('/^terbaru-1-\d+$/', (string) $li->attributes?->getNamedItem('wire:key')?->nodeValue);
+        }
+
+        // Tambah baris bernama pada waktu yang sama: bernama tetap memuat jam, Hamba Allah tetap tanpa jam.
+        $bernamaHariIni = $this->buatLunas($bernama, 15_000, CarbonImmutable::create(2026, 12, 5, 14, 5, 0, 'Asia/Jakarta'), false);
+        $bernamaKemarin = $this->buatLunas($bernama, 25_000, CarbonImmutable::create(2026, 12, 4, 9, 12, 0, 'Asia/Jakarta'), false);
+        $bernamaTanggal = $this->buatLunas($bernama, 35_000, CarbonImmutable::create(2026, 12, 3, 9, 12, 0, 'Asia/Jakarta'), false);
+
+        $htmlCampur = $this->get('/donors')->assertOk()->getContent();
+        $panelCampur = $this->isiPanel($htmlCampur, 'panel-terbaru');
+
+        $this->assertSame([
+            ['Jamaah Bernama Waktu', 'Hari ini, 14:05', 'Rp15.000'],
+            ['Hamba Allah', 'Hari ini', 'Rp11.000'],
+            ['Jamaah Bernama Waktu', 'Kemarin, 09:12', 'Rp25.000'],
+            ['Hamba Allah', 'Kemarin', 'Rp22.000'],
+            ['Jamaah Bernama Waktu', '3 Des, 09:12', 'Rp35.000'],
+            ['Hamba Allah', '3 Des', 'Rp33.000'],
+        ], $this->barisTerbaru($panelCampur));
+
+        foreach ([
+            'Pemilik Rahasia Akun',
+            'Pemilik Rahasia Jamaah',
+            'pemilik-rahasia@contoh.test',
+            'jamaah-bernama@contoh.test',
+            '6281999888777',
+            $haHariIni->referensi,
+            $bernamaHariIni->referensi,
+            $bernamaKemarin->referensi,
+            $bernamaTanggal->referensi,
+            'user_id',
+            'transaksi_id',
+        ] as $rahasia) {
+            $this->assertStringNotContainsString($rahasia, $htmlCampur);
+        }
+
+        // Panel lain dan periode sepanjang masa juga tidak memuat jam pada baris Hamba Allah maupun identitas pemiliknya.
+        foreach (['/donors?tab=terbesar', '/donors?tab=rutin', '/donors?periode=semua'] as $url) {
+            $htmlLain = $this->get($url)->assertOk()->getContent();
+            $this->assertStringNotContainsString('Pemilik Rahasia Akun', $htmlLain);
+            $this->assertStringNotContainsString('Pemilik Rahasia Jamaah', $htmlLain);
+            $this->assertStringNotContainsString('pemilik-rahasia@contoh.test', $htmlLain);
+            $this->assertStringNotContainsString('6281999888777', $htmlLain);
+
+            $xpathLain = $this->buatXpath($htmlLain);
+            foreach ($xpathLain->query('//li[contains(@class, "donatur-ha")]') as $barisHa) {
+                $this->assertDoesNotMatchRegularExpression('/\d{1,2}:\d{2}/', $barisHa->textContent);
+            }
+        }
+
+        // Tahun lalu pada halaman bulan Desember: Hamba Allah tanpa jam, bernama dengan jam.
+        SedekahQris::query()->delete();
+        Carbon::setTestNow('2026-01-02 10:00:00');
+
+        $haTahunLalu = $this->buatLunas($pemilikRahasia, 44_000, CarbonImmutable::create(2025, 12, 28, 20, 30, 0, 'Asia/Jakarta'), true);
+
+        $htmlHaTahunLalu = $this->get('/donors?bulan=2025-12')->assertOk()->getContent();
+        $panelHaTahunLalu = $this->isiPanel($htmlHaTahunLalu, 'panel-terbaru');
+
+        $this->assertSame([
+            ['Hamba Allah', '28 Des 2025', 'Rp44.000'],
+        ], $this->barisTerbaru($panelHaTahunLalu));
+        $this->assertStringNotContainsString('20:30', $panelHaTahunLalu);
+        $this->assertDoesNotMatchRegularExpression('/\d{1,2}:\d{2}/', $panelHaTahunLalu);
+        $this->assertStringNotContainsString('Pemilik Rahasia Akun', $htmlHaTahunLalu);
+        $this->assertStringNotContainsString('Pemilik Rahasia Jamaah', $htmlHaTahunLalu);
+        $this->assertStringNotContainsString($haTahunLalu->referensi, $htmlHaTahunLalu);
+
+        $this->buatLunas($bernama, 45_000, CarbonImmutable::create(2025, 12, 28, 20, 30, 0, 'Asia/Jakarta'), false);
+
+        $panelTahunLaluCampur = $this->isiPanel($this->get('/donors?bulan=2025-12')->assertOk()->getContent(), 'panel-terbaru');
+        $this->assertSame([
+            ['Jamaah Bernama Waktu', '28 Des 2025, 20:30', 'Rp45.000'],
+            ['Hamba Allah', '28 Des 2025', 'Rp44.000'],
+        ], $this->barisTerbaru($panelTahunLaluCampur));
+    }
+
     public function test_tab_awal_dari_url(): void
     {
         Carbon::setTestNow('2026-12-05 15:00:00');
@@ -1115,6 +1253,7 @@ class DonaturTest extends TestCase
         $this->assertStringContainsString('Rp10.000', $panelTerbaru);
         $this->assertStringContainsString('Hari ini, 14:05', $panelTerbaru);
         $this->assertStringContainsString('Hamba Allah', $panelTerbaru);
+        $this->assertStringNotContainsString('08:00', $panelTerbaru);
         $this->assertStringNotContainsString('1 sedekah', $panelTerbaru);
 
         $panelTerbesar = $this->isiPanel($htmlTerbaru, 'panel-terbesar');
@@ -1235,5 +1374,24 @@ class DonaturTest extends TestCase
         $this->assertNotNull($simpul, "Panel #{$idPanel} tidak ditemukan.");
 
         return (string) $dom->saveHTML($simpul);
+    }
+
+    /**
+     * @return list<array{0: string, 1: string, 2: string}>
+     */
+    private function barisTerbaru(string $panelHtml): array
+    {
+        $xpath = $this->buatXpath($panelHtml);
+        $hasil = [];
+
+        foreach ($xpath->query('//ul/li') as $li) {
+            $hasil[] = [
+                (string) $xpath->evaluate('normalize-space(.//span[contains(@class, "donatur-nama")]/text()[1])', $li),
+                (string) $xpath->evaluate('normalize-space(.//span[contains(@class, "donatur-nama")]/small)', $li),
+                (string) $xpath->evaluate('normalize-space(.//span[contains(@class, "donatur-rp")])', $li),
+            ];
+        }
+
+        return $hasil;
     }
 }
