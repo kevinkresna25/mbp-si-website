@@ -103,3 +103,13 @@ Pemilik: "yaa aku ikut saranmu deh" (semua saran Claude, 2026-12-05).
   tanggal 56px angka + bulan, tahun bila bukan tahun ini, judul saja); tanpa cuplikan, foto baris, linimasa, label bulan, kata relatif;
   desktop sorotan foto 4:3 kiri seperti Beranda; kosong "Belum ada kabar. Pengumuman dan berita masjid akan tampil di sini." + "Lihat
   kegiatan"; detail tetap, "Kabar lainnya" pakai baris yang sama, kutipan bergaris `garis`, tautan bergaris `emas-teks`.
+- Pemilik: v4 baik tetapi tahun lalu "polos banget". **v5** (`kabar-v5.html`): label tahun besar ("2025" + garis) saat tahun berganti
+  (kolom tanggal di bawahnya tanpa tahun), foto kecil persegi 56px di kanan baris berfoto (80px di PC). Pemilik: "masih oke", tanya
+  ide perbaikan, dan tampilan PC tidak konsisten (kolom 720px di tengah, judul tidak sejajar logo; halaman lain selebar 1200 dua kolom).
+- **v6** (`kabar-v6.html`): kepala seperti Kegiatan (judul + tautan "Galeri ›"); PC selebar wadah 1200: sorotan foto 16:9 kiri + judul
+  besar kanan, daftar dua kolom (urut ke bawah, seperti "Sudah lewat" Kegiatan), label tahun membentang; detail PC dua kolom: tulisan
+  kiri (±720px), "Kabar lainnya" + "Semua kabar ›" menempel di kanan. HP tetap seperti v5 + tautan Galeri.
+- Q14–Q17 "ikut saranmu dah" (2026-12-06): **Q14** pratinjau tautan (Open Graph) di detail Kabar: foto kabar, judul, kalimat pertama;
+  tanpa foto pakai logo masjid (render ASC belum boleh di produksi). **Q15** pesan Bagikan "Kabar Masjid Bukit Palma: <judul>" + tautan.
+  **Q16** baris "Kabar terbaru" Beranda ikut foto kecil kanan. **Q17** foto detail dibuka penuh layar di halaman yang sama, tombol Tutup
+  besar. Tidak disarankan: tanda "Baru".
