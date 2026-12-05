@@ -113,9 +113,9 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   di tengah run ("Individual quota reached", terakhir 2026-12-06): berhenti dan lapor pemilik, lalu jalankan lagi item yang terhenti
   sesudah pemilik bilang lanjut.
 - **▶ Berikutnya:** grilling **Profil + Struktur** (`/about`, `/organization`; satu grilling dan satu tahap E22, tetap dua halaman, disetujui pemilik
-  2026-12-06), lalu Galeri, Kontak, lalu tema Dasbor. Tiap grilling berurutan seperti Donatur/Kabar (contoh berkas:
-  `docs/superpowers/specs/2026-12-05-kabar-grilling.md`; berkas baru `<tanggal>-profil-struktur-grilling.md`): fakta + 20 referensi Mobbin →
-  ronde → prototipe HTML statis `.impeccable/mocks/decision/<halaman>-vN.html` (gitignored; dicek sendiri dengan `impeccable shot` di
+  2026-12-06), lalu Galeri, Kontak, lalu tema Dasbor. Tiap grilling berurutan seperti Donatur/Kabar (contoh format berkas:
+  `docs/superpowers/specs/2026-12-05-kabar-grilling.md`, isinya riwayat; keputusan akhir hanya baris E21; berkas baru `<tanggal>-profil-struktur-grilling.md`): fakta + 20 referensi Mobbin →
+  ronde → prototipe HTML statis `.impeccable/mocks/decision/<halaman>-vN.html` (gitignored; dicek sendiri dengan `~/.claude/skills/impeccable/scripts/impeccable shot` di
   360/430/768/1440, terang, gelap, beberapa jam langit, lembar kontak ffmpeg `hstack`; bandingkan dengan halaman yang sudah disetujui sebelum
   ditunjukkan) → tabel konfirmasi → baris **E22** di `2026-11-30-publik-dasbor-redesain-design.md` → `autopilot`. Pelajaran Kabar: pakai ulang
   pola halaman yang sudah disetujui (Beranda/Kegiatan/Donatur) sebelum membuat pola baru; PC selalu lebar 1200 sejajar logo. Belum teruji dari

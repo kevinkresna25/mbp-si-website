@@ -1,6 +1,6 @@
 # Grilling halaman Kabar (arah Atap Sujud)
 
-- **Status:** selesai 2026-12-06, tabel akhir dikonfirmasi pemilik, dicatat sebagai **E21** di `2026-11-30-publik-dasbor-redesain-design.md`; prototipe acuan `kabar-v7.html`. Dikerjakan `autopilot`: merge + deploy uji `9846e2a` (2026-12-06, Hasil di `docs/implementation/2026-12-06-kabar-plan.md`). Riwayat: Pemilik setuju Kabar dulu, cara mulai sama dengan Donatur, dan baris Hamba Allah tanpa jam
+- **Status:** selesai 2026-12-06, tabel akhir dikonfirmasi pemilik, dicatat sebagai **E21** di `2026-11-30-publik-dasbor-redesain-design.md`; prototipe acuan `kabar-v7.html`. Dikerjakan `autopilot`: merge + deploy uji `9846e2a` (2026-12-06, Hasil di `docs/implementation/2026-12-06-kabar-plan.md`). Berkas ini riwayat: jawaban ronde awal (mis. Q1 foto kecil persegi, Q9 kolom 720px, Q16 foto kecil di kanan) digantikan ronde sesudahnya; keputusan akhir hanya baris E21 di spek. Riwayat: Pemilik setuju Kabar dulu, cara mulai sama dengan Donatur, dan baris Hamba Allah tanpa jam
   (bawaan dari laporan tahap Donatur, lihat "Keputusan bawaan").
 
 ## Keputusan bawaan
