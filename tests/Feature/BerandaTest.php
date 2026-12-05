@@ -908,7 +908,7 @@ class BerandaTest extends TestCase
                 $sematLewatTerbaru->judul,
                 'Sedekah',
             ])
-            ->assertSee('<time datetime="2026-11-20T09:00:00+07:00">', false)
+            ->assertSee('<time class="angka" datetime="2026-11-20T09:00:00+07:00">', false)
             ->assertDontSee($biasaKeempat->judul)
             ->assertDontSee($biasaLama->judul)
             ->assertDontSee($tersembunyi->judul);
@@ -1141,25 +1141,45 @@ class BerandaTest extends TestCase
         $response->assertOk();
 
         $bagianKabar = $this->ambilBagianKabar($response->getContent());
-        $urlGambarPertama = route('kabar.gambar', $pertama);
+        $urlGambarPertama = $pertama->urlGambar();
+        $urlGambarKedua = $kedua->urlGambar();
+        $this->assertNotNull($urlGambarPertama);
+        $this->assertNotNull($urlGambarKedua);
 
         $this->assertSame(1, preg_match_all('/<a\b[^>]*class="[^"]*\bsorotan\b[^"]*"[^>]*>/', $bagianKabar));
         $this->assertSame(2, preg_match_all('/<a\b[^>]*class="[^"]*\bbaris\b[^"]*"[^>]*>/', $bagianKabar));
+        $this->assertSame(2, preg_match_all('/<img\b/', $bagianKabar));
 
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('kabar.detail', $pertama), '/').'")(?=[^>]*wire:navigate)(?=[^>]*class="[^"]*\bsorotan\b[^"]*")[^>]*>.*?<img\b(?=[^>]*src="'.preg_quote($urlGambarPertama, '/').'")(?=[^>]*alt="")(?=[^>]*loading="lazy")[^>]*>.*?<span\b[^>]*class="[^"]*\bmeta\b[^"]*"[^>]*>.*?<time\b[^>]*datetime="2026-11-24T09:00:00\+07:00"[^>]*>.*?<\/time>.*?<\/span>.*?<h3>\s*Survei Pengukuran Lahan\s*<\/h3>.*?<\/a>/s',
+            '/<a\b(?=[^>]*href="'.preg_quote(route('kabar.detail', $pertama), '/').'")(?=[^>]*wire:navigate)(?=[^>]*wire:key="beranda-kabar-'.$pertama->id.'")(?=[^>]*class="[^"]*\bsorotan\b[^"]*")[^>]*>.*?<img\b(?=[^>]*src="'.preg_quote($urlGambarPertama, '/').'")(?=[^>]*alt="")(?=[^>]*loading="lazy")[^>]*>.*?<span\b[^>]*class="[^"]*\bmeta\b[^"]*"[^>]*>.*?<time\b[^>]*datetime="2026-11-24T09:00:00\+07:00"[^>]*>\s*24 November 2026\s*<\/time>.*?<\/span>.*?<h3>\s*Survei Pengukuran Lahan\s*<\/h3>.*?<\/a>/s',
             $bagianKabar,
         );
 
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('kabar.detail', $kedua), '/').'")(?=[^>]*class="[^"]*\bbaris\b[^"]*")[^>]*>.*?<h3>\s*Kabar Kedua Bergambar\s*<\/h3>.*?<\/a>/s',
-            $bagianKabar,
+        $this->assertSame(
+            1,
+            preg_match(
+                '/<a\b(?=[^>]*href="'.preg_quote(route('kabar.detail', $kedua), '/').'")(?=[^>]*wire:navigate)(?=[^>]*wire:key="beranda-kabar-'.$kedua->id.'")(?=[^>]*class="[^"]*\bbaris\b[^"]*\bberfoto\b[^"]*")[^>]*>.*?<\/a>/s',
+                $bagianKabar,
+                $barisKedua,
+            ),
         );
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('kabar.detail', $ketiga), '/').'")(?=[^>]*class="[^"]*\bbaris\b[^"]*")[^>]*>.*?<h3>\s*Kabar Ketiga Polos\s*<\/h3>.*?<\/a>/s',
-            $bagianKabar,
+            '/<time\b(?=[^>]*class="[^"]*\bangka\b[^"]*")(?=[^>]*datetime="2026-11-20T09:00:00\+07:00")[^>]*>\s*<b>20<\/b>\s*<span>Nov<\/span>\s*<\/time>.*?<div>(?:\s|<!--.*?-->)*<h3>\s*Kabar Kedua Bergambar\s*<\/h3>(?:\s|<!--.*?-->)*<img\b(?=[^>]*class="baris-foto")(?=[^>]*src="'.preg_quote($urlGambarKedua, '/').'")(?=[^>]*alt="")(?=[^>]*loading="lazy")[^>]*>(?:\s|<!--.*?-->)*<\/div>/s',
+            $barisKedua[0],
         );
-        $this->assertStringNotContainsString(route('kabar.gambar', $kedua), $bagianKabar);
+
+        $this->assertSame(
+            1,
+            preg_match(
+                '/<a\b(?=[^>]*href="'.preg_quote(route('kabar.detail', $ketiga), '/').'")(?=[^>]*wire:navigate)(?=[^>]*wire:key="beranda-kabar-'.$ketiga->id.'")(?=[^>]*class="[^"]*\bbaris\b[^"]*")[^>]*>.*?<\/a>/s',
+                $bagianKabar,
+                $barisKetiga,
+            ),
+        );
+        $this->assertMatchesRegularExpression('/<h3>\s*Kabar Ketiga Polos\s*<\/h3>/', $barisKetiga[0]);
+        $this->assertStringNotContainsString('<img', $barisKetiga[0]);
+        $this->assertStringNotContainsString('berfoto', $barisKetiga[0]);
+        $this->assertStringContainsString($urlGambarKedua, $bagianKabar);
     }
 
     public function test_kabar_pertama_tanpa_gambar_tidak_tampil_sebagai_sorotan(): void
@@ -1184,12 +1204,37 @@ class BerandaTest extends TestCase
         $response->assertOk();
 
         $bagianKabar = $this->ambilBagianKabar($response->getContent());
+        $urlGambarKedua = $kedua->urlGambar();
+        $this->assertNotNull($urlGambarKedua);
 
         $this->assertStringNotContainsString('sorotan', $bagianKabar);
-        $this->assertStringNotContainsString('<img', $bagianKabar);
+        $this->assertSame(1, preg_match_all('/<img\b/', $bagianKabar));
         $this->assertSame(2, preg_match_all('/<a\b[^>]*class="[^"]*\bbaris\b[^"]*"[^>]*>/', $bagianKabar));
-        $this->assertStringContainsString($pertama->judul, $bagianKabar);
-        $this->assertStringContainsString($kedua->judul, $bagianKabar);
+
+        $this->assertSame(
+            1,
+            preg_match(
+                '/<a\b(?=[^>]*href="'.preg_quote(route('kabar.detail', $pertama), '/').'")(?=[^>]*wire:navigate)(?=[^>]*wire:key="beranda-kabar-'.$pertama->id.'")(?=[^>]*class="[^"]*\bbaris\b[^"]*")[^>]*>.*?<\/a>/s',
+                $bagianKabar,
+                $barisPertama,
+            ),
+        );
+        $this->assertMatchesRegularExpression('/<h3>\s*Kabar Pertama Tanpa Gambar\s*<\/h3>/', $barisPertama[0]);
+        $this->assertStringNotContainsString('<img', $barisPertama[0]);
+        $this->assertStringNotContainsString('berfoto', $barisPertama[0]);
+
+        $this->assertSame(
+            1,
+            preg_match(
+                '/<a\b(?=[^>]*href="'.preg_quote(route('kabar.detail', $kedua), '/').'")(?=[^>]*wire:navigate)(?=[^>]*wire:key="beranda-kabar-'.$kedua->id.'")(?=[^>]*class="[^"]*\bbaris\b[^"]*\bberfoto\b[^"]*")[^>]*>.*?<\/a>/s',
+                $bagianKabar,
+                $barisKedua,
+            ),
+        );
+        $this->assertMatchesRegularExpression(
+            '/<div>(?:\s|<!--.*?-->)*<h3>\s*Kabar Kedua Bergambar\s*<\/h3>(?:\s|<!--.*?-->)*<img\b(?=[^>]*class="baris-foto")(?=[^>]*src="'.preg_quote($urlGambarKedua, '/').'")(?=[^>]*alt="")(?=[^>]*loading="lazy")[^>]*>(?:\s|<!--.*?-->)*<\/div>/s',
+            $barisKedua[0],
+        );
     }
 
     public function test_beranda_menampilkan_pintasan_hp_sebelum_kegiatan_di_dalam_isi(): void
