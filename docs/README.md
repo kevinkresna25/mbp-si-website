@@ -31,6 +31,7 @@
 - [2026-12-03 Halaman Kegiatan: agenda bergaris waktu, tab di HP, detail baru](implementation/2026-12-03-kegiatan-plan.md) (selesai 2026-12-04, deploy uji `9435971`)
 - [2026-12-04 Halaman Donasi: cerita Kampanye, pita Sedekah tiga angka, jamaah per Kampanye](implementation/2026-12-04-donasi-plan.md) (selesai 2026-12-04, deploy uji `2f68298`)
 - [2026-12-05 Halaman Keuangan: ringkasan sederhana, Dipakai untuk, rincian per Dana, pilihan tahun dan bulan](implementation/2026-12-05-keuangan-plan.md) (selesai 2026-12-05, deploy uji `a38fa31`)
+- [2026-12-05 Halaman Donatur: per bulan / sepanjang masa, pemilih bulan, tab, pagination](implementation/2026-12-05-donatur-plan.md) (siap dikerjakan AG)
 - [2026-12-02 Lantai mode terang ikut langit (Beranda)](implementation/2026-12-02-lantai-langit-plan.md)
 - [2026-12-03 Perapian Beranda (menara, teks kas, kegiatan sekali)](implementation/2026-12-03-perapian-beranda-plan.md)
 - [2026-12-03 Pita Sedekah mode terang jadi kartu terang](implementation/2026-12-03-pita-terang-plan.md)
