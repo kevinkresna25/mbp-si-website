@@ -727,6 +727,9 @@ class DonaturTest extends TestCase
             );
         }
 
+        $xInitTerbaru = "if (sessionStorage.getItem('donatur-gulir') === 'panel-terbaru') { sessionStorage.removeItem('donatur-gulir'); \$el.scrollIntoView({ block: 'start' }); \$el.focus({ preventScroll: true }) }";
+        $xKlikTerbaru = "sessionStorage.setItem('donatur-gulir', 'panel-terbaru')";
+
         $halaman1 = $this->get('/donors')->assertOk();
         $panel1 = $this->isiPanel($halaman1->getContent(), 'panel-terbaru');
 
@@ -736,10 +739,20 @@ class DonaturTest extends TestCase
             $panel1,
         );
         $this->assertDoesNotMatchRegularExpression('/<a\b[^>]*class="donatur-hal-seb"[^>]*>/s', $panel1);
-        $this->assertStringNotContainsString('x-init=', $panel1);
 
         $xpath1 = $this->buatXpath($panel1);
+        $h2Panel1 = $xpath1->query('//h2')->item(0);
+        $this->assertSame('-1', $h2Panel1?->attributes?->getNamedItem('tabindex')?->nodeValue);
+        $this->assertSame($xInitTerbaru, $h2Panel1?->attributes?->getNamedItem('x-init')?->nodeValue);
+        $this->assertSame($xKlikTerbaru, $xpath1->query('//a[contains(@class, "donatur-hal-ses")]')->item(0)?->attributes?->getNamedItem('x-on:click')?->nodeValue);
         $this->assertSame(20, $xpath1->query('//ul/li')->length);
+
+        $h2Terbesar = $this->buatXpath($this->isiPanel($halaman1->getContent(), 'panel-terbesar'))->query('//h2')->item(0);
+        $this->assertSame('-1', $h2Terbesar?->attributes?->getNamedItem('tabindex')?->nodeValue);
+        $this->assertSame(
+            "if (sessionStorage.getItem('donatur-gulir') === 'panel-terbesar') { sessionStorage.removeItem('donatur-gulir'); \$el.scrollIntoView({ block: 'start' }); \$el.focus({ preventScroll: true }) }",
+            $h2Terbesar?->attributes?->getNamedItem('x-init')?->nodeValue,
+        );
 
         $halaman3 = $this->get('/donors?halaman=3')->assertOk();
         $panel3 = $this->isiPanel($halaman3->getContent(), 'panel-terbaru');
@@ -752,10 +765,10 @@ class DonaturTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/<a\b[^>]*class="donatur-hal-ses"[^>]*>/s', $panel3);
 
         $xpath3 = $this->buatXpath($panel3);
-        $this->assertSame(
-            "\$el.scrollIntoView({ block: 'start' })",
-            $xpath3->query('//h2')->item(0)?->attributes?->getNamedItem('x-init')?->nodeValue,
-        );
+        $h2Panel3 = $xpath3->query('//h2')->item(0);
+        $this->assertSame('-1', $h2Panel3?->attributes?->getNamedItem('tabindex')?->nodeValue);
+        $this->assertSame($xInitTerbaru, $h2Panel3?->attributes?->getNamedItem('x-init')?->nodeValue);
+        $this->assertSame($xKlikTerbaru, $xpath3->query('//a[contains(@class, "donatur-hal-seb")]')->item(0)?->attributes?->getNamedItem('x-on:click')?->nodeValue);
         $this->assertSame(5, $xpath3->query('//ul/li')->length);
         $this->assertStringContainsString('Rp5.000', $panel3);
         $this->assertStringContainsString('Rp1.000', $panel3);
@@ -765,6 +778,8 @@ class DonaturTest extends TestCase
         $xpath2 = $this->buatXpath($panel2);
         $this->assertSame(route('donatur'), $xpath2->query('//a[contains(@class, "donatur-hal-seb")]')->item(0)?->attributes?->getNamedItem('href')?->nodeValue);
         $this->assertSame(route('donatur', ['halaman' => 3]), $xpath2->query('//a[contains(@class, "donatur-hal-ses")]')->item(0)?->attributes?->getNamedItem('href')?->nodeValue);
+        $this->assertSame($xKlikTerbaru, $xpath2->query('//a[contains(@class, "donatur-hal-seb")]')->item(0)?->attributes?->getNamedItem('x-on:click')?->nodeValue);
+        $this->assertSame($xKlikTerbaru, $xpath2->query('//a[contains(@class, "donatur-hal-ses")]')->item(0)?->attributes?->getNamedItem('x-on:click')?->nodeValue);
 
         $halaman9 = $this->get('/donors?halaman=9')->assertOk();
         $panel9 = $this->isiPanel($halaman9->getContent(), 'panel-terbaru');
@@ -822,6 +837,10 @@ class DonaturTest extends TestCase
         $this->assertMatchesRegularExpression(
             '/<a\b(?=[^>]*class="donatur-hal-ses")(?=[^>]*href="[^"]*(?:tab=terbesar[^"]*halaman=2|halaman=2[^"]*tab=terbesar)")(?=[^>]*wire:navigate)[^>]*>/s',
             $panel1,
+        );
+        $this->assertSame(
+            "sessionStorage.setItem('donatur-gulir', 'panel-terbesar')",
+            $xpath1->query('//a[contains(@class, "donatur-hal-ses")]')->item(0)?->attributes?->getNamedItem('x-on:click')?->nodeValue,
         );
 
         $halaman2 = $this->get('/donors?tab=terbesar&halaman=2')->assertOk();
