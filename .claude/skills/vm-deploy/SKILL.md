@@ -157,3 +157,6 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
 - 2026-12-05 halaman Keuangan E19 (`a38fa31`, tanpa migrasi): image `mbp-website:pre-keuangan` (= `2f68298`), cadangan
   `~/backups/mbp-db-pre-keuangan-20261205-003148.sql.gz` dan `~/backups/mbp-storage-pre-keuangan-20261205-003148.tar.gz`. Rollback cukup image.
   Image `pre-sorot-beranda` sudah dihapus. Verifikasi tambahan: `/finance`, `/finance?bulan=2026-09`, `/finance?bulan=abc` → 200.
+- 2026-12-05 halaman Donatur E20 (`e7088ae`, tanpa migrasi): image `mbp-website:pre-donatur` (= `a38fa31`), cadangan
+  `~/backups/mbp-db-pre-donatur-20261205-110901.sql.gz` dan `~/backups/mbp-storage-pre-donatur-20261205-110901.tar.gz`. Rollback cukup image.
+  Image `pre-review-ui` sudah dihapus. Verifikasi tambahan: `/donors`, `/donors?periode=semua`, `/donors?bulan=abc&halaman=xyz` → 200.

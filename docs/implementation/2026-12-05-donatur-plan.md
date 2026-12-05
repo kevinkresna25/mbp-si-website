@@ -306,3 +306,16 @@ lingkaran nomor, warna emas/perak/perunggu, kata "peringkat", "juara", "top". **
   dimuat penuh lalu dipotong per halaman (cukup untuk ukuran data sekarang; tambah cache/batas bila donatur ribuan); metode pembantu publik di
   komponen (tanpa eksposur data, review keamanan); nama `bagian` di `tab-halaman.js`; baris Hamba Allah di Terbaru tetap memuat jam dan nominal
   (perilaku lama, dicatat untuk pemilik).
+
+## Hasil
+
+- AG Task 1–5 + R1–R6 disetujui reviewer AG (review R6 tidak selesai karena kuota AG habis, diperiksa Claude). Claude: jawaban BLOCKED Task 1,
+  izin `git mv` untuk AG, R2–R6 dari review standar/spek/keamanan, R7 (`sessionStorage` dalam `try`), `DESIGN.md` bagian Donatur.
+  Review keamanan (agen, diff `main...donatur-e20`): tanpa temuan Tinggi/Sedang; catatan Rendah di Review.
+- Suite VM `23c2eba`: PHP 1029 lulus (14339 asersi) + JS 75 + Pint bersih. Merge ff `e7088ae`.
+- Deploy uji `e7088ae` (2026-12-05), image `mbp-website:pre-donatur` (= `a38fa31`), cadangan
+  `~/backups/mbp-{db,storage}-pre-donatur-20261205-110901.*`, tanpa migrasi. Verifikasi: rute utama 200, `/donors` dengan `periode=semua`,
+  `bulan=2026-09&tab=terbesar`, `bulan=abc&halaman=xyz`, `halaman[]=1`, `periode=pekan` → 200; aset https 200; log bersih. Tangkapan
+  `.impeccable/review/donatur-live/` (HP 360 dan desktop 1440, mode gelap) sesuai prototipe v2. Image `pre-review-ui` dihapus.
+- Belum teruji di peramban nyata: gulir ke judul daftar sesudah pindah halaman dan pindah tab lewat server di halaman >1 (butuh data >20
+  baris; deploy uji baru punya 1 sedekah Desember), mode terang di deploy uji (dicek di prototipe), pembaca layar.

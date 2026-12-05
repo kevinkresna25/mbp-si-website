@@ -411,3 +411,14 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   "Laporan bulan lain" (kotak tahun bila >1 tahun + nama bulan). Saldo per Dana kini ikut bulan terpilih. Grafik hijau dan tabel dihapus.
 - AG Task 1–3; Claude: token kotak terpilih `aksi`, label/teks kosong tidak redup, tes bulan "tetap", `DESIGN.md`. Review keamanan tanpa temuan.
 - Suite VM `9e6b3cc`: PHP 1017 lulus + JS + Pint. Deploy uji `a38fa31`, image `mbp-website:pre-keuangan` (= `2f68298`), tanpa migrasi.
+
+## 2026-12-05 — Halaman Donatur Atap Sujud (E20)
+
+- Grilling Donatur (20 referensi Mobbin; Believe, Transit, Blank Street, corner, PayPal) ronde 1–2, prototipe v1→v2 atas masukan pemilik
+  (bisa lihat per bulan, "Sepanjang masa" tetap ada tapi bukan tautan di bawah, pagination, Sepanjang masa hanya Terbesar/Paling rutin).
+  `/donors`: Per bulan · Sepanjang masa (garis bawah), pemilih bulan pola Keuangan, total + "dari N jamaah", tab Terbaru/Terbesar/Paling rutin,
+  nomor polos, Hamba Allah baris terakhir, pagination 20 baris ("Halaman x dari y", Sebelumnya/Berikutnya). "Pekan ini" dihapus.
+- `PeriodeDonatur` tanpa Pekan; `DaftarDonatur` + `lewati`, `jumlahSedekah`, `bulanPertama`, daftar tanpa batas. `tab-kegiatan.js` →
+  `tab-halaman.js` umum (Kegiatan + Donatur). Selector Beranda `.donatur` dibatasi ke `.bagian.donatur`.
+- AG Task 1–5 + R1–R6; Claude R7 + `DESIGN.md`. Review keamanan tanpa temuan Tinggi/Sedang.
+- Suite VM `23c2eba`: PHP 1029 lulus + JS 75 + Pint. Deploy uji `e7088ae`, image `mbp-website:pre-donatur` (= `a38fa31`), tanpa migrasi.
