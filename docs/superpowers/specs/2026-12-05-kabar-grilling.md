@@ -76,4 +76,30 @@ Pemilik: "yaa aku ikut saranmu deh" (semua saran Claude, 2026-12-05).
 | Q9 | Desktop: daftar dan detail satu kolom ±720px di tengah; foto kecil daftar sedikit lebih besar. |
 | Q10 | Foto daftar memakai gambar yang ada, dimuat malas, tanpa ukuran kecil baru (catat sebagai jalan pintas). |
 
-Berikutnya: prototipe `.impeccable/mocks/decision/kabar-v1.html`.
+## Prototipe dan ronde 2
+
+- **v1** (`kabar-v1.html`, baris ala Public/Fidelity): pemilik "agak kureng", minta referensi yang rapi dan unik. Referensi tambahan:
+  [Nike Run Club](https://mobbin.com/screens/c20a7fbc-a50f-4f54-8d4f-4fec4bf84ca1),
+  [Monzo](https://mobbin.com/screens/8f921563-4da7-4e2b-98ea-e3e5e47b9229),
+  [Gumloop](https://mobbin.com/screens/48782b0a-881f-44cf-81cf-c4bcbc6b8e30),
+  [Tally](https://mobbin.com/screens/cd537297-7313-4098-ad1a-0595d1781b81),
+  [Garmin Connect](https://mobbin.com/screens/ca2f0e62-6df9-45b5-8276-283e6c6ae7c9),
+  [Stoic](https://mobbin.com/screens/3b75b9c1-6d60-43c7-b03b-53efaab5a62f) (Arah A linimasa, dipilih);
+  New Yorker/Atlantic/HBX/Bloomberg (Arah B majalah), Retro (Arah C sampul bulanan).
+- **v2** (`kabar-v2.html`, Arah A: judul bulan menempel, kotak tanggal, foto lebar; mode `?banyak=1` 150 kabar). Pemilik bertanya apakah
+  kabar lama tetap tampil (ya, 10 per halaman mundur) dan bagaimana Kegiatan bila banyak (Agenda ≤30 hari/60 jadwal, Rutin pendek,
+  Sudah lewat 12 per halaman per bulan; tombol halaman masih gaya lama). Jawaban Q11–Q13 "ikut saranmu semua":
+  - **Q11** `x-paginasi` (Kabar + Kegiatan "Sudah lewat") diubah ke pola Donatur di tahap ini; susunan Kegiatan tidak diubah.
+  - **Q12** tanpa "lompat ke bulan" dulu; ditambah bila kabar sudah ratusan dan pengurus sulit mencari.
+  - **Q13** kabar disematkan tetap besar di atas halaman 1, di luar urutan bulan.
+- Pemilik: v2 "masih belum konsisten". **v3** (`kabar-v3.html`): linimasa disalin dari Agenda Kegiatan (garis + titik kiri, kolom tanggal
+  angka + hari "Sen"/"Hari ini"/"Kemarin", label bulan kecil, pita sorot hari ini, kabar sehari dikelompokkan); sorotan tetap pola Beranda.
+- Pemilik: v3 "tambah kureng banget", minta dicek dengan skill desain. Kritik `impeccable critique` dua agen (A desain, B detektor):
+  akar masalah v1–v3 = membuat umpan berita, padahal Kabar yang disetujui di Beranda hanya tanggal + judul. Temuan utama: cuplikan
+  abu-abu terpotong di semua butir (tidak bisa dikendalikan pengurus), pola jadwal (Agenda) untuk bacaan masa lalu (tanggal mengalahkan
+  judul, kolom judul ±236px di 360px, "Kemarin" meluber), alat pemisah berlebih dan dua sistem tanggal, foto tanpa aturan tunggal, emas
+  di atas batu di detail. Detektor: tanpa anti-pola, hanya nilai ukuran/radius literal. Skor heuristik v3 23/40.
+- **v4** (`kabar-v4.html`): daftar = pola "Kabar terbaru" Beranda apa adanya (sorotan foto + "28 November 2026" + judul; baris kolom
+  tanggal 56px angka + bulan, tahun bila bukan tahun ini, judul saja); tanpa cuplikan, foto baris, linimasa, label bulan, kata relatif;
+  desktop sorotan foto 4:3 kiri seperti Beranda; kosong "Belum ada kabar. Pengumuman dan berita masjid akan tampil di sini." + "Lihat
+  kegiatan"; detail tetap, "Kabar lainnya" pakai baris yang sama, kutipan bergaris `garis`, tautan bergaris `emas-teks`.
