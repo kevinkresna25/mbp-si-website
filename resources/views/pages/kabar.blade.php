@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Kabar;
-use App\Support\HtmlBersih;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -89,82 +88,63 @@ new #[Title('Kabar')] class extends Component
             'kelompok' => $kelompok,
         ];
     }
-
-    public function formatTanggal(Kabar $kabar): string
-    {
-        $waktu = $kabar->created_at?->setTimezone('Asia/Jakarta');
-
-        if ($waktu === null) {
-            return '';
-        }
-
-        return $waktu->locale('id')->translatedFormat('j F Y');
-    }
-
-    public function cuplikan(?string $html): string
-    {
-        $bersih = HtmlBersih::dari($html);
-        if ($bersih === '') {
-            return '';
-        }
-
-        $denganSpasi = preg_replace('#</(?:p|h2|h3|li|blockquote)>|<br\b[^>]*>#i', ' ', $bersih) ?? $bersih;
-        $teks = html_entity_decode(strip_tags($denganSpasi), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $ringkas = trim(preg_replace('/[\p{Z}\s]+/u', ' ', $teks) ?? '');
-
-        if (mb_strlen($ringkas) <= 160) {
-            return $ringkas;
-        }
-
-        return rtrim(mb_substr($ringkas, 0, 159)).'…';
-    }
 };
 ?>
 
-<div class="mx-auto max-w-3xl space-y-8">
-    <header>
-        <h1 id="kabar-heading" class="scroll-mt-6 text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-            Kabar
-        </h1>
+<div class="kabar-halaman">
+    <header class="kabar-judul">
+        <h1 id="kabar-heading" tabindex="-1">Kabar</h1>
+
+        <a href="{{ route('galeri') }}" wire:navigate class="kabar-tautan">
+            Galeri
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </a>
     </header>
 
     @if ($this->daftarKabar->isEmpty())
-        <p class="border-y border-neutral-200 py-5 text-neutral-600">
-            Belum ada kabar.
+        <p class="kabar-kosong">
+            Belum ada kabar. Pengumuman dan berita masjid akan tampil di sini.<br>
+            <a href="{{ route('kegiatan') }}" wire:navigate>Lihat kegiatan</a>
         </p>
     @else
-        <div class="divide-y divide-neutral-200 border-y border-neutral-200">
-            @foreach ($this->daftarKabar as $kabar)
-                @php
-                    $cuplikan = $this->cuplikan($kabar->isi);
-                @endphp
-                <article wire:key="kabar-{{ $kabar->id }}" class="space-y-2 py-5">
-                    <h2 class="text-xl font-bold text-neutral-900">
-                        <a
-                            href="{{ route('kabar.detail', $kabar) }}"
-                            wire:navigate
-                            class="underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 [overflow-wrap:anywhere]"
-                        >
-                            {{ $kabar->judul }}
-                        </a>
-                    </h2>
+        @php
+            $susunan = $this->susunan;
+            $hitunganTahun = [];
+        @endphp
 
-                    @if ($kabar->created_at !== null)
-                        <p class="text-sm text-neutral-600">
-                            <time datetime="{{ $kabar->created_at->setTimezone('Asia/Jakarta')->toIso8601String() }}">
-                                {{ $this->formatTanggal($kabar) }}
-                            </time>
-                        </p>
+        @if ($susunan['sorotan'] !== null)
+            <x-kabar-sorotan :kabar="$susunan['sorotan']" tingkat="h2" />
+        @endif
+
+        @if ($susunan['kelompok'] !== [])
+            <div class="kabar-kolom">
+                @foreach ($susunan['kelompok'] as $grup)
+                    @php
+                        $idTahun = null;
+                        if ($grup['tahun'] !== null) {
+                            $hitunganTahun[$grup['tahun']] = ($hitunganTahun[$grup['tahun']] ?? 0) + 1;
+                            $idTahun = 'kabar-tahun-'.$grup['tahun'].($hitunganTahun[$grup['tahun']] > 1 ? '-'.$hitunganTahun[$grup['tahun']] : '');
+                        }
+                    @endphp
+
+                    @if ($idTahun !== null)
+                        <p wire:key="label-{{ $idTahun }}" class="kabar-tahun" id="{{ $idTahun }}">{{ $grup['tahun'] }}</p>
                     @endif
 
-                    @if ($cuplikan !== '')
-                        <p class="text-neutral-700 [overflow-wrap:anywhere]">
-                            {{ $cuplikan }}
-                        </p>
-                    @endif
-                </article>
-            @endforeach
-        </div>
+                    <ul
+                        wire:key="daftar-{{ $idTahun ?? 'kini' }}"
+                        class="kabar-daftar"
+                        @if ($idTahun !== null) aria-labelledby="{{ $idTahun }}" @endif
+                    >
+                        @foreach ($grup['kabar'] as $kabar)
+                            <li wire:key="kabar-{{ $kabar->id }}">
+                                <x-kabar-baris :kabar="$kabar" tingkat="h2" />
+                            </li>
+                        @endforeach
+                    </ul>
+                @endforeach
+            </div>
+        @endif
 
         <x-paginasi :paginator="$this->daftarKabar" label="Navigasi halaman kabar" />
     @endif
