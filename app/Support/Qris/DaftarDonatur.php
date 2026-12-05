@@ -20,7 +20,7 @@ class DaftarDonatur
      *
      * @return Collection<int, array{nama: string, nominal: int, waktu: CarbonImmutable}>
      */
-    public static function terbaru(PeriodeDonatur $periode, CarbonImmutable $kini, int $batas = 20): Collection
+    public static function terbaru(PeriodeDonatur $periode, CarbonImmutable $kini, int $batas = 20, int $lewati = 0): Collection
     {
         if ($batas <= 0) {
             return collect();
@@ -36,6 +36,7 @@ class DaftarDonatur
             ->orderByDesc('sedekah_qris.lunas_at')
             ->orderByDesc('sedekah_qris.id')
             ->limit($batas)
+            ->offset(max(0, $lewati))
             ->toBase()
             ->get();
 
@@ -47,11 +48,38 @@ class DaftarDonatur
     }
 
     /**
+     * Jumlah seluruh sedekah QRIS lunas pada periode tertentu, termasuk sedekah bertanda Hamba Allah.
+     */
+    public static function jumlahSedekah(PeriodeDonatur $periode, CarbonImmutable $kini): int
+    {
+        return self::kueriLunasPeriode($periode, $kini)->count();
+    }
+
+    /**
+     * Awal bulan WIB dari sedekah QRIS lunas pertama, atau null bila belum ada sedekah lunas.
+     */
+    public static function bulanPertama(): ?CarbonImmutable
+    {
+        $pertama = SedekahQris::query()
+            ->where('status', StatusSedekahQris::Lunas)
+            ->min('lunas_at');
+
+        if ($pertama === null || $pertama === '') {
+            return null;
+        }
+
+        return CarbonImmutable::parse((string) $pertama, self::TIMEZONE)
+            ->setTimezone(self::TIMEZONE)
+            ->startOfMonth()
+            ->startOfDay();
+    }
+
+    /**
      * Daftar donatur terbesar pada periode tertentu menurut total nominal sedekah QRIS lunas (tanpa Hamba Allah).
      *
      * @return Collection<int, array{urutan: int, nama: string, total: int}>
      */
-    public static function terbesar(PeriodeDonatur $periode, CarbonImmutable $kini, int $batas = 20): Collection
+    public static function terbesar(PeriodeDonatur $periode, CarbonImmutable $kini, ?int $batas = 20): Collection
     {
         $baris = self::ambilBarisUrutan($periode, $kini, $batas, 'SUM(sedekah_qris.nominal) as total', 'total');
 
@@ -67,7 +95,7 @@ class DaftarDonatur
      *
      * @return Collection<int, array{urutan: int, nama: string, kali: int}>
      */
-    public static function palingRutin(PeriodeDonatur $periode, CarbonImmutable $kini, int $batas = 20): Collection
+    public static function palingRutin(PeriodeDonatur $periode, CarbonImmutable $kini, ?int $batas = 20): Collection
     {
         $baris = self::ambilBarisUrutan($periode, $kini, $batas, 'COUNT(*) as kali', 'kali');
 

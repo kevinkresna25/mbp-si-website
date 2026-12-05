@@ -3,14 +3,12 @@
 namespace App\Enums;
 
 use Carbon\CarbonImmutable;
-use Carbon\CarbonInterface;
 
 /**
  * Rentang waktu penyaringan daftar Donatur pada zona waktu WIB.
  */
 enum PeriodeDonatur: string
 {
-    case Pekan = 'pekan';
     case Bulan = 'bulan';
     case Semua = 'semua';
 
@@ -19,14 +17,13 @@ enum PeriodeDonatur: string
     public function label(): string
     {
         return match ($this) {
-            self::Pekan => 'pekan ini',
             self::Bulan => 'bulan ini',
             self::Semua => 'sepanjang masa',
         };
     }
 
     /**
-     * Mengembalikan rentang tanggal WIB inklusif [mulai, sampai], atau null untuk sepanjang masa.
+     * Mengembalikan rentang tanggal WIB inklusif [mulai, sampai] untuk bulan dari `$kini`, atau null untuk sepanjang masa.
      *
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}|null
      */
@@ -35,10 +32,6 @@ enum PeriodeDonatur: string
         $wib = $kini->setTimezone(self::TIMEZONE);
 
         return match ($this) {
-            self::Pekan => [
-                $wib->startOfWeek(CarbonInterface::MONDAY)->startOfDay(),
-                $wib->endOfWeek(CarbonInterface::SUNDAY)->endOfDay(),
-            ],
             self::Bulan => [
                 $wib->startOfMonth()->startOfDay(),
                 $wib->endOfMonth()->endOfDay(),

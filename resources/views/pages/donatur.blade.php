@@ -106,7 +106,6 @@ new #[Title('Donatur Masjid Bukit Palma')] class extends Component
 @php
     $tabAktif = $this->tabTerpilih;
     $pilihanPeriode = [
-        ['nilai' => PeriodeDonatur::Pekan->value, 'label' => 'Pekan ini'],
         ['nilai' => PeriodeDonatur::Bulan->value, 'label' => 'Bulan ini'],
         ['nilai' => PeriodeDonatur::Semua->value, 'label' => 'Sepanjang masa'],
     ];
