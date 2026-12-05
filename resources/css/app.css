@@ -946,7 +946,7 @@
     border-top: 0;
 }
 
-.baris:hover h3 {
+.baris:hover :is(h2, h3) {
     text-decoration: underline;
 }
 
@@ -971,7 +971,7 @@
     color: var(--color-redup);
 }
 
-.baris h3 {
+.baris :is(h2, h3) {
     font-size: 1rem;
     font-weight: 700;
     line-height: 1.3;
@@ -1050,14 +1050,14 @@
     color: var(--color-redup);
 }
 
-.sorotan h3 {
+.sorotan :is(h2, h3) {
     font: 700 1.1rem / 1.3 var(--font-judul);
     margin-top: 2px;
     text-wrap: balance;
     overflow-wrap: anywhere;
 }
 
-.sorotan:hover h3 {
+.sorotan:hover :is(h2, h3) {
     text-decoration: underline;
 }
 
@@ -1265,7 +1265,7 @@
         align-self: end;
     }
 
-    .sorotan h3 {
+    .sorotan :is(h2, h3) {
         align-self: start;
         font-size: 1.2rem;
     }
@@ -1981,13 +1981,16 @@ main:has(.jadwal) {
 
 /* Kegiatan */
 main:has(> .kegiatan),
-main:has(.kegiatan-detail) {
+main:has(.kegiatan-detail),
+main:has(> .kabar-halaman),
+main:has(> .kabar-detail) {
     max-width: var(--maks);
     padding-inline: var(--tepi);
     padding-block: 0 28px;
 }
 
-.kegiatan-judul {
+.kegiatan-judul,
+.kabar-judul {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -1995,12 +1998,14 @@ main:has(.kegiatan-detail) {
     padding-block: 12px 4px;
 }
 
-.kegiatan-judul h1 {
+.kegiatan-judul h1,
+.kabar-judul h1 {
     font: 800 1.75rem / 1.15 var(--font-judul);
     letter-spacing: -0.02em;
 }
 
-.kegiatan-tautan {
+.kegiatan-tautan,
+.kabar-tautan {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -2011,7 +2016,8 @@ main:has(.kegiatan-detail) {
     text-underline-offset: 0.2em;
 }
 
-.kegiatan-tautan svg {
+.kegiatan-tautan svg,
+.kabar-tautan svg {
     width: 16px;
     height: 16px;
     flex: none;
@@ -2614,11 +2620,13 @@ main:has(.kegiatan-detail) {
         content-visibility: visible;
     }
 
-    .kegiatan-judul {
+    .kegiatan-judul,
+    .kabar-judul {
         padding-block: 20px 8px;
     }
 
-    .kegiatan-judul h1 {
+    .kegiatan-judul h1,
+    .kabar-judul h1 {
         font-size: 2.1rem;
     }
 
@@ -3726,5 +3734,192 @@ main:has(> .donatur) {
 
     .donatur-panel h2 {
         scroll-margin-top: 20px;
+    }
+}
+
+/* Kabar */
+.kabar-judul h1 {
+    scroll-margin-top: 0.5rem;
+}
+
+.kabar-halaman .sorotan {
+    border-bottom: 0;
+    padding-block: 4px 14px;
+}
+
+.kabar-halaman .sorotan .meta {
+    font-size: 0.85rem;
+}
+
+.kabar-halaman .sorotan :is(h2, h3) {
+    font: 700 1.25rem / 1.3 var(--font-judul);
+    text-wrap: balance;
+}
+
+.kabar-daftar {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.kabar-daftar li + li {
+    border-top: 1px solid var(--color-garis);
+}
+
+.kabar-halaman .sorotan + .kabar-kolom > .kabar-daftar:first-child {
+    border-top: 1px solid var(--color-garis);
+}
+
+.kabar-halaman .baris,
+.kabar-daftar .baris {
+    align-items: center;
+    min-height: 44px;
+    padding-block: 12px;
+}
+
+.kabar-halaman .baris .tgl b,
+.kabar-daftar .baris .tgl b {
+    font-variant-numeric: tabular-nums;
+}
+
+.kabar-halaman .baris .tgl span,
+.kabar-daftar .baris .tgl span {
+    display: block;
+    margin-top: 3px;
+    white-space: nowrap;
+}
+
+.kabar-halaman .baris :is(h2, h3),
+.kabar-daftar .baris :is(h2, h3) {
+    font: 700 1rem / 1.3 var(--font-judul);
+    text-wrap: balance;
+}
+
+.baris.berfoto {
+    align-items: start;
+}
+
+.baris.berfoto .tgl {
+    padding-top: 2px;
+}
+
+.baris.berfoto :is(h2, h3) {
+    text-wrap: pretty;
+}
+
+/* Rasio asli foto: panorama tidak terpotong, foto tegak dipotong tengah hingga batas tinggi. */
+.baris-foto {
+    display: block;
+    width: 100%;
+    max-width: 400px;
+    height: auto;
+    max-height: 280px;
+    margin-top: 10px;
+    object-fit: cover;
+    border-radius: 14px;
+    background: var(--color-batu-2);
+}
+
+.kabar-tahun {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-block: 28px 10px;
+    font: 800 1.35rem / 1 var(--font-judul);
+    letter-spacing: -0.01em;
+}
+
+.kabar-tahun::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--color-garis);
+}
+
+.kabar-tahun + .kabar-daftar {
+    border-top: 0;
+}
+
+.kabar-kosong {
+    padding-block: 20px 8px;
+    font-size: 1rem;
+}
+
+.kabar-kosong a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 700;
+    color: var(--color-emas-teks);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+@media (hover: hover) {
+    .kabar-halaman .sorotan:hover :is(h2, h3),
+    .kabar-halaman .baris:hover :is(h2, h3),
+    .kabar-daftar .baris:hover :is(h2, h3) {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+}
+
+@media (min-width: 720px) {
+    .kabar-halaman .sorotan {
+        padding-block: 8px 16px;
+    }
+
+    .kabar-halaman .sorotan :is(h2, h3) {
+        font-size: 1.35rem;
+    }
+
+    .kabar-halaman .baris :is(h2, h3),
+    .kabar-daftar .baris :is(h2, h3) {
+        font-size: 1.1rem;
+    }
+}
+
+@media (min-width: 1080px) {
+    .kabar-halaman .sorotan {
+        grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+        gap: 40px;
+        padding-block: 8px 24px;
+    }
+
+    .kabar-halaman .sorotan img {
+        aspect-ratio: 16 / 9;
+    }
+
+    .kabar-halaman .sorotan .meta {
+        font-size: 0.95rem;
+    }
+
+    .kabar-halaman .sorotan :is(h2, h3) {
+        font-size: 1.75rem;
+        max-width: 22ch;
+    }
+
+    .kabar-kolom {
+        column-count: 2;
+        column-gap: 64px;
+        border-top: 1px solid var(--color-garis);
+    }
+
+    .kabar-halaman .sorotan + .kabar-kolom > .kabar-daftar:first-child {
+        border-top: 0;
+    }
+
+    .kabar-kolom li,
+    .kabar-kolom .kabar-tahun {
+        break-inside: avoid;
+    }
+
+    .kabar-kolom .kabar-daftar li {
+        border-top: 0;
+        border-bottom: 1px solid var(--color-garis);
+    }
+
+    .kabar-kolom .kabar-tahun {
+        column-span: all;
+        padding-top: 32px;
     }
 }
