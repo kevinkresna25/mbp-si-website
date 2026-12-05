@@ -4,41 +4,26 @@ use App\Enums\PeriodeDonatur;
 use App\Support\Qris\DaftarDonatur;
 use App\Support\Rupiah;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-new #[Title('Donatur Masjid Bukit Palma')] class extends Component
+new #[Title('Donatur')] class extends Component
 {
+    private const int PER_HALAMAN = 20;
+
     #[Url]
     public string $tab = 'terbaru';
 
     #[Url]
     public string $periode = 'bulan';
 
-    public function pilihTab(string $tab): void
-    {
-        $this->tab = in_array($tab, ['terbaru', 'terbesar', 'rutin'], true) ? $tab : 'terbaru';
-    }
+    #[Url]
+    public string $bulan = '';
 
-    public function pilihPeriode(string $periode): void
-    {
-        $this->periode = (PeriodeDonatur::tryFrom($periode) ?? PeriodeDonatur::Bulan)->value;
-    }
-
-    #[Computed]
-    public function tabTerpilih(): string
-    {
-        return in_array($this->tab, ['terbaru', 'terbesar', 'rutin'], true) ? $this->tab : 'terbaru';
-    }
-
-    #[Computed]
-    public function periodeTerpilih(): PeriodeDonatur
-    {
-        return PeriodeDonatur::tryFrom($this->periode) ?? PeriodeDonatur::Bulan;
-    }
+    #[Url]
+    public int|string $halaman = 1;
 
     #[Computed]
     public function kini(): CarbonImmutable
@@ -47,13 +32,95 @@ new #[Title('Donatur Masjid Bukit Palma')] class extends Component
     }
 
     #[Computed]
-    public function labelRingkasan(): string
+    public function semua(): bool
     {
-        if ($this->periodeTerpilih === PeriodeDonatur::Bulan) {
-            return $this->kini->locale('id')->translatedFormat('F Y');
+        return $this->periode === 'semua';
+    }
+
+    #[Computed]
+    public function bulanBerjalan(): CarbonImmutable
+    {
+        return $this->kini->startOfMonth()->startOfDay();
+    }
+
+    #[Computed]
+    public function bulanPertama(): ?CarbonImmutable
+    {
+        return DaftarDonatur::bulanPertama();
+    }
+
+    #[Computed]
+    public function bulanAwal(): CarbonImmutable
+    {
+        return $this->bulanPertama ?? $this->bulanBerjalan;
+    }
+
+    #[Computed]
+    public function bulanTerpilih(): CarbonImmutable
+    {
+        $berjalan = $this->bulanBerjalan;
+
+        if (! is_string($this->bulan) || preg_match('/^(\d{4})-(\d{2})\z/', $this->bulan, $cocok) !== 1) {
+            return $berjalan;
         }
 
-        return $this->periodeTerpilih->label();
+        $tahun = (int) $cocok[1];
+        $nomorBulan = (int) $cocok[2];
+
+        if ($nomorBulan < 1 || $nomorBulan > 12 || ! checkdate($nomorBulan, 1, $tahun)) {
+            return $berjalan;
+        }
+
+        $diminta = CarbonImmutable::create($tahun, $nomorBulan, 1, 0, 0, 0, 'Asia/Jakarta');
+
+        if ($diminta->lt($this->bulanAwal) || $diminta->gt($berjalan)) {
+            return $berjalan;
+        }
+
+        return $diminta;
+    }
+
+    #[Computed]
+    public function bulanSebelum(): ?string
+    {
+        $sebelum = $this->bulanTerpilih->subMonth();
+
+        return $sebelum->lt($this->bulanAwal) ? null : $sebelum->format('Y-m');
+    }
+
+    #[Computed]
+    public function bulanSesudah(): ?string
+    {
+        $sesudah = $this->bulanTerpilih->addMonth();
+
+        return $sesudah->gt($this->bulanBerjalan) ? null : $sesudah->format('Y-m');
+    }
+
+    #[Computed]
+    public function periodeData(): PeriodeDonatur
+    {
+        return $this->semua ? PeriodeDonatur::Semua : PeriodeDonatur::Bulan;
+    }
+
+    #[Computed]
+    public function kiniData(): CarbonImmutable
+    {
+        return $this->semua ? $this->kini : $this->bulanTerpilih;
+    }
+
+    /**
+     * @return list<string>
+     */
+    #[Computed]
+    public function tabSah(): array
+    {
+        return $this->semua ? ['terbesar', 'rutin'] : ['terbaru', 'terbesar', 'rutin'];
+    }
+
+    #[Computed]
+    public function tabTerpilih(): string
+    {
+        return in_array($this->tab, $this->tabSah, true) ? $this->tab : $this->tabSah[0];
     }
 
     /**
@@ -62,34 +129,7 @@ new #[Title('Donatur Masjid Bukit Palma')] class extends Component
     #[Computed]
     public function ringkasan(): array
     {
-        return DaftarDonatur::ringkasan($this->periodeTerpilih, $this->kini);
-    }
-
-    /**
-     * @return Collection<int, array{nama: string, nominal: int, waktu: CarbonImmutable}>
-     */
-    #[Computed]
-    public function terbaru(): Collection
-    {
-        return DaftarDonatur::terbaru($this->periodeTerpilih, $this->kini);
-    }
-
-    /**
-     * @return Collection<int, array{urutan: int, nama: string, total: int}>
-     */
-    #[Computed]
-    public function terbesar(): Collection
-    {
-        return DaftarDonatur::terbesar($this->periodeTerpilih, $this->kini);
-    }
-
-    /**
-     * @return Collection<int, array{urutan: int, nama: string, kali: int}>
-     */
-    #[Computed]
-    public function palingRutin(): Collection
-    {
-        return DaftarDonatur::palingRutin($this->periodeTerpilih, $this->kini);
+        return DaftarDonatur::ringkasan($this->periodeData, $this->kiniData);
     }
 
     /**
@@ -98,176 +138,341 @@ new #[Title('Donatur Masjid Bukit Palma')] class extends Component
     #[Computed]
     public function hambaAllah(): array
     {
-        return DaftarDonatur::hambaAllah($this->periodeTerpilih, $this->kini);
+        return DaftarDonatur::hambaAllah($this->periodeData, $this->kiniData);
+    }
+
+    /**
+     * @return array{baris: list<array<string, mixed>>, halaman: int, jumlahHalaman: int}
+     */
+    public function panel(string $id): array
+    {
+        $diminta = $id === $this->tabTerpilih ? $this->halamanDiminta() : 1;
+
+        if ($id === 'terbaru') {
+            $jumlah = DaftarDonatur::jumlahSedekah($this->periodeData, $this->kiniData);
+            $jumlahHalaman = max(1, (int) ceil($jumlah / self::PER_HALAMAN));
+            $halaman = min($diminta, $jumlahHalaman);
+            $baris = $jumlah === 0
+                ? []
+                : DaftarDonatur::terbaru(
+                    $this->periodeData,
+                    $this->kiniData,
+                    self::PER_HALAMAN,
+                    ($halaman - 1) * self::PER_HALAMAN,
+                )->values()->all();
+
+            return [
+                'baris' => $baris,
+                'halaman' => $halaman,
+                'jumlahHalaman' => $jumlahHalaman,
+            ];
+        }
+
+        $daftar = $id === 'terbesar'
+            ? DaftarDonatur::terbesar($this->periodeData, $this->kiniData, null)
+            : DaftarDonatur::palingRutin($this->periodeData, $this->kiniData, null);
+
+        $semuaBaris = $daftar->map(static fn (array $item): array => [
+            'hamba_allah' => false,
+            'urutan' => $item['urutan'],
+            'nama' => $item['nama'],
+            'nilai' => $id === 'terbesar'
+                ? Rupiah::format($item['total'])
+                : "{$item['kali']} kali",
+        ])->values();
+
+        if ($this->hambaAllah['jumlah'] > 0) {
+            $semuaBaris->push([
+                'hamba_allah' => true,
+                'jumlah' => $this->hambaAllah['jumlah'],
+                'total' => $this->hambaAllah['total'],
+            ]);
+        }
+
+        $jumlahHalaman = max(1, (int) ceil($semuaBaris->count() / self::PER_HALAMAN));
+        $halaman = min($diminta, $jumlahHalaman);
+
+        return [
+            'baris' => $semuaBaris->forPage($halaman, self::PER_HALAMAN)->values()->all(),
+            'halaman' => $halaman,
+            'jumlahHalaman' => $jumlahHalaman,
+        ];
+    }
+
+    /**
+     * @param  array{periode?: string, bulan?: string, tab?: string, halaman?: int}  $ubah
+     */
+    public function tautan(array $ubah = []): string
+    {
+        $semua = ($ubah['periode'] ?? ($this->semua ? 'semua' : 'bulan')) === 'semua';
+        $tabSah = $semua ? ['terbesar', 'rutin'] : ['terbaru', 'terbesar', 'rutin'];
+        $bulan = $ubah['bulan'] ?? $this->bulanTerpilih->format('Y-m');
+        $tab = $ubah['tab'] ?? $this->tabTerpilih;
+
+        if (! in_array($tab, $tabSah, true)) {
+            $tab = $tabSah[0];
+        }
+
+        $halaman = (int) ($ubah['halaman'] ?? 1);
+        $param = [];
+
+        if ($semua) {
+            $param['periode'] = 'semua';
+        } elseif ($bulan !== $this->bulanBerjalan->format('Y-m')) {
+            $param['bulan'] = $bulan;
+        }
+
+        if ($tab !== $tabSah[0]) {
+            $param['tab'] = $tab;
+        }
+
+        if ($halaman > 1) {
+            $param['halaman'] = $halaman;
+        }
+
+        return route('donatur', $param);
+    }
+
+    public function labelBulan(string $kunci): string
+    {
+        return CarbonImmutable::createFromFormat('!Y-m', $kunci, 'Asia/Jakarta')
+            ->locale('id')
+            ->translatedFormat('F Y');
+    }
+
+    public function formatWaktu(CarbonImmutable $waktu): string
+    {
+        $wib = $waktu->setTimezone('Asia/Jakarta');
+        $hariIni = $this->kini->startOfDay();
+        $jam = $wib->format('H:i');
+
+        if ($wib->isSameDay($hariIni)) {
+            return "Hari ini, {$jam}";
+        }
+
+        if ($wib->isSameDay($hariIni->subDay())) {
+            return "Kemarin, {$jam}";
+        }
+
+        $formatTanggal = $wib->year === $this->kini->year ? 'j M' : 'j M Y';
+
+        return $wib->locale('id')->translatedFormat($formatTanggal).", {$jam}";
+    }
+
+    private function halamanDiminta(): int
+    {
+        if (is_int($this->halaman)) {
+            return $this->halaman >= 1 ? $this->halaman : 1;
+        }
+
+        if (is_string($this->halaman) && preg_match('/^[1-9]\d*\z/', $this->halaman) === 1) {
+            $angka = filter_var($this->halaman, FILTER_VALIDATE_INT);
+
+            return is_int($angka) && $angka >= 1 ? $angka : PHP_INT_MAX;
+        }
+
+        return 1;
     }
 };
 ?>
 
 @php
+    $tabSah = $this->tabSah;
     $tabAktif = $this->tabTerpilih;
-    $pilihanPeriode = [
-        ['nilai' => PeriodeDonatur::Bulan->value, 'label' => 'Bulan ini'],
-        ['nilai' => PeriodeDonatur::Semua->value, 'label' => 'Sepanjang masa'],
+    $ringkasan = $this->ringkasan;
+    $bulanSebelum = $this->bulanSebelum;
+    $bulanSesudah = $this->bulanSesudah;
+    $labelPeriode = $this->semua
+        ? 'sepanjang masa'
+        : $this->bulanTerpilih->locale('id')->translatedFormat('F Y');
+    $teksKosong = $this->bulanPertama === null
+        ? 'Belum ada sedekah lewat website.'
+        : 'Belum ada sedekah lewat website bulan ini.';
+    $labelTab = [
+        'terbaru' => 'Terbaru',
+        'terbesar' => 'Terbesar',
+        'rutin' => 'Paling rutin',
     ];
-
-    $daftarTab = [
-        [
-            'id' => 'terbaru',
-            'label' => 'Terbaru',
-            'ref' => 'tabTerbaru',
-            'next' => 'terbesar',
-            'nextRef' => 'tabTerbesar',
-            'prev' => 'rutin',
-            'prevRef' => 'tabRutin',
-        ],
-        [
-            'id' => 'terbesar',
-            'label' => 'Terbesar',
-            'ref' => 'tabTerbesar',
-            'next' => 'rutin',
-            'nextRef' => 'tabRutin',
-            'prev' => 'terbaru',
-            'prevRef' => 'tabTerbaru',
-        ],
-        [
-            'id' => 'rutin',
-            'label' => 'Paling Rutin',
-            'ref' => 'tabRutin',
-            'next' => 'terbaru',
-            'nextRef' => 'tabTerbaru',
-            'prev' => 'terbesar',
-            'prevRef' => 'tabTerbesar',
-        ],
-    ];
-
-    $daftar = match ($tabAktif) {
-        'terbesar' => $this->terbesar,
-        'rutin' => $this->palingRutin,
-        default => $this->terbaru,
-    };
 @endphp
 
-<div class="mx-auto max-w-3xl space-y-8">
-    <header class="flex flex-wrap items-baseline justify-between gap-4">
-        <div class="space-y-1">
-            <h1 class="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-                Donatur Masjid Bukit Palma
-            </h1>
-            <p class="tabular-nums text-neutral-600">
-                {{ Rupiah::format($this->ringkasan['total']) }} dari {{ $this->ringkasan['donatur'] }} donatur · {{ $this->labelRingkasan }}
-            </p>
-        </div>
-
-        <a
-            href="{{ route('donasi') }}"
-            wire:navigate
-            class="inline-flex min-h-11 items-center font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-        >
-            Sedekah sekarang
-        </a>
-    </header>
-
-    <div class="space-y-6">
-        <div role="tablist" aria-label="Daftar Donatur" class="flex flex-wrap gap-2 border-b border-neutral-200 pb-3">
-            @foreach ($daftarTab as $tabItem)
-                @php
-                    $aktif = $tabAktif === $tabItem['id'];
-                @endphp
-                <button
-                    type="button"
-                    wire:key="tab-{{ $tabItem['id'] }}"
-                    id="tab-{{ $tabItem['id'] }}"
-                    x-ref="{{ $tabItem['ref'] }}"
-                    role="tab"
-                    aria-controls="panel-{{ $tabItem['id'] }}"
-                    aria-selected="{{ $aktif ? 'true' : 'false' }}"
-                    wire:click="pilihTab('{{ $tabItem['id'] }}')"
-                    x-on:keydown.arrow-right.prevent="$refs.{{ $tabItem['nextRef'] }}.focus(); $wire.pilihTab('{{ $tabItem['next'] }}')"
-                    x-on:keydown.arrow-left.prevent="$refs.{{ $tabItem['prevRef'] }}.focus(); $wire.pilihTab('{{ $tabItem['prev'] }}')"
-                    @class([
-                        'inline-flex min-h-11 cursor-pointer items-center rounded-[1.25rem_1.25rem_0.5rem_0.5rem] border px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900',
-                        'border-aktif bg-aktif font-bold text-aktif-teks' => $aktif,
-                        'border-neutral-300 bg-white font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900' => ! $aktif,
-                    ])
-                >
-                    {{ $tabItem['label'] }}
-                </button>
-            @endforeach
-        </div>
-
-        <div role="group" aria-label="Periode donatur" class="flex flex-wrap gap-2">
-            @foreach ($pilihanPeriode as $opsi)
-                @php
-                    $periodeAktif = $this->periodeTerpilih->value === $opsi['nilai'];
-                @endphp
-                <button
-                    type="button"
-                    wire:key="periode-{{ $opsi['nilai'] }}"
-                    wire:click="pilihPeriode('{{ $opsi['nilai'] }}')"
-                    aria-pressed="{{ $periodeAktif ? 'true' : 'false' }}"
-                    @class([
-                        'inline-flex min-h-11 cursor-pointer items-center rounded-[1rem_1rem_0.5rem_0.5rem] border px-3.5 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900',
-                        'border-aktif bg-aktif font-bold text-aktif-teks' => $periodeAktif,
-                        'border-neutral-300 bg-white font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900' => ! $periodeAktif,
-                    ])
-                >
-                    {{ $opsi['label'] }}
-                </button>
-            @endforeach
-        </div>
-
-        <div
-            wire:key="panel-{{ $tabAktif }}-{{ $this->periodeTerpilih->value }}"
-            id="panel-{{ $tabAktif }}"
-            role="tabpanel"
-            aria-labelledby="tab-{{ $tabAktif }}"
-            class="space-y-4"
-        >
-            @if ($daftar->isEmpty())
-                <p class="border-y border-neutral-200 py-6 text-neutral-600">
-                    Belum ada sedekah pada periode ini.
-                </p>
-            @elseif ($tabAktif === 'terbaru')
-                <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
-                    @foreach ($daftar as $baris)
-                        <li wire:key="terbaru-{{ $loop->index }}" class="flex flex-wrap items-baseline justify-between gap-3 py-4">
-                            <span class="min-w-0">
-                                <span class="block font-semibold text-neutral-900 [overflow-wrap:anywhere]">{{ $baris['nama'] }}</span>
-                                <span class="block text-sm tabular-nums text-neutral-600">
-                                    {{ $baris['waktu']->setTimezone('Asia/Jakarta')->locale('id')->translatedFormat('j M Y, H:i') }}
-                                </span>
-                            </span>
-                            <span class="font-semibold tabular-nums text-neutral-900">
-                                {{ Rupiah::format($baris['nominal']) }}
-                            </span>
-                        </li>
-                    @endforeach
-                </ul>
-            @else
-                <ol class="divide-y divide-neutral-200 border-y border-neutral-200">
-                    @foreach ($daftar as $baris)
-                        <li wire:key="{{ $tabAktif }}-{{ $loop->index }}" class="flex flex-wrap items-baseline justify-between gap-3 py-4">
-                            <span class="flex min-w-0 items-baseline gap-x-3">
-                                <span class="w-6 shrink-0 font-bold tabular-nums text-neutral-600">{{ $baris['urutan'] }}.</span>
-                                <span class="font-semibold text-neutral-900 [overflow-wrap:anywhere]">{{ $baris['nama'] }}</span>
-                            </span>
-                            <span class="font-semibold tabular-nums text-neutral-700">
-                                {{ $tabAktif === 'terbesar' ? Rupiah::format($baris['total']) : "{$baris['kali']} kali" }}
-                            </span>
-                        </li>
-                    @endforeach
-                </ol>
-            @endif
-        </div>
-
-        @if ($tabAktif !== 'terbaru' && $this->hambaAllah['jumlah'] > 0)
-            <p class="border-y border-neutral-200 py-4 font-semibold tabular-nums text-neutral-900">
-                Hamba Allah: {{ $this->hambaAllah['jumlah'] }} sedekah, {{ Rupiah::format($this->hambaAllah['total']) }}
-            </p>
-        @endif
+<div class="donatur" x-data="tabHalaman({ sah: @js($tabSah), bawaan: @js($tabSah[0]), param: 'tab', judul: '.donatur-judul', wadah: '.donatur-pilih-wadah', hapus: ['halaman'] })">
+    <div class="donatur-judul">
+        <h1>Donatur</h1>
     </div>
 
-    <p class="text-sm text-neutral-600">
-        Hanya sedekah lewat website yang dihitung.
-    </p>
+    <div class="donatur-susun">
+        <div class="donatur-kiri">
+            <div class="donatur-pilih-wadah">
+                <div class="donatur-pilih" role="tablist" aria-label="Daftar donatur">
+                    @foreach ($tabSah as $idTab)
+                        @php
+                            $aktif = $tabAktif === $idTab;
+                        @endphp
+                        <button
+                            type="button"
+                            wire:key="tab-{{ $idTab }}"
+                            role="tab"
+                            id="tab-{{ $idTab }}"
+                            aria-controls="panel-{{ $idTab }}"
+                            aria-selected="{{ $aktif ? 'true' : 'false' }}"
+                            tabindex="{{ $aktif ? '0' : '-1' }}"
+                            data-pilih="{{ $idTab }}"
+                        >{{ $labelTab[$idTab] }}</button>
+                    @endforeach
+                </div>
+            </div>
+
+            @foreach ($tabSah as $idTab)
+                @php
+                    $aktif = $tabAktif === $idTab;
+                    $panel = $this->panel($idTab);
+                    $judulPanel = match ($idTab) {
+                        'terbaru' => "Sedekah terbaru {$labelPeriode}",
+                        'terbesar' => "Sedekah terbesar {$labelPeriode}",
+                        default => "Paling rutin {$labelPeriode}",
+                    };
+                @endphp
+                <section
+                    wire:key="panel-{{ $idTab }}"
+                    id="panel-{{ $idTab }}"
+                    class="donatur-panel"
+                    role="tabpanel"
+                    aria-labelledby="tab-{{ $idTab }}"
+                    data-panel="{{ $idTab }}"
+                    @if (! $aktif) hidden="until-found" @endif
+                >
+                    <h2 @if ($aktif && $panel['halaman'] > 1) x-init="$el.scrollIntoView({ block: 'start' })" @endif>{{ $judulPanel }}</h2>
+
+                    @if ($panel['baris'] === [])
+                        <p class="donatur-kosong">{{ $teksKosong }}</p>
+                    @elseif ($idTab === 'terbaru')
+                        <ul class="donatur-daftar">
+                            @foreach ($panel['baris'] as $baris)
+                                <li wire:key="terbaru-{{ $panel['halaman'] }}-{{ $loop->index }}">
+                                    <span class="donatur-nama">{{ $baris['nama'] }}<small>{{ $this->formatWaktu($baris['waktu']) }}</small></span>
+                                    <span class="donatur-rp">{{ Rupiah::format($baris['nominal']) }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <ol class="donatur-daftar donatur-urut">
+                            @foreach ($panel['baris'] as $baris)
+                                @if ($baris['hamba_allah'])
+                                    <li wire:key="{{ $idTab }}-hamba-allah" class="donatur-ha">
+                                        <span class="donatur-no" aria-hidden="true"></span>
+                                        <span class="donatur-nama">Hamba Allah<small>{{ $baris['jumlah'] }} sedekah</small></span>
+                                        <span class="donatur-rp">{{ Rupiah::format($baris['total']) }}</span>
+                                    </li>
+                                @else
+                                    <li wire:key="{{ $idTab }}-{{ $panel['halaman'] }}-{{ $loop->index }}">
+                                        <span class="donatur-no">{{ $baris['urutan'] }}</span>
+                                        <span class="donatur-nama">{{ $baris['nama'] }}</span>
+                                        <span class="donatur-rp">{{ $baris['nilai'] }}</span>
+                                    </li>
+                                @endif
+                            @endforeach
+                        </ol>
+                    @endif
+
+                    @if ($panel['jumlahHalaman'] > 1)
+                        <nav class="donatur-halaman" aria-label="Halaman daftar">
+                            <p>Halaman {{ $panel['halaman'] }} dari {{ $panel['jumlahHalaman'] }}</p>
+
+                            @if ($panel['halaman'] > 1)
+                                <a
+                                    class="donatur-hal-seb"
+                                    href="{{ $this->tautan(['tab' => $idTab, 'halaman' => $panel['halaman'] - 1]) }}"
+                                    wire:navigate
+                                >
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                        <path d="M15 6l-6 6 6 6" />
+                                    </svg>
+                                    Sebelumnya
+                                </a>
+                            @else
+                                <span class="donatur-hal-seb" aria-hidden="true"></span>
+                            @endif
+
+                            @if ($panel['halaman'] < $panel['jumlahHalaman'])
+                                <a
+                                    class="donatur-hal-ses"
+                                    href="{{ $this->tautan(['tab' => $idTab, 'halaman' => $panel['halaman'] + 1]) }}"
+                                    wire:navigate
+                                >
+                                    Berikutnya
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                        <path d="M9 6l6 6-6 6" />
+                                    </svg>
+                                </a>
+                            @else
+                                <span class="donatur-hal-ses" aria-hidden="true"></span>
+                            @endif
+                        </nav>
+                    @endif
+                </section>
+            @endforeach
+        </div>
+
+        <div class="donatur-kanan">
+            <div class="donatur-ringkas">
+                <nav class="donatur-periode" aria-label="Periode">
+                    <a
+                        href="{{ $this->tautan(['periode' => 'bulan', 'halaman' => 1]) }}"
+                        wire:navigate
+                        @if (! $this->semua) aria-current="true" @endif
+                    >Per bulan</a>
+                    <a
+                        href="{{ $this->tautan(['periode' => 'semua', 'halaman' => 1]) }}"
+                        wire:navigate
+                        @if ($this->semua) aria-current="true" @endif
+                    >Sepanjang masa</a>
+                </nav>
+
+                @if (! $this->semua)
+                    <nav class="donatur-bulan" aria-label="Pilih bulan">
+                        @if ($bulanSebelum !== null)
+                            <a
+                                class="donatur-panah"
+                                href="{{ $this->tautan(['bulan' => $bulanSebelum, 'halaman' => 1]) }}"
+                                wire:navigate
+                                aria-label="Bulan sebelumnya: {{ $this->labelBulan($bulanSebelum) }}"
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                    <path d="M15 6l-6 6 6 6" />
+                                </svg>
+                            </a>
+                        @else
+                            <span class="donatur-panah" aria-hidden="true"></span>
+                        @endif
+
+                        <p>{{ $labelPeriode }}</p>
+
+                        @if ($bulanSesudah !== null)
+                            <a
+                                class="donatur-panah"
+                                href="{{ $this->tautan(['bulan' => $bulanSesudah, 'halaman' => 1]) }}"
+                                wire:navigate
+                                aria-label="Bulan berikutnya: {{ $this->labelBulan($bulanSesudah) }}"
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                    <path d="M9 6l6 6-6 6" />
+                                </svg>
+                            </a>
+                        @else
+                            <span class="donatur-panah" aria-hidden="true"></span>
+                        @endif
+                    </nav>
+                @endif
+
+                <section class="donatur-total" aria-label="Ringkasan {{ $labelPeriode }}">
+                    <p class="donatur-rp">{{ Rupiah::format($ringkasan['total']) }}</p>
+                    @if ($ringkasan['donatur'] > 0)
+                        <p>dari {{ $ringkasan['donatur'] }} jamaah</p>
+                    @endif
+                </section>
+            </div>
+
+            <p class="donatur-catatan">Hanya sedekah lewat website yang dihitung.</p>
+        </div>
+    </div>
 </div>
