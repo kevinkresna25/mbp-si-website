@@ -428,6 +428,7 @@ dibedakan dengan bobot/garis, bukan warna pudar; tanpa tanda "Baru", tanpa label
 - Di luar cakupan terlihat: <berkas:baris + apa> (tidak disentuh) -->
 
 - Task 1: SELESAI | commit d2cad61 | `sh scripts/vm-test.sh --filter "KabarHalamanTest|BerandaTest|KontenPublikTest"` → Tests: 43 passed (668 assertions) | merah dulu (f5a4779): urutan belum sematan & Property [$susunan] not found on component: [pages::kabar]; KontenPublikTest tidak terdampak
+- Task 2: SELESAI | commit 314648a | `sh scripts/vm-test.sh --filter "KabarHalamanTest|KontenPublikTest|PublicPagesTest|KontenContohSeederTest"` → Tests: 41 passed (876 assertions) | merah dulu (9a74893): cuplikan tampil, belum ada kabar-tahun, teks kosong lama, Unable to locate a class or view for component [kabar-baris]; implementasi 4219c6e; sesuaikan tests/Feature/KontenPublikTest.php:745-784; grep neutral-/max-w-3xl/cuplikan nihil & class="kabar" hanya beranda.blade.php
 
 ## Review
 
