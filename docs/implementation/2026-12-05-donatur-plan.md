@@ -125,7 +125,7 @@ lingkaran nomor, warna emas/perak/perunggu, kata "peringkat", "juara", "top". **
   4. `kegiatan.blade.php`: `x-data="tabHalaman({ sah: ['agenda', 'rutin', 'lewat'], bawaan: 'agenda', param: 'bagian', penuhDesktop: true,
      judul: '.kegiatan-judul', wadah: '.kegiatan-pilih-wadah' })"`.
   5. Tes LULUS.
-- **Kriteria selesai:** tes JS lulus; `git grep -n "tabKegiatan\|tab-kegiatan" resources` nihil; `KegiatanTest` (PHP) tetap lulus.
+- **Kriteria selesai:** tes JS lulus; `git grep -n "tabKegiatan\|tab-kegiatan" resources` nihil; tes PHP `--filter Kegiatan` tetap lulus.
 - **Verifikasi (VM):** `sh scripts/vm-test.sh --js` lalu `sh scripts/vm-test.sh --filter Kegiatan`
 - **Di luar cakupan:** CSS tab (Task 4), halaman Donatur (Task 3).
 
