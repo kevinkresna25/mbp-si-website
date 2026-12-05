@@ -376,7 +376,7 @@ function buatDomDonatur({ aktif = 'terbaru', topWadahTab = 40 } = {}) {
 }
 
 function denganLingkungan(
-    { pathname = '/events', search = '', hash = '', desktop = false, historyState = null } = {},
+    { pathname = '/events', search = '', hash = '', desktop = false, historyState = null, livewire = false } = {},
     dom,
     jalankan,
 ) {
@@ -385,6 +385,8 @@ function denganLingkungan(
 
     const mediaQueries = [];
     const riwayatReplace = [];
+    const navigasiLivewire = [];
+    const lokasiAssign = [];
     const pendengarMedia = new Set();
 
     const media = {
@@ -407,6 +409,9 @@ function denganLingkungan(
             pathname,
             search,
             hash,
+            assign(url) {
+                lokasiAssign.push(url);
+            },
         },
         history: {
             state: historyState,
@@ -424,6 +429,16 @@ function denganLingkungan(
             return media;
         },
     };
+
+    if (livewire === true) {
+        win.Livewire = {
+            navigate(url) {
+                navigasiLivewire.push(url);
+            },
+        };
+    } else if (livewire && typeof livewire === 'object') {
+        win.Livewire = livewire;
+    }
 
     const doc = {
         getElementById(id) {
@@ -448,6 +463,8 @@ function denganLingkungan(
             doc,
             mediaQueries,
             riwayatReplace,
+            navigasiLivewire,
+            lokasiAssign,
             ubahDesktop,
             pendengarMedia,
         });
@@ -714,13 +731,13 @@ test('klik tab saat wadah tab menempel menggulir judul ke tampilan, dan destroy 
     });
 });
 
-test('dengan penuhDesktop false, di media >=1080px panel nonaktif tetap hidden dan ber-role tabpanel serta pindah tab membuang hapus', () => {
+test('dengan penuhDesktop false, di media >=1080px panel nonaktif tetap hidden dan ber-role tabpanel serta pindah tab tanpa parameter hapus berjalan di klien', () => {
     const dom = buatDomDonatur({ aktif: 'terbaru' });
 
     denganLingkungan(
-        { pathname: '/donors', search: '?bulan=2026-11&tab=terbaru&halaman=3', desktop: true },
+        { pathname: '/donors', search: '?bulan=2026-11&tab=terbaru', desktop: true, livewire: true },
         dom,
-        ({ riwayatReplace, ubahDesktop, pendengarMedia }) => {
+        ({ riwayatReplace, navigasiLivewire, lokasiAssign, ubahDesktop, pendengarMedia }) => {
             const komponen = tabHalaman(OPSI_DONATUR);
             komponen.$el = dom.akar;
             komponen.init();
@@ -744,6 +761,8 @@ test('dengan penuhDesktop false, di media >=1080px panel nonaktif tetap hidden d
             assert.equal(dom.panels.get('rutin').getAttribute('hidden'), 'until-found');
             assert.equal(dom.panels.get('rutin').getAttribute('role'), 'tabpanel');
             assert.equal(riwayatReplace.at(-1).url, '/donors?bulan=2026-11&tab=terbesar');
+            assert.deepEqual(navigasiLivewire, []);
+            assert.deepEqual(lokasiAssign, []);
 
             ubahDesktop(false);
             ubahDesktop(true);
@@ -753,6 +772,142 @@ test('dengan penuhDesktop false, di media >=1080px panel nonaktif tetap hidden d
 
             komponen.destroy();
             assert.equal(pendengarMedia.size, 0);
+        },
+    );
+});
+
+test('pilih memanggil Livewire.navigate tanpa mengganti panel di klien saat salah satu parameter hapus ada di query', () => {
+    const dom = buatDomDonatur({ aktif: 'terbaru', topWadahTab: 0 });
+
+    denganLingkungan(
+        {
+            pathname: '/donors',
+            search: '?bulan=2026-11&tab=terbaru&halaman=3',
+            hash: '#daftar',
+            desktop: false,
+            livewire: true,
+        },
+        dom,
+        ({ riwayatReplace, navigasiLivewire, lokasiAssign }) => {
+            const komponen = tabHalaman(OPSI_DONATUR);
+            komponen.$el = dom.akar;
+            komponen.init();
+
+            dom.tabs.get('terbesar').click();
+
+            assert.deepEqual(navigasiLivewire, ['/donors?bulan=2026-11&tab=terbesar#daftar']);
+            assert.deepEqual(lokasiAssign, []);
+            assert.deepEqual(riwayatReplace, []);
+            assert.equal(komponen.bagian, 'terbaru');
+            assert.equal(dom.tabs.get('terbaru').getAttribute('aria-selected'), 'true');
+            assert.equal(dom.tabs.get('terbaru').getAttribute('tabindex'), '0');
+            assert.equal(dom.tabs.get('terbesar').getAttribute('aria-selected'), 'false');
+            assert.equal(dom.tabs.get('terbesar').getAttribute('tabindex'), '-1');
+            assert.equal(dom.panels.get('terbaru').hasAttribute('hidden'), false);
+            assert.equal(dom.panels.get('terbesar').getAttribute('hidden'), 'until-found');
+            assert.equal(dom.fokusLog.length, 0);
+            assert.equal(dom.gulirLog.length, 0);
+
+            komponen.destroy();
+        },
+    );
+});
+
+test('pilih memakai window.location.assign tanpa mengganti panel di klien saat parameter hapus ada dan Livewire.navigate tidak tersedia', () => {
+    const dom = buatDomDonatur({ aktif: 'terbaru', topWadahTab: 0 });
+
+    denganLingkungan(
+        { pathname: '/donors', search: '?bulan=2026-11&tab=terbaru&halaman=2', desktop: true, livewire: false },
+        dom,
+        ({ riwayatReplace, navigasiLivewire, lokasiAssign }) => {
+            const komponen = tabHalaman(OPSI_DONATUR);
+            komponen.$el = dom.akar;
+            komponen.init();
+
+            dom.tabs.get('rutin').click();
+
+            assert.deepEqual(lokasiAssign, ['/donors?bulan=2026-11&tab=rutin']);
+            assert.deepEqual(navigasiLivewire, []);
+            assert.deepEqual(riwayatReplace, []);
+            assert.equal(komponen.bagian, 'terbaru');
+            assert.equal(dom.tabs.get('terbaru').getAttribute('aria-selected'), 'true');
+            assert.equal(dom.tabs.get('rutin').getAttribute('aria-selected'), 'false');
+            assert.equal(dom.panels.get('terbaru').hasAttribute('hidden'), false);
+            assert.equal(dom.panels.get('rutin').getAttribute('hidden'), 'until-found');
+            assert.equal(dom.fokusLog.length, 0);
+            assert.equal(dom.gulirLog.length, 0);
+
+            komponen.destroy();
+        },
+    );
+
+    const domTanpaNavigate = buatDomDonatur({ aktif: 'terbaru' });
+
+    denganLingkungan(
+        { pathname: '/donors', search: '?saring=1', desktop: false, livewire: {} },
+        domTanpaNavigate,
+        ({ riwayatReplace, lokasiAssign }) => {
+            const komponen = tabHalaman({ ...OPSI_DONATUR, hapus: ['halaman', 'saring'] });
+            komponen.$el = domTanpaNavigate.akar;
+            komponen.init();
+
+            domTanpaNavigate.tabs.get('terbesar').click();
+
+            assert.deepEqual(lokasiAssign, ['/donors?tab=terbesar']);
+            assert.deepEqual(riwayatReplace, []);
+            assert.equal(komponen.bagian, 'terbaru');
+            assert.equal(domTanpaNavigate.panels.get('terbaru').hasAttribute('hidden'), false);
+            assert.equal(domTanpaNavigate.panels.get('terbesar').getAttribute('hidden'), 'until-found');
+
+            komponen.destroy();
+        },
+    );
+});
+
+test('pilih tetap mengganti panel di klien tanpa navigasi server saat parameter hapus tidak ada atau hapus kosong', () => {
+    const domDonatur = buatDomDonatur({ aktif: 'terbaru' });
+
+    denganLingkungan(
+        { pathname: '/donors', search: '?bulan=2026-11&halaman_lain=2', desktop: false, livewire: true },
+        domDonatur,
+        ({ riwayatReplace, navigasiLivewire, lokasiAssign }) => {
+            const komponen = tabHalaman(OPSI_DONATUR);
+            komponen.$el = domDonatur.akar;
+            komponen.init();
+
+            domDonatur.tabs.get('terbesar').click();
+
+            assert.deepEqual(navigasiLivewire, []);
+            assert.deepEqual(lokasiAssign, []);
+            assert.equal(riwayatReplace.at(-1).url, '/donors?bulan=2026-11&halaman_lain=2&tab=terbesar');
+            assert.equal(komponen.bagian, 'terbesar');
+            assert.equal(domDonatur.panels.get('terbesar').hasAttribute('hidden'), false);
+            assert.equal(domDonatur.panels.get('terbaru').getAttribute('hidden'), 'until-found');
+
+            komponen.destroy();
+        },
+    );
+
+    const domKegiatan = buatDomKegiatan({ aktif: 'agenda' });
+
+    denganLingkungan(
+        { pathname: '/events', search: '?halaman=2&page=3', desktop: false, livewire: true },
+        domKegiatan,
+        ({ riwayatReplace, navigasiLivewire, lokasiAssign }) => {
+            const komponen = tabHalaman(OPSI_KEGIATAN);
+            komponen.$el = domKegiatan.akar;
+            komponen.init();
+
+            domKegiatan.tabs.get('rutin').click();
+
+            assert.deepEqual(navigasiLivewire, []);
+            assert.deepEqual(lokasiAssign, []);
+            assert.equal(riwayatReplace.at(-1).url, '/events?halaman=2&page=3&bagian=rutin');
+            assert.equal(komponen.bagian, 'rutin');
+            assert.equal(domKegiatan.panels.get('rutin').hasAttribute('hidden'), false);
+            assert.equal(domKegiatan.panels.get('agenda').getAttribute('hidden'), 'until-found');
+
+            komponen.destroy();
         },
     );
 });
