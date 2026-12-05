@@ -663,6 +663,123 @@ class KabarHalamanTest extends TestCase
         $this->assertSame(1, preg_match_all('/\.kabar\s*\{/', $css));
     }
 
+    public function test_paginasi_pola_donatur(): void
+    {
+        for ($i = 1; $i <= 25; $i++) {
+            Carbon::setTestNow(Carbon::parse(sprintf('2026-11-%02d 09:00:00', $i), 'Asia/Jakarta'));
+            Kabar::factory()->create([
+                'judul' => sprintf('Kabar Paginasi %02d', $i),
+                'gambar' => null,
+                'tampil' => true,
+            ]);
+        }
+
+        Carbon::setTestNow(Carbon::parse('2026-12-05 15:00:00', 'Asia/Jakarta'));
+
+        // Halaman 1: hanya Berikutnya, tanpa Sebelumnya, kelas pola Donatur, tanpa kelas lama.
+        $halamanSatu = $this->get(route('kabar'));
+        $halamanSatu->assertOk()
+            ->assertSee('Halaman 1 dari 3')
+            ->assertDontSee('Sebelumnya');
+
+        $navSatu = $this->ambilNavPaginasi($halamanSatu->getContent(), 'Navigasi halaman kabar');
+        $this->assertStringNotContainsString('Sebelumnya', $navSatu);
+        $this->assertStringNotContainsString('wire:click="previousPage"', $navSatu);
+        $this->assertStringNotContainsString('aria-disabled', $navSatu);
+        $this->assertStringNotContainsString('bg-white', $navSatu);
+        $this->assertStringNotContainsString('neutral-', $navSatu);
+        $this->assertStringNotContainsString('rounded-lg', $navSatu);
+        $this->assertStringNotContainsString('text-teks', $navSatu);
+        $this->assertStringNotContainsString('border-garis', $navSatu);
+        $this->assertStringNotContainsString('--color-', $navSatu);
+        $this->assertStringNotContainsString('font-judul', $navSatu);
+        $this->assertDoesNotMatchRegularExpression('/\border-/', $navSatu);
+
+        $this->assertMatchesRegularExpression(
+            '/<p\b[^>]*>\s*Halaman 1 dari 3\s*<\/p>.*?<button\b(?=[^>]*type="button")(?=[^>]*wire:click="nextPage")(?=[^>]*\bmin-h-\[48px\])(?=[^>]*\brounded-full\b)(?=[^>]*\bborder-\[1\.5px\])(?=[^>]*\bborder-current\/55\b)(?=[^>]*\bcol-start-2\b)(?=[^>]*\bjustify-self-end\b)(?=[^>]*min-\[720px\]:col-start-3\b)(?=[^>]*min-\[720px\]:row-start-1\b)[^>]*>\s*Berikutnya\s*<svg\b[^>]*aria-hidden="true"[^>]*>.*?M9 6l6 6-6 6.*?<\/svg>\s*<\/button>/s',
+            $navSatu,
+        );
+
+        // Halaman 2: urutan DOM info -> Sebelumnya -> Berikutnya, keduanya aktif.
+        $halamanDua = $this->get(route('kabar', ['page' => 2]));
+        $halamanDua->assertOk()
+            ->assertSee('Halaman 2 dari 3');
+
+        $navDua = $this->ambilNavPaginasi($halamanDua->getContent(), 'Navigasi halaman kabar');
+        $this->assertStringNotContainsString('aria-disabled', $navDua);
+        $this->assertStringNotContainsString('bg-white', $navDua);
+        $this->assertStringNotContainsString('neutral-', $navDua);
+        $this->assertStringNotContainsString('rounded-lg', $navDua);
+
+        $this->assertMatchesRegularExpression(
+            '/<p\b[^>]*>\s*Halaman 2 dari 3\s*<\/p>.*?<button\b(?=[^>]*type="button")(?=[^>]*wire:click="previousPage")(?=[^>]*\bmin-h-\[48px\])(?=[^>]*\brounded-full\b)(?=[^>]*\bborder-\[1\.5px\])(?=[^>]*\bborder-current\/55\b)(?=[^>]*\bcol-start-1\b)(?=[^>]*\bjustify-self-start\b)(?=[^>]*min-\[720px\]:row-start-1\b)[^>]*>\s*<svg\b[^>]*aria-hidden="true"[^>]*>.*?M15 6l-6 6 6 6.*?<\/svg>\s*Sebelumnya\s*<\/button>.*?<button\b(?=[^>]*type="button")(?=[^>]*wire:click="nextPage")(?=[^>]*\bmin-h-\[48px\])(?=[^>]*\brounded-full\b)(?=[^>]*\bborder-\[1\.5px\])(?=[^>]*\bborder-current\/55\b)(?=[^>]*\bcol-start-2\b)(?=[^>]*\bjustify-self-end\b)(?=[^>]*min-\[720px\]:col-start-3\b)(?=[^>]*min-\[720px\]:row-start-1\b)[^>]*>\s*Berikutnya\s*<svg\b[^>]*aria-hidden="true"[^>]*>.*?M9 6l6 6-6 6.*?<\/svg>\s*<\/button>/s',
+            $navDua,
+        );
+
+        // Halaman 3: hanya Sebelumnya, tanpa Berikutnya.
+        $halamanTiga = $this->get(route('kabar', ['page' => 3]));
+        $halamanTiga->assertOk()
+            ->assertSee('Halaman 3 dari 3')
+            ->assertDontSee('Berikutnya');
+
+        $navTiga = $this->ambilNavPaginasi($halamanTiga->getContent(), 'Navigasi halaman kabar');
+        $this->assertStringNotContainsString('Berikutnya', $navTiga);
+        $this->assertStringNotContainsString('wire:click="nextPage"', $navTiga);
+        $this->assertStringNotContainsString('aria-disabled', $navTiga);
+        $this->assertMatchesRegularExpression(
+            '/<p\b[^>]*>\s*Halaman 3 dari 3\s*<\/p>.*?<button\b(?=[^>]*type="button")(?=[^>]*wire:click="previousPage")(?=[^>]*\bmin-h-\[48px\])(?=[^>]*\brounded-full\b)(?=[^>]*\bborder-\[1\.5px\])(?=[^>]*\bborder-current\/55\b)[^>]*>\s*<svg\b[^>]*aria-hidden="true"[^>]*>.*?M15 6l-6 6 6 6.*?<\/svg>\s*Sebelumnya\s*<\/button>/s',
+            $navTiga,
+        );
+
+        // Perilaku Livewire tetap menggulir ke judul kabar.
+        $skripGulir = "document.getElementById('kabar-heading')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })";
+        Livewire::test('pages::kabar')
+            ->assertSee('Halaman 1 dari 3')
+            ->call('nextPage')
+            ->assertSee('Halaman 2 dari 3')
+            ->assertJs($skripGulir)
+            ->call('previousPage')
+            ->assertSee('Halaman 1 dari 3')
+            ->assertJs($skripGulir);
+
+        // Satu halaman saja: tidak ada elemen <nav di dalam isi halaman.
+        Kabar::query()->delete();
+
+        for ($i = 1; $i <= 3; $i++) {
+            Carbon::setTestNow(Carbon::parse(sprintf('2026-11-%02d 09:00:00', $i), 'Asia/Jakarta'));
+            Kabar::factory()->create([
+                'judul' => sprintf('Kabar Tunggal %02d', $i),
+                'gambar' => null,
+                'tampil' => true,
+            ]);
+        }
+
+        Carbon::setTestNow(Carbon::parse('2026-12-05 15:00:00', 'Asia/Jakarta'));
+
+        $satuHalaman = $this->get(route('kabar'));
+        $satuHalaman->assertOk()
+            ->assertDontSee('Navigasi halaman kabar')
+            ->assertDontSee('Halaman 1 dari');
+
+        $this->assertSame(
+            1,
+            preg_match('/<main\b[^>]*id="isi"[^>]*>(.*?)<\/main>/s', $satuHalaman->getContent(), $mainCocok),
+        );
+        $this->assertStringNotContainsString('<nav', $mainCocok[1]);
+    }
+
+    private function ambilNavPaginasi(string $html, string $label): string
+    {
+        $cocok = [];
+        $this->assertSame(
+            1,
+            preg_match('/<nav\b[^>]*aria-label="'.preg_quote($label, '/').'"[^>]*>.*?<\/nav>/s', $html, $cocok),
+            "Navigasi paginasi \"{$label}\" tidak ditemukan.",
+        );
+
+        return $cocok[0];
+    }
+
     /**
      * @param  list<array{tahun: ?int, kabar: list<Kabar>}>  $kelompok
      * @return list<array{tahun: ?int, ids: list<int>}>

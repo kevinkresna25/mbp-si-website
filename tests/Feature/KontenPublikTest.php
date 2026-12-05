@@ -320,18 +320,26 @@ class KontenPublikTest extends TestCase
         $this->assertMatchesRegularExpression('/\.kegiatan-lewat\s*>\s*h2\s*\{[^}]*scroll-margin-top:\s*1\.5rem\s*;/s', $css);
         $this->assertMatchesRegularExpression('/html:has\(main\s*>\s*\.kegiatan\)\s*\{[^}]*scroll-padding-block:\s*calc\(var\(--tinggi-bilah\)\s*\+\s*12px\)(?:\s+calc\(var\(--tinggi-bilah\)\s*\+\s*12px\))?\s*;/s', $css);
         $this->assertStringNotContainsString('scroll-padding-block: 84px 84px', $css);
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlSatu);
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="nextPage")(?![^>]*aria-disabled)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlSatu);
+        $halamanSatu->assertDontSee('Sebelumnya');
+        $this->assertSame(1, preg_match('/<nav\b[^>]*aria-label="Navigasi halaman arsip kegiatan"[^>]*>.*?<\/nav>/s', $htmlSatu, $navSatu));
+        $this->assertStringNotContainsString('Sebelumnya', $navSatu[0]);
+        $this->assertStringNotContainsString('wire:click="previousPage"', $navSatu[0]);
+        $this->assertStringNotContainsString('aria-disabled', $navSatu[0]);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="nextPage")(?![^>]*aria-disabled)[^>]*>\s*Berikutnya\s*<svg\b[^>]*>.*?<\/svg>\s*<\/button>/s', $navSatu[0]);
 
         $halamanDua = $this->get(route('kegiatan', ['page' => 2]));
         $halamanDua->assertOk()
             ->assertSeeInOrder(['November 2026', 'Arsip Kegiatan 03', 'Arsip Kegiatan 01'])
             ->assertDontSee('Arsip Kegiatan 15')
-            ->assertDontSee('Arsip Kegiatan 04');
+            ->assertDontSee('Arsip Kegiatan 04')
+            ->assertDontSee('Berikutnya');
 
         $htmlDua = $halamanDua->getContent();
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlDua);
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlDua);
+        $this->assertSame(1, preg_match('/<nav\b[^>]*aria-label="Navigasi halaman arsip kegiatan"[^>]*>.*?<\/nav>/s', $htmlDua, $navDua));
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*<svg\b[^>]*>.*?<\/svg>\s*Sebelumnya\s*<\/button>/s', $navDua[0]);
+        $this->assertStringNotContainsString('Berikutnya', $navDua[0]);
+        $this->assertStringNotContainsString('wire:click="nextPage"', $navDua[0]);
+        $this->assertStringNotContainsString('aria-disabled', $navDua[0]);
 
         $halamanLewatBatas = $this->get(route('kegiatan', ['page' => 99]));
         $halamanLewatBatas->assertOk()
@@ -339,11 +347,15 @@ class KontenPublikTest extends TestCase
             ->assertSee('Arsip Kegiatan 03')
             ->assertSee('Arsip Kegiatan 01')
             ->assertDontSee('Arsip Kegiatan 15')
-            ->assertDontSee('Arsip Kegiatan 04');
+            ->assertDontSee('Arsip Kegiatan 04')
+            ->assertDontSee('Berikutnya');
 
         $htmlLewatBatas = $halamanLewatBatas->getContent();
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlLewatBatas);
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlLewatBatas);
+        $this->assertSame(1, preg_match('/<nav\b[^>]*aria-label="Navigasi halaman arsip kegiatan"[^>]*>.*?<\/nav>/s', $htmlLewatBatas, $navLewatBatas));
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*<svg\b[^>]*>.*?<\/svg>\s*Sebelumnya\s*<\/button>/s', $navLewatBatas[0]);
+        $this->assertStringNotContainsString('Berikutnya', $navLewatBatas[0]);
+        $this->assertStringNotContainsString('wire:click="nextPage"', $navLewatBatas[0]);
+        $this->assertStringNotContainsString('aria-disabled', $navLewatBatas[0]);
 
         Livewire::withQueryParams(['page' => 99])
             ->test('pages::kegiatan')
@@ -782,30 +794,42 @@ class KontenPublikTest extends TestCase
 
         $htmlKabarSatu = $halamanSatu->getContent();
         $this->assertMatchesRegularExpression('/<h1\b(?![^>]*\bscroll-mt-)[^>]*id="kabar-heading"(?![^>]*\bscroll-mt-)[^>]*>\s*Kabar\s*<\/h1>/s', $htmlKabarSatu);
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlKabarSatu);
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="nextPage")(?![^>]*aria-disabled)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlKabarSatu);
+        $halamanSatu->assertDontSee('Sebelumnya');
+        $this->assertSame(1, preg_match('/<nav\b[^>]*aria-label="Navigasi halaman kabar"[^>]*>.*?<\/nav>/s', $htmlKabarSatu, $navKabarSatu));
+        $this->assertStringNotContainsString('Sebelumnya', $navKabarSatu[0]);
+        $this->assertStringNotContainsString('wire:click="previousPage"', $navKabarSatu[0]);
+        $this->assertStringNotContainsString('aria-disabled', $navKabarSatu[0]);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="nextPage")(?![^>]*aria-disabled)[^>]*>\s*Berikutnya\s*<svg\b[^>]*>.*?<\/svg>\s*<\/button>/s', $navKabarSatu[0]);
 
         $halamanDua = $this->get(route('kabar', ['page' => 2]));
 
         $halamanDua->assertOk()
             ->assertSeeInOrder(['Kabar Nomor 03', 'Kabar Nomor 02', 'Kabar Nomor 01'])
             ->assertDontSee('Kabar Terbaru Dengan HTML')
-            ->assertDontSee('Kabar Nomor 04');
+            ->assertDontSee('Kabar Nomor 04')
+            ->assertDontSee('Berikutnya');
 
         $htmlKabarDua = $halamanDua->getContent();
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlKabarDua);
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlKabarDua);
+        $this->assertSame(1, preg_match('/<nav\b[^>]*aria-label="Navigasi halaman kabar"[^>]*>.*?<\/nav>/s', $htmlKabarDua, $navKabarDua));
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*<svg\b[^>]*>.*?<\/svg>\s*Sebelumnya\s*<\/button>/s', $navKabarDua[0]);
+        $this->assertStringNotContainsString('Berikutnya', $navKabarDua[0]);
+        $this->assertStringNotContainsString('wire:click="nextPage"', $navKabarDua[0]);
+        $this->assertStringNotContainsString('aria-disabled', $navKabarDua[0]);
 
         $halamanKabarLewatBatas = $this->get(route('kabar', ['page' => 99]));
         $halamanKabarLewatBatas->assertOk()
             ->assertSee('Halaman 2 dari 2')
             ->assertSeeInOrder(['Kabar Nomor 03', 'Kabar Nomor 02', 'Kabar Nomor 01'])
             ->assertDontSee('Kabar Terbaru Dengan HTML')
-            ->assertDontSee('Kabar Nomor 04');
+            ->assertDontSee('Kabar Nomor 04')
+            ->assertDontSee('Berikutnya');
 
         $htmlKabarLewatBatas = $halamanKabarLewatBatas->getContent();
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*Sebelumnya\s*<\/button>/s', $htmlKabarLewatBatas);
-        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*aria-disabled="true")(?![^>]*\sdisabled\b)(?![^>]*wire:click)[^>]*>\s*Berikutnya\s*<\/button>/s', $htmlKabarLewatBatas);
+        $this->assertSame(1, preg_match('/<nav\b[^>]*aria-label="Navigasi halaman kabar"[^>]*>.*?<\/nav>/s', $htmlKabarLewatBatas, $navKabarLewatBatas));
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*wire:click="previousPage")(?![^>]*aria-disabled)[^>]*>\s*<svg\b[^>]*>.*?<\/svg>\s*Sebelumnya\s*<\/button>/s', $navKabarLewatBatas[0]);
+        $this->assertStringNotContainsString('Berikutnya', $navKabarLewatBatas[0]);
+        $this->assertStringNotContainsString('wire:click="nextPage"', $navKabarLewatBatas[0]);
+        $this->assertStringNotContainsString('aria-disabled', $navKabarLewatBatas[0]);
 
         Livewire::withQueryParams(['page' => 99])
             ->test('pages::kabar')
