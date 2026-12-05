@@ -940,6 +940,60 @@ class DonaturTest extends TestCase
         $this->assertSame('until-found', $xpathSemua->query("//*[@id='panel-rutin']")->item(0)?->attributes?->getNamedItem('hidden')?->nodeValue);
     }
 
+    public function test_parameter_url_larik_jatuh_ke_bawaan(): void
+    {
+        Carbon::setTestNow('2026-12-05 15:00:00');
+
+        $jamaahDes = User::factory()->create(['name' => 'Jamaah Desember']);
+        $jamaahNov = User::factory()->create(['name' => 'Jamaah November']);
+
+        for ($i = 1; $i <= 25; $i++) {
+            $this->buatLunas(
+                $jamaahDes,
+                $i * 1_000,
+                CarbonImmutable::create(2026, 12, 1, 8, 0, 0, 'Asia/Jakarta')->addHours($i),
+            );
+        }
+
+        $this->buatLunas($jamaahNov, 500_000, CarbonImmutable::create(2026, 11, 15, 10, 0, 0, 'Asia/Jakarta'));
+
+        $urls = [
+            '/donors?halaman[]=1',
+            '/donors?halaman[]=2',
+            '/donors?tab[]=x',
+            '/donors?tab[]=rutin',
+            '/donors?periode[]=x',
+            '/donors?periode[]=semua',
+            '/donors?bulan[]=2026-11&periode[]=semua&tab[]=rutin&halaman[]=2',
+        ];
+
+        foreach ($urls as $url) {
+            $response = $this->get($url)->assertOk();
+            $html = $response->getContent();
+
+            $response
+                ->assertSee('Desember 2026')
+                ->assertSee('Sedekah terbaru Desember 2026')
+                ->assertDontSee('Jamaah November');
+
+            $this->assertMatchesRegularExpression(
+                '/<a\b(?=[^>]*aria-current="true")[^>]*>\s*Per bulan\s*<\/a>/s',
+                $html,
+                "Periode bawaan gagal untuk {$url}",
+            );
+
+            $xpath = $this->buatXpath($html);
+            $this->assertSame('true', $xpath->query("//*[@id='tab-terbaru']")->item(0)?->attributes?->getNamedItem('aria-selected')?->nodeValue, "Tab bawaan gagal untuk {$url}");
+            $this->assertNull($xpath->query("//*[@id='panel-terbaru']")->item(0)?->attributes?->getNamedItem('hidden'), "Panel terbaru tersembunyi untuk {$url}");
+            $this->assertSame('until-found', $xpath->query("//*[@id='panel-terbesar']")->item(0)?->attributes?->getNamedItem('hidden')?->nodeValue, "Panel terbesar tidak tersembunyi untuk {$url}");
+            $this->assertSame('until-found', $xpath->query("//*[@id='panel-rutin']")->item(0)?->attributes?->getNamedItem('hidden')?->nodeValue, "Panel rutin tidak tersembunyi untuk {$url}");
+
+            $panelTerbaru = $this->isiPanel($html, 'panel-terbaru');
+            $this->assertStringContainsString('Halaman 1 dari 2', $panelTerbaru, "Halaman bawaan gagal untuk {$url}");
+            $this->assertSame(20, $this->buatXpath($panelTerbaru)->query('//ul/li')->length, "Jumlah baris halaman 1 gagal untuk {$url}");
+        }
+    }
+
     public function test_halaman_donatur_tab_dan_periode(): void
     {
         Carbon::setTestNow('2026-11-30 15:00:00');
