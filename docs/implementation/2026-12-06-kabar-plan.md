@@ -6,7 +6,7 @@ AG tidak memuat CLAUDE.md otomatis: semua aturan dan fakta yang dibutuhkan task
 harus tertulis di sini atau di berkas yang ditunjuk dengan path persis. -->
 
 - **Branch:** `kabar-e21` (dibuat Claude dari `main` `900cdae`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai 2026-12-06 (lihat Hasil)
 - **Keputusan sumber:** spek `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` baris **E21** (no. 1–14; sumber kebenaran);
   riwayat grilling `docs/superpowers/specs/2026-12-05-kabar-grilling.md`. Prototipe yang disetujui pemilik:
   `.impeccable/mocks/decision/kabar-v7.html` (berkas lokal, gitignored, ada di working tree; baca dengan `Get-Content` untuk CSS dan fungsi
@@ -448,4 +448,18 @@ dibedakan dengan bobot/garis, bukan warna pudar; tanpa tanda "Baru", tanpa label
 
 ## Hasil
 
-<!-- Diisi Claude sesudah review, merge, dan deploy uji. -->
+- AG Task 1–11 tanpa butir R (run pertama berhenti di Task 10 karena kuota AG habis; dilanjutkan sesudah pemilik mengisi kuota). Claude:
+  latar dialog foto `#0d0e12` → `var(--color-grafit)` (`9846e2a`, temuan review standar).
+- Suite VM `9846e2a` (SHA cocok): PHP 1049 passed (14798 assertions), JS 83/83, Pint 341 berkas.
+- `mattpocock-skills:code-review`: Spek, ke-14 keputusan E21 ada; Standar tanpa bug, sisa temuan kecil dibiarkan (lihat di bawah).
+  Review keamanan (agen, tanpa `origin/HEAD`): tanpa temuan; Hamba Allah tanpa jam di `/donors`, nama disamarkan di server, data baris
+  tidak masuk snapshot Livewire; Kabar `tampil=false` tidak bocor lewat "Kabar lainnya" atau Open Graph.
+- Merge ff ke `main` `9846e2a`; deploy uji `9846e2a`, image `mbp-website:pre-kabar` (= `e7088ae`), tanpa migrasi. `/news`, `/news?page=2`,
+  `/news/<slug>`, `/donors`, `/events?bagian=lewat` → 200; meta `og:*` + `description` ada di detail.
+- Dibiarkan (perapian kecil): CSS hover `.kabar-halaman .baris` / `.kabar-daftar .baris` berulang; pembuka `x-kabar-baris` dan
+  `x-kabar-sorotan` berulang (guard `filled()` berlebih); `scrollIntoView` reduced-motion kini 3 salinan (Kegiatan, Kabar, Dasbor Relawan);
+  `kabarLainnya` mengetik ulang urutan; `HtmlBersih::dari` dua kali per detail; PHPDoc `donaturTerbaru()` Beranda tanpa `hamba_allah`;
+  sorotan `/news` `loading="lazy"` padahal di atas lipatan (komponen dipakai bersama Beranda); tes `.donatur-ha` di `DonaturTest` tanpa
+  asersi jumlah simpul > 0. Sorotan = kabar pertama bila berfoto (sama dengan Beranda dan prototipe v7), bukan kabar berfoto pertama.
+- Belum teruji: pratinjau WhatsApp asli (`og:image` berupa WebP dari rute gambar), foto potret asli, pagination Dasbor Relawan (perlu login),
+  label tahun dan pagination di deploy uji (data contoh hanya 2 kabar; diuji di tes), mode terang di screenshot deploy.

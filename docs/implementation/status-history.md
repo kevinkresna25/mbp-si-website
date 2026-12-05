@@ -422,3 +422,14 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   `tab-halaman.js` umum (Kegiatan + Donatur). Selector Beranda `.donatur` dibatasi ke `.bagian.donatur`.
 - AG Task 1–5 + R1–R6; Claude R7 + `DESIGN.md`. Review keamanan tanpa temuan Tinggi/Sedang.
 - Suite VM `23c2eba`: PHP 1029 lulus + JS 75 + Pint. Deploy uji `e7088ae`, image `mbp-website:pre-donatur` (= `a38fa31`), tanpa migrasi.
+
+## 2026-12-06 — Halaman Kabar Atap Sujud (E21)
+
+- Grilling Kabar (20 referensi Mobbin + arah A/B/C), prototipe v1→v7 atas masukan pemilik; akar masalah dari `impeccable critique`: daftar
+  harus memakai pola Beranda "Kabar terbaru". `/news`: sorotan (kabar pertama berfoto, urutan sematan dulu), baris kolom tanggal + judul,
+  foto baris rasio asli di bawah judul (maks 400×280), label tahun saat tahun berganti, 10 per halaman, ≥1080px dua kolom selebar 1200.
+  Detail: kembali → judul → "Jumat, 4 Desember 2026" → Bagikan (salin tautan sebagai cadangan) → foto (`<dialog>` + Tutup) → isi → album →
+  "Kabar lainnya" (menempel di PC). Open Graph lewat `layoutData`. `x-paginasi` pola Donatur (Kabar, Kegiatan "Sudah lewat", Dasbor Relawan).
+  Beranda memakai `x-kabar-sorotan`/`x-kabar-baris`. Baris Hamba Allah di `/donors` Terbaru hanya tanggal.
+- AG Task 1–11 tanpa butir R (berhenti sekali karena kuota); Claude: token latar dialog. Review keamanan tanpa temuan.
+- Suite VM `9846e2a`: PHP 1049 + JS 83 + Pint. Deploy uji `9846e2a`, image `mbp-website:pre-kabar` (= `e7088ae`), tanpa migrasi.

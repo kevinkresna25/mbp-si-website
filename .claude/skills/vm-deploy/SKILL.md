@@ -160,3 +160,6 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
 - 2026-12-05 halaman Donatur E20 (`e7088ae`, tanpa migrasi): image `mbp-website:pre-donatur` (= `a38fa31`), cadangan
   `~/backups/mbp-db-pre-donatur-20261205-110901.sql.gz` dan `~/backups/mbp-storage-pre-donatur-20261205-110901.tar.gz`. Rollback cukup image.
   Image `pre-review-ui` sudah dihapus. Verifikasi tambahan: `/donors`, `/donors?periode=semua`, `/donors?bulan=abc&halaman=xyz` → 200.
+- 2026-12-06 halaman Kabar E21 (`9846e2a`, tanpa migrasi): image `mbp-website:pre-kabar` (= `e7088ae`), cadangan
+  `~/backups/mbp-db-pre-kabar-20261205-221458.sql.gz` dan `~/backups/mbp-storage-pre-kabar-20261205-221458.tar.gz`. Rollback cukup image.
+  Image `pre-jadwal-sholat` sudah dihapus. Verifikasi tambahan: `/news`, `/news?page=2`, `/news/<slug>` (+ meta `og:*`), `/events?bagian=lewat` → 200.
