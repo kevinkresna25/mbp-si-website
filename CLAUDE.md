@@ -109,14 +109,17 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   `mbp-website:pre-redesain-1-beranda` (= `96c94e7`, sebelum redesain); tanpa migrasi, cukup image. Cadangan
   `~/backups/mbp-*-pre-redesain-1-beranda-20261202-124837.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
-  (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik. Kuota AG habis
-  2026-12-05 siang (reset ±2,5 jam): run berikutnya bisa ditolak 429.
+  (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik. Kuota AG bisa habis
+  di tengah run ("Individual quota reached", terakhir 2026-12-06): berhenti dan lapor pemilik, lalu jalankan lagi item yang terhenti
+  sesudah pemilik bilang lanjut.
 - **▶ Berikutnya:** grilling **Profil + Struktur** (`/about`, `/organization`; satu grilling dan satu tahap E22, tetap dua halaman, disetujui pemilik
-  2026-12-06), lalu Galeri, Kontak, lalu tema Dasbor. Tiap grilling berurutan seperti Donatur/Kabar:
-  fakta + 20 referensi Mobbin → ronde → prototipe (dicek sendiri di 360/430/768/1440, terang, gelap, beberapa jam langit; bandingkan dengan
-  halaman yang sudah disetujui sebelum ditunjukkan) → tabel konfirmasi → baris E berikutnya (E22) → `autopilot`. Pelajaran Kabar: pakai ulang
+  2026-12-06), lalu Galeri, Kontak, lalu tema Dasbor. Tiap grilling berurutan seperti Donatur/Kabar (contoh berkas:
+  `docs/superpowers/specs/2026-12-05-kabar-grilling.md`; berkas baru `<tanggal>-profil-struktur-grilling.md`): fakta + 20 referensi Mobbin →
+  ronde → prototipe HTML statis `.impeccable/mocks/decision/<halaman>-vN.html` (gitignored; dicek sendiri dengan `impeccable shot` di
+  360/430/768/1440, terang, gelap, beberapa jam langit, lembar kontak ffmpeg `hstack`; bandingkan dengan halaman yang sudah disetujui sebelum
+  ditunjukkan) → tabel konfirmasi → baris **E22** di `2026-11-30-publik-dasbor-redesain-design.md` → `autopilot`. Pelajaran Kabar: pakai ulang
   pola halaman yang sudah disetujui (Beranda/Kegiatan/Donatur) sebelum membuat pola baru; PC selalu lebar 1200 sejajar logo. Belum teruji dari
-  Kabar: pratinjau WhatsApp asli dan pagination Dasbor Relawan. Sesudah halaman publik satu per satu: tema Dasbor. Render ASC
+  Kabar: pratinjau WhatsApp asli dan pagination Dasbor Relawan. Render ASC
   sebagai gambar Kampanye di produksi menunggu izin ASC/pengurus (**Butuh pemilik**).
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):
