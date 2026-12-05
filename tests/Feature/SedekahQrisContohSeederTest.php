@@ -166,7 +166,8 @@ class SedekahQrisContohSeederTest extends TestCase
                 ->sum('nominal'),
         );
         $this->assertNotSame($namaPalingRutin, $namaTerbesar);
-        $this->assertGreaterThan(0, DaftarDonatur::hambaAllah(PeriodeDonatur::Bulan, $kini)['jumlah']);
+        $hambaAllah = DaftarDonatur::hambaAllah(PeriodeDonatur::Bulan, $kini);
+        $this->assertGreaterThan(0, $hambaAllah['jumlah']);
 
         $this->get(route('donatur', ['tab' => 'terbesar']))
             ->assertOk()
@@ -174,7 +175,7 @@ class SedekahQrisContohSeederTest extends TestCase
             ->assertSee($users[7]->name)
             ->assertDontSee($users[9]->name)
             ->assertDontSee($users[10]->name)
-            ->assertSee('Hamba Allah:');
+            ->assertSee("Hamba Allah<small>{$hambaAllah['jumlah']} sedekah</small>", false);
     }
 
     public function test_aman_pada_tanggal_satu(): void
