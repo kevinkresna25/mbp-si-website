@@ -240,23 +240,25 @@ new #[Title('Donatur')] class extends Component
             ->translatedFormat('F Y');
     }
 
-    public function formatWaktu(CarbonImmutable $waktu): string
+    public function formatWaktu(CarbonImmutable $waktu, bool $denganJam = true): string
     {
         $wib = $waktu->setTimezone('Asia/Jakarta');
         $hariIni = $this->kini->startOfDay();
-        $jam = $wib->format('H:i');
 
         if ($wib->isSameDay($hariIni)) {
-            return "Hari ini, {$jam}";
+            $tanggal = 'Hari ini';
+        } elseif ($wib->isSameDay($hariIni->subDay())) {
+            $tanggal = 'Kemarin';
+        } else {
+            $formatTanggal = $wib->year === $this->kini->year ? 'j M' : 'j M Y';
+            $tanggal = $wib->locale('id')->translatedFormat($formatTanggal);
         }
 
-        if ($wib->isSameDay($hariIni->subDay())) {
-            return "Kemarin, {$jam}";
+        if (! $denganJam) {
+            return $tanggal;
         }
 
-        $formatTanggal = $wib->year === $this->kini->year ? 'j M' : 'j M Y';
-
-        return $wib->locale('id')->translatedFormat($formatTanggal).", {$jam}";
+        return "{$tanggal}, {$wib->format('H:i')}";
     }
 
     private function halamanDiminta(): int
@@ -414,7 +416,7 @@ new #[Title('Donatur')] class extends Component
                         <ul class="donatur-daftar">
                             @foreach ($panel['baris'] as $baris)
                                 <li wire:key="terbaru-{{ $panel['halaman'] }}-{{ $loop->index }}">
-                                    <span class="donatur-nama">{{ $baris['nama'] }}<small>{{ $this->formatWaktu($baris['waktu']) }}</small></span>
+                                    <span class="donatur-nama">{{ $baris['nama'] }}<small>{{ $this->formatWaktu($baris['waktu'], ! $baris['hamba_allah']) }}</small></span>
                                     <span class="donatur-rp">{{ Rupiah::format($baris['nominal']) }}</span>
                                 </li>
                             @endforeach

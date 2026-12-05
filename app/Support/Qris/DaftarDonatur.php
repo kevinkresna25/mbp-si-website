@@ -18,7 +18,7 @@ class DaftarDonatur
     /**
      * Daftar sedekah QRIS lunas terbaru pada periode tertentu, menyamarkan nama yang bertanda Hamba Allah.
      *
-     * @return Collection<int, array{nama: string, nominal: int, waktu: CarbonImmutable}>
+     * @return Collection<int, array{nama: string, nominal: int, waktu: CarbonImmutable, hamba_allah: bool}>
      */
     public static function terbaru(PeriodeDonatur $periode, CarbonImmutable $kini, int $batas = 20, int $lewati = 0): Collection
     {
@@ -44,6 +44,7 @@ class DaftarDonatur
             'nama' => (bool) $item->sembunyikan_nama ? 'Hamba Allah' : (string) $item->nama,
             'nominal' => (int) $item->nominal,
             'waktu' => CarbonImmutable::parse((string) $item->lunas_at, self::TIMEZONE)->setTimezone(self::TIMEZONE),
+            'hamba_allah' => (bool) $item->sembunyikan_nama,
         ]);
     }
 
