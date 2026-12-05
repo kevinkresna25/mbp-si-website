@@ -3046,3 +3046,366 @@ main:has(> .donasi) {
         }
     }
 }
+
+/* Keuangan */
+main:has(> .keuangan) {
+    max-width: var(--maks);
+    padding-inline: var(--tepi);
+    padding-block: 0 28px;
+}
+
+.keuangan-judul {
+    padding-block: 12px 0;
+}
+
+.keuangan-judul h1 {
+    font: 800 1.75rem / 1.15 var(--font-judul);
+    letter-spacing: -0.02em;
+}
+
+.keuangan-judul p {
+    color: var(--color-redup);
+    margin-top: 6px;
+}
+
+.keuangan-kosong {
+    padding-block: 28px;
+    font-size: 1.05rem;
+}
+
+.keuangan-susun {
+    max-width: 720px;
+}
+
+/* Tanpa tabular-nums: titik ribuan tabular di Schibsted Grotesk terlihat renggang. */
+.keuangan-rp {
+    font-family: var(--font-judul);
+    white-space: nowrap;
+}
+
+.keuangan-pilih {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    align-items: center;
+    gap: 8px;
+    margin-top: 20px;
+    padding-block: 6px;
+    border-block: 1px solid var(--color-garis);
+}
+
+.keuangan-pilih p {
+    text-align: center;
+    font: 800 1.3rem / 1.2 var(--font-judul);
+}
+
+.keuangan-panah {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid color-mix(in srgb, currentColor 55%, transparent);
+    text-decoration: none;
+}
+
+.keuangan-panah svg {
+    width: 22px;
+    height: 22px;
+}
+
+span.keuangan-panah {
+    visibility: hidden;
+}
+
+@media (hover: hover) {
+    a.keuangan-panah:hover {
+        background: color-mix(in srgb, currentColor 8%, transparent);
+    }
+}
+
+.keuangan-inti {
+    padding-block: 24px 8px;
+}
+
+.keuangan-inti h2 {
+    font: 700 1.3rem / 1.35 var(--font-judul);
+    text-wrap: balance;
+}
+
+.keuangan-inti h2 .keuangan-rp {
+    display: block;
+    font-size: 2.1rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin-top: 2px;
+}
+
+.keuangan-ubah {
+    margin-top: 8px;
+    font-size: 1.05rem;
+}
+
+.keuangan-ubah b {
+    font-family: var(--font-judul);
+    font-weight: 700;
+}
+
+.keuangan-dua {
+    margin-top: 16px;
+    border-bottom: 1px solid var(--color-garis);
+}
+
+.keuangan-baris {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding-block: 12px;
+    border-top: 1px solid var(--color-garis);
+    font-size: 1.05rem;
+}
+
+.keuangan-baris > :first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.keuangan-baris .keuangan-rp {
+    font-weight: 700;
+}
+
+.keuangan-baris small {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--color-redup);
+}
+
+.keuangan-bagian {
+    padding-block: 32px 0;
+}
+
+.keuangan-bagian > h2 {
+    font: 700 1.25rem / 1.3 var(--font-judul);
+    margin-bottom: 2px;
+}
+
+.keuangan-bagian > p {
+    color: var(--color-redup);
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+}
+
+.keuangan-bagian ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.keuangan-bagian ul .keuangan-baris:first-child {
+    border-top: 0;
+}
+
+.keuangan-dana + .keuangan-dana {
+    border-top: 1px solid var(--color-garis);
+}
+
+.keuangan-dana summary {
+    list-style: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 16px;
+    align-items: baseline;
+    padding-block: 14px;
+    cursor: pointer;
+    min-height: 44px;
+}
+
+.keuangan-dana summary::-webkit-details-marker {
+    display: none;
+}
+
+.keuangan-diam {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 16px;
+    align-items: baseline;
+    padding-block: 14px;
+}
+
+.keuangan-dana summary b,
+.keuangan-diam b {
+    font: 700 1.1rem var(--font-judul);
+    overflow-wrap: anywhere;
+}
+
+.keuangan-dana summary .keuangan-rp,
+.keuangan-diam .keuangan-rp {
+    font-weight: 800;
+    font-size: 1.1rem;
+}
+
+.keuangan-buka {
+    grid-column: 1 / -1;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 700 0.9rem var(--font-judul);
+    color: var(--color-emas-teks);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.keuangan-buka svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .keuangan-buka svg {
+        transition: rotate 0.25s var(--keluar);
+    }
+}
+
+.keuangan-dana[open] .keuangan-buka svg {
+    rotate: 180deg;
+}
+
+.keuangan-t-tutup,
+.keuangan-dana[open] .keuangan-t-buka {
+    display: none;
+}
+
+.keuangan-dana[open] .keuangan-t-tutup {
+    display: inline;
+}
+
+.keuangan-diam p {
+    grid-column: 1 / -1;
+    font-size: 0.9rem;
+    color: var(--color-redup);
+}
+
+.keuangan-dana-isi {
+    padding: 0 0 16px;
+}
+
+.keuangan-dana-isi h3 {
+    font: 700 0.95rem var(--font-judul);
+    margin-top: 20px;
+}
+
+.keuangan-dana-isi h3:first-child {
+    margin-top: 4px;
+}
+
+.keuangan-dana-isi .keuangan-baris {
+    font-size: 0.95rem;
+    padding-block: 8px;
+}
+
+.keuangan-dana-isi .keuangan-baris .keuangan-rp {
+    font-weight: 400;
+}
+
+.keuangan-catat {
+    font-size: 0.85rem;
+    color: var(--color-redup);
+    margin-top: 8px;
+}
+
+.keuangan-bagian > .keuangan-tahun {
+    font: 700 0.95rem / 1.3 var(--font-judul);
+    color: var(--color-redup);
+    margin-top: 16px;
+    margin-bottom: 8px;
+}
+
+.keuangan-kotak {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 8px;
+}
+
+/* Tahun: angka pendek, 4 kolom di semua ukuran supaya banyak tahun tetap ringkas. */
+.keuangan-kotak.keuangan-kotak-tahun {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.keuangan-kotak a {
+    min-height: 48px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--color-garis);
+    border-radius: 10px;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    color: var(--color-teks);
+}
+
+.keuangan-kotak a[aria-current] {
+    background: var(--color-aktif);
+    color: var(--color-aktif-teks);
+    border-color: var(--color-aktif);
+    font-weight: 800;
+}
+
+@media (hover: hover) {
+    .keuangan-kotak a:not([aria-current]):hover {
+        background: color-mix(in srgb, currentColor 8%, transparent);
+    }
+}
+
+@media (max-width: 359px) {
+    .keuangan-kotak:not(.keuangan-kotak-tahun) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* HP kecil + saldo 9 digit: nama dana dan nominal jangan bertabrakan. */
+    .keuangan-dana summary b,
+    .keuangan-dana summary .keuangan-rp,
+    .keuangan-diam b,
+    .keuangan-diam .keuangan-rp {
+        font-size: 1rem;
+    }
+}
+
+@media (min-width: 720px) {
+    .keuangan-inti h2 .keuangan-rp {
+        font-size: 2.5rem;
+    }
+}
+
+@media (min-width: 720px) and (max-width: 1079px) {
+    .keuangan-kotak:not(.keuangan-kotak-tahun) {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1080px) {
+    .keuangan-judul {
+        padding-block: 20px 0;
+    }
+
+    .keuangan-judul h1 {
+        font-size: 2.1rem;
+    }
+
+    .keuangan-susun {
+        max-width: none;
+        display: grid;
+        grid-template-columns: minmax(0, 1.6fr) minmax(360px, 1fr);
+        column-gap: 64px;
+        align-items: start;
+    }
+
+    .keuangan-lain {
+        position: sticky;
+        top: 20px;
+        padding-top: 12px;
+    }
+}
