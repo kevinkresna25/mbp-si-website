@@ -994,6 +994,76 @@ class DonaturTest extends TestCase
         }
     }
 
+    public function test_urutan_dom_ringkasan_sebelum_daftar(): void
+    {
+        Carbon::setTestNow('2026-12-05 15:00:00');
+
+        $jamaah = User::factory()->create(['name' => 'Jamaah Urutan Dom']);
+        $this->buatLunas($jamaah, 50_000, CarbonImmutable::create(2025, 10, 15, 10, 0, 0, 'Asia/Jakarta'));
+        $this->buatLunas($jamaah, 100_000, CarbonImmutable::create(2026, 12, 4, 9, 0, 0, 'Asia/Jakarta'));
+
+        $perBulan = $this->get('/donors')->assertOk();
+        $xpathBulan = $this->buatXpath($perBulan->getContent());
+        $anakSusun = $xpathBulan->query('//div[@class="donatur-susun"]/div');
+
+        $this->assertSame(2, $anakSusun->length);
+        $this->assertSame('donatur-kanan', $anakSusun->item(0)?->attributes?->getNamedItem('class')?->nodeValue);
+        $this->assertSame('donatur-kiri', $anakSusun->item(1)?->attributes?->getNamedItem('class')?->nodeValue);
+        $this->assertSame(1, $xpathBulan->query('//div[@class="donatur-kanan"]/following-sibling::div[@class="donatur-kiri"]')->length);
+        $this->assertSame(1, $xpathBulan->query('//div[@class="donatur-kanan"]//nav[@aria-label="Periode"]')->length);
+        $this->assertSame(1, $xpathBulan->query('//div[@class="donatur-kanan"]//nav[@aria-label="Pilih bulan"]')->length);
+        $this->assertSame(1, $xpathBulan->query('//div[@class="donatur-kanan"]//section[@class="donatur-total"]')->length);
+        $this->assertSame(1, $xpathBulan->query('//div[@class="donatur-kiri"]//div[@role="tablist"]')->length);
+        $this->assertSame(3, $xpathBulan->query('//div[@class="donatur-kiri"]//section[@role="tabpanel"]')->length);
+
+        $perBulan->assertSeeInOrder([
+            '<h1>Donatur</h1>',
+            'aria-label="Periode"',
+            'aria-label="Pilih bulan"',
+            'Desember 2026',
+            'Rp100.000',
+            'dari 1 jamaah',
+            'Hanya sedekah lewat website yang dihitung.',
+            'role="tablist"',
+            'Sedekah terbaru Desember 2026',
+        ], false);
+
+        $semua = $this->get('/donors?periode=semua')->assertOk();
+        $xpathSemua = $this->buatXpath($semua->getContent());
+        $anakSusunSemua = $xpathSemua->query('//div[@class="donatur-susun"]/div');
+
+        $this->assertSame(2, $anakSusunSemua->length);
+        $this->assertSame('donatur-kanan', $anakSusunSemua->item(0)?->attributes?->getNamedItem('class')?->nodeValue);
+        $this->assertSame('donatur-kiri', $anakSusunSemua->item(1)?->attributes?->getNamedItem('class')?->nodeValue);
+
+        $semua->assertSeeInOrder([
+            '<h1>Donatur</h1>',
+            'aria-label="Periode"',
+            'Rp150.000',
+            'dari 1 jamaah',
+            'Hanya sedekah lewat website yang dihitung.',
+            'role="tablist"',
+            'Sedekah terbesar sepanjang masa',
+        ], false);
+
+        $css = file_get_contents(resource_path('css/app.css'));
+        $this->assertIsString($css);
+        $posDonatur = strpos($css, '/* Donatur */');
+        $this->assertNotFalse($posDonatur);
+        $bagianDonatur = substr($css, $posDonatur);
+
+        $this->assertMatchesRegularExpression('/\.donatur-kanan\s*\{[^}]*display:\s*contents\s*;/s', $bagianDonatur);
+        $this->assertMatchesRegularExpression('/\.donatur-ringkas\s*\{[^}]*order:\s*1\s*;/s', $bagianDonatur);
+        $this->assertMatchesRegularExpression('/\.donatur-kiri\s*\{[^}]*order:\s*2\s*;/s', $bagianDonatur);
+        $this->assertMatchesRegularExpression('/\.donatur-catatan\s*\{[^}]*order:\s*3\s*;/s', $bagianDonatur);
+
+        $posDesktop = strpos($bagianDonatur, '@media (min-width: 1080px)');
+        $this->assertNotFalse($posDesktop);
+        $cssDesktop = substr($bagianDonatur, $posDesktop);
+        $this->assertMatchesRegularExpression('/\.donatur-kiri\s*\{(?=[^}]*grid-column:\s*1\s*;)(?=[^}]*grid-row:\s*1\s*;)[^}]*\}/s', $cssDesktop);
+        $this->assertMatchesRegularExpression('/\.donatur-kanan\s*\{(?=[^}]*display:\s*block\s*;)(?=[^}]*grid-column:\s*2\s*;)(?=[^}]*grid-row:\s*1\s*;)(?=[^}]*position:\s*sticky\s*;)[^}]*\}/s', $cssDesktop);
+    }
+
     public function test_halaman_donatur_tab_dan_periode(): void
     {
         Carbon::setTestNow('2026-11-30 15:00:00');
