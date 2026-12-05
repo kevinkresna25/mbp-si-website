@@ -265,34 +265,27 @@ class DonaturTest extends TestCase
         $this->assertSame(['urutan' => 4, 'dari' => 4], DaftarDonatur::urutanRutin($jamaah3, $kini));
     }
 
-    public function test_periode_pekan_bulan_semua(): void
+    public function test_periode_bulan_dan_semua(): void
     {
-        $kini = CarbonImmutable::create(2026, 11, 18, 12, 0, 0, 'Asia/Jakarta');
-
-        $this->assertSame('pekan ini', PeriodeDonatur::Pekan->label());
+        $this->assertSame([PeriodeDonatur::Bulan, PeriodeDonatur::Semua], PeriodeDonatur::cases());
+        $this->assertNull(PeriodeDonatur::tryFrom('pekan'));
         $this->assertSame('bulan ini', PeriodeDonatur::Bulan->label());
         $this->assertSame('sepanjang masa', PeriodeDonatur::Semua->label());
 
-        $rentangPekan = PeriodeDonatur::Pekan->rentang($kini);
-        $this->assertNotNull($rentangPekan);
-        $this->assertSame('2026-11-16', $rentangPekan[0]->setTimezone('Asia/Jakarta')->toDateString());
-        $this->assertSame('2026-11-22', $rentangPekan[1]->setTimezone('Asia/Jakarta')->toDateString());
+        $desember = CarbonImmutable::parse('2025-12-15 10:00', 'Asia/Jakarta');
+        $rentangDesember = PeriodeDonatur::Bulan->rentang($desember);
+        $this->assertNotNull($rentangDesember);
+        $this->assertSame('Asia/Jakarta', $rentangDesember[0]->getTimezone()->getName());
+        $this->assertSame('Asia/Jakarta', $rentangDesember[1]->getTimezone()->getName());
+        $this->assertSame('2025-12-01 00:00:00', $rentangDesember[0]->format('Y-m-d H:i:s'));
+        $this->assertSame('2025-12-31 23:59:59', $rentangDesember[1]->format('Y-m-d H:i:s'));
+        $this->assertNull(PeriodeDonatur::Semua->rentang($desember));
 
-        $rentangBulan = PeriodeDonatur::Bulan->rentang($kini);
-        $this->assertNotNull($rentangBulan);
-        $this->assertSame('2026-11-01', $rentangBulan[0]->setTimezone('Asia/Jakarta')->toDateString());
-        $this->assertSame('2026-11-30', $rentangBulan[1]->setTimezone('Asia/Jakarta')->toDateString());
-
-        $this->assertNull(PeriodeDonatur::Semua->rentang($kini));
-
+        $kini = CarbonImmutable::create(2026, 11, 18, 12, 0, 0, 'Asia/Jakarta');
         $jamaahA = User::factory()->create(['name' => 'Jamaah Periode']);
         $this->buatLunas($jamaahA, 10_000, CarbonImmutable::create(2026, 11, 16, 0, 30, 0, 'Asia/Jakarta'));
         $this->buatLunas($jamaahA, 20_000, CarbonImmutable::create(2026, 11, 15, 23, 30, 0, 'Asia/Jakarta'));
         $this->buatLunas($jamaahA, 40_000, CarbonImmutable::create(2026, 10, 5, 10, 0, 0, 'Asia/Jakarta'));
-
-        $this->assertSame([
-            ['urutan' => 1, 'nama' => 'Jamaah Periode', 'kali' => 1],
-        ], DaftarDonatur::palingRutin(PeriodeDonatur::Pekan, $kini)->values()->all());
 
         $this->assertSame([
             ['urutan' => 1, 'nama' => 'Jamaah Periode', 'kali' => 2],
@@ -303,10 +296,6 @@ class DonaturTest extends TestCase
         ], DaftarDonatur::palingRutin(PeriodeDonatur::Semua, $kini)->values()->all());
 
         $this->assertSame([
-            ['urutan' => 1, 'nama' => 'Jamaah Periode', 'total' => 10_000],
-        ], DaftarDonatur::terbesar(PeriodeDonatur::Pekan, $kini)->values()->all());
-
-        $this->assertSame([
             ['urutan' => 1, 'nama' => 'Jamaah Periode', 'total' => 30_000],
         ], DaftarDonatur::terbesar(PeriodeDonatur::Bulan, $kini)->values()->all());
 
@@ -314,18 +303,129 @@ class DonaturTest extends TestCase
             ['urutan' => 1, 'nama' => 'Jamaah Periode', 'total' => 70_000],
         ], DaftarDonatur::terbesar(PeriodeDonatur::Semua, $kini)->values()->all());
 
-        $this->assertCount(1, DaftarDonatur::terbaru(PeriodeDonatur::Pekan, $kini));
         $this->assertCount(2, DaftarDonatur::terbaru(PeriodeDonatur::Bulan, $kini));
         $this->assertCount(3, DaftarDonatur::terbaru(PeriodeDonatur::Semua, $kini));
 
-        // Batas akhir pekan (Ahad 22/11 23:30 WIB) masuk pekan ini; Senin berikutnya tidak masuk pekan ini.
-        $akhirPekan = User::factory()->create(['name' => 'Jamaah Ahad']);
-        $pekanDepan = User::factory()->create(['name' => 'Jamaah Senin Depan']);
-        $this->buatLunas($akhirPekan, 5_000, CarbonImmutable::create(2026, 11, 22, 23, 30, 0, 'Asia/Jakarta'));
-        $this->buatLunas($pekanDepan, 5_000, CarbonImmutable::create(2026, 11, 23, 0, 30, 0, 'Asia/Jakarta'));
+        $oktober = CarbonImmutable::create(2026, 10, 15, 10, 0, 0, 'Asia/Jakarta');
+        $this->assertSame([
+            ['urutan' => 1, 'nama' => 'Jamaah Periode', 'total' => 40_000],
+        ], DaftarDonatur::terbesar(PeriodeDonatur::Bulan, $oktober)->values()->all());
+    }
 
-        $namaPekan = DaftarDonatur::palingRutin(PeriodeDonatur::Pekan, $kini)->pluck('nama')->all();
-        $this->assertSame(['Jamaah Periode', 'Jamaah Ahad'], $namaPekan);
+    public function test_terbaru_lewati_dan_jumlah(): void
+    {
+        $kini = CarbonImmutable::create(2026, 11, 30, 15, 0, 0, 'Asia/Jakarta');
+        $jamaah = User::factory()->create(['name' => 'Jamaah Halaman']);
+        $hamba = User::factory()->create(['name' => 'Jamaah Rahasia Halaman']);
+
+        // 25 sedekah lunas November 2026 (urutan 1 paling lama, 25 paling baru; ke-1 dan ke-25 Hamba Allah).
+        for ($i = 1; $i <= 25; $i++) {
+            $sembunyi = $i === 1 || $i === 25;
+            $this->buatLunas(
+                $sembunyi ? $hamba : $jamaah,
+                $i * 1_000,
+                CarbonImmutable::create(2026, 11, $i, 9, 0, 0, 'Asia/Jakarta'),
+                $sembunyi,
+            );
+        }
+
+        // Sedekah Oktober dan status belum lunas tidak ikut hitungan November.
+        $this->buatLunas($jamaah, 999_000, CarbonImmutable::create(2026, 10, 20, 9, 0, 0, 'Asia/Jakarta'));
+        SedekahQris::create([
+            'referensi' => 'SQ-01MNGHAL',
+            'user_id' => $jamaah->id,
+            'dana_id' => $this->operasional->id,
+            'nominal' => 500_000,
+            'qr_content' => '000201',
+            'status' => StatusSedekahQris::Menunggu,
+            'sembunyikan_nama' => false,
+            'kedaluwarsa_at' => CarbonImmutable::create(2026, 11, 30, 15, 15, 0, 'Asia/Jakarta'),
+        ]);
+
+        $halamanPertama = DaftarDonatur::terbaru(PeriodeDonatur::Bulan, $kini, 20)->values();
+        $halamanKedua = DaftarDonatur::terbaru(PeriodeDonatur::Bulan, $kini, 20, 20)->values();
+
+        $this->assertCount(20, $halamanPertama);
+        $this->assertSame(25_000, $halamanPertama->first()['nominal']);
+        $this->assertSame('Hamba Allah', $halamanPertama->first()['nama']);
+        $this->assertSame(6_000, $halamanPertama->last()['nominal']);
+
+        $this->assertCount(5, $halamanKedua);
+        $this->assertSame(
+            [5_000, 4_000, 3_000, 2_000, 1_000],
+            $halamanKedua->pluck('nominal')->all(),
+        );
+        $this->assertSame('Hamba Allah', $halamanKedua->last()['nama']);
+
+        $this->assertSame(25, DaftarDonatur::jumlahSedekah(PeriodeDonatur::Bulan, $kini));
+        $this->assertSame(26, DaftarDonatur::jumlahSedekah(PeriodeDonatur::Semua, $kini));
+    }
+
+    public function test_terbesar_dan_rutin_tanpa_batas(): void
+    {
+        $kini = CarbonImmutable::create(2026, 11, 30, 15, 0, 0, 'Asia/Jakarta');
+
+        for ($i = 1; $i <= 25; $i++) {
+            $jamaah = User::factory()->create(['name' => sprintf('Donatur %02d', $i)]);
+            // Donatur 20 dan 21 seri di nominal 60.000 agar urutan berbagi lintas batas 20 ikut teruji.
+            $nominal = $i === 21 ? 60_000 : (26 - $i) * 10_000;
+            $this->buatLunas($jamaah, $nominal, CarbonImmutable::create(2026, 11, $i, 9, 0, 0, 'Asia/Jakarta'));
+        }
+
+        $terbesarPenuh = DaftarDonatur::terbesar(PeriodeDonatur::Bulan, $kini, null)->values();
+        $rutinPenuh = DaftarDonatur::palingRutin(PeriodeDonatur::Bulan, $kini, null)->values();
+
+        $this->assertCount(25, $terbesarPenuh);
+        $this->assertSame(20, $terbesarPenuh[19]['urutan']);
+        $this->assertSame(20, $terbesarPenuh[20]['urutan']);
+        $this->assertSame(22, $terbesarPenuh[21]['urutan']);
+        $this->assertSame(25, $terbesarPenuh[24]['urutan']);
+
+        $this->assertCount(25, $rutinPenuh);
+        $this->assertCount(20, DaftarDonatur::terbesar(PeriodeDonatur::Bulan, $kini));
+        $this->assertCount(20, DaftarDonatur::palingRutin(PeriodeDonatur::Bulan, $kini));
+    }
+
+    public function test_bulan_pertama(): void
+    {
+        $this->assertNull(DaftarDonatur::bulanPertama());
+
+        $jamaah = User::factory()->create(['name' => 'Jamaah Pertama']);
+
+        // Sedekah belum lunas lebih awal tidak dihitung.
+        SedekahQris::create([
+            'referensi' => 'SQ-01MNG0901',
+            'user_id' => $jamaah->id,
+            'dana_id' => $this->operasional->id,
+            'nominal' => 10_000,
+            'qr_content' => '000201',
+            'status' => StatusSedekahQris::Menunggu,
+            'sembunyikan_nama' => false,
+            'kedaluwarsa_at' => CarbonImmutable::create(2025, 9, 1, 10, 15, 0, 'Asia/Jakarta'),
+        ]);
+
+        SedekahQris::create([
+            'referensi' => 'SQ-01BTL0901',
+            'user_id' => $jamaah->id,
+            'dana_id' => $this->operasional->id,
+            'nominal' => 10_000,
+            'qr_content' => '000201',
+            'status' => StatusSedekahQris::Dibatalkan,
+            'sembunyikan_nama' => false,
+            'kedaluwarsa_at' => CarbonImmutable::create(2025, 9, 1, 11, 15, 0, 'Asia/Jakarta'),
+            'lunas_at' => CarbonImmutable::create(2025, 9, 1, 11, 0, 0, 'Asia/Jakarta'),
+        ]);
+
+        $this->assertNull(DaftarDonatur::bulanPertama());
+
+        $this->buatLunas($jamaah, 25_000, CarbonImmutable::create(2025, 10, 31, 23, 30, 0, 'Asia/Jakarta'));
+        $this->buatLunas($jamaah, 50_000, CarbonImmutable::create(2026, 11, 10, 9, 0, 0, 'Asia/Jakarta'));
+
+        $bulanPertama = DaftarDonatur::bulanPertama();
+
+        $this->assertInstanceOf(CarbonImmutable::class, $bulanPertama);
+        $this->assertSame('Asia/Jakarta', $bulanPertama->getTimezone()->getName());
+        $this->assertSame('2025-10-01 00:00:00', $bulanPertama->format('Y-m-d H:i:s'));
     }
 
     public function test_nama_dari_data_diri(): void
@@ -380,7 +480,7 @@ class DonaturTest extends TestCase
 
         $this->assertSame(['jumlah' => 2, 'total' => 12_000], DaftarDonatur::hambaAllah(PeriodeDonatur::Bulan, $kini));
         $this->assertSame(['jumlah' => 3, 'total' => 27_000], DaftarDonatur::hambaAllah(PeriodeDonatur::Semua, $kini));
-        $this->assertSame(['jumlah' => 0, 'total' => 0], DaftarDonatur::hambaAllah(PeriodeDonatur::Pekan, $kini));
+        $this->assertSame(['jumlah' => 0, 'total' => 0], DaftarDonatur::hambaAllah(PeriodeDonatur::Bulan, CarbonImmutable::create(2026, 9, 15, 10, 0, 0, 'Asia/Jakarta')));
         $this->assertSame([], DaftarDonatur::palingRutin(PeriodeDonatur::Bulan, $kini)->values()->all());
         $this->assertSame([], DaftarDonatur::terbesar(PeriodeDonatur::Bulan, $kini)->values()->all());
         $this->assertSame(['total' => 12_000, 'donatur' => 1], DaftarDonatur::ringkasan(PeriodeDonatur::Bulan, $kini));
@@ -445,7 +545,7 @@ class DonaturTest extends TestCase
             ->assertSee('Terbaru')
             ->assertSee('Terbesar')
             ->assertSee('Paling Rutin')
-            ->assertSee('Pekan ini')
+            ->assertDontSee('Pekan ini')
             ->assertSee('Bulan ini')
             ->assertSee('Sepanjang masa')
             ->assertSee('Rp0 dari 0 donatur · November 2026')
@@ -506,7 +606,7 @@ class DonaturTest extends TestCase
 
         $this->get(route('donatur', ['periode' => 'pekan']))
             ->assertOk()
-            ->assertSee('Rp15.000 dari 2 donatur · pekan ini');
+            ->assertSee('Rp35.000 dari 3 donatur · November 2026');
 
         $this->get(route('donatur', ['periode' => 'semua']))
             ->assertOk()
@@ -543,7 +643,7 @@ class DonaturTest extends TestCase
         // Hanya Oktober.
         $this->buatLunas($bulanLalu, 500_000, CarbonImmutable::create(2026, 10, 15, 9, 0, 0, 'Asia/Jakarta'));
 
-        // Disembunyikan di pekan ini.
+        // Disembunyikan di bulan ini.
         $this->buatLunas($rahasia, 15_000, CarbonImmutable::create(2026, 11, 30, 8, 0, 0, 'Asia/Jakarta'), true);
 
         // Tab bawaan = Terbaru: hanya panel Terbaru yang dirender, Hamba Allah tampil per baris tanpa ringkasan Hamba Allah.
@@ -605,13 +705,12 @@ class DonaturTest extends TestCase
         $this->assertStringContainsString('1 kali', $panelRutin);
         $this->assertStringContainsString('4.', $panelRutin);
 
-        // Periode pekan hanya memuat sedekah pekan ini (30 Nov 2026 = Senin pekan baru).
+        // Periode pekan sudah dihapus dan jatuh ke bawaan (bulan).
         $halamanPekan = $this->get(route('donatur', ['tab' => 'terbesar', 'periode' => 'pekan']))->assertOk();
         $halamanPekan
-            ->assertSee('Rp25.000 dari 2 donatur · pekan ini')
-            ->assertSee('Hamba Allah: 1 sedekah, Rp15.000')
-            ->assertDontSee('Hamba Allah: 1 sedekah, Rp15.000 pekan ini')
-            ->assertDontSee('Jamaah Peringkat Dua');
+            ->assertSee('Rp265.000 dari 5 donatur · November 2026')
+            ->assertSee('Jamaah Peringkat Dua')
+            ->assertDontSee('Jamaah Oktober Saja');
 
         // Periode sepanjang masa menyertakan Oktober.
         $this->get(route('donatur', ['tab' => 'terbesar', 'periode' => 'semua']))
@@ -640,9 +739,11 @@ class DonaturTest extends TestCase
             ->call('pilihTab', 'terbesar')
             ->assertSet('tab', 'terbesar')
             ->assertSee('id="panel-terbesar"', false)
+            ->call('pilihPeriode', 'semua')
+            ->assertSet('periode', 'semua')
+            ->assertSee('sepanjang masa')
             ->call('pilihPeriode', 'pekan')
-            ->assertSet('periode', 'pekan')
-            ->assertSee('pekan ini');
+            ->assertSet('periode', 'bulan');
     }
 
     public function test_terbaru_tanpa_nomor_urut(): void
