@@ -110,7 +110,8 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 - **▶ Berikutnya:** grilling halaman **Donatur** (`/donors`, ditaut dari Donasi dan Beranda, masih `neutral-*`). Usulan ronde 1 yang sudah
   disetujui pemilik untuk dibawa (2026-12-04, jamaah sepuh tidak sadar tombol pengubah daftar): tanpa tombol fitur tambahan; terbuka langsung
   satu daftar "bulan ini" terbaru; satu baris 3 tab berkata jelas ("Terbaru", "Terbesar", "Paling rutin"); periode bukan deret tombol
-  (mis. tautan "Lihat sepanjang masa"); judul daftar menyebut isi ("Sedekah terbesar bulan ini"). Urutan seperti Keuangan: fakta + ronde 1 di
+  (mis. tautan "Lihat sepanjang masa"); judul daftar menyebut isi ("Sedekah terbesar bulan ini"). Keputusan Donatur lama yang masih berlaku: spek redesain bagian B no. 9, 10, 19 (dicek ulang
+  terhadap usulan ini saat grilling). Urutan seperti Keuangan (tiru `2026-12-04-keuangan-grilling.md`): fakta + ronde 1 di
   `docs/superpowers/specs/<tanggal>-donatur-grilling.md` (referensi Mobbin) → tabel konfirmasi → baris **E20** → prototipe (360px beberapa jam
   langit, terang + gelap, desktop 1440, dilihat sendiri dulu) → `autopilot`. Donatur = data donasi publik (area review keamanan). Sesudah halaman publik satu per satu: tema Dasbor. Render ASC
   sebagai gambar Kampanye di produksi menunggu izin ASC/pengurus (**Butuh pemilik**).
