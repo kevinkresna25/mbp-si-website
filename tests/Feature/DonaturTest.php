@@ -269,8 +269,6 @@ class DonaturTest extends TestCase
     {
         $this->assertSame([PeriodeDonatur::Bulan, PeriodeDonatur::Semua], PeriodeDonatur::cases());
         $this->assertNull(PeriodeDonatur::tryFrom('pekan'));
-        $this->assertSame('bulan ini', PeriodeDonatur::Bulan->label());
-        $this->assertSame('sepanjang masa', PeriodeDonatur::Semua->label());
 
         $desember = CarbonImmutable::parse('2025-12-15 10:00', 'Asia/Jakarta');
         $rentangDesember = PeriodeDonatur::Bulan->rentang($desember);

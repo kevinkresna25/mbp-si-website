@@ -3066,7 +3066,8 @@ main:has(> .keuangan) {
     padding-block: 12px 0;
 }
 
-.keuangan-judul h1 {
+.keuangan-judul h1,
+.donatur-judul h1 {
     font: 800 1.75rem / 1.15 var(--font-judul);
     letter-spacing: -0.02em;
 }
@@ -3076,7 +3077,8 @@ main:has(> .keuangan) {
     margin-top: 6px;
 }
 
-.keuangan-kosong {
+.keuangan-kosong,
+.donatur-kosong {
     padding-block: 28px;
     font-size: 1.05rem;
 }
@@ -3086,12 +3088,14 @@ main:has(> .keuangan) {
 }
 
 /* Tanpa tabular-nums: titik ribuan tabular di Schibsted Grotesk terlihat renggang. */
-.keuangan-rp {
+.keuangan-rp,
+.donatur-rp {
     font-family: var(--font-judul);
     white-space: nowrap;
 }
 
-.keuangan-pilih {
+.keuangan-pilih,
+.donatur-bulan {
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr) 48px;
     align-items: center;
@@ -3101,12 +3105,14 @@ main:has(> .keuangan) {
     border-block: 1px solid var(--color-garis);
 }
 
-.keuangan-pilih p {
+.keuangan-pilih p,
+.donatur-bulan p {
     text-align: center;
     font: 800 1.3rem / 1.2 var(--font-judul);
 }
 
-.keuangan-panah {
+.keuangan-panah,
+.donatur-panah {
     width: 48px;
     height: 48px;
     border-radius: 50%;
@@ -3116,17 +3122,20 @@ main:has(> .keuangan) {
     text-decoration: none;
 }
 
-.keuangan-panah svg {
+.keuangan-panah svg,
+.donatur-panah svg {
     width: 22px;
     height: 22px;
 }
 
-span.keuangan-panah {
+span.keuangan-panah,
+span.donatur-panah {
     visibility: hidden;
 }
 
 @media (hover: hover) {
-    a.keuangan-panah:hover {
+    a.keuangan-panah:hover,
+    a.donatur-panah:hover {
         background: color-mix(in srgb, currentColor 8%, transparent);
     }
 }
@@ -3398,7 +3407,8 @@ span.keuangan-panah {
         padding-block: 20px 0;
     }
 
-    .keuangan-judul h1 {
+    .keuangan-judul h1,
+    .donatur-judul h1 {
         font-size: 2.1rem;
     }
 
@@ -3426,17 +3436,6 @@ main:has(> .donatur) {
 
 .donatur-judul {
     padding-block: 12px 4px;
-}
-
-.donatur-judul h1 {
-    font: 800 1.75rem / 1.15 var(--font-judul);
-    letter-spacing: -0.02em;
-}
-
-/* Tanpa tabular-nums: titik ribuan tabular di Schibsted Grotesk terlihat renggang. */
-.donatur-rp {
-    font-family: var(--font-judul);
-    white-space: nowrap;
 }
 
 .donatur-susun {
@@ -3497,44 +3496,8 @@ main:has(> .donatur) {
 }
 
 .donatur-bulan {
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr) 48px;
-    align-items: center;
-    gap: 8px;
     margin-top: 12px;
-    padding-block: 6px;
-    border-bottom: 1px solid var(--color-garis);
-}
-
-.donatur-bulan p {
-    text-align: center;
-    font: 800 1.3rem / 1.2 var(--font-judul);
-}
-
-.donatur-panah {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    border: 1.5px solid color-mix(in srgb, currentColor 55%, transparent);
-    text-decoration: none;
-    color: var(--color-teks);
-}
-
-.donatur-panah svg {
-    width: 22px;
-    height: 22px;
-}
-
-span.donatur-panah {
-    visibility: hidden;
-}
-
-@media (hover: hover) {
-    a.donatur-panah:hover {
-        background: color-mix(in srgb, currentColor 8%, transparent);
-    }
+    border-block-start: 0;
 }
 
 .donatur-total {
@@ -3632,7 +3595,6 @@ span.donatur-panah {
 
 .donatur-kosong {
     padding-block: 20px 8px;
-    font-size: 1.05rem;
 }
 
 .donatur-halaman {
@@ -3728,10 +3690,6 @@ span.donatur-panah {
 @media (min-width: 1080px) {
     .donatur-judul {
         padding-block: 20px 8px;
-    }
-
-    .donatur-judul h1 {
-        font-size: 2.1rem;
     }
 
     .donatur-susun {

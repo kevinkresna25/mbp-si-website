@@ -14,14 +14,6 @@ enum PeriodeDonatur: string
 
     private const string TIMEZONE = 'Asia/Jakarta';
 
-    public function label(): string
-    {
-        return match ($this) {
-            self::Bulan => 'bulan ini',
-            self::Semua => 'sepanjang masa',
-        };
-    }
-
     /**
      * Mengembalikan rentang tanggal WIB inklusif [mulai, sampai] untuk bulan dari `$kini`, atau null untuk sepanjang masa.
      *
