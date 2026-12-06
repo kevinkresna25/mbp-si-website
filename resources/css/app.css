@@ -1984,7 +1984,8 @@ main:has(> .kegiatan),
 main:has(.kegiatan-detail),
 main:has(> .kabar-halaman),
 main:has(> .kabar-detail),
-main:has(> .profil) {
+main:has(> .profil),
+main:has(> .struktur-halaman) {
     max-width: var(--maks);
     padding-inline: var(--tepi);
     padding-block: 0 28px;
@@ -1992,7 +1993,8 @@ main:has(> .profil) {
 
 .kegiatan-judul,
 .kabar-judul,
-.profil-judul {
+.profil-judul,
+.struktur-judul {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -2002,14 +2004,16 @@ main:has(> .profil) {
 
 .kegiatan-judul h1,
 .kabar-judul h1,
-.profil-judul h1 {
+.profil-judul h1,
+.struktur-judul h1 {
     font: 800 1.75rem / 1.15 var(--font-judul);
     letter-spacing: -0.02em;
 }
 
 .kegiatan-tautan,
 .kabar-tautan,
-.profil-tautan {
+.profil-tautan,
+.struktur-tautan {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -2022,7 +2026,8 @@ main:has(> .profil) {
 
 .kegiatan-tautan svg,
 .kabar-tautan svg,
-.profil-tautan svg {
+.profil-tautan svg,
+.struktur-tautan svg {
     width: 16px;
     height: 16px;
     flex: none;
@@ -2627,13 +2632,15 @@ main:has(> .profil) {
 
     .kegiatan-judul,
     .kabar-judul,
-    .profil-judul {
+    .profil-judul,
+    .struktur-judul {
         padding-block: 20px 8px;
     }
 
     .kegiatan-judul h1,
     .kabar-judul h1,
-    .profil-judul h1 {
+    .profil-judul h1,
+    .struktur-judul h1 {
         font-size: 2.1rem;
     }
 
@@ -4455,5 +4462,131 @@ html:has(.kabar-dialog[open]) {
 
     .profil-samping > .profil-lokasi:first-child {
         margin-top: 0;
+    }
+}
+
+/* Struktur */
+.struktur-judul {
+    align-items: flex-start;
+}
+
+.struktur-judul h1 {
+    text-wrap: balance;
+}
+
+.struktur-tautan {
+    flex: none;
+}
+
+.struktur-periode {
+    margin-top: 4px;
+    font-size: 1rem;
+    color: var(--color-redup);
+    overflow-wrap: anywhere;
+}
+
+.struktur-daftar {
+    margin-top: 8px;
+}
+
+.struktur-unit {
+    padding-block: 30px 0;
+}
+
+.struktur-unit:first-child {
+    padding-top: 14px;
+}
+
+.struktur-unit-kepala {
+    display: grid;
+    grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: baseline;
+}
+
+.struktur-no {
+    font: 800 1.15rem var(--font-judul);
+    color: var(--color-emas-teks);
+    font-variant-numeric: tabular-nums;
+}
+
+.struktur-unit-kepala h2 {
+    font: 800 1.3rem / 1.25 var(--font-judul);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+.struktur-jumlah {
+    font-size: 0.9rem;
+    color: var(--color-redup);
+    white-space: nowrap;
+}
+
+.struktur-sub {
+    margin-top: 18px;
+}
+
+.struktur-sub h3 {
+    font: 700 1.05rem / 1.3 var(--font-judul);
+    overflow-wrap: anywhere;
+}
+
+.struktur-jalur {
+    font-weight: 500;
+    color: var(--color-redup);
+}
+
+.struktur-anggota {
+    margin-top: 8px;
+}
+
+.struktur-unit > .struktur-anggota,
+.struktur-unit-kepala + .struktur-anggota {
+    margin-top: 12px;
+}
+
+.struktur-anggota div {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 12px;
+    align-items: baseline;
+    padding-block: 10px;
+    border-top: 1px solid var(--color-garis);
+}
+
+.struktur-anggota div:last-child {
+    border-bottom: 1px solid var(--color-garis);
+}
+
+.struktur-anggota dt {
+    font-size: 0.9rem;
+    color: var(--color-redup);
+    overflow-wrap: anywhere;
+}
+
+.struktur-anggota dd {
+    font: 700 1.05rem / 1.35 var(--font-judul);
+    overflow-wrap: anywhere;
+}
+
+.struktur-kosong {
+    padding-block: 20px 8px;
+    font-size: 1.05rem;
+}
+
+@media (min-width: 1080px) {
+    .struktur-daftar {
+        column-count: 2;
+        column-gap: 64px;
+    }
+
+    .struktur-unit {
+        break-inside: avoid;
+        padding-block: 8px 32px;
+    }
+
+    .struktur-unit:first-child {
+        padding-top: 8px;
     }
 }

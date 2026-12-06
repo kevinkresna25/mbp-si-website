@@ -560,7 +560,7 @@ class StrukturTest extends TestCase
             ->assertDontSee('Unit Belum Terisi')
             ->assertDontSee('Jabatan Kosong');
 
-        // Pohon 6 tingkat untuk memeriksa indentasi sampai tingkat 5, heading h2/h3/h4, dan nama induk kecil pada tingkat >= 4.
+        // Pohon 6 tingkat untuk memeriksa periode, semua tingkat tampil, heading h1/h2/h3, dan jalur induk mulai tingkat 3.
         Setting::put('struktur.periode', '2026–2029');
 
         $tingkat1 = Unit::create(['nama' => 'Dewan Harian', 'urutan' => 1]);
@@ -585,49 +585,46 @@ class StrukturTest extends TestCase
         $response = $this->get(route('struktur'));
         $response->assertOk()
             ->assertSee('Struktur Organisasi')
-            ->assertSee('2026–2029')
-            ->assertSee('Ketua Umum — Ahmad Fauzi')
-            ->assertSee('Koordinator — Budi Santoso')
-            ->assertSee('PJ Kajian — Siti Aminah')
-            ->assertSee('Anggota Sie — Hendra Wijaya')
-            ->assertSee('Operator — Rizky Pratama')
-            ->assertSee('Asisten — Dian Saputra')
+            ->assertSee('Periode 2026–2029')
+            ->assertSee('<span class="struktur-jumlah">6 orang</span>', false)
+            ->assertSee('<dt>Ketua Umum</dt>', false)
+            ->assertSee('<dd>Ahmad Fauzi</dd>', false)
+            ->assertSee('<dt>Koordinator</dt>', false)
+            ->assertSee('<dd>Budi Santoso</dd>', false)
+            ->assertSee('<dt>PJ Kajian</dt>', false)
+            ->assertSee('<dd>Siti Aminah</dd>', false)
+            ->assertSee('<dt>Anggota Sie</dt>', false)
+            ->assertSee('<dd>Hendra Wijaya</dd>', false)
+            ->assertSee('<dt>Operator</dt>', false)
+            ->assertSee('<dd>Rizky Pratama</dd>', false)
+            ->assertSee('<dt>Asisten</dt>', false)
+            ->assertSee('<dd>Dian Saputra</dd>', false)
             ->assertDontSee('Susunan pengurus belum diisi.')
             ->assertDontSee('Bendahara Kosong')
             ->assertDontSee('Unit Belum Terisi');
 
         $html = $response->getContent();
         $this->assertMatchesRegularExpression('/<h1\b[^>]*>\s*Struktur Organisasi\s*<\/h1>/', $html);
-        $this->assertMatchesRegularExpression('/<h2\b[^>]*>.*?Dewan Harian\s*<\/h2>/s', $html);
-        $this->assertMatchesRegularExpression('/<h3\b[^>]*>\s*Departemen Dakwah\s*<\/h3>/', $html);
-        $this->assertMatchesRegularExpression('/<h4\b[^>]*>(?:\s|<!--.*?-->)*Biro Kajian\s*<\/h4>/s', $html);
-        $this->assertMatchesRegularExpression('/<h4\b[^>]*>(?:\s|<!--.*?-->)*<span\b[^>]*\btext-sm\b[^>]*>.*?Biro Kajian.*?<\/span>(?:\s|<!--.*?-->)*Sie Perlengkapan\s*<\/h4>/s', $html);
-        $this->assertMatchesRegularExpression('/<h4\b[^>]*>(?:\s|<!--.*?-->)*<span\b[^>]*\btext-sm\b[^>]*>.*?Sie Perlengkapan.*?<\/span>(?:\s|<!--.*?-->)*Tim Audio\s*<\/h4>/s', $html);
-        $this->assertMatchesRegularExpression('/<h4\b[^>]*>(?:\s|<!--.*?-->)*<span\b[^>]*\btext-sm\b[^>]*>.*?Tim Audio.*?<\/span>(?:\s|<!--.*?-->)*Sub Audio Masjid\s*<\/h4>/s', $html);
+        $this->assertStringContainsString('<h2 id="unit-'.$tingkat1->id.'">Dewan Harian</h2>', $html);
+        $this->assertStringContainsString('<h3 id="unit-'.$tingkat2->id.'">Departemen Dakwah</h3>', $html);
+        $this->assertStringContainsString(
+            '<h3 id="unit-'.$tingkat3->id.'"><span class="struktur-jalur">Departemen Dakwah › </span>Biro Kajian</h3>',
+            $html,
+        );
+        $this->assertStringContainsString(
+            '<h3 id="unit-'.$tingkat4->id.'"><span class="struktur-jalur">Departemen Dakwah › Biro Kajian › </span>Sie Perlengkapan</h3>',
+            $html,
+        );
+        $this->assertStringContainsString(
+            '<h3 id="unit-'.$tingkat5->id.'"><span class="struktur-jalur">Departemen Dakwah › Biro Kajian › Sie Perlengkapan › </span>Tim Audio</h3>',
+            $html,
+        );
+        $this->assertStringContainsString(
+            '<h3 id="unit-'.$tingkat6->id.'"><span class="struktur-jalur">Departemen Dakwah › Biro Kajian › Sie Perlengkapan › Tim Audio › </span>Sub Audio Masjid</h3>',
+            $html,
+        );
+        $this->assertStringNotContainsString('<h4', $html);
         $this->assertStringNotContainsString('<h5', $html);
-
-        $indent = function (Unit $unit) use ($html): int {
-            $cocok = [];
-            $this->assertSame(1, preg_match('/<section\b[^>]*wire:key="unit-'.$unit->id.'"[^>]*class="([^"]*)"/', $html, $cocok));
-            $kelas = $cocok[1];
-            preg_match('/(?:^|\s)ml-(\d+)/', $kelas, $ml);
-            preg_match('/(?:^|\s)pl-(\d+)/', $kelas, $pl);
-
-            return ((int) ($ml[1] ?? 0)) + ((int) ($pl[1] ?? 0));
-        };
-
-        $i1 = $indent($tingkat1);
-        $i2 = $indent($tingkat2);
-        $i3 = $indent($tingkat3);
-        $i4 = $indent($tingkat4);
-        $i5 = $indent($tingkat5);
-        $i6 = $indent($tingkat6);
-
-        $this->assertLessThan($i2, $i1);
-        $this->assertLessThan($i3, $i2);
-        $this->assertLessThan($i4, $i3);
-        $this->assertLessThan($i5, $i4);
-        $this->assertSame($i5, $i6);
 
         // Tautan di halaman Profil menuju Struktur tampil.
         $this->get(route('profil'))
