@@ -313,4 +313,126 @@ class GaleriHalamanTest extends TestCase
             array_column($daftar->items(), 'kunci'),
         );
     }
+
+    public function test_markup_kisi_sampul(): void
+    {
+        Storage::fake('local');
+
+        $pathSampul = UploadedFile::fake()->image('maulid.png', 800, 1000)->store('kegiatan', 'local');
+
+        Carbon::setTestNow(Carbon::parse('2026-11-12 09:00:00', 'Asia/Jakarta'));
+        $denganGambar = Kegiatan::factory()->create([
+            'judul' => 'Peringatan Maulid Nabi',
+            'gambar' => $pathSampul,
+            'tautan_album' => 'https://photos.app.goo.gl/maulid-2026',
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-20 14:00:00', 'Asia/Jakarta'));
+        $tanpaGambar = Kabar::factory()->create([
+            'judul' => 'Rapat Warga Masjid',
+            'gambar' => null,
+            'tautan_album' => 'https://drive.google.com/drive/folders/rapat-warga',
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        $urlGambar = $denganGambar->urlGambar();
+        $this->assertNotNull($urlGambar);
+
+        $response = $this->get(route('galeri'));
+        $response->assertOk()
+            ->assertDontSee('neutral-', false)
+            ->assertDontSee('max-w-3xl', false);
+
+        $html = $response->getContent();
+
+        $this->assertMatchesRegularExpression('/<div\b[^>]*\bclass="galeri"[^>]*>/', $html);
+        $this->assertMatchesRegularExpression(
+            '/<header\b[^>]*class="galeri-judul"[^>]*>.*?<h1\b(?=[^>]*id="galeri-heading")(?=[^>]*tabindex="-1")[^>]*>\s*Galeri\s*<\/h1>.*?<a\b(?=[^>]*href="'.preg_quote(route('kegiatan'), '/').'")(?=[^>]*wire:navigate)(?=[^>]*class="[^"]*\bgaleri-tautan\b[^"]*")[^>]*>\s*Kegiatan\s*<svg\b[^>]*aria-hidden="true"[^>]*>.*?<\/svg>\s*<\/a>.*?<\/header>/s',
+            $html,
+        );
+        $this->assertMatchesRegularExpression('/<ul\b[^>]*\bclass="galeri-kisi"[^>]*>/', $html);
+
+        $this->assertSame(
+            1,
+            preg_match(
+                '/<li\b(?=[^>]*wire:key="kegiatan-'.$denganGambar->id.'")(?=[^>]*class="galeri-album")[^>]*>(.*?)<\/li>/s',
+                $html,
+                $itemGambar,
+            ),
+        );
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="https:\/\/photos\.app\.goo\.gl\/maulid-2026")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>(?:\s|<!--.*?-->)*<span\b[^>]*class="galeri-sampul"[^>]*>\s*<img\b(?=[^>]*src="'.preg_quote($urlGambar, '/').'")(?=[^>]*alt="")(?=[^>]*loading="lazy")[^>]*>\s*<\/span>(?:\s|<!--.*?-->)*<span\b[^>]*class="galeri-judul-album"[^>]*>\s*Peringatan Maulid Nabi\s*<\/span>(?:\s|<!--.*?-->)*<span\b[^>]*class="galeri-waktu"[^>]*>\s*<time\b[^>]*datetime="2026-11"[^>]*>\s*November 2026\s*<\/time>\s*<svg\b(?=[^>]*class="galeri-keluar")(?=[^>]*aria-hidden="true")[^>]*>.*?<\/svg>\s*<\/span>(?:\s|<!--.*?-->)*<span\b[^>]*class="sr-only"[^>]*>\s*\(buka album di tab baru\)\s*<\/span>\s*<\/a>/s',
+            $itemGambar[1],
+        );
+        $this->assertStringNotContainsString('galeri-tanpa', $itemGambar[1]);
+
+        $this->assertSame(
+            1,
+            preg_match(
+                '/<li\b(?=[^>]*wire:key="kabar-'.$tanpaGambar->id.'")(?=[^>]*class="galeri-album")[^>]*>(.*?)<\/li>/s',
+                $html,
+                $itemTanpa,
+            ),
+        );
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="https:\/\/drive\.google\.com\/drive\/folders\/rapat-warga")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>(?:\s|<!--.*?-->)*<span\b[^>]*class="galeri-tanpa"[^>]*>\s*<svg\b[^>]*aria-hidden="true"[^>]*>.*?<\/svg>\s*<\/span>(?:\s|<!--.*?-->)*<span\b[^>]*class="galeri-judul-album"[^>]*>\s*Rapat Warga Masjid\s*<\/span>(?:\s|<!--.*?-->)*<span\b[^>]*class="galeri-waktu"[^>]*>\s*<time\b[^>]*datetime="2026-11"[^>]*>\s*November 2026\s*<\/time>\s*<svg\b(?=[^>]*class="galeri-keluar")(?=[^>]*aria-hidden="true")[^>]*>.*?<\/svg>\s*<\/span>(?:\s|<!--.*?-->)*<span\b[^>]*class="sr-only"[^>]*>\s*\(buka album di tab baru\)\s*<\/span>\s*<\/a>/s',
+            $itemTanpa[1],
+        );
+        $this->assertStringNotContainsString('<img', $itemTanpa[1]);
+        $this->assertStringNotContainsString('galeri-sampul', $itemTanpa[1]);
+    }
+
+    public function test_kosong(): void
+    {
+        $response = $this->get(route('galeri'));
+        $response->assertOk()
+            ->assertSee('Belum ada album foto. Foto kegiatan masjid akan tampil di sini.')
+            ->assertSee('Lihat kegiatan')
+            ->assertDontSee('galeri-kisi', false)
+            ->assertDontSee('neutral-', false);
+
+        $this->assertMatchesRegularExpression(
+            '/<p\b[^>]*class="galeri-kosong"[^>]*>\s*Belum ada album foto\. Foto kegiatan masjid akan tampil di sini\.<br>\s*<a\b(?=[^>]*href="'.preg_quote(route('kegiatan'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Lihat kegiatan\s*<\/a>\s*<\/p>/s',
+            $response->getContent(),
+        );
+    }
+
+    public function test_paginasi_tampil_bila_lebih_dari_24(): void
+    {
+        $dasar = Carbon::parse('2026-10-01 08:00:00', 'Asia/Jakarta');
+
+        for ($i = 1; $i <= 24; $i++) {
+            Carbon::setTestNow($dasar->copy()->addHours($i));
+            Kegiatan::factory()->create([
+                'judul' => sprintf('Album Galeri %02d', $i),
+                'tautan_album' => 'https://photos.app.goo.gl/paginasi-'.$i,
+                'tampil' => true,
+            ]);
+        }
+
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        $this->get(route('galeri'))
+            ->assertOk()
+            ->assertDontSee('Halaman 1 dari')
+            ->assertDontSee('Navigasi halaman galeri', false);
+
+        Carbon::setTestNow($dasar->copy()->addHours(25));
+        Kabar::factory()->create([
+            'judul' => 'Album Galeri 25',
+            'tautan_album' => 'https://drive.google.com/drive/folders/paginasi-25',
+            'tampil' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        $this->get(route('galeri'))
+            ->assertOk()
+            ->assertSee('Halaman 1 dari 2')
+            ->assertSee('aria-label="Navigasi halaman galeri"', false)
+            ->assertSee('Berikutnya');
+    }
 }
