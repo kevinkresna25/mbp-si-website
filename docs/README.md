@@ -34,6 +34,7 @@
 - [2026-12-05 Halaman Donatur: per bulan / sepanjang masa, pemilih bulan, tab, pagination](implementation/2026-12-05-donatur-plan.md) (selesai 2026-12-05, deploy uji `e7088ae`)
 - [2026-12-06 Halaman Kabar: daftar bersorotan + label tahun, detail dua kolom, Bagikan, pratinjau tautan, pagination bersama](implementation/2026-12-06-kabar-plan.md) (siap dikerjakan AG)
 - [2026-12-06 Halaman Profil dan Struktur: Visi pembuka, angka fakta, Misi bernomor, Unit bernomor dua kolom](implementation/2026-12-06-profil-struktur-plan.md) (siap dikerjakan AG)
+- [2026-12-06 Halaman Galeri: kisi sampul 4:5, bulan + tahun, 24 per halaman](implementation/2026-12-06-galeri-plan.md) (siap dikerjakan AG)
 - [2026-12-02 Lantai mode terang ikut langit (Beranda)](implementation/2026-12-02-lantai-langit-plan.md)
 - [2026-12-03 Perapian Beranda (menara, teks kas, kegiatan sekali)](implementation/2026-12-03-perapian-beranda-plan.md)
 - [2026-12-03 Pita Sedekah mode terang jadi kartu terang](implementation/2026-12-03-pita-terang-plan.md)
