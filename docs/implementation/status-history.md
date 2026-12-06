@@ -445,3 +445,12 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   tanpa temuan.
 - Suite VM `116009f`: PHP 1057 + JS 83 + Pint. Deploy uji `5eb3d25`, image `mbp-website:pre-profil-struktur` (= `9846e2a`), tanpa migrasi.
 
+## 2026-12-06 — Halaman Galeri Atap Sujud (E23)
+
+- Grilling Galeri (20 referensi Mobbin), prototipe v1; pemilik bertanya soal Google Photos: isi album tidak bisa diambil situs (Library API menutup akses
+  album bersama sejak 31 Maret 2025), jadi Galeri tetap pintu ke album. `/gallery`: kisi sampul 4:5 (2/3/4 kolom), kotak bergaris untuk album tanpa
+  gambar, judul + "November 2026" + ikon keluar, 24 per halaman (batas 60 dihapus), kepala "Galeri" + "Kegiatan ›", kosong "Belum ada album foto. …".
+- AG Task 1–3 tanpa butir R. Review spec, standar, keamanan tanpa temuan berat.
+- Suite VM `765a27c`: PHP 1064 + JS 83 + Pint. Deploy uji `2506181`, image `mbp-website:pre-galeri` (= `5eb3d25`), tanpa migrasi. Data uji: 7 Kegiatan/Kabar
+  "(Contoh)" diberi `tautan_album` `https://photos.google.com/` (lewat tinker, bukan seeder; hanya satu yang bergambar).
+

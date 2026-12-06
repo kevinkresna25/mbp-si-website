@@ -166,4 +166,8 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
 - 2026-12-06 halaman Profil dan Struktur E22 (`c19e17e` lalu `5eb3d25`, tanpa migrasi): image `mbp-website:pre-profil-struktur` (= `9846e2a`), cadangan
   `~/backups/mbp-db-pre-profil-struktur-20261206-081956.sql.gz` dan `~/backups/mbp-storage-pre-profil-struktur-20261206-081956.tar.gz`. Rollback cukup image.
   Image `pre-warna-sedekah` dan `pre-hari-ahad` sudah dihapus. Verifikasi tambahan: `/about` (tanpa `wa.me`/`mailto:`), `/organization` → 200.
+- 2026-12-06 halaman Galeri E23 (`2506181`, tanpa migrasi): image `mbp-website:pre-galeri` (= `5eb3d25`), cadangan
+  `~/backups/mbp-db-pre-galeri-20261206-112822.sql.gz` dan `~/backups/mbp-storage-pre-galeri-20261206-112822.tar.gz`. Rollback cukup image (album contoh ada di DB;
+  pulihkan cadangan DB bila ingin tanpa album). Image `pre-kegiatan` sudah dihapus. Data uji: `tautan_album` = `https://photos.google.com/` pada 7 Kegiatan/Kabar
+  "(Contoh)" (tinker). Verifikasi tambahan: `/gallery`, `/gallery?page=abc`, `/gallery?page=9` → 200.
 
