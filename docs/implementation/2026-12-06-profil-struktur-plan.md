@@ -312,5 +312,6 @@ di 320px).
 ## Log eksekusi
 
 - Task 1: SELESAI | commit 4c0a432 (tes b722b82, impl b931f2c, fix 4c0a432) | `sh scripts/vm-test.sh --filter "ProfilHalamanTest|ProfilMasjidTest|PublicPagesTest|StrukturTest"` → Tests: 43 passed (1048 assertions) | `git grep -n "neutral-" resources/views/pages/profil.blade.php` kosong | merah dulu: 4 failed, 1 passed (`Not to contain: Struktur Organisasi`, `To contain: <dl class="profil-angka" style="--n: 3">`, `To contain: Hubungi pengurus`, tanpa `section.profil-misi`) | tes lama disesuaikan: `tests/Feature/ProfilMasjidTest.php:49-50,57-58,154-155,165-172,227,232,386-394,403-414`, `tests/Feature/StrukturTest.php:636`
+- Task 2: SELESAI | commit 88b47bd (tes 3f0b364, impl 88b47bd) | `sh scripts/vm-test.sh --filter "StrukturHalamanTest|StrukturTest|KontenContohSeederTest|PublicPagesTest"` → Tests: 41 passed (859 assertions) | `git grep -n "neutral-\|daftarUnit" resources/views/pages/struktur.blade.php` kosong | merah dulu: 3 failed (`Property [$unitUtama] not found on component: [pages::struktur]`, `To contain: <span class="struktur-no" aria-hidden="true">01</span>`, `To contain: <p class="struktur-kosong">Susunan pengurus belum diisi.</p>`) | tes lama disesuaikan: `tests/Feature/StrukturTest.php:563-627` (markup baru h1/h2/h3 + jalur induk, bagian `$indent` dihapus sesuai E22 no. 8)
 
 ## Review
