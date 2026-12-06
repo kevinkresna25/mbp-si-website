@@ -1,7 +1,7 @@
 # Halaman Galeri (Atap Sujud): kisi sampul 4:5, bulan + tahun, 24 per halaman — rencana
 
 - **Branch:** `galeri` (dibuat Claude dari `main` `c8c5000`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai 2026-12-06 (lihat Hasil)
 - **Keputusan sumber:** spek `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` baris **E23** (no. 1–9; sumber kebenaran); riwayat grilling
   `docs/superpowers/specs/2026-12-06-galeri-grilling.md`. Prototipe yang disetujui pemilik: `.impeccable/mocks/decision/galeri-v1.html` (berkas lokal, gitignored,
   ada di working tree; baca dengan `Get-Content`: CSS bagian `/* ===== GALERI ===== */` + blok `@media`, fungsi JS `galeri()`; data, foto, dan poster di dalamnya
@@ -166,3 +166,9 @@ var(--color-emas-teks); outline-offset: 4px`; judul huruf `var(--font-judul)`.
 - Task 3: SELESAI | commit 7d1f80e | `sh scripts/vm-test.sh` → JS: tests 83, pass 83, fail 0, skipped 0; PHP: Tests: 1064 passed (14976 assertions), 0 failed, 0 skipped (Duration: 84.33s); Pint: PASS 344 files | verifikasi suite penuh pada HEAD `7d1f80e` (cocok dengan SHA VM); tidak ada perubahan kode
 
 ## Review
+- Dibiarkan (Kecil, review standar): `setPage` + `scrollIntoView` kini 4 salinan (Kabar, Kegiatan, Galeri, Dasbor); dua blok query Kegiatan/Kabar mirip; `baseSetPage` di dalam `#[Computed]` (pola sama dengan `daftarKabar`); `?page=abc`/`?page[]=` belum dites (dicek di deploy uji).
+
+## Hasil
+
+- Review spec E23 tanpa temuan; review standar + keamanan tanpa temuan berat (`tautan_album` hanya https dan ter-escape).
+- Suite penuh VM pada `765a27c`: PHP 1064 passed (14976 assertions), Pint PASS 344 berkas; JS 83/83 (run AG).
