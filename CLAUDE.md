@@ -88,39 +88,41 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi (2026-12-06):** kode terakhir di `main` = `2506181`. Halaman publik yang sudah Atap Sujud: Beranda (E13–E15), Jadwal Sholat (E16),
+- **Posisi (2026-12-07):** kode terakhir di `main` = `918d0b3`. Halaman publik yang sudah Atap Sujud: Beranda (E13–E15), Jadwal Sholat (E16),
   Kegiatan (E17), Donasi (E18), Keuangan (E19), Donatur (E20: Per bulan · Sepanjang masa, pemilih bulan seperti Keuangan, tab pola Kegiatan
   lewat `tab-halaman.js` umum, pagination 20 baris), Kabar (E21: pola Beranda via `x-kabar-sorotan`/`x-kabar-baris`, label tahun, `x-paginasi`
   pola Donatur, detail dua kolom, Bagikan, Open Graph), Profil + Struktur (E22: Visi pembuka, angka fakta, Misi bernomor CSS, WA/email hanya di
-  Kontak; Unit bernomor "N orang", dua kolom), Galeri (E23: kisi sampul 4:5, 24 per halaman, pintu ke album Google Photos/Drive). Halaman publik lain
-  (Kontak) baru ikut token; Dasbor
-  (Filament) belum diubah. `DESIGN.md` = Atap Sujud; uji tampilan `?jam=HH:MM`, `?hari=0-6`, `?demo=N`. Rincian per tahap (SHA, berkas,
+  Kontak; Unit bernomor "N orang", dua kolom), Galeri (E23: kisi sampul 4:5, 24 per halaman, pintu ke album Google Photos/Drive), Kontak (E24: kartu WhatsApp
+  Masjid berpita, Email/Alamat baris seragam, form jalan kedua dengan hitungan karakter, panel "Pesan terkirim"). Semua halaman publik sudah Atap Sujud;
+  Dasbor (Filament) belum diubah. `DESIGN.md` = Atap Sujud; uji tampilan `?jam=HH:MM`, `?hari=0-6`, `?demo=N`. Rincian per tahap (SHA, berkas,
   keputusan): `docs/implementation/status-history.md`; temuan tertunda Kegiatan di Hasil rencana `2026-12-03-kegiatan-plan.md`.
 - **Perapian kecil tertunda:** rencana `2026-11-30-*`; R1–R4 `2026-11-27-papan-sedekah-v2-plan.md`; navigasi publik diulang di 5
   tempat (kop, bilah, Lainnya, penutup, pintasan Beranda); warna langit di JS (review standar redesain 1); temuan kecil Donasi di Hasil `2026-12-04-donasi-plan.md`; kasus khusus "Ahad" di
   `JadwalKegiatan::namaHari` dan `kegiatan-detail.blade.php` kini berlebih; `/impeccable doctor` melaporkan surface brief Beranda
   yang menunjuk nama file lama (⚡) dan sidecar `.impeccable/design.json` lebih tua dari `DESIGN.md`; yang dibiarkan di Review rencana
   `2026-12-05-donatur-plan.md` (daftar Terbesar/Paling rutin dimuat penuh, nama `bagian` di `tab-halaman.js`) dan di Hasil
-  `2026-12-06-kabar-plan.md` (CSS/pembuka komponen Kabar berulang, `scrollIntoView` 3 salinan, sorotan `/news` lazy).
-- **Deploy uji:** `2506181` di `https://masjid.thelol.me` (2026-12-06; redesain 1 sampai Galeri E23, tanpa migrasi; 7 album contoh lewat tinker) + data contoh
+  `2026-12-06-kabar-plan.md` (CSS/pembuka komponen Kabar berulang, `scrollIntoView` 3 salinan, sorotan `/news` lazy) dan di Review `2026-12-06-kontak-plan.md` (rumus `--pita` disalin, `.kontak-isian` vs `.kolom-isian`,
+  dua asersi `border-neutral-300` mati). Temuan Kontak di luar E24: pesan masuk tanpa pemberitahuan ke pengurus, belum ada kolom jam pelayanan.
+- **Deploy uji:** `918d0b3` di `https://masjid.thelol.me` (2026-12-07; redesain 1 sampai Kontak E24, tanpa migrasi; 7 album contoh lewat tinker; profil tanpa WA/email) + data contoh
   `KeuanganContohSeeder`, `DonasiContohSeeder`, `KontenContohSeeder`, `SedekahQrisContohSeeder`, `RelawanContohSeeder` (+ gambar
   Kampanye/Kabar dan Sholat Jumat contoh di luar seeder, lihat `vm-deploy`); `.env` deploy
   uji berisi `QRIS_SIMULASI=true` dan `QRIS_GERBANG=statis`; Setting `qris.statis` = QRIS poster Pembangunan. Login Google jalan (OAuth
   client milik pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user; redirect URI tetap `/auth/google/callback`).
-- **Rollback terbaru:** image `mbp-website:pre-galeri` (= `5eb3d25`), `mbp-website:pre-profil-struktur` (= `9846e2a`), `mbp-website:pre-kabar` (= `e7088ae`), `mbp-website:pre-donatur` (= `a38fa31`), `mbp-website:pre-keuangan` (= `2f68298`), `mbp-website:pre-donasi` (= `c4ebec2`) atau
+- **Rollback terbaru:** image `mbp-website:pre-kontak` (= `2506181`), `mbp-website:pre-galeri` (= `5eb3d25`), `mbp-website:pre-profil-struktur` (= `9846e2a`), `mbp-website:pre-kabar` (= `e7088ae`), `mbp-website:pre-donatur` (= `a38fa31`), `mbp-website:pre-keuangan` (= `2f68298`) atau
   `mbp-website:pre-redesain-1-beranda` (= `96c94e7`, sebelum redesain); tanpa migrasi, cukup image. Cadangan
   `~/backups/mbp-*-pre-redesain-1-beranda-20261202-124837.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik. Kuota AG bisa habis
   di tengah run ("Individual quota reached", terakhir 2026-12-06): berhenti dan lapor pemilik, lalu jalankan lagi item yang terhenti
   sesudah pemilik bilang lanjut.
-- **▶ Berikutnya:** grilling **Kontak** (`/contact`, form pesan publik: review keamanan wajib), lalu tema Dasbor. Tiap grilling berurutan seperti Kabar/Profil (contoh format berkas:
-  `docs/superpowers/specs/2026-12-06-profil-struktur-grilling.md`, isinya riwayat; keputusan akhir hanya baris spek, berikutnya **E24**; berkas baru
-  `<tanggal>-kontak-grilling.md`): fakta + 20 referensi Mobbin → ronde → prototipe HTML statis `.impeccable/mocks/decision/<halaman>-vN.html` (gitignored;
+- **▶ Berikutnya:** grilling **tema Dasbor** (Filament 5, panel pengurus dan jamaah; sebaiknya di sesi baru). Tiap grilling berurutan seperti Kontak (contoh format berkas:
+  `docs/superpowers/specs/2026-12-06-kontak-grilling.md`, isinya riwayat; keputusan akhir hanya baris spek, berikutnya **E25**; berkas baru
+  `<tanggal>-dasbor-grilling.md`): fakta + 20 referensi Mobbin → ronde → prototipe HTML statis `.impeccable/mocks/decision/<halaman>-vN.html` (gitignored;
   dicek sendiri dengan `~/.claude/skills/impeccable/scripts/impeccable shot` di 360/430/768/1440, terang, gelap, beberapa jam langit, lembar kontak ffmpeg
   `hstack`; bandingkan dengan halaman yang sudah disetujui sebelum ditunjukkan; cek juga keadaan data minim di PC) → tabel konfirmasi → baris spek di
   `2026-11-30-publik-dasbor-redesain-design.md` → `autopilot`. Pelajaran: pakai ulang pola halaman yang sudah disetujui sebelum membuat pola baru; PC selalu
-  lebar 1200 sejajar logo; kirim render ke pemilik lewat berkas gambar (pemilik bisa membuka di perangkat lain). Belum teruji: pratinjau WhatsApp asli
+  lebar 1200 sejajar logo; kirim render ke pemilik lewat berkas gambar (pemilik bisa membuka di perangkat lain); bila pemilik bilang "kurang rapi", poles
+  dengan `unslop` (mode poles, satu elemen yang memimpin, susunan baris seragam) + `modern-web-guidance` sebelum v berikutnya. Belum teruji: pratinjau WhatsApp asli
   (Kabar), pagination Dasbor Relawan, Profil dengan Visi/Misi/Sejarah asli di deploy uji (data contoh kosong). Render ASC sebagai gambar Kampanye di
   produksi menunggu izin ASC/pengurus (**Butuh pemilik**).
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi

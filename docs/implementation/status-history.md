@@ -454,3 +454,11 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
 - Suite VM `765a27c`: PHP 1064 + JS 83 + Pint. Deploy uji `2506181`, image `mbp-website:pre-galeri` (= `5eb3d25`), tanpa migrasi. Data uji: 7 Kegiatan/Kabar
   "(Contoh)" diberi `tautan_album` `https://photos.google.com/` (lewat tinker, bukan seeder; hanya satu yang bergambar).
 
+## 2026-12-07 — Halaman Kontak Atap Sujud (E24)
+
+- Grilling Kontak (20 referensi Mobbin), prototipe v1 → v2 (pemilik: "agak kurang rapi", "WA masjid, bukan WA pengurus"; poles `unslop` +
+  `modern-web-guidance`). `/contact`: kartu WhatsApp Masjid (pita, nomor `0812-…` lewat `ProfilMasjid::nomorWaTampil`, "Chat di WhatsApp"), Email/Alamat
+  baris seragam + "Petunjuk arah", form jalan kedua dengan hitungan karakter Alpine dan kotak tumbuh, panel "Pesan terkirim" + "Tulis pesan lain", PC dua
+  kolom dengan saluran menempel. Logika `Kontak::kirim` tidak berubah.
+- AG Task 1–3 + R1 (`tabular-nums` nomor WA). Review spec tanpa kekurangan, standar 2 butir DESIGN.md (pengecualian dicatat), keamanan tanpa temuan.
+- Suite VM `4a60246`: PHP 1073 + JS 83 + Pint. Deploy uji `918d0b3`, image `mbp-website:pre-kontak` (= `2506181`), tanpa migrasi; image `pre-donasi` dihapus.

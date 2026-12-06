@@ -235,3 +235,5 @@ transisi hanya warna/`filter`, bukan tata letak; target sentuh ≥44px; nomor WA
 - Review spec E24 tanpa temuan kurang; review standar 2 butir DESIGN.md (pengecualian yang disetujui, dicatat Claude); review keamanan tanpa temuan (semua keluaran `{{ }}`,
   wa.me hanya digit, peta lewat `tautanPetaSah`, `$terkirim`/`tulisLagi` tanpa efek simpan, jebakan bot dan batas laju tidak berubah).
 - Suite penuh VM pada `4a60246` (dijalankan ulang Claude, SHA cocok): PHP 1073 passed (15084 assertions), Pint PASS 345 berkas; JS 83/83 (run AG).
+- Deploy uji `918d0b3` (2026-12-07), image `mbp-website:pre-kontak` (= `2506181`), tanpa migrasi; dicek di Camoufox: hitungan karakter tetap sesudah galat, isi
+  pesan tidak hilang, fokus ke Nama, `field-sizing` aktif. Data deploy uji hanya alamat bawaan (kartu WA/email belum tampil).

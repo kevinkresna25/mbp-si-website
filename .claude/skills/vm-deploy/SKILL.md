@@ -170,4 +170,6 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
   `~/backups/mbp-db-pre-galeri-20261206-112822.sql.gz` dan `~/backups/mbp-storage-pre-galeri-20261206-112822.tar.gz`. Rollback cukup image (album contoh ada di DB;
   pulihkan cadangan DB bila ingin tanpa album). Image `pre-kegiatan` sudah dihapus. Data uji: `tautan_album` = `https://photos.google.com/` pada 7 Kegiatan/Kabar
   "(Contoh)" (tinker). Verifikasi tambahan: `/gallery`, `/gallery?page=abc`, `/gallery?page=9` → 200.
-
+- 2026-12-07 halaman Kontak E24 (`918d0b3`, tanpa migrasi): image `mbp-website:pre-kontak` (= `2506181`), cadangan
+  `~/backups/mbp-db-pre-kontak-20261206-173030.sql.gz` dan `~/backups/mbp-storage-pre-kontak-20261206-173030.tar.gz`. Rollback cukup image.
+  Image `pre-donasi` sudah dihapus. Verifikasi tambahan: `/contact` → 200 (data deploy uji hanya alamat bawaan, tanpa WA/email).
