@@ -114,7 +114,11 @@ new #[Title('Profil')] class extends Component
                             @foreach ($angka as $item)
                                 <div>
                                     <dt>{{ $item['label'] }}</dt>
-                                    <dd class="angka">{{ $item['nilai'] }}@if ($item['satuan'] !== '')<small>{{ $item['satuan'] }}</small>@endif</dd>
+                                    @if ($item['satuan'] !== '')
+                                        <dd class="angka">{{ $item['nilai'] }}<small>{{ $item['satuan'] }}</small></dd>
+                                    @else
+                                        <dd class="angka">{{ $item['nilai'] }}</dd>
+                                    @endif
                                 </div>
                             @endforeach
                         </dl>
@@ -138,8 +142,8 @@ new #[Title('Profil')] class extends Component
                     <h2 id="profil-lokasi-heading">Lokasi dan kontak</h2>
                     <ul class="profil-kontak">
                         @if ($adaBarisAlamat)
-                            <li>
-                                @if ($petaSah)
+                            @if ($petaSah)
+                                <li>
                                     <a href="{{ $profil['tautan_peta'] }}" target="_blank" rel="noopener noreferrer">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
                                         @if ($adaAlamat)
@@ -155,15 +159,17 @@ new #[Title('Profil')] class extends Component
                                         @endif
                                         <svg class="profil-keluar" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3h6v6M10 10 17 3M17 13v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"/></svg>
                                     </a>
-                                @else
+                                </li>
+                            @else
+                                <li>
                                     <div>
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
                                         <span class="profil-kontak-isi">
                                             <b>{{ $profil['alamat'] }}</b>
                                         </span>
                                     </div>
-                                @endif
-                            </li>
+                                </li>
+                            @endif
                         @endif
 
                         @if ($adaBarisKontak)
