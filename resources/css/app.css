@@ -1983,14 +1983,16 @@ main:has(.jadwal) {
 main:has(> .kegiatan),
 main:has(.kegiatan-detail),
 main:has(> .kabar-halaman),
-main:has(> .kabar-detail) {
+main:has(> .kabar-detail),
+main:has(> .profil) {
     max-width: var(--maks);
     padding-inline: var(--tepi);
     padding-block: 0 28px;
 }
 
 .kegiatan-judul,
-.kabar-judul {
+.kabar-judul,
+.profil-judul {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -1999,13 +2001,15 @@ main:has(> .kabar-detail) {
 }
 
 .kegiatan-judul h1,
-.kabar-judul h1 {
+.kabar-judul h1,
+.profil-judul h1 {
     font: 800 1.75rem / 1.15 var(--font-judul);
     letter-spacing: -0.02em;
 }
 
 .kegiatan-tautan,
-.kabar-tautan {
+.kabar-tautan,
+.profil-tautan {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -2017,7 +2021,8 @@ main:has(> .kabar-detail) {
 }
 
 .kegiatan-tautan svg,
-.kabar-tautan svg {
+.kabar-tautan svg,
+.profil-tautan svg {
     width: 16px;
     height: 16px;
     flex: none;
@@ -2621,12 +2626,14 @@ main:has(> .kabar-detail) {
     }
 
     .kegiatan-judul,
-    .kabar-judul {
+    .kabar-judul,
+    .profil-judul {
         padding-block: 20px 8px;
     }
 
     .kegiatan-judul h1,
-    .kabar-judul h1 {
+    .kabar-judul h1,
+    .profil-judul h1 {
         font-size: 2.1rem;
     }
 
@@ -3933,45 +3940,54 @@ main:has(> .donatur) {
     background: var(--color-batu-2);
 }
 
-.kabar-artikel .isi-tulisan {
+.kabar-artikel .isi-tulisan,
+.profil .isi-tulisan {
     margin-top: 22px;
     font-size: 1.1rem;
     line-height: 1.7;
     color: var(--color-teks);
 }
 
-.kabar-artikel .isi-tulisan > * + * {
+.kabar-artikel .isi-tulisan > * + *,
+.profil .isi-tulisan > * + * {
     margin-top: 1.1rem;
 }
 
-.kabar-artikel .isi-tulisan h2 {
+.kabar-artikel .isi-tulisan h2,
+.profil .isi-tulisan h2 {
     margin-top: 1.8rem;
     font: 700 1.3rem / 1.35 var(--font-judul);
     color: var(--color-teks);
 }
 
-.kabar-artikel .isi-tulisan h3 {
+.kabar-artikel .isi-tulisan h3,
+.profil .isi-tulisan h3 {
     margin-top: 1.5rem;
     font: 700 1.15rem / 1.4 var(--font-judul);
     color: var(--color-teks);
 }
 
 .kabar-artikel .isi-tulisan h2:first-child,
-.kabar-artikel .isi-tulisan h3:first-child {
+.kabar-artikel .isi-tulisan h3:first-child,
+.profil .isi-tulisan h2:first-child,
+.profil .isi-tulisan h3:first-child {
     margin-top: 0;
 }
 
-.kabar-artikel .isi-tulisan li + li {
+.kabar-artikel .isi-tulisan li + li,
+.profil .isi-tulisan li + li {
     margin-top: 0.4rem;
 }
 
-.kabar-artikel .isi-tulisan blockquote {
+.kabar-artikel .isi-tulisan blockquote,
+.profil .isi-tulisan blockquote {
     border-inline-start: 3px solid var(--color-garis);
     padding-inline-start: 1rem;
     color: var(--color-redup);
 }
 
-.kabar-artikel .isi-tulisan a {
+.kabar-artikel .isi-tulisan a,
+.profil .isi-tulisan a {
     color: var(--color-teks);
     font-weight: 700;
     text-decoration: underline;
@@ -3980,7 +3996,8 @@ main:has(> .donatur) {
     text-underline-offset: 0.2em;
 }
 
-.kabar-artikel .isi-tulisan a:focus-visible {
+.kabar-artikel .isi-tulisan a:focus-visible,
+.profil .isi-tulisan a:focus-visible {
     outline: 3px solid var(--color-emas-teks);
     outline-offset: 3px;
 }
@@ -4155,5 +4172,288 @@ html:has(.kabar-dialog[open]) {
         margin-top: 0;
         padding-top: 56px;
         border-top: 0;
+    }
+}
+
+/* Profil */
+.profil {
+    display: flex;
+    flex-direction: column;
+}
+
+.profil-samping {
+    display: contents;
+}
+
+.profil-lokasi {
+    order: 1;
+}
+
+.profil section > h2 {
+    font: 800 1.3rem / 1.25 var(--font-judul);
+    letter-spacing: -0.01em;
+}
+
+.profil-misi,
+.profil-sejarah,
+.profil-lokasi {
+    margin-top: 36px;
+}
+
+.profil-visi {
+    padding-block: 14px 22px;
+    margin: 0;
+}
+
+.profil-visi blockquote {
+    margin: 0;
+    font: 700 1.5rem / 1.3 var(--font-judul);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+.profil-visi blockquote > * {
+    margin: 0;
+}
+
+.profil-visi blockquote > * + * {
+    margin-top: 0.5em;
+}
+
+.profil-visi figcaption {
+    margin-top: 12px;
+    font-size: 0.95rem;
+    color: var(--color-redup);
+}
+
+.profil-fakta {
+    border-top: 1px solid var(--color-garis);
+    padding-top: 16px;
+}
+
+.profil-angka {
+    display: grid;
+    grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+    gap: 12px;
+}
+
+.profil-angka div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.profil-angka dd {
+    order: -1;
+    font: 800 1.75rem / 1 var(--font-judul);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+}
+
+.profil-angka dd small {
+    font-size: 0.55em;
+    font-weight: 700;
+    margin-left: 2px;
+    letter-spacing: 0;
+}
+
+.profil-angka dt {
+    font-size: 0.9rem;
+    color: var(--color-redup);
+}
+
+.profil-baris {
+    margin-top: 14px;
+}
+
+.profil-baris div {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 10px;
+    border-top: 1px solid var(--color-garis);
+}
+
+.profil-baris dt {
+    font-size: 0.9rem;
+    color: var(--color-redup);
+    padding-top: 2px;
+}
+
+.profil-baris dd {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.profil-fakta > .profil-baris:first-child {
+    margin-top: 0;
+}
+
+.profil-fakta > .profil-baris:first-child > div:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.profil .isi-tulisan {
+    margin-top: 12px;
+}
+
+.profil-misi .isi-tulisan > :is(ol, ul) {
+    list-style: none;
+    padding: 0;
+    margin-top: 10px;
+    counter-reset: misi;
+}
+
+.profil-misi .isi-tulisan > :is(ol, ul) > li {
+    display: grid;
+    grid-template-columns: 2.6rem minmax(0, 1fr);
+    gap: 10px;
+    padding-block: 14px;
+    border-top: 1px solid var(--color-garis);
+    counter-increment: misi;
+    font-size: 1.1rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+    margin-top: 0;
+}
+
+.profil-misi .isi-tulisan > :is(ol, ul) > li:last-child {
+    border-bottom: 1px solid var(--color-garis);
+}
+
+.profil-misi .isi-tulisan > :is(ol, ul) > li::before {
+    content: counter(misi, decimal-leading-zero);
+    font: 800 1.15rem / 1.35 var(--font-judul);
+    color: var(--color-emas-teks);
+    font-variant-numeric: tabular-nums;
+}
+
+.profil-misi .isi-tulisan > :is(ol, ul) > li > * {
+    grid-column: 2;
+    margin: 0;
+}
+
+.profil-sejarah .isi-tulisan {
+    max-width: 70ch;
+}
+
+.profil-kontak {
+    margin-top: 10px;
+    list-style: none;
+    padding: 0;
+}
+
+.profil-kontak li {
+    border-top: 1px solid var(--color-garis);
+}
+
+.profil-kontak li:last-child {
+    border-bottom: 1px solid var(--color-garis);
+}
+
+.profil-kontak li > a,
+.profil-kontak li > div {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    min-height: 56px;
+    padding-block: 10px;
+    text-decoration: none;
+    color: inherit;
+}
+
+.profil-kontak svg {
+    width: 22px;
+    height: 22px;
+    color: var(--color-redup);
+}
+
+.profil-kontak-isi {
+    display: flex;
+    flex-direction: column;
+    overflow-wrap: anywhere;
+}
+
+.profil-kontak-isi b {
+    font: 700 1rem / 1.3 var(--font-judul);
+}
+
+.profil-kontak-isi span {
+    font-size: 0.9rem;
+    color: var(--color-redup);
+}
+
+.profil-kontak .profil-keluar {
+    width: 18px;
+    height: 18px;
+}
+
+.profil-kontak a:focus-visible {
+    outline: 3px solid var(--color-emas-teks);
+    outline-offset: 3px;
+}
+
+@media (hover: hover) {
+    .profil-kontak a:hover b {
+        text-decoration: underline;
+    }
+}
+
+@media (min-width: 720px) {
+    .profil-visi blockquote {
+        font-size: 1.85rem;
+    }
+
+    .profil-angka dd {
+        font-size: 2.1rem;
+    }
+}
+
+@media (min-width: 1080px) {
+    .profil {
+        display: grid;
+        grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
+        column-gap: 64px;
+        align-items: start;
+    }
+
+    .profil-judul {
+        grid-column: 1 / -1;
+    }
+
+    .profil > :not(.profil-judul, .profil-samping) {
+        grid-column: 1;
+    }
+
+    .profil-samping {
+        display: block;
+        grid-column: 2;
+        grid-row: 2 / span 4;
+        position: sticky;
+        top: 20px;
+    }
+
+    .profil-visi {
+        padding-top: 8px;
+    }
+
+    .profil-visi blockquote {
+        font-size: 2.2rem;
+        max-width: 24ch;
+    }
+
+    .profil-angka dd {
+        font-size: 1.9rem;
+    }
+
+    .profil-samping .profil-lokasi {
+        margin-top: 32px;
+    }
+
+    .profil-samping > .profil-lokasi:first-child {
+        margin-top: 0;
     }
 }

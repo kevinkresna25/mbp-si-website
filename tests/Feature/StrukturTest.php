@@ -629,11 +629,11 @@ class StrukturTest extends TestCase
         $this->assertLessThan($i5, $i4);
         $this->assertSame($i5, $i6);
 
-        // Tautan di halaman Profil menuju Struktur Organisasi tampil.
+        // Tautan di halaman Profil menuju Struktur tampil.
         $this->get(route('profil'))
             ->assertOk()
             ->assertSee('href="'.route('struktur').'"', false)
-            ->assertSee('Struktur Organisasi');
+            ->assertSee('Struktur');
     }
 
     public function test_opsi_unit_induk_memuat_jalur_bantuan_form_dan_kolom_induk_tidak_sortable(): void

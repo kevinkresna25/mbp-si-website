@@ -46,16 +46,16 @@ class ProfilMasjidTest extends TestCase
             ->assertSee('Masjid Bukit Palma')
             ->assertSee('Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197')
             ->assertSee('2008')
-            ->assertSee('720 m²')
-            ->assertSee('350 m²')
+            ->assertSee('720<small>m²</small>', false)
+            ->assertSee('350<small>m²</small>', false)
             ->assertSee('Hibah dari Citraland')
             ->assertDontSee('Nama Masjid')
             ->assertDontSee('Sejarah')
             ->assertDontSee('Visi')
             ->assertDontSee('Misi')
             ->assertDontSee('Buka di Google Maps')
-            ->assertDontSee('WhatsApp')
-            ->assertDontSee('Email');
+            ->assertDontSee('wa.me', false)
+            ->assertDontSee('mailto:', false);
     }
 
     public function test_sekretariat_menyimpan_profil_dan_menampilkannya(): void
@@ -151,8 +151,8 @@ class ProfilMasjidTest extends TestCase
         $halaman->assertOk()
             ->assertSee('Jl. Bukit Palma Blok C1, Surabaya')
             ->assertSee('2009')
-            ->assertSee('800 m²')
-            ->assertSee('420 m²')
+            ->assertSee('800<small>m²</small>', false)
+            ->assertSee('420<small>m²</small>', false)
             ->assertSee('Wakaf')
             ->assertSee('Sejarah')
             ->assertSee('Masjid dibangun warga pada <strong>2009</strong>.', false)
@@ -162,16 +162,12 @@ class ProfilMasjidTest extends TestCase
             ->assertSee('Menyelenggarakan sholat berjamaah')
             ->assertSee('Buka di Google Maps')
             ->assertSee('href="https://maps.app.goo.gl/MasjidBukitPalma"', false)
-            ->assertSee('href="https://wa.me/6281234567890"', false)
-            ->assertSee('href="mailto:sekretariat@masjid.example"', false);
+            ->assertDontSee('wa.me', false)
+            ->assertDontSee('mailto:', false);
 
         $html = $halaman->getContent();
         $this->assertMatchesRegularExpression(
             '/<a\b(?=[^>]*href="https:\/\/maps\.app\.goo\.gl\/MasjidBukitPalma")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>.*?Buka di Google Maps.*?tab baru.*?<\/a>/s',
-            $html,
-        );
-        $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="https:\/\/wa\.me\/6281234567890")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>.*?tab baru.*?<\/a>/s',
             $html,
         );
 
@@ -228,11 +224,12 @@ class ProfilMasjidTest extends TestCase
             ->assertDontSee('alert(', false)
             ->assertDontSee('onerror=', false)
             ->assertDontSee('<iframe', false)
-            ->assertDontSee('style=', false)
+            ->assertDontSee('color:red', false)
             ->assertDontSee('javascript:', false);
 
         $this->assertSame(1, preg_match('/<main\b[^>]*>(.*?)<\/main>/s', $response->getContent(), $cocok));
         $this->assertStringNotContainsString('<script', strtolower($cocok[1]));
+        $this->assertStringNotContainsString('style=', str_replace('style="--n: 3"', '', $cocok[1]));
     }
 
     public function test_tautan_peta_sah_dan_salah_ditolak(): void
@@ -386,33 +383,33 @@ class ProfilMasjidTest extends TestCase
             ->assertDontSee('<dl', false)
             ->assertDontSee('Nama Masjid')
             ->assertDontSee('Alamat')
-            ->assertDontSee('Tahun Berdiri')
-            ->assertDontSee('Luas Tanah')
-            ->assertDontSee('Luas Bangunan')
-            ->assertDontSee('Status Tanah')
+            ->assertDontSee('Berdiri')
+            ->assertDontSee('Luas tanah')
+            ->assertDontSee('Luas bangunan')
+            ->assertDontSee('Status tanah')
             ->assertDontSee('Sejarah')
             ->assertDontSee('Visi')
             ->assertDontSee('Buka di Google Maps')
-            ->assertDontSee('WhatsApp')
-            ->assertDontSee('Email');
+            ->assertDontSee('wa.me', false)
+            ->assertDontSee('mailto:', false);
 
-        // Tautan Struktur Organisasi dan Kontak tampil ketika route-nya tersedia.
+        // Tautan Struktur dan Hubungi pengurus tampil ketika route-nya tersedia.
         Route::get('/__uji-struktur', fn (): string => 'ok')->name('struktur');
         Route::get('/__uji-kontak', fn (): string => 'ok')->name('kontak');
         app('router')->getRoutes()->refreshNameLookups();
 
         $denganRoute = $this->get('/about');
         $denganRoute->assertOk()
-            ->assertSee('Struktur Organisasi')
-            ->assertSee('Kontak');
+            ->assertSee('Struktur')
+            ->assertSee('Hubungi pengurus');
 
         $html = $denganRoute->getContent();
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('struktur'), '/').'")(?=[^>]*wire:navigate)[^>]*>.*?Struktur Organisasi.*?<\/a>/s',
+            '/<a\b(?=[^>]*href="'.preg_quote(route('struktur'), '/').'")(?=[^>]*wire:navigate)[^>]*>.*?Struktur.*?<\/a>/s',
             $html,
         );
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="'.preg_quote(route('kontak'), '/').'")(?=[^>]*wire:navigate)[^>]*>.*?Kontak.*?<\/a>/s',
+            '/<a\b(?=[^>]*href="'.preg_quote(route('kontak'), '/').'")(?=[^>]*wire:navigate)[^>]*>.*?Hubungi pengurus.*?<\/a>/s',
             $html,
         );
     }
