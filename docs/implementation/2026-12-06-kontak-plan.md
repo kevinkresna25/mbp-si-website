@@ -1,7 +1,7 @@
 # Halaman Kontak (Atap Sujud): kartu WhatsApp Masjid, Email/Alamat, form jalan kedua — rencana
 
 - **Branch:** `kontak` (dibuat Claude dari `main` `4d5e347`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai 2026-12-07 (lihat Hasil)
 - **Keputusan sumber:** spek `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` baris **E24** (no. 1–14; sumber kebenaran); riwayat grilling
   `docs/superpowers/specs/2026-12-06-kontak-grilling.md`. Prototipe yang disetujui pemilik: `.impeccable/mocks/decision/kontak-v2.html` (berkas lokal, gitignored,
   ada di working tree; baca dengan `Get-Content`: blok `<style>` mulai `/* Kepala pola Kabar/Profil */`, fungsi JS `saluran()`, `formHtml()`, `terkirimHtml`,
@@ -224,4 +224,14 @@ transisi hanya warna/`filter`, bukan tata letak; target sentuh ≥44px; nomor WA
 
 - R1 (Penting): Aturan `.kontak-wa-nomor` (`resources/css/app.css:4777-4781`) memakai shorthand `font: 800 1.75rem / 1.15 var(--font-judul);` di luar `@layer` tanpa menulis `font-variant-numeric: tabular-nums;` sesudahnya. Sesuai spesifikasi CSS, shorthand `font` mereset `font-variant-numeric` ke `normal` dan aturan tanpa `@layer` mengalahkan `@layer base { .angka { font-variant-numeric: tabular-nums; } }` (`resources/css/app.css:161-163`), seperti sudah dicatat pada `resources/css/app.css:1675` dan diterapkan pada prototipe `.impeccable/mocks/decision/kontak-v2.html:70`. Akibatnya nomor WA pada `<p class="kontak-wa-nomor angka">` (`resources/views/pages/kontak.blade.php:162`) tidak tampil dengan `tabular-nums`, melanggar aturan desain yang mengikat ("nomor WA memakai kelas `angka` (Schibsted, `tabular-nums`)") → tambahkan `font-variant-numeric: tabular-nums;` tepat sesudah deklarasi `font:` di `.kontak-wa-nomor` (`resources/css/app.css:4779`) | status: terbuka
 
+  Status: selesai (`01a4b66`, direview AG approve).
+- Dibiarkan (Kecil, review standar/spek Claude): panel terkirim dan kotak "Dikirim atas nama" berlatar isian, kartu WA sudut 16px (disetujui pemilik lewat prototipe v2;
+  pengecualian dicatat di `DESIGN.md`); rumus `--pita` disalin dari `.sedekah` (calon token bersama); `font-size: max(1rem, 1.05rem)` = `1.05rem`; dua
+  `assertStringNotContainsString('border-neutral-300', …)` di `KontakTest` kini selalu benar; gaya isian `.kontak-isian` berdampingan dengan `.kolom-isian` lama (perlu satu
+  pola saat form Dasbor diubah); tautan peta hanya tampil bila alamat ada (alamat selalu terisi dari config bawaan); hitungan karakter sesudah galat dicek di deploy uji.
+
 ## Hasil
+
+- Review spec E24 tanpa temuan kurang; review standar 2 butir DESIGN.md (pengecualian yang disetujui, dicatat Claude); review keamanan tanpa temuan (semua keluaran `{{ }}`,
+  wa.me hanya digit, peta lewat `tautanPetaSah`, `$terkirim`/`tulisLagi` tanpa efek simpan, jebakan bot dan batas laju tidak berubah).
+- Suite penuh VM pada `4a60246` (dijalankan ulang Claude, SHA cocok): PHP 1073 passed (15084 assertions), Pint PASS 345 berkas; JS 83/83 (run AG).
