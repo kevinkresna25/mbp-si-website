@@ -163,3 +163,7 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
 - 2026-12-06 halaman Kabar E21 (`9846e2a`, tanpa migrasi): image `mbp-website:pre-kabar` (= `e7088ae`), cadangan
   `~/backups/mbp-db-pre-kabar-20261205-221458.sql.gz` dan `~/backups/mbp-storage-pre-kabar-20261205-221458.tar.gz`. Rollback cukup image.
   Image `pre-jadwal-sholat` sudah dihapus. Verifikasi tambahan: `/news`, `/news?page=2`, `/news/<slug>` (+ meta `og:*`), `/events?bagian=lewat` → 200.
+- 2026-12-06 halaman Profil dan Struktur E22 (`c19e17e` lalu `5eb3d25`, tanpa migrasi): image `mbp-website:pre-profil-struktur` (= `9846e2a`), cadangan
+  `~/backups/mbp-db-pre-profil-struktur-20261206-081956.sql.gz` dan `~/backups/mbp-storage-pre-profil-struktur-20261206-081956.tar.gz`. Rollback cukup image.
+  Image `pre-warna-sedekah` dan `pre-hari-ahad` sudah dihapus. Verifikasi tambahan: `/about` (tanpa `wa.me`/`mailto:`), `/organization` → 200.
+

@@ -433,3 +433,15 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   Beranda memakai `x-kabar-sorotan`/`x-kabar-baris`. Baris Hamba Allah di `/donors` Terbaru hanya tanggal.
 - AG Task 1–11 tanpa butir R (berhenti sekali karena kuota); Claude: token latar dialog. Review keamanan tanpa temuan.
 - Suite VM `9846e2a`: PHP 1049 + JS 83 + Pint. Deploy uji `9846e2a`, image `mbp-website:pre-kabar` (= `e7088ae`), tanpa migrasi.
+
+## 2026-12-06 — Halaman Profil dan Struktur Atap Sujud (E22)
+
+- Grilling Profil + Struktur (20 referensi Mobbin), prototipe v1→v2; pemilik: WA/email cukup di Kontak. `/about`: kepala "Profil" + "Struktur ›",
+  Visi kalimat besar + keterangan di bawah, tiga angka fakta + Status tanah, Misi daftar bernomor 01… (CSS saja), Sejarah tulisan Kabar, Lokasi
+  (alamat + Google Maps) dan "Hubungi pengurus" ke `/contact`; ≥1080px dua kolom, kanan menempel; tanpa Visi/Misi/Sejarah kolom kanan pindah ke kiri.
+  `/organization`: Unit tingkat 1 "01 · Nama · N orang" (N termasuk turunan, `unitUtama()`), baris jabatan–nama, sub-Unit h3 tanpa indentasi +
+  jalur induk, ≥1080px dua kolom `column-count`.
+- AG Task 1–3 tanpa butir R; Claude: R1 nomor Misi tanpa grid (`116009f`), kolom kiri kosong di PC (`5eb3d25`), DESIGN.md. Review spec dan keamanan
+  tanpa temuan.
+- Suite VM `116009f`: PHP 1057 + JS 83 + Pint. Deploy uji `5eb3d25`, image `mbp-website:pre-profil-struktur` (= `9846e2a`), tanpa migrasi.
+

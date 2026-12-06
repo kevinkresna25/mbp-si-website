@@ -88,10 +88,11 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 
 ## Status
 
-- **Posisi (2026-12-06):** kode terakhir di `main` = `9846e2a`. Halaman publik yang sudah Atap Sujud: Beranda (E13–E15), Jadwal Sholat (E16),
+- **Posisi (2026-12-06):** kode terakhir di `main` = `5eb3d25`. Halaman publik yang sudah Atap Sujud: Beranda (E13–E15), Jadwal Sholat (E16),
   Kegiatan (E17), Donasi (E18), Keuangan (E19), Donatur (E20: Per bulan · Sepanjang masa, pemilih bulan seperti Keuangan, tab pola Kegiatan
   lewat `tab-halaman.js` umum, pagination 20 baris), Kabar (E21: pola Beranda via `x-kabar-sorotan`/`x-kabar-baris`, label tahun, `x-paginasi`
-  pola Donatur, detail dua kolom, Bagikan, Open Graph). Halaman publik lain (Profil, Galeri, Kontak, Struktur) baru ikut token; Dasbor
+  pola Donatur, detail dua kolom, Bagikan, Open Graph), Profil + Struktur (E22: Visi pembuka, angka fakta, Misi bernomor CSS, WA/email hanya di
+  Kontak; Unit bernomor "N orang", dua kolom). Halaman publik lain (Galeri, Kontak) baru ikut token; Dasbor
   (Filament) belum diubah. `DESIGN.md` = Atap Sujud; uji tampilan `?jam=HH:MM`, `?hari=0-6`, `?demo=N`. Rincian per tahap (SHA, berkas,
   keputusan): `docs/implementation/status-history.md`; temuan tertunda Kegiatan di Hasil rencana `2026-12-03-kegiatan-plan.md`.
 - **Perapian kecil tertunda:** rencana `2026-11-30-*`; R1–R4 `2026-11-27-papan-sedekah-v2-plan.md`; navigasi publik diulang di 5
@@ -100,27 +101,27 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   yang menunjuk nama file lama (⚡) dan sidecar `.impeccable/design.json` lebih tua dari `DESIGN.md`; yang dibiarkan di Review rencana
   `2026-12-05-donatur-plan.md` (daftar Terbesar/Paling rutin dimuat penuh, nama `bagian` di `tab-halaman.js`) dan di Hasil
   `2026-12-06-kabar-plan.md` (CSS/pembuka komponen Kabar berulang, `scrollIntoView` 3 salinan, sorotan `/news` lazy).
-- **Deploy uji:** `9846e2a` di `https://masjid.thelol.me` (2026-12-06; redesain 1 sampai Kabar E21, tanpa migrasi) + data contoh
+- **Deploy uji:** `5eb3d25` di `https://masjid.thelol.me` (2026-12-06; redesain 1 sampai Profil + Struktur E22, tanpa migrasi) + data contoh
   `KeuanganContohSeeder`, `DonasiContohSeeder`, `KontenContohSeeder`, `SedekahQrisContohSeeder`, `RelawanContohSeeder` (+ gambar
   Kampanye/Kabar dan Sholat Jumat contoh di luar seeder, lihat `vm-deploy`); `.env` deploy
   uji berisi `QRIS_SIMULASI=true` dan `QRIS_GERBANG=statis`; Setting `qris.statis` = QRIS poster Pembangunan. Login Google jalan (OAuth
   client milik pemilik, mode *Testing*: akun lain harus didaftarkan sebagai test user; redirect URI tetap `/auth/google/callback`).
-- **Rollback terbaru:** image `mbp-website:pre-kabar` (= `e7088ae`), `mbp-website:pre-donatur` (= `a38fa31`), `mbp-website:pre-keuangan` (= `2f68298`), `mbp-website:pre-donasi` (= `c4ebec2`), `mbp-website:pre-hari-ahad` (= `a163a44`), `mbp-website:pre-warna-sedekah` (= `9435971`), `mbp-website:pre-kegiatan` (= `5b5c467`) atau
+- **Rollback terbaru:** image `mbp-website:pre-profil-struktur` (= `9846e2a`), `mbp-website:pre-kabar` (= `e7088ae`), `mbp-website:pre-donatur` (= `a38fa31`), `mbp-website:pre-keuangan` (= `2f68298`), `mbp-website:pre-donasi` (= `c4ebec2`), `mbp-website:pre-kegiatan` (= `5b5c467`) atau
   `mbp-website:pre-redesain-1-beranda` (= `96c94e7`, sebelum redesain); tanpa migrasi, cukup image. Cadangan
   `~/backups/mbp-*-pre-redesain-1-beranda-20261202-124837.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik. Kuota AG bisa habis
   di tengah run ("Individual quota reached", terakhir 2026-12-06): berhenti dan lapor pemilik, lalu jalankan lagi item yang terhenti
   sesudah pemilik bilang lanjut.
-- **▶ Berikutnya:** grilling **Profil + Struktur** (`/about`, `/organization`; satu grilling dan satu tahap E22, tetap dua halaman, disetujui pemilik
-  2026-12-06), lalu Galeri, Kontak, lalu tema Dasbor. Tiap grilling berurutan seperti Donatur/Kabar (contoh format berkas:
-  `docs/superpowers/specs/2026-12-05-kabar-grilling.md`, isinya riwayat; keputusan akhir hanya baris E21; berkas baru `<tanggal>-profil-struktur-grilling.md`): fakta + 20 referensi Mobbin →
-  ronde → prototipe HTML statis `.impeccable/mocks/decision/<halaman>-vN.html` (gitignored; dicek sendiri dengan `~/.claude/skills/impeccable/scripts/impeccable shot` di
-  360/430/768/1440, terang, gelap, beberapa jam langit, lembar kontak ffmpeg `hstack`; bandingkan dengan halaman yang sudah disetujui sebelum
-  ditunjukkan) → tabel konfirmasi → baris **E22** di `2026-11-30-publik-dasbor-redesain-design.md` → `autopilot`. Pelajaran Kabar: pakai ulang
-  pola halaman yang sudah disetujui (Beranda/Kegiatan/Donatur) sebelum membuat pola baru; PC selalu lebar 1200 sejajar logo. Belum teruji dari
-  Kabar: pratinjau WhatsApp asli dan pagination Dasbor Relawan. Render ASC
-  sebagai gambar Kampanye di produksi menunggu izin ASC/pengurus (**Butuh pemilik**).
+- **▶ Berikutnya:** grilling **Galeri** (`/gallery`), lalu Kontak, lalu tema Dasbor. Tiap grilling berurutan seperti Kabar/Profil (contoh format berkas:
+  `docs/superpowers/specs/2026-12-06-profil-struktur-grilling.md`, isinya riwayat; keputusan akhir hanya baris spek, berikutnya **E23**; berkas baru
+  `<tanggal>-galeri-grilling.md`): fakta + 20 referensi Mobbin → ronde → prototipe HTML statis `.impeccable/mocks/decision/<halaman>-vN.html` (gitignored;
+  dicek sendiri dengan `~/.claude/skills/impeccable/scripts/impeccable shot` di 360/430/768/1440, terang, gelap, beberapa jam langit, lembar kontak ffmpeg
+  `hstack`; bandingkan dengan halaman yang sudah disetujui sebelum ditunjukkan; cek juga keadaan data minim di PC) → tabel konfirmasi → baris spek di
+  `2026-11-30-publik-dasbor-redesain-design.md` → `autopilot`. Pelajaran: pakai ulang pola halaman yang sudah disetujui sebelum membuat pola baru; PC selalu
+  lebar 1200 sejajar logo; kirim render ke pemilik lewat berkas gambar (pemilik bisa membuka di perangkat lain). Belum teruji: pratinjau WhatsApp asli
+  (Kabar), pagination Dasbor Relawan, Profil dengan Visi/Misi/Sejarah asli di deploy uji (data contoh kosong). Render ASC sebagai gambar Kampanye di
+  produksi menunggu izin ASC/pengurus (**Butuh pemilik**).
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):
   - **QRIS BSI langsung:** pemilik mengurus ke BSI awal Desember 2026 (API SNAP, biaya, nego bila berbayar; juga QRIS kedua untuk
