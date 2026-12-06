@@ -8,6 +8,7 @@ use App\Support\Kontak;
 use App\Support\ProfilMasjid;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -49,6 +50,12 @@ new #[Title('Kontak')] class extends Component
     public function nomorWaMe(): ?string
     {
         return ProfilMasjid::nomorWaMe();
+    }
+
+    #[Computed]
+    public function nomorWaTampil(): ?string
+    {
+        return ProfilMasjid::nomorWaTampil();
     }
 
     #[Computed]
@@ -125,254 +132,223 @@ new #[Title('Kontak')] class extends Component
 ?>
 
 @php
-    $lengkung = '<svg aria-hidden="true" viewBox="0 0 16 12" class="mr-2 inline size-[0.8em] align-[-0.05em]" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12V8a6 6 0 0 1 12 0v4"/></svg>';
-    $borderGalat = 'border-[color:light-dark(#b91c1c,#fca5a5)]';
-    $tautanGaris = 'inline-flex min-h-11 items-center gap-1.5 font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 [overflow-wrap:anywhere]';
     $profil = $this->profil;
     $petaSah = filled($profil['tautan_peta']) && ProfilMasjid::tautanPetaSah($profil['tautan_peta']);
-    $adaWa = filled($profil['no_wa']) && $this->nomorWaMe !== null;
-    $adaAlamat = filled($profil['alamat']);
+    $adaWa = filled($profil['no_wa']) && $this->nomorWaMe !== null && $this->nomorWaTampil !== null;
     $adaEmail = filled($profil['email']);
-    $adaInfo = $adaWa || $adaAlamat || $adaEmail || $petaSah;
+    $adaAlamat = filled($profil['alamat']);
+    $adaInfo = $adaWa || $adaEmail || $adaAlamat;
 @endphp
 
-<div class="mx-auto max-w-3xl space-y-10">
-    <header class="space-y-2">
-        <h1 class="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-            Kontak
-        </h1>
-        <p class="text-neutral-600">
-            Kirim pesan atau pertanyaan kepada pengurus {{ config('masjid.nama') }}.
-        </p>
+<div class="kontak{{ $adaInfo ? '' : ' kontak-tanpa-saluran' }}">
+    <header class="kontak-judul">
+        <h1>Kontak</h1>
+        @if (Route::has('profil'))
+            <a href="{{ route('profil') }}" wire:navigate class="kontak-tautan">
+                Profil
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </a>
+        @endif
     </header>
 
-    <section aria-labelledby="kirim-pesan-heading" class="space-y-5">
-        <h2 id="kirim-pesan-heading" class="text-xl font-bold text-neutral-900">
-            {!! $lengkung !!}Kirim Pesan
-        </h2>
-
-        @if ($terkirim)
-            <div
-                id="status-kontak"
-                tabindex="-1"
-                role="status"
-                class="space-y-3 border-y border-neutral-200 bg-white px-4 py-4 text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-            >
-                <h3 class="text-lg font-bold text-neutral-900">Pesan terkirim</h3>
-                <p class="text-neutral-600">Pengurus akan membalas ke WhatsApp atau email yang Anda tulis.</p>
-                <button
-                    type="button"
-                    wire:click="tulisLagi"
-                    class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-neutral-300 px-5 text-base font-bold text-neutral-900"
-                >
-                    Tulis pesan lain
-                </button>
-            </div>
-        @else
-            <form wire:submit="kirim" novalidate class="space-y-5 border-y border-neutral-200 py-6">
-            <div
-                id="galat-kontak"
-                tabindex="-1"
-                role="alert"
-                aria-atomic="true"
-                class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-            >
-                @if ($errors->count() >= 2)
-                    <ul class="list-disc space-y-1 border-y border-[color:light-dark(#b91c1c,#fca5a5)] bg-white py-3 pr-4 pl-9 text-[color:light-dark(#b91c1c,#fca5a5)]">
-                        @foreach ($errors->all() as $galat)
-                            <li>{{ $galat }}</li>
-                        @endforeach
-                    </ul>
-                @elseif ($errors->has('form'))
-                    <p class="border-y border-[color:light-dark(#b91c1c,#fca5a5)] bg-white px-4 py-3 text-[color:light-dark(#b91c1c,#fca5a5)]">
-                        {{ $errors->first('form') }}
-                    </p>
-                @endif
-            </div>
-
-            @if ($this->pengirimLengkap !== null)
-                <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-neutral-900">
-                    <p class="[overflow-wrap:anywhere]">Dikirim atas nama {{ $this->pengirimLengkap->nama }} · {{ $this->pengirimLengkap->no_wa }}</p>
-                    <a
-                        href="{{ Akun::getUrl() }}"
-                        class="{{ $tautanGaris }}"
-                    >Ubah di Akun</a>
-                </div>
-            @else
-                <div>
-                    <label for="nama" class="block font-semibold text-neutral-900">
-                        Nama
-                    </label>
-                    <input
-                        id="nama"
-                        name="nama"
-                        type="text"
-                        maxlength="100"
-                        autocomplete="name"
-                        required
-                        wire:model="nama"
-                        @error('nama') aria-invalid="true" aria-describedby="nama-error" @enderror
-                        class="kolom-isian{{ $errors->has('nama') ? ' '.$borderGalat : '' }}"
-                    >
-                    @error('nama')
-                        <p id="nama-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
-                            {{ $message }}
-                        </p>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="kontak" class="block font-semibold text-neutral-900">
-                        WhatsApp atau email
-                    </label>
-                    <input
-                        id="kontak"
-                        name="kontak"
-                        type="text"
-                        maxlength="100"
-                        required
-                        wire:model="kontak"
-                        aria-describedby="{{ $errors->has('kontak') ? 'kontak-help kontak-error' : 'kontak-help' }}"
-                        @error('kontak') aria-invalid="true" @enderror
-                        class="kolom-isian{{ $errors->has('kontak') ? ' '.$borderGalat : '' }}"
-                    >
-                    <p id="kontak-help" class="mt-1.5 text-sm text-neutral-600">
-                        Dipakai pengurus untuk membalas pesan Anda.
-                    </p>
-                    @error('kontak')
-                        <p id="kontak-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
-                            {{ $message }}
-                        </p>
-                    @enderror
-                </div>
-            @endif
-
-            <div>
-                <label for="pesan" class="block font-semibold text-neutral-900">
-                    Pesan
-                </label>
-                <textarea
-                    id="pesan"
-                    name="pesan"
-                    rows="5"
-                    maxlength="2000"
-                    required
-                    wire:model="pesan"
-                    aria-describedby="{{ $errors->has('pesan') ? 'pesan-help pesan-error' : 'pesan-help' }}"
-                    @error('pesan') aria-invalid="true" @enderror
-                    class="kolom-isian{{ $errors->has('pesan') ? ' '.$borderGalat : '' }}"
-                ></textarea>
-                <p id="pesan-help" class="mt-1.5 text-sm text-neutral-600">
-                    Maksimal 2.000 karakter.
-                </p>
-                @error('pesan')
-                    <p id="pesan-error" class="mt-1.5 text-base font-medium text-[color:light-dark(#b91c1c,#fca5a5)]">
-                        {{ $message }}
-                    </p>
-                @enderror
-            </div>
-
-            <div hidden aria-hidden="true" class="hidden">
-                <label for="situs">Situs</label>
-                <input
-                    id="situs"
-                    name="situs"
-                    type="text"
-                    tabindex="-1"
-                    autocomplete="off"
-                    wire:model="situs"
-                >
-            </div>
-
-            <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2">
-                <button
-                    type="submit"
-                    wire:loading.attr="disabled"
-                    wire:target="kirim"
-                    class="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-[1.75rem_1.75rem_0.75rem_0.75rem] bg-grafit px-6 text-center text-lg font-bold text-[#f6f3ee] ring-1 ring-grafit-garis hover:bg-[#33363c] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 disabled:cursor-wait disabled:opacity-60 sm:w-fit"
-                >
-                    <span wire:loading.remove wire:target="kirim">Kirim Pesan</span>
-                    <span wire:loading wire:target="kirim">Mengirim…</span>
-                </button>
-
-                @if (Route::has('privasi'))
-                    <a
-                        href="{{ route('privasi') }}"
-                        wire:navigate
-                        class="{{ $tautanGaris }}"
-                    >
-                        Kebijakan Privasi
-                    </a>
-                @endif
-            </div>
-            </form>
-        @endif
-
-        <p class="text-sm text-neutral-600">
-            Pesan dihapus otomatis sesudah 1 tahun.
-        </p>
-    </section>
-
     @if ($adaInfo)
-        <section aria-labelledby="kontak-resmi-heading" class="space-y-5">
-            <h2 id="kontak-resmi-heading" class="text-xl font-bold text-neutral-900">
-                {!! $lengkung !!}Kontak dan Lokasi
-            </h2>
-
+        <div class="kontak-saluran">
             @if ($adaWa)
-                <div>
+                <section class="kontak-wa" aria-labelledby="kontak-wa-heading">
+                    <h2 id="kontak-wa-heading">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2.2 2.3 4.2 4.5 4.5l1-1.2 2 .8-.5 1.8c-3.6.4-7.3-3.3-6.9-6.9l1.8-.5.8 2z"/></svg>
+                        WhatsApp Masjid
+                    </h2>
+                    <p class="kontak-wa-nomor angka">{{ $this->nomorWaTampil }}</p>
+                    <p class="kontak-kapan">Paling cepat untuk pertanyaan singkat.</p>
                     <a
                         href="https://wa.me/{{ $this->nomorWaMe }}"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="flex min-h-12 w-full items-center justify-center gap-2 rounded-[1.75rem_1.75rem_0.75rem_0.75rem] bg-grafit px-6 text-center text-lg font-bold text-[#f6f3ee] ring-1 ring-grafit-garis hover:bg-[#33363c] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 sm:w-fit"
+                        class="tombol"
                     >
-                        <span>WhatsApp Masjid</span>
-                        <span class="sr-only"> (buka di tab baru)</span>
-                        <svg aria-hidden="true" viewBox="0 0 20 20" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3h6v6M10 10 17 3M17 13v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"/></svg>
+                        Chat di WhatsApp<span class="sr-only"> (buka di tab baru)</span>
                     </a>
-                </div>
+                </section>
             @endif
 
-            @if ($adaAlamat || $adaEmail || $petaSah)
-                <dl class="divide-y divide-neutral-200 border-y border-neutral-200">
-                    @if ($adaAlamat)
-                        <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4">
-                            <dt class="text-sm font-medium text-neutral-600">Alamat</dt>
-                            <dd class="mt-1 text-neutral-900 sm:col-span-2 sm:mt-0 [overflow-wrap:anywhere]">{{ $profil['alamat'] }}</dd>
-                        </div>
-                    @endif
-
+            @if ($adaEmail || $adaAlamat)
+                <ul class="kontak-daftar" aria-label="Email dan alamat">
                     @if ($adaEmail)
-                        <div class="py-4 sm:grid sm:grid-cols-3 sm:items-center sm:gap-4">
-                            <dt class="text-sm font-medium text-neutral-600">Email</dt>
-                            <dd class="mt-1 sm:col-span-2 sm:mt-0">
-                                <a href="mailto:{{ $profil['email'] }}" class="{{ $tautanGaris }}">
-                                    {{ $profil['email'] }}
-                                </a>
-                            </dd>
-                        </div>
+                        <li>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+                            <div>
+                                <span class="kontak-label">Email</span>
+                                <a href="mailto:{{ $profil['email'] }}" class="kontak-isi">{{ Str::before($profil['email'], '@') }}@<wbr>{{ Str::after($profil['email'], '@') }}</a>
+                            </div>
+                        </li>
                     @endif
 
-                    @if ($petaSah)
-                        <div class="py-4 sm:grid sm:grid-cols-3 sm:items-center sm:gap-4">
-                            <dt class="text-sm font-medium text-neutral-600">Peta</dt>
-                            <dd class="mt-1 sm:col-span-2 sm:mt-0">
-                                <a
-                                    href="{{ $profil['tautan_peta'] }}"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="{{ $tautanGaris }}"
-                                >
-                                    <span>Buka di Google Maps</span>
-                                    <span class="sr-only"> (buka di tab baru)</span>
-                                    <svg aria-hidden="true" viewBox="0 0 20 20" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3h6v6M10 10 17 3M17 13v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"/></svg>
-                                </a>
-                            </dd>
-                        </div>
+                    @if ($adaAlamat)
+                        <li>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+                            <div>
+                                <span class="kontak-label">Alamat</span>
+                                <address class="kontak-isi">{{ $profil['alamat'] }}</address>
+                                @if ($petaSah)
+                                    <a
+                                        href="{{ $profil['tautan_peta'] }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="kontak-arah"
+                                    >
+                                        Petunjuk arah<span class="sr-only"> (Google Maps, buka di tab baru)</span>
+                                        <svg class="kontak-keluar" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3h6v6M10 10 17 3M17 13v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"/></svg>
+                                    </a>
+                                @endif
+                            </div>
+                        </li>
                     @endif
-                </dl>
+                </ul>
             @endif
-        </section>
+        </div>
     @endif
+
+    <section class="kontak-form" aria-labelledby="kirim-pesan-heading">
+        <h2 id="kirim-pesan-heading">{{ $adaInfo ? 'Atau kirim pesan lewat situs' : 'Kirim pesan' }}</h2>
+        <p class="kontak-kapan">{{ $adaInfo ? 'Untuk pesan panjang atau bila tidak memakai WhatsApp.' : 'Pengurus akan membalas ke WhatsApp atau email yang Anda tulis.' }}</p>
+
+        @if ($terkirim)
+            <div id="status-kontak" tabindex="-1" role="status" class="kontak-terkirim">
+                <h3>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>
+                    Pesan terkirim
+                </h3>
+                <p>Pengurus akan membalas ke WhatsApp atau email yang Anda tulis.</p>
+                <button type="button" wire:click="tulisLagi" class="pil">Tulis pesan lain</button>
+            </div>
+        @else
+            <form wire:submit="kirim" novalidate>
+                <div id="galat-kontak" tabindex="-1" role="alert" aria-atomic="true">
+                    @if ($errors->count() >= 2)
+                        <ul class="kontak-ringkas">
+                            @foreach ($errors->all() as $galat)
+                                <li>{{ $galat }}</li>
+                            @endforeach
+                        </ul>
+                    @elseif ($errors->has('form'))
+                        <p class="kontak-ringkas-pesan">
+                            {{ $errors->first('form') }}
+                        </p>
+                    @endif
+                </div>
+
+                @if ($this->pengirimLengkap !== null)
+                    <div class="kontak-atas-nama">
+                        <p><span class="kontak-atas-nama-label">Dikirim atas nama</span> {{ $this->pengirimLengkap->nama }} · <span class="kontak-nowrap">{{ $this->pengirimLengkap->no_wa }}</span></p>
+                        <a href="{{ Akun::getUrl() }}" class="kontak-tautan">Ubah di Akun</a>
+                    </div>
+                @else
+                    <div class="kontak-bidang">
+                        <label for="nama">Nama</label>
+                        <input
+                            id="nama"
+                            name="nama"
+                            type="text"
+                            maxlength="100"
+                            autocomplete="name"
+                            required
+                            wire:model="nama"
+                            @error('nama') aria-invalid="true" aria-describedby="nama-error" @enderror
+                            class="kontak-isian"
+                        >
+                        @error('nama')
+                            <p id="nama-error" class="kontak-salah">
+                                {{ $message }}
+                            </p>
+                        @enderror
+                    </div>
+
+                    <div class="kontak-bidang">
+                        <label for="kontak">WhatsApp atau email</label>
+                        <input
+                            id="kontak"
+                            name="kontak"
+                            type="text"
+                            maxlength="100"
+                            required
+                            autocorrect="off"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            wire:model="kontak"
+                            aria-describedby="{{ $errors->has('kontak') ? 'kontak-help kontak-error' : 'kontak-help' }}"
+                            @error('kontak') aria-invalid="true" @enderror
+                            class="kontak-isian"
+                        >
+                        <p id="kontak-help" class="kontak-bantu">Pengurus membalas ke nomor atau email ini.</p>
+                        @error('kontak')
+                            <p id="kontak-error" class="kontak-salah">
+                                {{ $message }}
+                            </p>
+                        @enderror
+                    </div>
+                @endif
+
+                <div
+                    class="kontak-bidang"
+                    x-data="{ n: 0 }"
+                    x-init="n = $refs.pesan.value.length"
+                >
+                    <label for="pesan">Pesan</label>
+                    <textarea
+                        id="pesan"
+                        name="pesan"
+                        rows="5"
+                        maxlength="2000"
+                        required
+                        wire:model="pesan"
+                        x-ref="pesan"
+                        x-on:input="n = $event.target.value.length"
+                        aria-describedby="{{ $errors->has('pesan') ? 'pesan-sisa pesan-error' : 'pesan-sisa' }}"
+                        @error('pesan') aria-invalid="true" @enderror
+                        class="kontak-isian"
+                    ></textarea>
+                    <p
+                        id="pesan-sisa"
+                        class="kontak-bantu"
+                        x-text="(2000 - n).toLocaleString('id-ID') + ' karakter tersisa'"
+                        x-bind:class="{ 'kontak-sisa-habis': 2000 - n <= 100 }"
+                    >2.000 karakter tersisa</p>
+                    @error('pesan')
+                        <p id="pesan-error" class="kontak-salah">
+                            {{ $message }}
+                        </p>
+                    @enderror
+                </div>
+
+                <div hidden aria-hidden="true" class="hidden">
+                    <label for="situs">Situs</label>
+                    <input
+                        id="situs"
+                        name="situs"
+                        type="text"
+                        tabindex="-1"
+                        autocomplete="off"
+                        wire:model="situs"
+                    >
+                </div>
+
+                @if (Route::has('privasi'))
+                    <p class="kontak-privasi">Pesan disimpan 1 tahun lalu dihapus otomatis. <a href="{{ route('privasi') }}" wire:navigate>Kebijakan Privasi</a></p>
+                @else
+                    <p class="kontak-privasi">Pesan disimpan 1 tahun lalu dihapus otomatis.</p>
+                @endif
+
+                <button
+                    type="submit"
+                    wire:loading.attr="disabled"
+                    wire:target="kirim"
+                    class="tombol"
+                >
+                    <span wire:loading.remove wire:target="kirim">Kirim Pesan</span>
+                    <span wire:loading wire:target="kirim">Mengirim…</span>
+                </button>
+            </form>
+        @endif
+    </section>
 </div>

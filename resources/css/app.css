@@ -1986,7 +1986,8 @@ main:has(> .kabar-halaman),
 main:has(> .kabar-detail),
 main:has(> .profil),
 main:has(> .struktur-halaman),
-main:has(> .galeri) {
+main:has(> .galeri),
+main:has(> .kontak) {
     max-width: var(--maks);
     padding-inline: var(--tepi);
     padding-block: 0 28px;
@@ -1996,7 +1997,8 @@ main:has(> .galeri) {
 .kabar-judul,
 .profil-judul,
 .struktur-judul,
-.galeri-judul {
+.galeri-judul,
+.kontak-judul {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -2008,7 +2010,8 @@ main:has(> .galeri) {
 .kabar-judul h1,
 .profil-judul h1,
 .struktur-judul h1,
-.galeri-judul h1 {
+.galeri-judul h1,
+.kontak-judul h1 {
     font: 800 1.75rem / 1.15 var(--font-judul);
     letter-spacing: -0.02em;
 }
@@ -2017,7 +2020,8 @@ main:has(> .galeri) {
 .kabar-tautan,
 .profil-tautan,
 .struktur-tautan,
-.galeri-tautan {
+.galeri-tautan,
+.kontak-tautan {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -2032,7 +2036,8 @@ main:has(> .galeri) {
 .kabar-tautan svg,
 .profil-tautan svg,
 .struktur-tautan svg,
-.galeri-tautan svg {
+.galeri-tautan svg,
+.kontak-tautan svg {
     width: 16px;
     height: 16px;
     flex: none;
@@ -2639,7 +2644,8 @@ main:has(> .galeri) {
     .kabar-judul,
     .profil-judul,
     .struktur-judul,
-    .galeri-judul {
+    .galeri-judul,
+    .kontak-judul {
         padding-block: 20px 8px;
     }
 
@@ -2647,7 +2653,8 @@ main:has(> .galeri) {
     .kabar-judul h1,
     .profil-judul h1,
     .struktur-judul h1,
-    .galeri-judul h1 {
+    .galeri-judul h1,
+    .kontak-judul h1 {
         font-size: 2.1rem;
     }
 
@@ -4725,5 +4732,349 @@ html:has(.kabar-dialog[open]) {
     .galeri-kisi {
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 36px 24px;
+    }
+}
+
+/* Kontak */
+.kontak {
+    --kontak-isian: light-dark(#fbfaf7, #1d1f28);
+    --kontak-isian-garis: light-dark(#857f75, #6b6e7c);
+    --kontak-galat: light-dark(#b91c1c, #fca5a5);
+    display: flex;
+    flex-direction: column;
+}
+
+.kontak-tautan {
+    flex: none;
+}
+
+.kontak-saluran {
+    padding-top: 16px;
+}
+
+.kontak-wa {
+    --pita: light-dark(color-mix(in srgb, var(--lantai, #e9e5de) 40%, #fbfaf7), #1f2129);
+    padding: 20px;
+    border-radius: 16px;
+    background: var(--pita);
+    border: 1px solid light-dark(rgb(16 33 58 / 0.1), transparent);
+}
+
+.kontak-wa h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 700 1rem / 1.3 var(--font-judul);
+}
+
+.kontak-wa h2 svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    color: var(--color-redup);
+}
+
+.kontak-wa-nomor {
+    margin-top: 8px;
+    font: 800 1.75rem / 1.15 var(--font-judul);
+    letter-spacing: -0.01em;
+}
+
+.kontak-kapan {
+    margin-top: 4px;
+    color: var(--color-redup);
+}
+
+.kontak-wa .tombol {
+    margin-top: 16px;
+    padding-inline: 20px;
+}
+
+.kontak-daftar {
+    margin-top: 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.kontak-daftar:first-child {
+    margin-top: 0;
+}
+
+.kontak-daftar li {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    column-gap: 12px;
+    padding-block: 16px;
+    border-bottom: 1px solid var(--color-garis);
+}
+
+.kontak-daftar li:last-child {
+    border-bottom: 0;
+}
+
+.kontak-daftar li > svg {
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    color: var(--color-redup);
+}
+
+.kontak-label {
+    font-size: 0.9rem;
+    color: var(--color-redup);
+}
+
+.kontak-isi {
+    display: block;
+    margin-top: 2px;
+    font: 700 1.05rem / 1.4 var(--font-judul);
+    font-style: normal;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+}
+
+a.kontak-isi {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-underline-offset: 0.25em;
+}
+
+@media (hover: hover) {
+    a.kontak-isi:hover {
+        text-decoration-color: currentColor;
+    }
+}
+
+.kontak-arah {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    margin-top: 4px;
+    font: 700 0.85rem var(--font-judul);
+    color: var(--color-emas-teks);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.kontak-arah .kontak-keluar {
+    width: 15px;
+    height: 15px;
+    flex: none;
+}
+
+.kontak-form {
+    margin-top: 40px;
+    padding-top: 32px;
+    border-top: 1px solid var(--color-garis);
+}
+
+.kontak-tanpa-saluran .kontak-form {
+    margin-top: 12px;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.kontak-form h2 {
+    font: 800 1.3rem / 1.25 var(--font-judul);
+    letter-spacing: -0.01em;
+}
+
+.kontak-form form {
+    margin-top: 24px;
+}
+
+.kontak-bidang + .kontak-bidang {
+    margin-top: 24px;
+}
+
+.kontak-bidang label {
+    display: block;
+    font: 700 1rem var(--font-judul);
+}
+
+.kontak-isian {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    min-height: 52px;
+    padding: 12px 16px;
+    border: 1.5px solid var(--kontak-isian-garis);
+    border-radius: 12px;
+    background: var(--kontak-isian);
+    color: var(--color-teks);
+    font: inherit;
+    font-size: max(1rem, 1.05rem);
+    line-height: 1.5;
+}
+
+textarea.kontak-isian {
+    field-sizing: content;
+    min-block-size: calc(5lh + 24px);
+    max-block-size: calc(14lh + 24px);
+    resize: vertical;
+}
+
+.kontak-isian:focus-visible {
+    outline: 3px solid var(--color-emas-teks);
+    outline-offset: 2px;
+}
+
+.kontak-isian[aria-invalid='true'] {
+    border-color: var(--kontak-galat);
+}
+
+.kontak-bantu {
+    margin-top: 8px;
+    font-size: 0.9rem;
+    color: var(--color-redup);
+}
+
+.kontak-sisa-habis {
+    color: var(--kontak-galat);
+    font-weight: 700;
+}
+
+.kontak-salah {
+    margin-top: 8px;
+    font-weight: 700;
+    color: var(--kontak-galat);
+}
+
+.kontak-ringkas,
+.kontak-ringkas-pesan {
+    margin-bottom: 24px;
+    border-block: 1.5px solid var(--kontak-galat);
+    color: var(--kontak-galat);
+}
+
+.kontak-ringkas {
+    padding: 12px 16px 12px 36px;
+    list-style: disc;
+}
+
+.kontak-ringkas-pesan {
+    padding: 12px 16px;
+}
+
+.kontak-atas-nama {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 16px;
+    margin-bottom: 24px;
+    padding: 12px 16px;
+    border: 1px solid var(--color-garis);
+    border-radius: 12px;
+    background: var(--kontak-isian);
+}
+
+.kontak-atas-nama p {
+    overflow-wrap: anywhere;
+}
+
+.kontak-atas-nama-label {
+    display: block;
+    font-size: 0.9rem;
+    color: var(--color-redup);
+}
+
+.kontak-nowrap {
+    white-space: nowrap;
+}
+
+.kontak-privasi {
+    margin-top: 24px;
+    font-size: 0.9rem;
+    color: var(--color-redup);
+}
+
+.kontak-privasi a {
+    color: var(--color-teks);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.kontak-form form .tombol {
+    margin-top: 12px;
+    padding-inline: 20px;
+    border: 0;
+    cursor: pointer;
+}
+
+.kontak-form form .tombol:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.kontak-terkirim {
+    margin-top: 24px;
+    padding: 20px;
+    border: 1px solid var(--color-garis);
+    border-radius: 16px;
+    background: var(--kontak-isian);
+}
+
+.kontak-terkirim h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 800 1.15rem var(--font-judul);
+}
+
+.kontak-terkirim h3 svg {
+    width: 24px;
+    height: 24px;
+    color: var(--color-emas-teks);
+    flex: none;
+}
+
+.kontak-terkirim p {
+    margin-top: 8px;
+}
+
+.kontak-terkirim .pil {
+    margin-top: 16px;
+    min-height: 48px;
+}
+
+@media (min-width: 720px) {
+    .kontak-wa {
+        padding: 24px;
+    }
+
+    .kontak-form form .tombol {
+        width: fit-content;
+        min-width: 220px;
+    }
+}
+
+@media (min-width: 1080px) {
+    .kontak {
+        display: grid;
+        grid-template-columns: minmax(360px, 1fr) minmax(0, 1.4fr);
+        column-gap: 80px;
+        align-items: start;
+    }
+
+    .kontak-judul {
+        grid-column: 1 / -1;
+    }
+
+    .kontak-saluran {
+        position: sticky;
+        top: 24px;
+    }
+
+    .kontak-form {
+        margin-top: 0;
+        padding-top: 16px;
+        border-top: 0;
+    }
+
+    .kontak-tanpa-saluran {
+        grid-template-columns: minmax(0, 720px) 1fr;
     }
 }

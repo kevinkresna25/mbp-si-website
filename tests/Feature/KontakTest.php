@@ -254,11 +254,11 @@ class KontakTest extends TestCase
             ->assertSee('Nama')
             ->assertSee('WhatsApp atau email')
             ->assertSee('Pesan')
-            ->assertSee('Pesan dihapus otomatis sesudah 1 tahun.')
+            ->assertSee('Pesan disimpan 1 tahun lalu dihapus otomatis.')
             ->assertSee('Jl. Bukit Palma, Citraland Utara, Pakal, Surabaya 60197')
             ->assertDontSee('WhatsApp Masjid')
             ->assertDontSee('https://wa.me/', false)
-            ->assertDontSee('Buka di Google Maps')
+            ->assertDontSee('Petunjuk arah')
             ->assertDontSee('mailto:', false);
 
         $htmlKosong = $kosong->getContent();
@@ -267,7 +267,7 @@ class KontakTest extends TestCase
             $htmlKosong,
         );
         $this->assertMatchesRegularExpression(
-            '/<form\b[^>]*>.*?<button\b[^>]*type="submit"[^>]*>.*?Kirim Pesan.*?<\/button>.*?<a\b(?=[^>]*href="'.preg_quote(route('privasi'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Kebijakan Privasi\s*<\/a>.*?<\/form>/s',
+            '/<form\b[^>]*>.*?<a\b(?=[^>]*href="'.preg_quote(route('privasi'), '/').'")(?=[^>]*wire:navigate)[^>]*>\s*Kebijakan Privasi\s*<\/a>.*?<button\b[^>]*type="submit"[^>]*>.*?Kirim Pesan.*?<\/button>.*?<\/form>/s',
             $htmlKosong,
         );
 
@@ -286,16 +286,16 @@ class KontakTest extends TestCase
             ->assertSee('href="https://wa.me/6281200000002"', false)
             ->assertSee('sekretariat@masjid.example')
             ->assertSee('href="mailto:sekretariat@masjid.example"', false)
-            ->assertSee('Buka di Google Maps')
+            ->assertSee('Petunjuk arah')
             ->assertSee('href="https://maps.app.goo.gl/MasjidBukitPalma"', false);
 
         $htmlLengkap = $lengkap->getContent();
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="https:\/\/wa\.me\/6281200000002")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>.*?WhatsApp Masjid.*?tab baru.*?<\/a>/s',
+            '/<a\b(?=[^>]*href="https:\/\/wa\.me\/6281200000002")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>.*?Chat di WhatsApp.*?tab baru.*?<\/a>/s',
             $htmlLengkap,
         );
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="https:\/\/maps\.app\.goo\.gl\/MasjidBukitPalma")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>.*?Buka di Google Maps.*?tab baru.*?<\/a>/s',
+            '/<a\b(?=[^>]*href="https:\/\/maps\.app\.goo\.gl\/MasjidBukitPalma")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>.*?Petunjuk arah.*?tab baru.*?<\/a>/s',
             $htmlLengkap,
         );
     }
@@ -384,9 +384,7 @@ class KontakTest extends TestCase
 
     public function test_ringkasan_galat_tampil_hanya_dua_atau_lebih_dan_kolom_salah_berborder_merah(): void
     {
-        $borderMerah = 'border-[color:light-dark(#b91c1c,#fca5a5)]';
-
-        // Satu galat kolom: ringkasan #galat-kontak kosong, galat inline tampil, hanya kolom salah berborder merah.
+        // Satu galat kolom: ringkasan #galat-kontak kosong, galat inline tampil, hanya kolom salah bertanda aria-invalid.
         $satuGalatPesan = Livewire::test('pages::kontak')
             ->set('nama', 'Budi Santoso')
             ->set('kontak', '081200000001')
@@ -400,15 +398,15 @@ class KontakTest extends TestCase
         $this->assertSame('', trim(strip_tags($isiGalatPesan)));
         $this->assertStringNotContainsString('<ul', $isiGalatPesan);
         $this->assertStringNotContainsString('<p', $isiGalatPesan);
-        $this->assertStringContainsString('kolom-isian', $this->ambilTagKolom($htmlPesanSalah, 'textarea', 'pesan'));
-        $this->assertStringContainsString($borderMerah, $this->ambilTagKolom($htmlPesanSalah, 'textarea', 'pesan'));
+        $this->assertStringContainsString('kontak-isian', $this->ambilTagKolom($htmlPesanSalah, 'textarea', 'pesan'));
+        $this->assertStringContainsString('aria-invalid="true"', $this->ambilTagKolom($htmlPesanSalah, 'textarea', 'pesan'));
         $this->assertStringNotContainsString('border-neutral-300', $this->ambilTagKolom($htmlPesanSalah, 'textarea', 'pesan'));
-        $this->assertStringContainsString('kolom-isian', $this->ambilTagKolom($htmlPesanSalah, 'input', 'nama'));
+        $this->assertStringContainsString('kontak-isian', $this->ambilTagKolom($htmlPesanSalah, 'input', 'nama'));
         $this->assertStringNotContainsString('border-neutral-300', $this->ambilTagKolom($htmlPesanSalah, 'input', 'nama'));
-        $this->assertStringNotContainsString($borderMerah, $this->ambilTagKolom($htmlPesanSalah, 'input', 'nama'));
-        $this->assertStringContainsString('kolom-isian', $this->ambilTagKolom($htmlPesanSalah, 'input', 'kontak'));
+        $this->assertStringNotContainsString('aria-invalid="true"', $this->ambilTagKolom($htmlPesanSalah, 'input', 'nama'));
+        $this->assertStringContainsString('kontak-isian', $this->ambilTagKolom($htmlPesanSalah, 'input', 'kontak'));
         $this->assertStringNotContainsString('border-neutral-300', $this->ambilTagKolom($htmlPesanSalah, 'input', 'kontak'));
-        $this->assertStringNotContainsString($borderMerah, $this->ambilTagKolom($htmlPesanSalah, 'input', 'kontak'));
+        $this->assertStringNotContainsString('aria-invalid="true"', $this->ambilTagKolom($htmlPesanSalah, 'input', 'kontak'));
 
         $satuGalatNama = Livewire::test('pages::kontak')
             ->set('nama', '')
@@ -419,8 +417,8 @@ class KontakTest extends TestCase
 
         $htmlNamaSalah = $satuGalatNama->html();
         $this->assertSame('', trim(strip_tags($this->ambilIsiGalatKontak($htmlNamaSalah))));
-        $this->assertStringContainsString('kolom-isian', $this->ambilTagKolom($htmlNamaSalah, 'input', 'nama'));
-        $this->assertStringContainsString($borderMerah, $this->ambilTagKolom($htmlNamaSalah, 'input', 'nama'));
+        $this->assertStringContainsString('kontak-isian', $this->ambilTagKolom($htmlNamaSalah, 'input', 'nama'));
+        $this->assertStringContainsString('aria-invalid="true"', $this->ambilTagKolom($htmlNamaSalah, 'input', 'nama'));
         $this->assertStringNotContainsString('border-neutral-300', $this->ambilTagKolom($htmlNamaSalah, 'input', 'nama'));
 
         $satuGalatKontak = Livewire::test('pages::kontak')
@@ -432,11 +430,11 @@ class KontakTest extends TestCase
 
         $htmlKontakSalah = $satuGalatKontak->html();
         $this->assertSame('', trim(strip_tags($this->ambilIsiGalatKontak($htmlKontakSalah))));
-        $this->assertStringContainsString('kolom-isian', $this->ambilTagKolom($htmlKontakSalah, 'input', 'kontak'));
-        $this->assertStringContainsString($borderMerah, $this->ambilTagKolom($htmlKontakSalah, 'input', 'kontak'));
+        $this->assertStringContainsString('kontak-isian', $this->ambilTagKolom($htmlKontakSalah, 'input', 'kontak'));
+        $this->assertStringContainsString('aria-invalid="true"', $this->ambilTagKolom($htmlKontakSalah, 'input', 'kontak'));
         $this->assertStringNotContainsString('border-neutral-300', $this->ambilTagKolom($htmlKontakSalah, 'input', 'kontak'));
 
-        // Dua galat atau lebih: ringkasan tampil sebagai daftar dan kedua kolom salah berborder merah.
+        // Dua galat atau lebih: ringkasan tampil sebagai daftar dan kedua kolom salah bertanda aria-invalid.
         $duaGalat = Livewire::test('pages::kontak')
             ->set('nama', '')
             ->set('kontak', '')
@@ -449,10 +447,10 @@ class KontakTest extends TestCase
         $this->assertStringContainsString('<ul', $isiRingkasan);
         $this->assertStringContainsString('Nama wajib diisi.', $isiRingkasan);
         $this->assertStringContainsString('WhatsApp atau email wajib diisi.', $isiRingkasan);
-        $this->assertStringContainsString($borderMerah, $this->ambilTagKolom($htmlDuaSalah, 'input', 'nama'));
-        $this->assertStringContainsString($borderMerah, $this->ambilTagKolom($htmlDuaSalah, 'input', 'kontak'));
-        $this->assertStringContainsString('kolom-isian', $this->ambilTagKolom($htmlDuaSalah, 'textarea', 'pesan'));
-        $this->assertStringNotContainsString($borderMerah, $this->ambilTagKolom($htmlDuaSalah, 'textarea', 'pesan'));
+        $this->assertStringContainsString('aria-invalid="true"', $this->ambilTagKolom($htmlDuaSalah, 'input', 'nama'));
+        $this->assertStringContainsString('aria-invalid="true"', $this->ambilTagKolom($htmlDuaSalah, 'input', 'kontak'));
+        $this->assertStringContainsString('kontak-isian', $this->ambilTagKolom($htmlDuaSalah, 'textarea', 'pesan'));
+        $this->assertStringNotContainsString('aria-invalid="true"', $this->ambilTagKolom($htmlDuaSalah, 'textarea', 'pesan'));
     }
 
     public function test_prune_pesan_lebih_dari_satu_tahun_dan_jadwal_harian(): void
@@ -825,7 +823,7 @@ class KontakTest extends TestCase
 
         $respon = $this->actingAs($pengguna)->get(route('kontak'));
         $respon->assertOk()
-            ->assertSee('Dikirim atas nama Nama Contoh · 6281234567890')
+            ->assertSeeText('Dikirim atas nama Nama Contoh · 6281234567890')
             ->assertSee('Ubah di Akun')
             ->assertSee('Pesan')
             ->assertDontSee('WhatsApp atau email');
