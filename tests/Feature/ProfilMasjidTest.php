@@ -468,4 +468,29 @@ class ProfilMasjidTest extends TestCase
             return true;
         });
     }
+
+    public function test_nomor_wa_tampil(): void
+    {
+        $this->assertNull(ProfilMasjid::nomorWaTampil());
+
+        Setting::put('profil', ['no_wa' => '0812-0000-0002']);
+        $this->assertSame('0812-0000-0002', ProfilMasjid::nomorWaTampil());
+
+        Setting::put('profil', ['no_wa' => '0812345678']);
+        $this->assertSame('0812-3456-78', ProfilMasjid::nomorWaTampil());
+
+        Setting::put('profil', ['no_wa' => '08123456789']);
+        $this->assertSame('0812-3456-789', ProfilMasjid::nomorWaTampil());
+
+        Setting::put('profil', ['no_wa' => '0812345678901']);
+        $this->assertSame('0812-3456-7890-1', ProfilMasjid::nomorWaTampil());
+
+        Setting::put('profil', ['no_wa' => '+65 9123 4567']);
+        $tersimpan = ProfilMasjid::ambil()['no_wa'];
+        $this->assertSame('+6591234567', $tersimpan);
+        $this->assertSame($tersimpan, ProfilMasjid::nomorWaTampil());
+
+        Setting::put('profil', ['no_wa' => '']);
+        $this->assertNull(ProfilMasjid::nomorWaTampil());
+    }
 }
