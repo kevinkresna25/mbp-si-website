@@ -521,19 +521,19 @@ class KabarHalamanTest extends TestCase
         $bagianKabar = substr($css, $posKabar);
 
         $this->assertMatchesRegularExpression(
-            '/main:has\(>\s*\.kegiatan\)[^{]*main:has\(>\s*\.kabar-halaman\)[^{]*main:has\(>\s*\.kabar-detail\)\s*\{/s',
+            '/main:has\(>\s*\.kegiatan\)[^{}]*main:has\(>\s*\.kabar-halaman\)[^{}]*main:has\(>\s*\.kabar-detail\)(?:,[^{}]*)?\s*\{/s',
             $css,
         );
-        $this->assertMatchesRegularExpression('/\.kegiatan-judul,\s*\.kabar-judul\s*\{/', $css);
-        $this->assertMatchesRegularExpression('/\.kegiatan-judul\s+h1,\s*\.kabar-judul\s+h1\s*\{/', $css);
-        $this->assertMatchesRegularExpression('/\.kegiatan-tautan,\s*\.kabar-tautan\s*\{/', $css);
-        $this->assertMatchesRegularExpression('/\.kegiatan-tautan\s+svg,\s*\.kabar-tautan\s+svg\s*\{/', $css);
+        $this->assertMatchesRegularExpression('/\.kegiatan-judul,\s*\.kabar-judul(?:,[^{}]*)?\s*\{/', $css);
+        $this->assertMatchesRegularExpression('/\.kegiatan-judul\s+h1,\s*\.kabar-judul\s+h1(?:,[^{}]*)?\s*\{/', $css);
+        $this->assertMatchesRegularExpression('/\.kegiatan-tautan,\s*\.kabar-tautan(?:,[^{}]*)?\s*\{/', $css);
+        $this->assertMatchesRegularExpression('/\.kegiatan-tautan\s+svg,\s*\.kabar-tautan\s+svg(?:,[^{}]*)?\s*\{/', $css);
         $this->assertMatchesRegularExpression(
-            '/\.kegiatan-judul,\s*\.kabar-judul\s*\{[^}]*padding-block:\s*20px\s+8px\s*;/s',
+            '/\.kegiatan-judul,\s*\.kabar-judul(?:,[^{}]*)?\s*\{[^}]*padding-block:\s*20px\s+8px\s*;/s',
             $css,
         );
         $this->assertMatchesRegularExpression(
-            '/\.kegiatan-judul\s+h1,\s*\.kabar-judul\s+h1\s*\{[^}]*font-size:\s*2\.1rem\s*;/s',
+            '/\.kegiatan-judul\s+h1,\s*\.kabar-judul\s+h1(?:,[^{}]*)?\s*\{[^}]*font-size:\s*2\.1rem\s*;/s',
             $css,
         );
         $this->assertMatchesRegularExpression(
@@ -1123,27 +1123,27 @@ class KabarHalamanTest extends TestCase
 
         // Isi tulisan khusus detail kabar.
         $this->assertMatchesRegularExpression(
-            '/\.kabar-artikel\s+\.isi-tulisan\s*\{(?=[^}]*margin-top:\s*22px\s*;)(?=[^}]*font-size:\s*1\.1rem\s*;)(?=[^}]*line-height:\s*1\.7\s*;)[^}]*\}/s',
+            '/\.kabar-artikel\s+\.isi-tulisan(?:,[^{}]*)?\s*\{(?=[^}]*margin-top:\s*22px\s*;)(?=[^}]*font-size:\s*1\.1rem\s*;)(?=[^}]*line-height:\s*1\.7\s*;)[^}]*\}/s',
             $bagianKabar,
         );
         $this->assertMatchesRegularExpression(
-            '/\.kabar-artikel\s+\.isi-tulisan\s*>\s*\*\s*\+\s*\*\s*\{[^}]*margin-top:\s*1\.1rem\s*;/s',
+            '/\.kabar-artikel\s+\.isi-tulisan\s*>\s*\*\s*\+\s*\*(?:,[^{}]*)?\s*\{[^}]*margin-top:\s*1\.1rem\s*;/s',
             $bagianKabar,
         );
         $this->assertMatchesRegularExpression(
-            '/\.kabar-artikel\s+\.isi-tulisan\s+h2\s*\{(?=[^}]*margin-top:\s*1\.8rem\s*;)(?=[^}]*font:\s*700\s+1\.3rem\s*\/\s*1\.35\s+var\(--font-judul\)\s*;)[^}]*\}/s',
+            '/\.kabar-artikel\s+\.isi-tulisan\s+h2(?:,[^{}]*)?\s*\{(?=[^}]*margin-top:\s*1\.8rem\s*;)(?=[^}]*font:\s*700\s+1\.3rem\s*\/\s*1\.35\s+var\(--font-judul\)\s*;)[^}]*\}/s',
             $bagianKabar,
         );
         $this->assertMatchesRegularExpression(
-            '/\.kabar-artikel\s+\.isi-tulisan\s+blockquote\s*\{(?=[^}]*(?:border-left|border-inline-start):\s*3px\s+solid\s+var\(--color-garis\)\s*;)(?=[^}]*color:\s*var\(--color-redup\)\s*;)[^}]*\}/s',
+            '/\.kabar-artikel\s+\.isi-tulisan\s+blockquote(?:,[^{}]*)?\s*\{(?=[^}]*(?:border-left|border-inline-start):\s*3px\s+solid\s+var\(--color-garis\)\s*;)(?=[^}]*color:\s*var\(--color-redup\)\s*;)[^}]*\}/s',
             $bagianKabar,
         );
         $this->assertDoesNotMatchRegularExpression(
-            '/\.kabar-artikel\s+\.isi-tulisan\s+blockquote\s*\{[^}]*--color-emas\b/s',
+            '/\.kabar-artikel\s+\.isi-tulisan\s+blockquote(?:,[^{}]*)?\s*\{[^}]*--color-emas\b/s',
             $bagianKabar,
         );
         $this->assertMatchesRegularExpression(
-            '/\.kabar-artikel\s+\.isi-tulisan\s+a\s*\{(?=[^}]*font-weight:\s*700\s*;)(?=[^}]*text-decoration-color:\s*var\(--color-emas-teks\)\s*;)(?=[^}]*text-decoration-thickness:\s*2px\s*;)[^}]*\}/s',
+            '/\.kabar-artikel\s+\.isi-tulisan\s+a(?:,[^{}]*)?\s*\{(?=[^}]*font-weight:\s*700\s*;)(?=[^}]*text-decoration-color:\s*var\(--color-emas-teks\)\s*;)(?=[^}]*text-decoration-thickness:\s*2px\s*;)[^}]*\}/s',
             $bagianKabar,
         );
 
