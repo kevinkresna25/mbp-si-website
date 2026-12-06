@@ -22,7 +22,7 @@ new #[Title('Kontak')] class extends Component
 
     public string $situs = '';
 
-    public string $pesanStatus = '';
+    public bool $terkirim = false;
 
     /**
      * @return array{
@@ -67,12 +67,12 @@ new #[Title('Kontak')] class extends Component
     public function kirim(): void
     {
         $this->resetValidation();
-        $this->pesanStatus = '';
+        $this->terkirim = false;
 
         // Jebakan bot: bila terisi, tampil seolah berhasil tanpa menyimpan atau mengurangi batas kirim.
         if ($this->situs !== '') {
             $this->reset(['nama', 'kontak', 'pesan', 'situs']);
-            $this->pesanStatus = 'Pesan terkirim. Pengurus akan menghubungi Anda.';
+            $this->terkirim = true;
             $this->fokusElemen('status-kontak');
 
             return;
@@ -105,8 +105,16 @@ new #[Title('Kontak')] class extends Component
         }
 
         $this->reset(['nama', 'kontak', 'pesan', 'situs']);
-        $this->pesanStatus = 'Pesan terkirim. Pengurus akan menghubungi Anda.';
+        $this->terkirim = true;
         $this->fokusElemen('status-kontak');
+    }
+
+    public function tulisLagi(): void
+    {
+        $this->reset(['nama', 'kontak', 'pesan', 'situs']);
+        $this->terkirim = false;
+        $this->resetValidation();
+        $this->fokusElemen($this->pengirimLengkap !== null ? 'pesan' : 'nama');
     }
 
     private function fokusElemen(string $id): void
@@ -138,27 +146,30 @@ new #[Title('Kontak')] class extends Component
         </p>
     </header>
 
-    <div
-        id="status-kontak"
-        tabindex="-1"
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-    >
-        @if ($pesanStatus !== '')
-            <p class="border-y border-neutral-200 bg-white px-4 py-3 text-neutral-900">
-                {{ $pesanStatus }}
-            </p>
-        @endif
-    </div>
-
     <section aria-labelledby="kirim-pesan-heading" class="space-y-5">
         <h2 id="kirim-pesan-heading" class="text-xl font-bold text-neutral-900">
             {!! $lengkung !!}Kirim Pesan
         </h2>
 
-        <form wire:submit="kirim" novalidate class="space-y-5 border-y border-neutral-200 py-6">
+        @if ($terkirim)
+            <div
+                id="status-kontak"
+                tabindex="-1"
+                role="status"
+                class="space-y-3 border-y border-neutral-200 bg-white px-4 py-4 text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+            >
+                <h3 class="text-lg font-bold text-neutral-900">Pesan terkirim</h3>
+                <p class="text-neutral-600">Pengurus akan membalas ke WhatsApp atau email yang Anda tulis.</p>
+                <button
+                    type="button"
+                    wire:click="tulisLagi"
+                    class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-neutral-300 px-5 text-base font-bold text-neutral-900"
+                >
+                    Tulis pesan lain
+                </button>
+            </div>
+        @else
+            <form wire:submit="kirim" novalidate class="space-y-5 border-y border-neutral-200 py-6">
             <div
                 id="galat-kontak"
                 tabindex="-1"
@@ -294,7 +305,8 @@ new #[Title('Kontak')] class extends Component
                     </a>
                 @endif
             </div>
-        </form>
+            </form>
+        @endif
 
         <p class="text-sm text-neutral-600">
             Pesan dihapus otomatis sesudah 1 tahun.

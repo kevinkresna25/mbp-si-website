@@ -311,7 +311,7 @@ class KontakTest extends TestCase
             ->assertSee('aria-describedby=', false);
 
         $this->assertSame(0, PesanKontak::query()->count());
-        $galatKosong->assertDontSee('Pesan terkirim. Pengurus akan menghubungi Anda.');
+        $galatKosong->assertDontSee('Pesan terkirim');
 
         // Pesan terlalu panjang ditolak.
         Livewire::test('pages::kontak')
@@ -335,7 +335,8 @@ class KontakTest extends TestCase
             ->assertSet('kontak', '')
             ->assertSet('pesan', '')
             ->assertSet('situs', '')
-            ->assertSee('Pesan terkirim. Pengurus akan menghubungi Anda.');
+            ->assertSee('Pesan terkirim')
+            ->assertSee('Pengurus akan membalas ke WhatsApp atau email yang Anda tulis.');
 
         $this->assertSame(0, PesanKontak::query()->count());
 
@@ -351,7 +352,8 @@ class KontakTest extends TestCase
             ->assertSet('pesan', '')
             ->assertSee('role="status"', false)
             ->assertSee('id="status-kontak"', false)
-            ->assertSee('Pesan terkirim. Pengurus akan menghubungi Anda.');
+            ->assertSee('Pesan terkirim')
+            ->assertSee('Pengurus akan membalas ke WhatsApp atau email yang Anda tulis.');
 
         $this->assertDatabaseHas('pesan_kontak', [
             'nama' => 'Siti Aminah',
@@ -852,7 +854,8 @@ class KontakTest extends TestCase
             ->call('kirim')
             ->assertHasNoErrors()
             ->assertSet('pesan', '')
-            ->assertSee('Pesan terkirim. Pengurus akan menghubungi Anda.');
+            ->assertSee('Pesan terkirim')
+            ->assertSee('Pengurus akan membalas ke WhatsApp atau email yang Anda tulis.');
 
         $this->assertSame(0, PesanKontak::query()->count());
 
@@ -865,7 +868,8 @@ class KontakTest extends TestCase
             ->call('kirim')
             ->assertHasNoErrors()
             ->assertSet('pesan', '')
-            ->assertSee('Pesan terkirim. Pengurus akan menghubungi Anda.');
+            ->assertSee('Pesan terkirim')
+            ->assertSee('Pengurus akan membalas ke WhatsApp atau email yang Anda tulis.');
 
         $pesan = PesanKontak::query()->firstOrFail();
         $this->assertSame($pengguna->id, $pesan->user_id);

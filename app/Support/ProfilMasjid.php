@@ -183,6 +183,23 @@ class ProfilMasjid
     }
 
     /**
+     * Mengembalikan nomor WhatsApp resmi masjid dalam format tampil (08xx-xxxx-xxxx atau +…).
+     */
+    public static function nomorWaTampil(): ?string
+    {
+        $noWa = self::ambil()['no_wa'];
+        if ($noWa === null) {
+            return null;
+        }
+
+        if (str_starts_with($noWa, '62')) {
+            return implode('-', str_split('0'.substr($noWa, 2), 4));
+        }
+
+        return $noWa;
+    }
+
+    /**
      * Memeriksa apakah tautan peta berasal dari Google Maps berprotokol https tanpa userinfo atau port.
      */
     public static function tautanPetaSah(mixed $nilai): bool
