@@ -4463,6 +4463,13 @@ html:has(.kabar-dialog[open]) {
     .profil-samping > .profil-lokasi:first-child {
         margin-top: 0;
     }
+
+    /* Visi, Misi, Sejarah belum diisi: kolom kiri kosong, jadi fakta dan lokasi pindah ke kiri. */
+    .profil:not(:has(> .profil-visi, > .profil-misi, > .profil-sejarah)) .profil-samping {
+        grid-column: 1;
+        max-width: 560px;
+        position: static;
+    }
 }
 
 /* Struktur */
