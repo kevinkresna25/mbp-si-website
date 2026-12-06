@@ -1,7 +1,7 @@
 # Halaman Profil dan Struktur (Atap Sujud): Visi pembuka, angka fakta, Misi bernomor, Unit bernomor dua kolom — rencana
 
 - **Branch:** `profil-struktur` (dibuat Claude dari `main` `d595f16`)
-- **Status:** siap dikerjakan AG
+- **Status:** selesai 2026-12-06 (lihat Hasil)
 - **Keputusan sumber:** spek `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` baris **E22** (no. 1–9; sumber kebenaran);
   riwayat grilling `docs/superpowers/specs/2026-12-06-profil-struktur-grilling.md`. Prototipe yang disetujui pemilik:
   `.impeccable/mocks/decision/profil-struktur-v2.html` (berkas lokal, gitignored, ada di working tree; baca dengan `Get-Content`: CSS bagian
@@ -316,3 +316,10 @@ di 320px).
 - Task 3: SELESAI | commit 0c6330c | `sh scripts/vm-test.sh` → JS: tests 83, pass 83, fail 0, skipped 0; PHP: Tests: 1057 passed (14910 assertions), 0 failed, 0 skipped (Duration: 107.32s); Pint: PASS 343 files | diverifikasi di VM pada SHA `0c6330c` (cocok lokal) | tes lama disesuaikan: `tests/Feature/KabarHalamanTest.php:523-538,1125-1148` (pada `448de3e` gagal 2 tes `css kabar` & `css detail kabar` karena regex mengasumsikan selektor Kabar tepat sebelum `{`, padahal Task 1–2 sengaja menambah selektor bersama `.profil`/`.struktur-halaman`/`.profil-judul`/`.struktur-judul`/`.profil-tautan`/`.struktur-tautan`/`.profil .isi-tulisan` di `resources/css/app.css`; disesuaikan dengan `(?:,[^{}]*)?` agar maksud asersi tetap sama) | catatan: `scripts/vm-test.sh` tidak menjalankan `npm run build` (aset Vite dibangun di image deploy sesuai `tests/TestCase.php:15`)
 
 ## Review
+- R1 (Kecil, Claude): butir Misi berisi teks polos/`<strong>` tanpa `<p>` pecah jadi baris grid terpisah → nomor diposisikan `absolute`, butir tanpa grid | status: selesai (116009f)
+- Dibiarkan (Kecil, review standar): "N orang" dan angka tunggal di baris biasa memakai huruf isi, bukan `.angka` (sama dengan prototipe); angka luas 4 digit bisa sempit di 320px (data sekarang 3 digit); duplikasi markup `<dl class="struktur-anggota">` Unit/sub-Unit dan ikon peta di dua cabang; `kumpulkanSub` di komponen, bukan `App\Support\Struktur`; tes `KabarHalamanTest` kini menerima daftar selektor bersama.
+
+## Hasil
+
+- Review: standar (tanpa pelanggaran berat selain catatan di atas), spec E22 (tanpa temuan), keamanan HTML pengurus (tanpa temuan; WA/email tidak lagi di Profil).
+- Suite penuh VM pada `116009f`: 1057 passed (14910 assertions), Pint PASS 343 berkas; tes JS 83/83 (run AG).
