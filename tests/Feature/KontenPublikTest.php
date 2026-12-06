@@ -974,7 +974,7 @@ class KontenPublikTest extends TestCase
             $response->getContent(),
         );
 
-        // Batas maksimal 60 album terbaru.
+        // Tanpa batas 60: 24 per halaman, album ke-61 (Album Kegiatan 10) sampai ke-70 ada di halaman 3.
         Kegiatan::query()->delete();
         Kabar::query()->delete();
 
@@ -996,14 +996,22 @@ class KontenPublikTest extends TestCase
             ]);
         }
 
-        $halamanMaks = $this->get(route('galeri'));
+        $halamanSatu = $this->get(route('galeri'));
 
-        $halamanMaks->assertOk()
+        $halamanSatu->assertOk()
             ->assertSee('Album Kabar 35')
-            ->assertSee('Album Kabar 01')
-            ->assertSee('Album Kegiatan 35')
+            ->assertSee('Album Kabar 12')
+            ->assertDontSee('Album Kabar 11')
+            ->assertDontSee('Album Kegiatan 10');
+
+        $halamanTiga = $this->get(route('galeri', ['page' => 3]));
+
+        $halamanTiga->assertOk()
+            ->assertSee('Album Kegiatan 22')
             ->assertSee('Album Kegiatan 11')
-            ->assertDontSee('Album Kegiatan 10')
-            ->assertDontSee('Album Kegiatan 01');
+            ->assertSee('Album Kegiatan 10')
+            ->assertSee('Album Kegiatan 01')
+            ->assertDontSee('Album Kabar 35')
+            ->assertDontSee('Album Kegiatan 23');
     }
 }

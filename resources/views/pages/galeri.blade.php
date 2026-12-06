@@ -2,61 +2,94 @@
 
 use App\Models\Kabar;
 use App\Models\Kegiatan;
-use Illuminate\Support\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 new #[Title('Galeri')] class extends Component
 {
-    private const int MAKS_ITEM = 60;
+    use WithPagination {
+        setPage as private baseSetPage;
+    }
+
+    private const int PER_HALAMAN = 24;
+
+    public function setPage(mixed $page, string $pageName = 'page'): void
+    {
+        $sebelum = $this->getPage($pageName);
+        $this->baseSetPage($page, $pageName);
+
+        if ($this->getPage($pageName) !== $sebelum) {
+            $this->js("document.getElementById('galeri-heading')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })");
+        }
+    }
 
     /**
-     * Menggabungkan Kegiatan dan Kabar tampil yang memiliki tautan album, terbaru dulu, maksimal 60.
+     * Menggabungkan Kegiatan dan Kabar tampil yang memiliki tautan album https, terbaru dulu.
      *
-     * @return Collection<int, array{kunci: string, judul: string, url_gambar: ?string, tautan_album: string, urut_waktu: int, urut_id: int}>
+     * @return LengthAwarePaginator<int, array{kunci: string, judul: string, url_gambar: ?string, tautan_album: string, bulan: string, bulan_iso: string}>
      */
     #[Computed]
-    public function daftarAlbum(): Collection
+    public function daftarAlbum(): LengthAwarePaginator
     {
+        // shortcut: semua album dimuat lalu dipotong di PHP, ganti ke query UNION bila album ribuan.
+        $kolom = ['id', 'slug', 'judul', 'gambar', 'tautan_album', 'created_at'];
+
         $kegiatan = Kegiatan::tampil()
+            ->select($kolom)
             ->whereNotNull('tautan_album')
             ->where('tautan_album', '!=', '')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit(self::MAKS_ITEM)
             ->get()
-            ->filter(fn (Kegiatan $item): bool => filled($item->tautan_album) && str_starts_with(strtolower($item->tautan_album), 'https://'))
-            ->map(fn (Kegiatan $item): array => [
-                'kunci' => 'kegiatan-'.$item->id,
-                'judul' => $item->judul,
-                'url_gambar' => $item->urlGambar(),
-                'tautan_album' => (string) $item->tautan_album,
-                'urut_waktu' => $item->created_at?->getTimestamp() ?? 0,
-                'urut_id' => $item->id,
-            ]);
+            ->filter(fn (Kegiatan $item): bool => filled($item->tautan_album) && str_starts_with(strtolower($item->tautan_album), 'https://'));
 
         $kabar = Kabar::tampil()
+            ->select($kolom)
             ->whereNotNull('tautan_album')
             ->where('tautan_album', '!=', '')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit(self::MAKS_ITEM)
             ->get()
-            ->filter(fn (Kabar $item): bool => filled($item->tautan_album) && str_starts_with(strtolower($item->tautan_album), 'https://'))
-            ->map(fn (Kabar $item): array => [
-                'kunci' => 'kabar-'.$item->id,
-                'judul' => $item->judul,
-                'url_gambar' => $item->urlGambar(),
-                'tautan_album' => (string) $item->tautan_album,
-                'urut_waktu' => $item->created_at?->getTimestamp() ?? 0,
-                'urut_id' => $item->id,
-            ]);
+            ->filter(fn (Kabar $item): bool => filled($item->tautan_album) && str_starts_with(strtolower($item->tautan_album), 'https://'));
 
-        return $kegiatan->concat($kabar)
-            ->sort(fn (array $a, array $b): int => $b['urut_waktu'] <=> $a['urut_waktu'] ?: $b['urut_id'] <=> $a['urut_id'])
-            ->take(self::MAKS_ITEM)
+        $semua = $kegiatan->toBase()
+            ->concat($kabar->toBase())
+            ->sort(static function (Kegiatan|Kabar $a, Kegiatan|Kabar $b): int {
+                $waktuA = $a->created_at?->getTimestamp() ?? 0;
+                $waktuB = $b->created_at?->getTimestamp() ?? 0;
+
+                return $waktuB <=> $waktuA ?: $b->id <=> $a->id;
+            })
             ->values();
+
+        $total = $semua->count();
+        $halamanTerakhir = max((int) ceil($total / self::PER_HALAMAN), 1);
+        $halAsli = (int) $this->getPage();
+        $hal = min(max($halAsli, 1), $halamanTerakhir);
+
+        if ($hal !== $halAsli) {
+            $this->baseSetPage($hal);
+        }
+
+        $items = $semua->forPage($hal, self::PER_HALAMAN)
+            ->values()
+            ->map(static function (Kegiatan|Kabar $item): array {
+                $waktu = $item->created_at?->copy()->setTimezone('Asia/Jakarta');
+
+                return [
+                    'kunci' => ($item instanceof Kegiatan ? 'kegiatan-' : 'kabar-').$item->id,
+                    'judul' => $item->judul,
+                    'url_gambar' => $item->urlGambar(),
+                    'tautan_album' => (string) $item->tautan_album,
+                    'bulan' => $waktu?->locale('id')->translatedFormat('F Y') ?? '',
+                    'bulan_iso' => $waktu?->format('Y-m') ?? '',
+                ];
+            });
+
+        return new LengthAwarePaginator($items, $total, self::PER_HALAMAN, $hal);
     }
 };
 ?>
