@@ -220,4 +220,6 @@ transisi hanya warna/`filter`, bukan tata letak; target sentuh ≥44px; nomor WA
 
 ## Review
 
+- R1 (Penting): Aturan `.kontak-wa-nomor` (`resources/css/app.css:4777-4781`) memakai shorthand `font: 800 1.75rem / 1.15 var(--font-judul);` di luar `@layer` tanpa menulis `font-variant-numeric: tabular-nums;` sesudahnya. Sesuai spesifikasi CSS, shorthand `font` mereset `font-variant-numeric` ke `normal` dan aturan tanpa `@layer` mengalahkan `@layer base { .angka { font-variant-numeric: tabular-nums; } }` (`resources/css/app.css:161-163`), seperti sudah dicatat pada `resources/css/app.css:1675` dan diterapkan pada prototipe `.impeccable/mocks/decision/kontak-v2.html:70`. Akibatnya nomor WA pada `<p class="kontak-wa-nomor angka">` (`resources/views/pages/kontak.blade.php:162`) tidak tampil dengan `tabular-nums`, melanggar aturan desain yang mengikat ("nomor WA memakai kelas `angka` (Schibsted, `tabular-nums`)") → tambahkan `font-variant-numeric: tabular-nums;` tepat sesudah deklarasi `font:` di `.kontak-wa-nomor` (`resources/css/app.css:4779`) | status: terbuka
+
 ## Hasil
