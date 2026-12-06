@@ -94,55 +94,42 @@ new #[Title('Galeri')] class extends Component
 };
 ?>
 
-<div class="mx-auto max-w-3xl space-y-8">
-    <header class="flex flex-wrap items-center justify-between gap-4">
-        <h1 class="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-            Galeri
-        </h1>
+<div class="galeri">
+    <header class="galeri-judul">
+        <h1 id="galeri-heading" tabindex="-1">Galeri</h1>
 
-        <a
-            href="{{ route('kegiatan') }}"
-            wire:navigate
-            class="inline-flex min-h-11 items-center gap-1.5 font-semibold text-neutral-700 underline decoration-neutral-300 decoration-2 underline-offset-6 hover:text-neutral-900 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-        >
-            <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4 7 10l6 6"/></svg>
+        <a href="{{ route('kegiatan') }}" wire:navigate class="galeri-tautan">
             Kegiatan
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </a>
     </header>
 
     @if ($this->daftarAlbum->isEmpty())
-        <p class="border-y border-neutral-200 py-5 text-neutral-600">
-            Belum ada foto.
+        <p class="galeri-kosong">
+            Belum ada album foto. Foto kegiatan masjid akan tampil di sini.<br>
+            <a href="{{ route('kegiatan') }}" wire:navigate>Lihat kegiatan</a>
         </p>
     @else
-        <ul class="grid grid-cols-1 gap-x-6 gap-y-8 border-y border-neutral-200 py-6 sm:grid-cols-2">
-            @foreach ($this->daftarAlbum as $item)
-                <li wire:key="{{ $item['kunci'] }}" class="min-w-0">
-                    <h2 class="text-lg font-bold text-neutral-900">
-                        <a
-                            href="{{ $item['tautan_album'] }}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="group block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900 [overflow-wrap:anywhere]"
-                        >
-                            @if ($item['url_gambar'] !== null)
-                                <img
-                                    src="{{ $item['url_gambar'] }}"
-                                    alt=""
-                                    loading="lazy"
-                                    class="mb-2.5 aspect-[4/3] w-full rounded-lg border border-neutral-200 bg-neutral-100 object-cover"
-                                >
-                            @endif
-
-                            <span class="inline-flex min-h-11 items-center gap-1.5">
-                                <span class="underline decoration-neutral-300 decoration-2 underline-offset-6 group-hover:decoration-emas">{{ $item['judul'] }}</span>
-                                <span class="sr-only"> (buka album di tab baru)</span>
-                                <svg aria-hidden="true" viewBox="0 0 20 20" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3h6v6M10 10 17 3M17 13v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"/></svg>
-                            </span>
-                        </a>
-                    </h2>
+        <ul class="galeri-kisi">
+            @foreach ($this->daftarAlbum as $album)
+                <li wire:key="{{ $album['kunci'] }}" class="galeri-album">
+                    <a href="{{ $album['tautan_album'] }}" target="_blank" rel="noopener noreferrer">
+                        @if ($album['url_gambar'] !== null)
+                            <span class="galeri-sampul"><img src="{{ $album['url_gambar'] }}" alt="" loading="lazy"></span>
+                        @else
+                            <span class="galeri-tanpa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg></span>
+                        @endif
+                        <span class="galeri-judul-album">{{ $album['judul'] }}</span>
+                        <span class="galeri-waktu">
+                            <time datetime="{{ $album['bulan_iso'] }}">{{ $album['bulan'] }}</time>
+                            <svg class="galeri-keluar" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3h6v6M10 10 17 3M17 13v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"/></svg>
+                        </span>
+                        <span class="sr-only"> (buka album di tab baru)</span>
+                    </a>
                 </li>
             @endforeach
         </ul>
+
+        <x-paginasi :paginator="$this->daftarAlbum" label="Navigasi halaman galeri" />
     @endif
 </div>

@@ -170,7 +170,7 @@ class KontenContohSeederTest extends TestCase
 
         $this->get(route('galeri'))
             ->assertOk()
-            ->assertSee('Belum ada foto.');
+            ->assertSee('Belum ada album foto. Foto kegiatan masjid akan tampil di sini.');
     }
 
     public function test_seeder_tidak_jalan_dua_kali(): void

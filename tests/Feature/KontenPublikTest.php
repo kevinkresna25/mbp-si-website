@@ -930,7 +930,7 @@ class KontenPublikTest extends TestCase
         $this->get(route('galeri'))
             ->assertOk()
             ->assertSee('<title>Galeri — Masjid Bukit Palma</title>', false)
-            ->assertSee('Belum ada foto.');
+            ->assertSee('Belum ada album foto. Foto kegiatan masjid akan tampil di sini.');
 
         $sampulKegiatan = UploadedFile::fake()->image('sampul.png', 800, 600)->store('kegiatan', 'local');
 
@@ -962,15 +962,15 @@ class KontenPublikTest extends TestCase
             ->assertSee($kegiatanDenganGambar->urlGambar(), false)
             ->assertSee('alt=""', false)
             ->assertSee('loading="lazy"', false)
-            ->assertSee('aspect-', false)
+            ->assertSee('galeri-sampul', false)
             ->assertDontSee('alt="Dokumentasi Maulid Nabi"', false)
             ->assertDontSee('alt="Foto Kerja Bakti Warga"', false)
             ->assertDontSee('Kegiatan Tanpa Album')
             ->assertDontSee('Kabar Album Tersembunyi')
-            ->assertDontSee('Belum ada foto.');
+            ->assertDontSee('Belum ada album foto. Foto kegiatan masjid akan tampil di sini.');
 
         $this->assertMatchesRegularExpression(
-            '/<a\b(?=[^>]*href="https:\/\/photos\.app\.goo\.gl\/maulid1")[^>]*>(?:\s|<!--.*?-->)*<img\b(?=[^>]*src="'.preg_quote($kegiatanDenganGambar->urlGambar(), '/').'")(?=[^>]*alt="")[^>]*>.*?Dokumentasi Maulid Nabi.*?<\/a>/s',
+            '/<a\b(?=[^>]*href="https:\/\/photos\.app\.goo\.gl\/maulid1")[^>]*>(?:\s|<!--.*?-->)*<span\b[^>]*class="galeri-sampul"[^>]*>\s*<img\b(?=[^>]*src="'.preg_quote($kegiatanDenganGambar->urlGambar(), '/').'")(?=[^>]*alt="")[^>]*>\s*<\/span>.*?Dokumentasi Maulid Nabi.*?<\/a>/s',
             $response->getContent(),
         );
 
