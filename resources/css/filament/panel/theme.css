@@ -23,13 +23,20 @@
     --dsb-redup: light-dark(#5a5650, #a8a8b4);
     --dsb-emas: #d9b98c;
     --dsb-emas-teks: light-dark(#6e4f2a, #d9b98c);
+    --dsb-tinta-di-emas: #1a1612;
+    --dsb-alas-logo: #fbfaf7;
     --dsb-aksi: light-dark(#23252b, #d9b98c);
+    --dsb-aksi-hover: light-dark(#343740, #e4c9a0);
     --dsb-aksi-teks: light-dark(#f4f1ea, #1a1612);
     --dsb-isian: light-dark(#fbfaf7, #16171e);
     --dsb-isian-garis: light-dark(#857f75, #6b6e7c);
     --dsb-hijau: light-dark(#3f7a4f, #8cc79c);
     --dsb-kuning: light-dark(#9a6b12, #e0b65c);
+    --dsb-kuning-aksi: light-dark(#82590d, #e0b65c);
+    --dsb-kuning-hover: light-dark(#6f4b09, #e9c577);
     --dsb-merah: light-dark(#a8322a, #f0a097);
+    --dsb-merah-hover: light-dark(#8f2922, #f5b4ad);
+    --dsb-tirai: rgb(10 10 14 / 0.45);
     --dsb-samping: 264px;
     --dsb-bilah: 72px;
 
@@ -56,22 +63,12 @@ html.fi {
 
 .fi-body ::selection {
     background-color: var(--dsb-emas);
-    color: #1a1612;
+    color: var(--dsb-tinta-di-emas);
 }
 
 .fi-body :focus-visible {
     outline: 3px solid var(--dsb-emas-teks);
     outline-offset: 2px;
-}
-
-.dsb-angka {
-    font-family: var(--dsb-font-judul);
-    font-variant-numeric: tabular-nums;
-}
-
-.dsb-rupiah {
-    font-family: var(--dsb-font-judul);
-    font-variant-numeric: normal;
 }
 
 /* Kepala halaman dan judul bagian */
@@ -265,12 +262,12 @@ html.fi {
 
 .fi-btn:not(.fi-outlined).fi-color-danger:not(label):not([aria-pressed]) {
     background-color: var(--dsb-merah);
-    color: light-dark(#f4f1ea, #1a1612);
+    color: var(--dsb-aksi-teks);
     border: 0;
 }
 
 .fi-btn:not(.fi-outlined).fi-color-danger:not(label):not([aria-pressed]) > .fi-icon {
-    color: light-dark(#f4f1ea, #1a1612);
+    color: var(--dsb-aksi-teks);
 }
 
 .fi-btn.fi-outlined.fi-color-danger {
@@ -285,27 +282,27 @@ html.fi {
 
 .fi-btn:not(.fi-outlined).fi-color-success:not(label):not([aria-pressed]) {
     background-color: var(--dsb-hijau);
-    color: light-dark(#f4f1ea, #1a1612);
+    color: var(--dsb-aksi-teks);
     border: 0;
 }
 
 .fi-btn:not(.fi-outlined).fi-color-success:not(label):not([aria-pressed]) > .fi-icon {
-    color: light-dark(#f4f1ea, #1a1612);
+    color: var(--dsb-aksi-teks);
 }
 
 .fi-btn:not(.fi-outlined).fi-color-warning:not(label):not([aria-pressed]) {
-    background-color: light-dark(#82590d, #e0b65c);
-    color: light-dark(#f4f1ea, #1a1612);
+    background-color: var(--dsb-kuning-aksi);
+    color: var(--dsb-aksi-teks);
     border: 0;
 }
 
 .fi-btn:not(.fi-outlined).fi-color-warning:not(label):not([aria-pressed]) > .fi-icon {
-    color: light-dark(#f4f1ea, #1a1612);
+    color: var(--dsb-aksi-teks);
 }
 
 @media (hover: hover) {
     .fi-btn:not(.fi-outlined).fi-color-primary:not(label):not([aria-pressed]):not(.fi-disabled):not([disabled]):hover {
-        background-color: light-dark(#343740, #e4c9a0);
+        background-color: var(--dsb-aksi-hover);
         color: var(--dsb-aksi-teks);
     }
 
@@ -316,7 +313,7 @@ html.fi {
     }
 
     .fi-btn:not(.fi-outlined).fi-color-danger:not(label):not([aria-pressed]):not(.fi-disabled):not([disabled]):hover {
-        background-color: light-dark(#8f2922, #f5b4ad);
+        background-color: var(--dsb-merah-hover);
     }
 
     .fi-btn.fi-outlined.fi-color-danger:not(.fi-disabled):not([disabled]):hover {
@@ -325,7 +322,7 @@ html.fi {
     }
 
     .fi-btn:not(.fi-outlined).fi-color-warning:not(label):not([aria-pressed]):not(.fi-disabled):not([disabled]):hover {
-        background-color: light-dark(#6f4b09, #e9c577);
+        background-color: var(--dsb-kuning-hover);
     }
 }
 
@@ -673,8 +670,8 @@ input.fi-input::placeholder,
 
     .fi-fo-toggle-buttons:not(.fi-btn-group) input:checked:not(:disabled) + label.fi-btn:not(.fi-disabled):hover,
     .fi-fo-toggle-buttons:not(.fi-btn-group) button.fi-btn[aria-pressed='true']:not(.fi-disabled):not([disabled]):hover {
-        background-color: light-dark(#343740, #e4c9a0);
-        border-color: light-dark(#343740, #e4c9a0);
+        background-color: var(--dsb-aksi-hover);
+        border-color: var(--dsb-aksi-hover);
         color: var(--dsb-aksi-teks);
     }
 }
@@ -1161,7 +1158,7 @@ input.fi-input::placeholder,
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background-color: #fbfaf7;
+    background-color: var(--dsb-alas-logo);
     display: grid;
     place-items: center;
     flex: none;
@@ -1641,7 +1638,7 @@ dialog.dsb-lembar[open] {
 }
 
 dialog.dsb-lembar::backdrop {
-    background-color: rgb(10 10 14 / 0.45);
+    background-color: var(--dsb-tirai);
 }
 
 html:has(dialog.dsb-lembar[open]) {
