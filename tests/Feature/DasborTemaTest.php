@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Filament\Pages\Dasbor\Akun;
 use App\Filament\Resources\Kegiatan\Pages\CreateKegiatan;
 use App\Models\User;
 use DOMDocument;
@@ -454,6 +455,201 @@ class DasborTemaTest extends TestCase
             $kontrasGelap,
             sprintf('Kontras tombol warning mode gelap (%s di atas %s) = %.2f:1, kurang dari 4.5:1.', $teks['dark'], $latar['dark'], $kontrasGelap),
         );
+    }
+
+    public function test_menu_samping_dan_kaki_menu_pengurus_bendahara(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create([
+            'name' => 'Ahmad Fauzi',
+        ]);
+
+        $response = $this->actingAs($bendahara)->get('/dashboard');
+
+        $response->assertOk();
+
+        $html = $response->getContent();
+        $this->assertIsString($html);
+
+        $xpath = $this->xpathDariHtml($html);
+        $labelGrup = $this->labelGrupMenuSamping($xpath);
+
+        $this->assertContains('Milik saya', $labelGrup);
+        $this->assertContains('Keuangan', $labelGrup);
+        $this->assertLessThan(
+            array_search('Keuangan', $labelGrup, true),
+            array_search('Milik saya', $labelGrup, true),
+            'Kelompok Milik saya harus tampil sebelum Keuangan.',
+        );
+
+        $navSamping = $xpath->query("//div[@id='fi-main-sidebar']//nav[contains(concat(' ', normalize-space(@class), ' '), ' fi-sidebar-nav ')]");
+        $this->assertSame(1, $navSamping->length);
+        $this->assertStringNotContainsString(
+            'Kunjungi Situs',
+            (string) $navSamping->item(0)?->textContent,
+            'Kunjungi Situs harus dipindah dari daftar navigasi ke kaki menu samping.',
+        );
+
+        $kakiNodes = $xpath->query("//div[@id='fi-main-sidebar']/nav[contains(concat(' ', normalize-space(@class), ' '), ' fi-sidebar-nav ')]/following-sibling::*");
+        $this->assertGreaterThan(0, $kakiNodes->length, 'Kaki menu samping harus dirender sesudah nav sidebar.');
+
+        $htmlKaki = '';
+        $teksKaki = '';
+        foreach ($kakiNodes as $node) {
+            $htmlKaki .= (string) $node->ownerDocument?->saveHTML($node);
+            $teksKaki .= ' '.$node->textContent;
+        }
+
+        $this->assertStringContainsString('Ahmad Fauzi', $teksKaki);
+        $this->assertStringContainsString('AF', $teksKaki);
+        $this->assertStringContainsString('Bendahara', $teksKaki);
+
+        $xpathKaki = $this->xpathDariHtml($htmlKaki);
+        $this->assertSame(1, $xpathKaki->query("//*[@role='group' and @aria-label='Tampilan']//button[@type='button' and @data-dsb-tema='perangkat']")->length);
+        $this->assertSame(1, $xpathKaki->query("//*[@role='group' and @aria-label='Tampilan']//button[@type='button' and @data-dsb-tema='light']")->length);
+        $this->assertSame(1, $xpathKaki->query("//*[@role='group' and @aria-label='Tampilan']//button[@type='button' and @data-dsb-tema='dark']")->length);
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b(?=[^>]*href="'.preg_quote(url('/'), '/').'")(?![^>]*wire:navigate)[^>]*>(?:(?!<\/a>).)*?Kunjungi Situs(?:(?!<\/a>).)*?<\/a>/s',
+            $htmlKaki,
+        );
+
+        $logoutUrl = route('filament.panel.auth.logout');
+        $formKeluar = $xpathKaki->query("//form[translate(@method, 'post', 'POST')='POST' and @action='{$logoutUrl}']");
+        $this->assertSame(1, $formKeluar->length, 'Kaki menu samping harus memuat form POST ke URL logout.');
+        $this->assertSame(1, $xpathKaki->query("//form[@action='{$logoutUrl}']//input[@type='hidden' and @name='_token']")->length);
+        $this->assertSame(1, $xpathKaki->query("//form[@action='{$logoutUrl}']//button[@type='submit' and contains(normalize-space(.), 'Keluar')]")->length);
+    }
+
+    public function test_menu_samping_jamaah_tanpa_peran(): void
+    {
+        $jamaah = User::factory()->create([
+            'name' => 'Siti Aminah',
+        ]);
+
+        $response = $this->actingAs($jamaah)->get('/dashboard');
+
+        $response->assertOk();
+
+        $html = $response->getContent();
+        $this->assertIsString($html);
+
+        $xpath = $this->xpathDariHtml($html);
+        $labelGrup = $this->labelGrupMenuSamping($xpath);
+
+        $this->assertContains('Milik saya', $labelGrup);
+        $this->assertNotContains('Keuangan', $labelGrup);
+
+        $kakiNodes = $xpath->query("//div[@id='fi-main-sidebar']/nav[contains(concat(' ', normalize-space(@class), ' '), ' fi-sidebar-nav ')]/following-sibling::*");
+        $this->assertGreaterThan(0, $kakiNodes->length, 'Kaki menu samping harus tampil untuk jamaah.');
+
+        $teksKaki = '';
+        foreach ($kakiNodes as $node) {
+            $teksKaki .= ' '.$node->textContent;
+        }
+
+        $this->assertStringContainsString('Siti Aminah', $teksKaki);
+        $this->assertStringContainsString('Jamaah', $teksKaki);
+    }
+
+    public function test_jembatan_tema_dan_tanpa_pengalih_atau_menu_akun_bawaan(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+
+        $response = $this->actingAs($bendahara)->get('/dashboard');
+
+        $response->assertOk();
+        $response->assertDontSee('fi-theme-switcher', false);
+        $response->assertDontSee('fi-user-menu', false);
+
+        $html = $response->getContent();
+        $this->assertIsString($html);
+
+        $xpath = $this->xpathDariHtml($html);
+        $skripHead = $xpath->query('//head/script');
+
+        $indeksJembatan = null;
+        $indeksLoadDarkMode = null;
+
+        foreach ($skripHead as $indeks => $skrip) {
+            $isi = (string) $skrip->textContent;
+
+            if (str_contains($isi, 'color-scheme') && str_contains($isi, 'filament:theme:mode')) {
+                $indeksJembatan ??= $indeks;
+            }
+
+            if (str_contains($isi, 'loadDarkMode')) {
+                $indeksLoadDarkMode ??= $indeks;
+            }
+        }
+
+        $this->assertNotNull($indeksJembatan, 'Head harus memuat skrip jembatan tema yang membaca color-scheme dan menulis filament:theme:mode.');
+        $this->assertNotNull($indeksLoadDarkMode, 'Head harus tetap memuat skrip loadDarkMode bawaan Filament.');
+        $this->assertLessThan($indeksLoadDarkMode, $indeksJembatan, 'Skrip jembatan tema harus dijalankan sebelum loadDarkMode Filament.');
+    }
+
+    public function test_halaman_akun_memuat_pengalih_tema(): void
+    {
+        $jamaah = User::factory()->create();
+
+        Livewire::actingAs($jamaah)
+            ->test(Akun::class)
+            ->assertOk()
+            ->assertSeeHtml('data-dsb-tema="perangkat"')
+            ->assertSeeHtml('data-dsb-tema="light"')
+            ->assertSeeHtml('data-dsb-tema="dark"');
+
+        $html = $this->actingAs($jamaah)
+            ->get(Akun::getUrl())
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($html);
+
+        $xpath = $this->xpathDariHtml($html);
+        $this->assertSame(1, $xpath->query("//main[@id='fi-main-content']//button[@type='button' and @data-dsb-tema='perangkat']")->length);
+        $this->assertSame(1, $xpath->query("//main[@id='fi-main-content']//button[@type='button' and @data-dsb-tema='light']")->length);
+        $this->assertSame(1, $xpath->query("//main[@id='fi-main-content']//button[@type='button' and @data-dsb-tema='dark']")->length);
+    }
+
+    public function test_kop_hp_memuat_tautan_akun_berinisial(): void
+    {
+        $jamaah = User::factory()->create([
+            'name' => 'Ahmad Fauzi',
+        ]);
+
+        $html = $this->actingAs($jamaah)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($html);
+
+        $xpath = $this->xpathDariHtml($html);
+        $urlAkun = Akun::getUrl();
+        $tautanAkun = $xpath->query(
+            "//nav[contains(concat(' ', normalize-space(@class), ' '), ' fi-topbar ')]//a[@href='{$urlAkun}' and starts-with(@aria-label, 'Akun:')]",
+        );
+
+        $this->assertSame(1, $tautanAkun->length, 'Kop harus memuat tautan ke halaman Akun dengan aria-label berawalan Akun:.');
+        $this->assertSame('Akun: Ahmad Fauzi', $tautanAkun->item(0)?->attributes?->getNamedItem('aria-label')?->nodeValue);
+        $this->assertSame('AF', trim((string) $tautanAkun->item(0)?->textContent));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function labelGrupMenuSamping(DOMXPath $xpath): array
+    {
+        $nodes = $xpath->query(
+            "//div[@id='fi-main-sidebar']//span[contains(concat(' ', normalize-space(@class), ' '), ' fi-sidebar-group-label ')]",
+        );
+
+        $label = [];
+        foreach ($nodes as $node) {
+            $label[] = trim($node->textContent);
+        }
+
+        return $label;
     }
 
     private function cssTemaTanpaKomentar(): string
