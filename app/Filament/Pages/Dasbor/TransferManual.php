@@ -4,6 +4,7 @@ namespace App\Filament\Pages\Dasbor;
 
 use App\Models\KanalDonasi;
 use App\Models\User;
+use App\Providers\Filament\PengurusPanelProvider;
 use App\Support\Donasi;
 use App\Support\Rupiah;
 use BackedEnum;
@@ -32,7 +33,7 @@ class TransferManual extends Page
 
     protected static ?string $navigationLabel = 'Transfer Manual';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Milik saya';
+    protected static string|UnitEnum|null $navigationGroup = PengurusPanelProvider::GRUP_MILIK_SAYA;
 
     protected static ?int $navigationSort = 4;
 

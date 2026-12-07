@@ -6,6 +6,7 @@ use App\Exceptions\QrisException;
 use App\Models\Dana;
 use App\Models\SedekahQris;
 use App\Models\User;
+use App\Providers\Filament\PengurusPanelProvider;
 use App\Support\Qris\SedekahQrisLayanan;
 use App\Support\Rupiah;
 use BackedEnum;
@@ -38,7 +39,7 @@ class Sedekah extends Page
 
     protected static ?string $navigationLabel = 'Sedekah';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Milik saya';
+    protected static string|UnitEnum|null $navigationGroup = PengurusPanelProvider::GRUP_MILIK_SAYA;
 
     protected static ?int $navigationSort = 2;
 

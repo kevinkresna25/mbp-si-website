@@ -24,6 +24,8 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class PengurusPanelProvider extends PanelProvider
 {
+    public const string GRUP_MILIK_SAYA = 'Milik saya';
+
     public function panel(Panel $panel): Panel
     {
         return $panel
@@ -48,7 +50,7 @@ class PengurusPanelProvider extends PanelProvider
             ->themeSwitcher(false)
             ->collapsibleNavigationGroups(false)
             ->navigationGroups([
-                'Milik saya',
+                self::GRUP_MILIK_SAYA,
                 'Keuangan',
                 'Donasi',
                 'Konten',

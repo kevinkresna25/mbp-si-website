@@ -1,7 +1,6 @@
 @php
     use App\Filament\Pages\Dasbor\Akun;
     use App\Models\User;
-    use Illuminate\Support\Str;
 
     $user = filament()->auth()->user();
 @endphp
@@ -9,10 +8,7 @@
 @if ($user instanceof User)
     @php
         $nama = trim($user->getFilamentName());
-        $inisial = collect(preg_split('/\s+/u', $nama, -1, PREG_SPLIT_NO_EMPTY) ?: [])
-            ->take(2)
-            ->map(fn (string $kata): string => Str::upper(Str::substr($kata, 0, 1)))
-            ->implode('');
+        $inisial = $user->inisial();
     @endphp
 
     <a

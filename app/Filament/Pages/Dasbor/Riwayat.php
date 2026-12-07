@@ -5,6 +5,7 @@ namespace App\Filament\Pages\Dasbor;
 use App\Models\KonfirmasiDonasi;
 use App\Models\SedekahQris;
 use App\Models\User;
+use App\Providers\Filament\PengurusPanelProvider;
 use App\Support\Donasi;
 use BackedEnum;
 use DomainException;
@@ -26,7 +27,7 @@ class Riwayat extends Page
 
     protected static ?string $navigationLabel = 'Riwayat';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Milik saya';
+    protected static string|UnitEnum|null $navigationGroup = PengurusPanelProvider::GRUP_MILIK_SAYA;
 
     protected static ?int $navigationSort = 3;
 

@@ -125,6 +125,16 @@ class User extends Authenticatable implements FilamentUser, HasName
         return $this->nama_lengkap;
     }
 
+    public function inisial(): string
+    {
+        $nama = trim($this->getFilamentName());
+
+        return collect(preg_split('/\s+/u', $nama, -1, PREG_SPLIT_NO_EMPTY) ?: [])
+            ->take(2)
+            ->map(fn (string $kata): string => Str::upper(Str::substr($kata, 0, 1)))
+            ->implode('');
+    }
+
     /**
      * @return HasOne<Jamaah, $this>
      */

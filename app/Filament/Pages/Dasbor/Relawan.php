@@ -8,6 +8,7 @@ use App\Models\PengajuanPencairan;
 use App\Models\Relawan as RelawanModel;
 use App\Models\SumbanganRelawan;
 use App\Models\User;
+use App\Providers\Filament\PengurusPanelProvider;
 use App\Support\Relawan\RelawanLayanan;
 use App\Support\Rupiah;
 use BackedEnum;
@@ -47,7 +48,7 @@ class Relawan extends Page
 
     protected static ?string $navigationLabel = 'Relawan';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Milik saya';
+    protected static string|UnitEnum|null $navigationGroup = PengurusPanelProvider::GRUP_MILIK_SAYA;
 
     protected static ?int $navigationSort = 5;
 

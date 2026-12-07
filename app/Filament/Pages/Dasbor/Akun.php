@@ -5,6 +5,7 @@ namespace App\Filament\Pages\Dasbor;
 use App\Exceptions\DonasiException;
 use App\Models\Jamaah;
 use App\Models\User;
+use App\Providers\Filament\PengurusPanelProvider;
 use App\Support\DataJamaah;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -24,7 +25,7 @@ class Akun extends Page
 
     protected static ?string $navigationLabel = 'Akun';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Milik saya';
+    protected static string|UnitEnum|null $navigationGroup = PengurusPanelProvider::GRUP_MILIK_SAYA;
 
     protected static ?int $navigationSort = 6;
 

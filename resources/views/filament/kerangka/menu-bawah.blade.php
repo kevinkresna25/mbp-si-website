@@ -6,6 +6,7 @@
     use App\Filament\Pages\Dasbor\Sedekah;
     use App\Filament\Pages\Dasbor\TransferManual;
     use App\Models\User;
+    use App\Providers\Filament\PengurusPanelProvider;
     use Filament\Navigation\NavigationItem;
     use Filament\Support\Icons\Heroicon;
     use Illuminate\Contracts\Support\Arrayable;
@@ -49,7 +50,7 @@
                 continue;
             }
 
-            if ($labelGrup === 'Milik saya') {
+            if ($labelGrup === PengurusPanelProvider::GRUP_MILIK_SAYA) {
                 foreach ($butirGrup as $butir) {
                     $url = $butir->getUrl();
 
@@ -216,8 +217,8 @@
                                             ? ($item->getActiveIcon() ?? $item->getIcon())
                                             : $item->getIcon();
                                         $itemUrl = $item->getUrl();
-                                        $itemLabel = $item->getLabel();
-                                        $itemBadge = $item->getBadge();
+                                        $itemLabel = $normalisasiTeks($item->getLabel()) ?? '';
+                                        $itemBadge = $normalisasiTeks($item->getBadge());
                                         $itemTabBaru = $item->shouldOpenUrlInNewTab();
                                     @endphp
 

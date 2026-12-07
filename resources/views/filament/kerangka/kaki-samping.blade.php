@@ -2,7 +2,6 @@
     use App\Enums\Role;
     use App\Models\User;
     use Filament\Support\Icons\Heroicon;
-    use Illuminate\Support\Str;
 
     $user = filament()->auth()->user();
 @endphp
@@ -10,10 +9,7 @@
 @if ($user instanceof User)
     @php
         $nama = trim($user->getFilamentName());
-        $inisial = collect(preg_split('/\s+/u', $nama, -1, PREG_SPLIT_NO_EMPTY) ?: [])
-            ->take(2)
-            ->map(fn (string $kata): string => Str::upper(Str::substr($kata, 0, 1)))
-            ->implode('');
+        $inisial = $user->inisial();
         $peranPertama = $user->roles?->first();
         $labelPeran = $peranPertama instanceof Role ? $peranPertama->label() : 'Jamaah';
     @endphp
