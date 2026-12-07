@@ -15,6 +15,8 @@ use App\Models\Transaksi;
 use App\Models\User;
 use App\Support\Keuangan;
 use Carbon\Carbon;
+use DOMDocument;
+use DOMXPath;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\Testing\TestAction;
@@ -1323,6 +1325,103 @@ class TransaksiResourceTest extends TestCase
             ->mountAction('catat')
             ->assertFormFieldExists('dana_id', fn (Select $select): bool => $select->getPlaceholder() === 'Pilih dana')
             ->assertMountedActionModalSee('Pilih dana');
+    }
+
+    public function test_tabel_transaksi_bertumpuk_di_hp_dan_nominal_dibatalkan_berkelas_dsb_batal(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $keuangan = app(Keuangan::class);
+        $aktif = $keuangan->catat([
+            'tanggal' => '2026-11-23',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 500_000,
+            'keterangan' => 'Infaq aktif',
+            'bukti' => null,
+        ], $staf);
+        $dibatalkan = $keuangan->catat([
+            'tanggal' => '2026-11-24',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 250_000,
+            'keterangan' => 'Salah catat nominal',
+            'bukti' => null,
+        ], $staf);
+        $keuangan->batalkan($dibatalkan, 'Input ganda', $staf);
+
+        $komponen = Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$aktif])
+            ->assertCanNotSeeTableRecords([$dibatalkan])
+            ->assertSeeHtml('fi-ta-table-stacked-on-mobile')
+            ->assertDontSeeHtml('dsb-batal');
+
+        $this->assertTrue($komponen->instance()->getTable()->isStackedOnMobile());
+
+        $komponen
+            ->filterTable('tampilkan_dibatalkan')
+            ->assertCanSeeTableRecords([$dibatalkan, $aktif])
+            ->assertSeeHtml('dsb-batal');
+
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="utf-8" ?>'.$komponen->html(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($dom);
+
+        $baris = $xpath->query("//tbody[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-records ')]/tr[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-row ')]");
+        $this->assertSame(2, $baris->length);
+
+        $barisDibatalkan = null;
+        $barisAktif = null;
+
+        foreach ($baris as $tr) {
+            $teks = $tr->textContent;
+
+            if (str_contains($teks, '+Rp250.000')) {
+                $barisDibatalkan = $tr;
+            }
+
+            if (str_contains($teks, '+Rp500.000')) {
+                $barisAktif = $tr;
+            }
+        }
+
+        $this->assertNotNull($barisDibatalkan, 'Baris transaksi dibatalkan harus tampil saat filter tampilkan_dibatalkan aktif.');
+        $this->assertNotNull($barisAktif, 'Baris transaksi biasa harus tampil.');
+
+        $nominalBatal = $xpath->query(
+            ".//td[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-cell-nominal ')]//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-batal ')]",
+            $barisDibatalkan,
+        );
+        $this->assertGreaterThan(0, $nominalBatal->length, 'Nominal transaksi yang dibatalkan harus memakai kelas dsb-batal.');
+        $this->assertStringContainsString('+Rp250.000', (string) $nominalBatal->item(0)?->textContent);
+
+        $batalDiBarisAktif = $xpath->query(
+            ".//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-batal ')]",
+            $barisAktif,
+        );
+        $this->assertSame(0, $batalDiBarisAktif->length, 'Baris transaksi biasa tidak boleh memakai kelas dsb-batal.');
+
+        $css = file_get_contents(resource_path('css/filament/panel/theme.css'));
+        $this->assertIsString($css);
+        $tanpaKomentar = preg_replace('/\/\*.*?\*\//s', '', $css) ?? $css;
+
+        $this->assertMatchesRegularExpression(
+            '/\.dsb-batal[^{]*\{[^}]*color\s*:\s*var\(--dsb-redup\)[^}]*text-decoration\s*:\s*line-through/s',
+            $tanpaKomentar,
+            'Kelas .dsb-batal di theme.css harus meredupkan warna dan mencoret teks.',
+        );
+        $this->assertMatchesRegularExpression(
+            '/@media\s*\(\s*max-width\s*:\s*767px\s*\)\s*\{.*fi-ta-table-stacked-on-mobile.*display\s*:\s*grid/s',
+            $tanpaKomentar,
+            'theme.css harus mengatur susunan grid dua baris (<768px) untuk tabel Transaksi bertumpuk di HP.',
+        );
     }
 
     private function dana(string $kode): Dana
