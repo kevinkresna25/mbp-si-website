@@ -1022,10 +1022,8 @@ input.fi-input::placeholder,
         grid-column: 3;
         grid-row: 2;
         justify-self: end;
-        align-self: end;
+        align-self: center;
         padding-top: 0;
-        margin-block: -8px;
-        margin-inline-end: -8px;
     }
 
     .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell > .fi-ta-actions {
