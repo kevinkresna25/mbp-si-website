@@ -521,7 +521,25 @@ select.fi-select-input,
     font-size: 1rem;
     color: var(--dsb-teks);
     min-height: 42px;
+}
+
+input.fi-input,
+.fi-fo-textarea textarea {
     padding-inline: 12px;
+}
+
+select.fi-select-input {
+    padding-inline-start: 12px;
+    padding-inline-end: 2.25rem;
+}
+
+input.fi-input.fi-input-has-inline-prefix,
+select.fi-select-input.fi-select-input-has-inline-prefix {
+    padding-inline-start: 0;
+}
+
+input.fi-input.fi-input-has-inline-suffix {
+    padding-inline-end: 0;
 }
 
 input.fi-input::placeholder,
