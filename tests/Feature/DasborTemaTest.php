@@ -7,6 +7,7 @@ use App\Filament\Resources\Kegiatan\Pages\CreateKegiatan;
 use App\Models\User;
 use DOMDocument;
 use DOMXPath;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Schema;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -292,6 +293,250 @@ class DasborTemaTest extends TestCase
             '/(?:^|\})\s*\.fi-fo-toggle-buttons\s+label\.fi-btn\s*>\s*\.fi-icon\s*,\s*\.fi-fo-toggle-buttons\s+button\.fi-btn\[aria-pressed\]\s*>\s*\.fi-icon\s*\{[^}]*color\s*:\s*currentColor/s',
             $tanpaKomentar,
         );
+    }
+
+    public function test_lencana_angka_icon_button_dan_link_tidak_memakai_titik_status(): void
+    {
+        $pengurus = User::factory()->withRoles(Role::Bendahara)->create();
+
+        $this->actingAs($pengurus)->get('/dashboard')->assertOk();
+
+        $tombolIkon = Blade::render('<x-filament::icon-button icon="heroicon-o-globe-alt" badge="2" label="Filter" />');
+        $tautanBerlencana = Blade::render('<x-filament::link badge="3">Notifikasi</x-filament::link>');
+
+        $this->assertSame(
+            1,
+            $this->xpathDariHtml($tombolIkon)->query(
+                "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-icon-btn-badge-ctn ')]//span[contains(concat(' ', normalize-space(@class), ' '), ' fi-badge ')]",
+            )->length,
+        );
+        $this->assertSame(
+            1,
+            $this->xpathDariHtml($tautanBerlencana)->query(
+                "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-link-badge-ctn ')]//span[contains(concat(' ', normalize-space(@class), ' '), ' fi-badge ')]",
+            )->length,
+        );
+
+        $tanpaKomentar = $this->cssTemaTanpaKomentar();
+
+        $this->assertSame(
+            1,
+            preg_match('/(?:^|\})\s*([^{}]*\.fi-badge[^{}]*::before)\s*\{/s', $tanpaKomentar, $cocokTitik),
+            'Aturan titik .fi-badge::before harus ada di theme.css.',
+        );
+
+        $selectorTitik = $cocokTitik[1];
+        $this->assertStringContainsString(':not(.fi-icon-btn-badge-ctn .fi-badge)', $selectorTitik);
+        $this->assertStringContainsString(':not(.fi-link-badge-ctn .fi-badge)', $selectorTitik);
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*[^{}]*\.fi-icon-btn-badge-ctn\s+\.fi-badge[^{}]*\{[^}]*font-variant-numeric\s*:\s*tabular-nums/s',
+            $tanpaKomentar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*[^{}]*\.fi-link-badge-ctn\s+\.fi-badge[^{}]*\{[^}]*font-variant-numeric\s*:\s*tabular-nums/s',
+            $tanpaKomentar,
+        );
+    }
+
+    public function test_select_searchable_menjaga_tinggi_fokus_tunggal_dan_latar_cari(): void
+    {
+        $sekretariat = User::factory()->withRoles(Role::Sekretariat)->create();
+
+        $this->actingAs($sekretariat)->get(CreateKegiatan::getUrl())->assertOk();
+
+        $komponen = Livewire::test(CreateKegiatan::class)->instance();
+
+        $htmlSelect = Schema::make($komponen)
+            ->statePath('data')
+            ->components([
+                Select::make('kategori')
+                    ->options(['a' => 'Pilihan A', 'b' => 'Pilihan B'])
+                    ->searchable(),
+            ])
+            ->toHtml();
+
+        $this->assertSame(
+            1,
+            $this->xpathDariHtml($htmlSelect)->query(
+                "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-input-wrp ')]//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-select-input ')]",
+            )->length,
+        );
+        $this->assertStringContainsString('.fi-select-input-btn', $htmlSelect);
+
+        $tanpaKomentar = $this->cssTemaTanpaKomentar();
+
+        $this->assertSame(
+            1,
+            preg_match('/(?:^|\})\s*[^{}]*\.fi-select-input-btn\b[^{}]*\{([^}]*)\}/s', $tanpaKomentar, $cocokBtn),
+            'Aturan .fi-select-input-btn harus ada di theme.css.',
+        );
+        $this->assertSame(
+            1,
+            preg_match('/(?<![-\w])min-height\s*:\s*([\d.]+)px\b/', $cocokBtn[1], $cocokTinggi),
+            '.fi-select-input-btn harus menetapkan min-height dalam px.',
+        );
+        $this->assertGreaterThanOrEqual(44.0, (float) $cocokTinggi[1]);
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*\.fi-input-wrp\s+[^{}]*\.fi-select-input-btn[^{}]*:focus-visible\s*\{[^}]*(?<![-\w])outline\s*:\s*(?:none|0)\b/s',
+            $tanpaKomentar,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*[^{}]*\.fi-select-input-search-ctn\b[^{}]*\{[^}]*(?<![-\w])background-color\s*:\s*var\(--dsb-(?:kartu|isian)\)/s',
+            $tanpaKomentar,
+        );
+    }
+
+    public function test_tombol_warning_penuh_memenuhi_kontras_wcag(): void
+    {
+        $pengurus = User::factory()->withRoles(Role::Bendahara)->create();
+
+        $this->actingAs($pengurus)->get('/dashboard')->assertOk();
+
+        $tombolWarning = Blade::render('<x-filament::button color="warning">Perhatian</x-filament::button>');
+        $kelasWarning = $this->kelasTagPertama($tombolWarning, 'button');
+
+        $this->assertContains('fi-btn', $kelasWarning);
+        $this->assertContains('fi-color', $kelasWarning);
+        $this->assertContains('fi-color-warning', $kelasWarning);
+        $this->assertNotContains('fi-outlined', $kelasWarning);
+
+        $tanpaKomentar = $this->cssTemaTanpaKomentar();
+        $token = $this->ekstrakTokenRoot($tanpaKomentar);
+
+        $this->assertSame(
+            1,
+            preg_match(
+                '/(?:^|\})\s*\.fi-btn:not\(\.fi-outlined\)\.fi-color-warning:not\(label\):not\(\[aria-pressed\]\)\s*\{([^}]*)\}/s',
+                $tanpaKomentar,
+                $cocokTombol,
+            ),
+            'Aturan tombol penuh .fi-btn.fi-color-warning harus ada di theme.css.',
+        );
+        $this->assertSame(
+            1,
+            preg_match('/(?<![-\w])background-color\s*:\s*([^;]+);/', $cocokTombol[1], $cocokLatar),
+        );
+        $this->assertSame(
+            1,
+            preg_match('/(?<![-\w])color\s*:\s*([^;]+);/', $cocokTombol[1], $cocokTeks),
+        );
+
+        $this->assertSame(
+            1,
+            preg_match(
+                '/(?:^|\})\s*\.fi-btn:not\(\.fi-outlined\)\.fi-color-warning:not\(label\):not\(\[aria-pressed\]\)\s*>\s*\.fi-icon\s*\{([^}]*)\}/s',
+                $tanpaKomentar,
+                $cocokIkon,
+            ),
+        );
+        $this->assertSame(
+            1,
+            preg_match('/(?<![-\w])color\s*:\s*([^;]+);/', $cocokIkon[1], $cocokWarnaIkon),
+        );
+        $this->assertSame(trim($cocokTeks[1]), trim($cocokWarnaIkon[1]));
+
+        $latar = $this->uraiWarnaLightDark(trim($cocokLatar[1]), $token);
+        $teks = $this->uraiWarnaLightDark(trim($cocokTeks[1]), $token);
+
+        $kontrasTerang = $this->rasioKontras($teks['light'], $latar['light']);
+        $kontrasGelap = $this->rasioKontras($teks['dark'], $latar['dark']);
+
+        $this->assertGreaterThanOrEqual(
+            4.5,
+            $kontrasTerang,
+            sprintf('Kontras tombol warning mode terang (%s di atas %s) = %.2f:1, kurang dari 4.5:1.', $teks['light'], $latar['light'], $kontrasTerang),
+        );
+        $this->assertGreaterThanOrEqual(
+            4.5,
+            $kontrasGelap,
+            sprintf('Kontras tombol warning mode gelap (%s di atas %s) = %.2f:1, kurang dari 4.5:1.', $teks['dark'], $latar['dark'], $kontrasGelap),
+        );
+    }
+
+    private function cssTemaTanpaKomentar(): string
+    {
+        $css = file_get_contents(resource_path('css/filament/panel/theme.css'));
+
+        $this->assertIsString($css);
+
+        return preg_replace('/\/\*.*?\*\//s', '', $css) ?? $css;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function ekstrakTokenRoot(string $css): array
+    {
+        $this->assertSame(1, preg_match('/:root\s*\{([^}]*)\}/s', $css, $cocokRoot));
+
+        preg_match_all('/(--dsb-[a-z0-9-]+)\s*:\s*([^;]+);/i', $cocokRoot[1], $cocokToken, PREG_SET_ORDER);
+
+        $hasil = [];
+
+        foreach ($cocokToken as $pasangan) {
+            $hasil[$pasangan[1]] = trim($pasangan[2]);
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * @param  array<string, string>  $token
+     * @return array{light: string, dark: string}
+     */
+    private function uraiWarnaLightDark(string $nilai, array $token): array
+    {
+        if (preg_match('/^var\((--dsb-[a-z0-9-]+)\)$/i', $nilai, $cocokVar) === 1) {
+            $this->assertArrayHasKey($cocokVar[1], $token);
+            $nilai = $token[$cocokVar[1]];
+        }
+
+        if (preg_match('/^light-dark\(\s*(#[0-9a-f]{6})\s*,\s*(#[0-9a-f]{6})\s*\)$/i', $nilai, $cocokPasang) === 1) {
+            return [
+                'light' => strtolower($cocokPasang[1]),
+                'dark' => strtolower($cocokPasang[2]),
+            ];
+        }
+
+        $this->assertMatchesRegularExpression('/^#[0-9a-f]{6}$/i', $nilai);
+        $hex = strtolower($nilai);
+
+        return [
+            'light' => $hex,
+            'dark' => $hex,
+        ];
+    }
+
+    private function rasioKontras(string $hexA, string $hexB): float
+    {
+        $lumA = $this->luminansiRelatif($hexA);
+        $lumB = $this->luminansiRelatif($hexB);
+        $terang = max($lumA, $lumB);
+        $gelap = min($lumA, $lumB);
+
+        return ($terang + 0.05) / ($gelap + 0.05);
+    }
+
+    private function luminansiRelatif(string $hex): float
+    {
+        $kanan = ltrim($hex, '#');
+        $kanal = [
+            hexdec(substr($kanan, 0, 2)) / 255,
+            hexdec(substr($kanan, 2, 2)) / 255,
+            hexdec(substr($kanan, 4, 2)) / 255,
+        ];
+
+        $linier = array_map(
+            fn (float $nilai): float => $nilai <= 0.04045
+                ? $nilai / 12.92
+                : (($nilai + 0.055) / 1.055) ** 2.4,
+            $kanal,
+        );
+
+        return 0.2126 * $linier[0] + 0.7152 * $linier[1] + 0.0722 * $linier[2];
     }
 
     /**
