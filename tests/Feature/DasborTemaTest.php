@@ -1354,6 +1354,131 @@ class DasborTemaTest extends TestCase
         $this->assertSame('Data berhasil dibuat', __('filament-panels::resources/pages/create-record.notifications.created.title'));
     }
 
+    public function test_semua_warna_tema_di_luar_root_merujuk_token_dsb(): void
+    {
+        $tanpaKomentar = $this->cssTemaTanpaKomentar();
+        $token = $this->ekstrakTokenRoot($tanpaKomentar);
+
+        $this->assertSame(
+            1,
+            preg_match_all('/:root\s*\{[^}]*\}/s', $tanpaKomentar),
+            'theme.css harus memiliki tepat satu blok :root untuk definisi token.',
+        );
+
+        $tanpaRoot = preg_replace('/:root\s*\{[^}]*\}/s', '', $tanpaKomentar, 1);
+        $this->assertIsString($tanpaRoot);
+
+        $warnaDiLuarToken = [];
+        $aturanPerSelector = [];
+
+        if (preg_match_all('/([^{}@;]+)\{([^{}]*)\}/s', $tanpaRoot, $aturan, PREG_SET_ORDER)) {
+            foreach ($aturan as $blok) {
+                $selectorUtuh = trim((string) preg_replace('/\s+/', ' ', $blok[1]));
+                $deklarasiTanpaUrl = (string) preg_replace('/url\([^)]*\)/i', 'url()', $blok[2]);
+
+                if (preg_match_all('/(?:light-dark\s*\(|#[0-9a-f]{3,8}\b|(?<![a-z-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\s*\()/i', $deklarasiTanpaUrl, $warnaMentah)) {
+                    $warnaDiLuarToken[] = $selectorUtuh.' => '.implode(', ', $warnaMentah[0]);
+                }
+
+                if (preg_match_all('/var\(\s*(--dsb-[a-z0-9-]+)\s*(?:,|\))/i', $deklarasiTanpaUrl, $cocokVar)) {
+                    foreach ($cocokVar[1] as $namaToken) {
+                        $this->assertArrayHasKey(
+                            $namaToken,
+                            $token,
+                            "Token {$namaToken} pada {$selectorUtuh} harus terdefinisi di blok :root.",
+                        );
+                    }
+                }
+
+                $daftarSelector = preg_split('/,(?![^()]*\))/', $selectorUtuh) ?: [];
+
+                foreach ($daftarSelector as $selector) {
+                    $selectorBersih = trim($selector);
+                    if ($selectorBersih === '') {
+                        continue;
+                    }
+
+                    if (preg_match_all('/(?<![-\w])([a-z-]+)\s*:\s*([^;]+);?/i', $deklarasiTanpaUrl, $cocokProperti, PREG_SET_ORDER)) {
+                        foreach ($cocokProperti as $entri) {
+                            $aturanPerSelector[$selectorBersih][strtolower(trim($entri[1]))] = trim($entri[2]);
+                        }
+                    }
+                }
+            }
+        }
+
+        $this->assertNotEmpty($aturanPerSelector, 'Aturan CSS di luar :root harus terbaca.');
+        $this->assertSame(
+            [],
+            $warnaDiLuarToken,
+            'Semua warna di luar blok :root pada theme.css harus merujuk token --dsb-* (ditemukan: '.implode('; ', $warnaDiLuarToken).').',
+        );
+
+        $diharapkanSamaDenganAksiTeks = [
+            '.fi-btn:not(.fi-outlined).fi-color-danger:not(label):not([aria-pressed])',
+            '.fi-btn:not(.fi-outlined).fi-color-danger:not(label):not([aria-pressed]) > .fi-icon',
+            '.fi-btn:not(.fi-outlined).fi-color-success:not(label):not([aria-pressed])',
+            '.fi-btn:not(.fi-outlined).fi-color-success:not(label):not([aria-pressed]) > .fi-icon',
+            '.fi-btn:not(.fi-outlined).fi-color-warning:not(label):not([aria-pressed])',
+            '.fi-btn:not(.fi-outlined).fi-color-warning:not(label):not([aria-pressed]) > .fi-icon',
+        ];
+
+        foreach ($diharapkanSamaDenganAksiTeks as $selector) {
+            $this->assertArrayHasKey($selector, $aturanPerSelector, "Selector {$selector} harus ada di theme.css.");
+            $this->assertSame(
+                'var(--dsb-aksi-teks)',
+                $aturanPerSelector[$selector]['color'] ?? null,
+                "{$selector} harus memakai var(--dsb-aksi-teks).",
+            );
+        }
+
+        $nilaiTeruraiDiharapkan = [
+            ['.fi-body ::selection', 'color', '#1a1612'],
+            ['.fi-btn:not(.fi-outlined).fi-color-warning:not(label):not([aria-pressed])', 'background-color', 'light-dark(#82590d, #e0b65c)'],
+            ['.fi-btn:not(.fi-outlined).fi-color-primary:not(label):not([aria-pressed]):not(.fi-disabled):not([disabled]):hover', 'background-color', 'light-dark(#343740, #e4c9a0)'],
+            ['.fi-btn:not(.fi-outlined).fi-color-danger:not(label):not([aria-pressed]):not(.fi-disabled):not([disabled]):hover', 'background-color', 'light-dark(#8f2922, #f5b4ad)'],
+            ['.fi-btn:not(.fi-outlined).fi-color-warning:not(label):not([aria-pressed]):not(.fi-disabled):not([disabled]):hover', 'background-color', 'light-dark(#6f4b09, #e9c577)'],
+            ['.fi-fo-toggle-buttons:not(.fi-btn-group) input:checked:not(:disabled) + label.fi-btn:not(.fi-disabled):hover', 'background-color', 'light-dark(#343740, #e4c9a0)'],
+            ['.fi-fo-toggle-buttons:not(.fi-btn-group) input:checked:not(:disabled) + label.fi-btn:not(.fi-disabled):hover', 'border-color', 'light-dark(#343740, #e4c9a0)'],
+            [".fi-fo-toggle-buttons:not(.fi-btn-group) button.fi-btn[aria-pressed='true']:not(.fi-disabled):not([disabled]):hover", 'background-color', 'light-dark(#343740, #e4c9a0)'],
+            [".fi-fo-toggle-buttons:not(.fi-btn-group) button.fi-btn[aria-pressed='true']:not(.fi-disabled):not([disabled]):hover", 'border-color', 'light-dark(#343740, #e4c9a0)'],
+            ['.dsb-logo', 'background-color', '#fbfaf7'],
+            ['dialog.dsb-lembar::backdrop', 'background-color', 'rgb(10 10 14 / 0.45)'],
+        ];
+
+        foreach ($nilaiTeruraiDiharapkan as [$selector, $properti, $nilaiAsli]) {
+            $this->assertArrayHasKey($selector, $aturanPerSelector, "Selector {$selector} harus ada di theme.css.");
+            $nilaiMentah = $aturanPerSelector[$selector][$properti] ?? null;
+            $this->assertIsString($nilaiMentah, "{$selector} harus menetapkan {$properti}.");
+            $this->assertSame(
+                1,
+                preg_match('/^var\(\s*(--dsb-[a-z0-9-]+)\s*\)$/i', $nilaiMentah, $cocokToken),
+                "{$selector} ({$properti}) harus merujuk token var(--dsb-*), ditemukan: {$nilaiMentah}.",
+            );
+            $this->assertSame(
+                $nilaiAsli,
+                $token[$cocokToken[1]] ?? null,
+                "Nilai warna {$selector} ({$properti}) lewat {$cocokToken[1]} tidak boleh berubah.",
+            );
+        }
+    }
+
+    public function test_kelas_mati_dsb_angka_dan_dsb_rupiah_dihapus_dari_tema(): void
+    {
+        $tanpaKomentar = $this->cssTemaTanpaKomentar();
+
+        $this->assertDoesNotMatchRegularExpression(
+            '/\.dsb-angka\b/',
+            $tanpaKomentar,
+            'Kelas mati .dsb-angka tidak boleh ada lagi di theme.css.',
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            '/\.dsb-rupiah\b/',
+            $tanpaKomentar,
+            'Kelas mati .dsb-rupiah tidak boleh ada lagi di theme.css.',
+        );
+    }
+
     /**
      * @return list<string>
      */
