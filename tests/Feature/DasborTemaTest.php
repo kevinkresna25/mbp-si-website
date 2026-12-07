@@ -1222,6 +1222,94 @@ class DasborTemaTest extends TestCase
         }
     }
 
+    public function test_overscroll_behavior_contain_pada_wadah_gulir_lembar_kelola(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+
+        $html = $this->actingAs($bendahara)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($html);
+
+        $xpath = $this->xpathDariHtml($html);
+        $this->assertSame(
+            1,
+            $xpath->query(
+                "//dialog[contains(concat(' ', normalize-space(@class), ' '), ' dsb-lembar ')]//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-lembar-daftar ')]",
+            )->length,
+            'Lembar Kelola harus memiliki wadah gulir .dsb-lembar-daftar di dalam dialog.dsb-lembar.',
+        );
+
+        $tanpaKomentar = $this->cssTemaTanpaKomentar();
+        $blokDialogDitemukan = 0;
+        $overscrollPadaDialog = [];
+        $blokDaftarDitemukan = 0;
+        $daftarBisaDigulir = false;
+        $overscrollPadaDaftar = [];
+
+        if (preg_match_all('/([^{}@;]+)\{([^{}]*)\}/s', $tanpaKomentar, $aturan, PREG_SET_ORDER)) {
+            foreach ($aturan as $blok) {
+                $daftarSelector = array_map('trim', explode(',', $blok[1]));
+                $menargetDialog = false;
+                $menargetDaftar = false;
+
+                foreach ($daftarSelector as $selector) {
+                    if (preg_match('/(?:^|[\s>+~])(?:dialog)?\.dsb-lembar(?:\[[^\]]*\])?$/', $selector) === 1) {
+                        $menargetDialog = true;
+                    }
+
+                    if (preg_match('/(?:^|[\s>+~])(?:div)?\.dsb-lembar-daftar$/', $selector) === 1) {
+                        $menargetDaftar = true;
+                    }
+                }
+
+                if ($menargetDialog) {
+                    $blokDialogDitemukan++;
+
+                    if (preg_match_all('/(?<![-\w])overscroll-behavior(?:-[xy]|-inline|-block)?\s*:\s*([^;]+)/i', $blok[2], $cocokDialog)) {
+                        foreach ($cocokDialog[1] as $nilai) {
+                            $overscrollPadaDialog[] = trim($nilai);
+                        }
+                    }
+                }
+
+                if ($menargetDaftar) {
+                    $blokDaftarDitemukan++;
+
+                    if (preg_match('/(?<![-\w])overflow(?:-y)?\s*:\s*(?:auto|scroll)\b/i', $blok[2]) === 1) {
+                        $daftarBisaDigulir = true;
+                    }
+
+                    if (preg_match_all('/(?<![-\w])overscroll-behavior\s*:\s*([^;]+)/i', $blok[2], $cocokDaftar)) {
+                        foreach ($cocokDaftar[1] as $nilai) {
+                            $overscrollPadaDaftar[] = strtolower(trim($nilai));
+                        }
+                    }
+                }
+            }
+        }
+
+        $this->assertGreaterThan(0, $blokDialogDitemukan, 'Aturan dialog.dsb-lembar harus ada di theme.css.');
+        $this->assertSame(
+            [],
+            $overscrollPadaDialog,
+            'dialog.dsb-lembar bukan wadah gulir sehingga tidak boleh menyetel overscroll-behavior.',
+        );
+
+        $this->assertGreaterThan(0, $blokDaftarDitemukan, 'Aturan .dsb-lembar-daftar harus ada di theme.css.');
+        $this->assertTrue(
+            $daftarBisaDigulir,
+            '.dsb-lembar-daftar harus menjadi wadah gulir (overflow-y: auto/scroll).',
+        );
+        $this->assertContains(
+            'contain',
+            $overscrollPadaDaftar,
+            'Wadah gulir .dsb-lembar-daftar harus menetapkan overscroll-behavior: contain.',
+        );
+    }
+
     /**
      * @return list<string>
      */
