@@ -113,9 +113,20 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   `~/backups/mbp-*-pre-redesain-1-beranda-20261202-124837.*` (resep di skill `vm-deploy`).
 - **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
   (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik. Kuota AG bisa habis
-  di tengah run ("Individual quota reached", terakhir 2026-12-06): berhenti dan lapor pemilik, lalu jalankan lagi item yang terhenti
+  di tengah run ("Individual quota reached", terakhir 2026-12-07, dua kali dalam satu tahap): berhenti dan lapor pemilik, lalu jalankan lagi item yang terhenti
   sesudah pemilik bilang lanjut.
-- **▶ Berikutnya:** grilling **desain ulang halaman jamaah di Dasbor** (mulai Ringkasan, lalu Sedekah, Riwayat, Akun, Relawan, Transfer Manual; sebaiknya di sesi baru; berkas `<tanggal>-dasbor-jamaah-grilling.md`, spek berikutnya **E26**), alur sama seperti Kontak/Dasbor (contoh berkas: `docs/superpowers/specs/2026-12-07-dasbor-grilling.md`): fakta + 20 referensi Mobbin → ronde → prototipe HTML statis `.impeccable/mocks/decision/<halaman>-vN.html` (gitignored; dicek sendiri dengan `~/.claude/skills/impeccable/scripts/impeccable shot` di 360/430/768/1440, terang dan gelap; lembar kontak ffmpeg) → tabel konfirmasi → baris spek → `autopilot`. Pelajaran: pakai ulang pola yang sudah disetujui; kirim render lewat berkas gambar; bila pemilik bilang "kurang rapi", poles dengan `unslop` + `modern-web-guidance`; sesudah deploy uji Dasbor, **cek tampilan sendiri dengan sesi login** (resep di `vm-deploy`, tahap E25), karena R13–R14 hanya ketahuan dari cek di peramban. Temuan Dasbor tersisa di Hasil `2026-12-07-dasbor-tema-plan.md`. Belum teruji: pratinjau WhatsApp asli (Kabar), pagination Dasbor Relawan, Profil dengan Visi/Misi/Sejarah asli, akun Jamaah di peramban (tema Dasbor). Render ASC sebagai gambar Kampanye di produksi menunggu izin ASC/pengurus (**Butuh pemilik**).
+- **▶ Berikutnya:** grilling **E26 = desain ulang isi halaman jamaah di Dasbor** (Ringkasan, Sedekah, Riwayat, Akun, Relawan, Transfer Manual;
+  berkas baru `docs/superpowers/specs/<tanggal>-dasbor-jamaah-grilling.md`, contoh format `2026-12-07-dasbor-grilling.md`). Ronde 1 sudah diajukan
+  2026-12-07 tetapi **belum dijawab** pemilik: Q1 urutan (saran: tahap ini Ringkasan + Sedekah, lalu Riwayat + Akun, lalu Relawan + Transfer Manual);
+  Q2 gaya (saran: ukuran dan pola halaman publik, akar 18px, bagian di batu dipisah garis tipis, satu pita untuk aksi utama, tanpa kartu pengurus; kerangka
+  menu samping/kop/bilah bawah tetap E25). Mulai dengan fakta halaman sekarang + 20 referensi Mobbin, lalu ajukan ulang Q1–Q2. Alur: ronde → prototipe HTML
+  statis `.impeccable/mocks/decision/<halaman>-vN.html` (gitignored; dicek sendiri dengan `~/.claude/skills/impeccable/scripts/impeccable shot` di
+  360/430/768/1440, terang dan gelap; lembar kontak ffmpeg; kirim render lewat berkas gambar) → tabel konfirmasi → baris spek E26 di
+  `2026-11-30-publik-dasbor-redesain-design.md` → `autopilot`. Pelajaran: pakai ulang pola yang sudah disetujui; bila pemilik bilang "kurang rapi", poles
+  dengan `unslop` + `modern-web-guidance`; sesudah deploy uji Dasbor, **cek tampilan sendiri dengan sesi login** (resep di `vm-deploy`, entri E25), karena
+  R13–R14 E25 hanya ketahuan di peramban. Temuan Dasbor tersisa (isian Nominal Sedekah tanpa garis di mode gelap, ikon lengkung lama, tombol modal Transaksi
+  "Kirim") di Hasil `2026-12-07-dasbor-tema-plan.md`. Belum teruji: pratinjau WhatsApp asli (Kabar), pagination Dasbor Relawan, Profil dengan
+  Visi/Misi/Sejarah asli, akun Jamaah Dasbor di peramban. Render ASC sebagai gambar Kampanye di produksi menunggu izin ASC/pengurus (**Butuh pemilik**).
 - **Pembayaran:** menunggu pemilik (keputusan 2026-11-30 di spek bagian "Penyedia pembayaran" dan "Donasi
   lewat Virtual Account BSI", revisi paling atas berlaku):
   - **QRIS BSI langsung:** pemilik mengurus ke BSI awal Desember 2026 (API SNAP, biaya, nego bila berbayar; juga QRIS kedua untuk
