@@ -816,6 +816,242 @@ input.fi-input::placeholder,
     color: var(--dsb-emas-teks);
 }
 
+/* Tabel Transaksi: huruf tanggal/nominal, nominal dibatalkan, dan susunan dua baris di HP */
+.dsb-tabel-transaksi .fi-ta-cell-tanggal .fi-ta-text-item {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.dsb-tabel-transaksi .fi-ta-cell-nominal .fi-ta-text-item {
+    font-family: var(--dsb-font-judul);
+    font-weight: 800;
+    font-size: 0.95rem;
+    font-variant-numeric: normal;
+    white-space: nowrap;
+}
+
+.fi-ta-text.dsb-batal,
+.fi-ta-text.dsb-batal.fi-ta-text-item,
+.dsb-batal .fi-ta-text-item {
+    color: var(--dsb-redup);
+    text-decoration: line-through;
+}
+
+@media (max-width: 767px) {
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile {
+        display: block;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > thead {
+        display: block;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > thead:not(:has(.fi-ta-table-stacked-header-row)),
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > thead > tr:not(.fi-ta-table-stacked-header-row) {
+        display: none;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > thead > tr.fi-ta-table-stacked-header-row {
+        display: block;
+        width: 100%;
+        border-bottom: 1px solid var(--dsb-garis);
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile .fi-ta-table-stacked-header-cell {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px;
+        background-color: transparent;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile .fi-ta-table-stacked-sorting {
+        display: flex;
+        flex: 1;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody {
+        display: block;
+        white-space: normal;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 12px;
+        align-items: start;
+        padding: 14px 16px;
+        border-top: 0;
+        border-bottom: 1px solid var(--dsb-garis);
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:last-child {
+        border-bottom: 0;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:has(> .fi-ta-cell-status .fi-badge),
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:not(:has(> .fi-ta-cell-status .fi-badge)):has(> .fi-ta-cell > .fi-ta-actions > *):not(:has(> .fi-ta-cell > .fi-ta-actions > a)):not(:has(> .fi-ta-cell > .fi-ta-actions > :nth-child(2))) {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        column-gap: 8px;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell {
+        padding: 0;
+        border: 0;
+        min-width: 0;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:where(:not(.md\:fi-visible, .lg\:fi-visible, .xl\:fi-visible, .\32xl\:fi-visible)) {
+        display: block;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell .fi-ta-text {
+        padding: 0;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-tanggal > .fi-ta-cell-label,
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-jenis > .fi-ta-cell-label,
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-nominal > .fi-ta-cell-label,
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-status > .fi-ta-cell-label {
+        display: none;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:where(:not(.fi-ta-cell-tanggal, .fi-ta-cell-jenis, .fi-ta-cell-nominal, .fi-ta-cell-status, .md\:fi-visible, .lg\:fi-visible, .xl\:fi-visible, .\32xl\:fi-visible):not(:has(> .fi-ta-actions))) {
+        grid-column: 1 / -1;
+        padding-top: 4px;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:where(:not(.fi-ta-cell-tanggal, .fi-ta-cell-jenis, .fi-ta-cell-nominal, .fi-ta-cell-status)) > .fi-ta-cell-label {
+        display: block;
+        padding-top: 0;
+        font-family: var(--dsb-font-judul);
+        font-size: 0.875rem;
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--dsb-redup);
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-tanggal {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        height: 100%;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-tanggal > .fi-ta-cell-content,
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-tanggal .fi-ta-col,
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-tanggal .fi-ta-text-has-descriptions {
+        height: 100%;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-tanggal .fi-ta-text-has-descriptions {
+        display: flex;
+        flex-direction: column-reverse;
+        justify-content: space-between;
+        gap: 4px;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-tanggal .fi-ta-text-description {
+        font-family: var(--dsb-font-isi);
+        font-weight: 700;
+        font-size: 0.92rem;
+        line-height: 1.35;
+        color: var(--dsb-teks);
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-tanggal .fi-ta-text-item {
+        font-size: 0.875rem;
+        line-height: 1.4;
+        color: var(--dsb-redup);
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:not(:has(> .fi-ta-cell-status .fi-badge)):has(> .fi-ta-cell > .fi-ta-actions > *):not(:has(> .fi-ta-cell > .fi-ta-actions > a)):not(:has(> .fi-ta-cell > .fi-ta-actions > :nth-child(2))) > .fi-ta-cell-tanggal .fi-ta-text-item,
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:not(:has(> .fi-ta-cell-status .fi-badge)):has(> .fi-ta-cell > .fi-ta-actions > *):not(:has(> .fi-ta-cell > .fi-ta-actions > a)):not(:has(> .fi-ta-cell > .fi-ta-actions > :nth-child(2))) > .fi-ta-cell-jenis .fi-ta-col {
+        display: flex;
+        align-items: center;
+        min-height: 28px;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-nominal {
+        grid-column: 2 / -1;
+        grid-row: 1;
+        justify-self: end;
+        align-self: start;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-nominal .fi-ta-col {
+        justify-content: flex-end;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-jenis {
+        grid-column: 2;
+        grid-row: 2;
+        justify-self: end;
+        align-self: end;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-jenis .fi-ta-col,
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-status .fi-ta-col {
+        justify-content: flex-end;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-status:not(:has(.fi-badge)) {
+        display: none;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-status:has(.fi-badge) {
+        grid-column: 3;
+        grid-row: 2;
+        justify-self: end;
+        align-self: end;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions:not(:has(*))) {
+        display: none;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions > *) {
+        grid-column: 1 / -1;
+        justify-self: end;
+        padding-top: 4px;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:not(:has(> .fi-ta-cell-status .fi-badge)):has(> .fi-ta-cell > .fi-ta-actions > *):not(:has(> .fi-ta-cell > .fi-ta-actions > a)):not(:has(> .fi-ta-cell > .fi-ta-actions > :nth-child(2))) > .fi-ta-cell:has(> .fi-ta-actions > *) {
+        grid-column: 3;
+        grid-row: 2;
+        justify-self: end;
+        align-self: end;
+        padding-top: 0;
+        margin-block: -8px;
+        margin-inline-end: -8px;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell > .fi-ta-actions {
+        width: auto;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell > .fi-ta-actions .fi-link {
+        min-height: 44px;
+        align-items: center;
+    }
+}
+
+@media (max-width: 359px) {
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:has(> .fi-ta-cell-status .fi-badge) {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell-status:has(.fi-badge) {
+        grid-column: 1 / -1;
+        grid-row: auto;
+        justify-self: end;
+    }
+}
+
 .fi-pagination-overview {
     color: var(--dsb-redup);
     font-size: 0.875rem;

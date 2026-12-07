@@ -69,6 +69,8 @@ class TransaksiTable
         };
 
         return $table
+            ->stackedOnMobile()
+            ->extraAttributes(['class' => 'dsb-tabel-transaksi'], merge: true)
             ->modifyQueryUsing(function (Builder $query) use ($table): Builder {
                 $query->with(['kategori', 'dana', 'rekening', 'pembuat', 'sumbanganRelawan.relawan']);
 
@@ -120,6 +122,7 @@ class TransaksiTable
                     ->label('Nominal')
                     ->formatStateUsing(fn (Transaksi $record): string => ($record->arah === Arah::Masuk ? '+' : "\u{2212}").Rupiah::format($record->nominal))
                     ->color(fn (Transaksi $record): string => $record->arah === Arah::Masuk ? 'success' : 'danger')
+                    ->extraAttributes(fn (Transaksi $record): array => $record->isDibatalkan() ? ['class' => 'dsb-batal'] : [])
                     ->alignEnd(),
                 TextColumn::make('keterangan')
                     ->label('Keterangan')
