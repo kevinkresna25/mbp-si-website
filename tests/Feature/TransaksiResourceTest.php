@@ -1551,6 +1551,148 @@ class TransaksiResourceTest extends TestCase
         );
     }
 
+    public function test_lencana_filter_tabel_transaksi_disembunyikan_saat_nol_dan_tampil_saat_aktif(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+
+        $komponen = Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->assertOk();
+
+        $this->assertSame(0, $komponen->instance()->getTable()->getActiveFiltersCount());
+
+        $domAwal = new DOMDocument;
+        $domAwal->loadHTML('<?xml encoding="utf-8" ?>'.$komponen->html(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpathAwal = new DOMXPath($domAwal);
+
+        $tombolFilterAwal = $xpathAwal->query(
+            "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-filters-dropdown ')]//button[contains(concat(' ', normalize-space(@class), ' '), ' fi-icon-btn ')]",
+        );
+        $this->assertSame(1, $tombolFilterAwal->length, 'Tabel Transaksi harus memuat tombol ikon Saring.');
+        $this->assertSame(
+            'true',
+            $tombolFilterAwal->item(0)?->attributes?->getNamedItem('data-dsb-filter-kosong')?->nodeValue,
+            'Saat tidak ada filter aktif (0), tombol Saring harus ditandai data-dsb-filter-kosong="true" agar lencana 0 disembunyikan.',
+        );
+
+        $komponen->filterTable('tampilkan_dibatalkan');
+        $this->assertSame(1, $komponen->instance()->getTable()->getActiveFiltersCount());
+
+        $domAktif = new DOMDocument;
+        $domAktif->loadHTML('<?xml encoding="utf-8" ?>'.$komponen->html(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpathAktif = new DOMXPath($domAktif);
+
+        $tombolFilterAktif = $xpathAktif->query(
+            "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-filters-dropdown ')]//button[contains(concat(' ', normalize-space(@class), ' '), ' fi-icon-btn ')]",
+        );
+        $this->assertSame(1, $tombolFilterAktif->length);
+        $this->assertNull(
+            $tombolFilterAktif->item(0)?->attributes?->getNamedItem('data-dsb-filter-kosong'),
+            'Saat ada filter aktif (>0), tombol Saring tidak boleh menyembunyikan lencana angka.',
+        );
+
+        $lencanaAktif = $xpathAktif->query(
+            ".//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-icon-btn-badge-ctn ')]//span[contains(concat(' ', normalize-space(@class), ' '), ' fi-badge ')]",
+            $tombolFilterAktif->item(0),
+        );
+        $this->assertSame(1, $lencanaAktif->length);
+        $this->assertSame('1', trim((string) $lencanaAktif->item(0)?->textContent));
+
+        $komponen->resetTableFilters();
+        $this->assertSame(0, $komponen->instance()->getTable()->getActiveFiltersCount());
+
+        $domReset = new DOMDocument;
+        $domReset->loadHTML('<?xml encoding="utf-8" ?>'.$komponen->html(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpathReset = new DOMXPath($domReset);
+
+        $tombolFilterReset = $xpathReset->query(
+            "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-filters-dropdown ')]//button[contains(concat(' ', normalize-space(@class), ' '), ' fi-icon-btn ')]",
+        );
+        $this->assertSame(1, $tombolFilterReset->length);
+        $this->assertSame(
+            'true',
+            $tombolFilterReset->item(0)?->attributes?->getNamedItem('data-dsb-filter-kosong')?->nodeValue,
+            'Sesudah filter direset ke 0, tanda data-dsb-filter-kosong="true" harus kembali terpasang.',
+        );
+
+        $css = file_get_contents(resource_path('css/filament/panel/theme.css'));
+        $this->assertIsString($css);
+        $tanpaKomentar = preg_replace('/\/\*.*?\*\//s', '', $css) ?? $css;
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*\.fi-icon-btn\[data-dsb-filter-kosong=[\'"]true[\'"]\]\s*>\s*\.fi-icon-btn-badge-ctn\s*\{[^}]*(?<![-\w])display\s*:\s*none\b/s',
+            $tanpaKomentar,
+            'theme.css harus menyembunyikan .fi-icon-btn-badge-ctn saat data-dsb-filter-kosong="true".',
+        );
+    }
+
+    public function test_bilah_alat_tabel_transaksi_hp_menyembunyikan_wadah_aksi_kosong_tanpa_ubah_pc(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+
+        $komponen = Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->assertOk();
+
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="utf-8" ?>'.$komponen->html(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($dom);
+
+        $wadahAksiToolbar = $xpath->query(
+            "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-ctn ')]//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-header-toolbar ')]/div[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-actions ')]",
+        );
+        $this->assertSame(1, $wadahAksiToolbar->length, 'Bilah alat kepala tabel Transaksi memiliki wadah .fi-ta-actions.');
+        $this->assertSame(
+            0,
+            $xpath->query('./*', $wadahAksiToolbar->item(0))->length,
+            'Wadah .fi-ta-actions di bilah alat Transaksi kosong sehingga di HP memicu ruang kosong di atas baris Cari/Saring.',
+        );
+        $this->assertSame(
+            1,
+            $xpath->query(
+                "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-ctn ')]//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-header-toolbar ')]/div[.//*[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-search-field ')]]",
+            )->length,
+        );
+
+        $css = file_get_contents(resource_path('css/filament/panel/theme.css'));
+        $this->assertIsString($css);
+        $tanpaKomentar = preg_replace('/\/\*.*?\*\//s', '', $css) ?? $css;
+
+        $jumlahBlokHp = preg_match_all(
+            '/@media\s*\(\s*max-width\s*:\s*767px\s*\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/s',
+            $tanpaKomentar,
+            $blokHp,
+        );
+        $this->assertGreaterThan(0, $jumlahBlokHp);
+
+        $isiMediaHp = implode("\n", $blokHp[1]);
+        $diLuarMediaHp = preg_replace(
+            '/@media\s*\(\s*max-width\s*:\s*767px\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\}/s',
+            '',
+            $tanpaKomentar,
+        ) ?? $tanpaKomentar;
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*\.fi-ta-ctn\s+\.fi-ta-header-toolbar\s*>\s*\.fi-ta-actions:not\(:has\(\*\)\)\s*\{[^}]*(?<![-\w])display\s*:\s*none\b/s',
+            $isiMediaHp,
+            'Di HP (<768px), .fi-ta-actions kosong pada bilah alat kepala tabel harus disembunyikan agar tidak menciptakan ruang kosong.',
+        );
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*\.fi-ta-ctn\s+\.fi-ta-header-toolbar\s*>\s*div:has\(\.fi-ta-search-field\)\s*\{[^}]*(?<![-\w])width\s*:\s*100%\s*;[^}]*(?<![-\w])min-width\s*:\s*0\b/s',
+            $isiMediaHp,
+            'Di HP (<768px), baris Cari/Saring harus mengisi lebar penuh tanpa meluber.',
+        );
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*\.fi-ta-ctn\s+\.fi-ta-header-toolbar\s+\.fi-ta-search-field\s*\{[^}]*(?<![-\w])flex\s*:\s*1(?:\s+1\s+auto)?\s*;[^}]*(?<![-\w])min-width\s*:\s*0\b/s',
+            $isiMediaHp,
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            '/\.fi-ta-header-toolbar\s*>\s*\.fi-ta-actions:not\(:has\(\*\)\)/s',
+            $diLuarMediaHp,
+            'Penghapusan ruang kosong bilah alat kepala tabel hanya boleh berlaku di HP (<768px) tanpa mengubah PC.',
+        );
+    }
+
     private function dana(string $kode): Dana
     {
         return Dana::query()->where('kode', $kode)->firstOrFail();

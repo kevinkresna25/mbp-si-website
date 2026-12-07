@@ -1491,6 +1491,11 @@ class DasborTemaTest extends TestCase
             'lebih dari dua kata' => ['Muhammad Ahmad Fauzi', 'MA'],
             'spasi berlebih dan huruf kecil' => ["  siti\t  nurhaliza  ", 'SN'],
             'huruf non-ascii' => ['éka pratiwi', 'ÉP'],
+            'kata pertama diawali tanda baca' => ['(Contoh) Ahmad Fauzi', 'CA'],
+            'tanda kutip di awal kata' => ['"Budi" Santoso', 'BS'],
+            'token tanda baca saja dilewati' => ['- Ahmad Fauzi', 'AF'],
+            'angka nol tetap dianggap alfanumerik' => ['07 Putra', '0P'],
+            'tanda baca saja' => ['((())) ---', ''],
             'kosong atau spasi saja' => ['   ', ''],
         ];
 
@@ -1664,6 +1669,159 @@ class DasborTemaTest extends TestCase
         $this->assertIsString($isiMenuBawah);
         $this->assertMatchesRegularExpression('/\$itemLabel\s*=\s*\$normalisasiTeks\(\$item->getLabel\(\)\)/', $isiMenuBawah);
         $this->assertMatchesRegularExpression('/\$itemBadge\s*=\s*\$normalisasiTeks\(\$item->getBadge\(\)\)/', $isiMenuBawah);
+    }
+
+    public function test_pencarian_global_tampil_di_atas_menu_samping_pc_dan_tidak_ganda(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+
+        $htmlBendahara = $this->actingAs($bendahara)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($htmlBendahara);
+
+        $xpathBendahara = $this->xpathDariHtml($htmlBendahara);
+
+        $cariSamping = $xpathBendahara->query(
+            "//div[@id='fi-main-sidebar']//nav[contains(concat(' ', normalize-space(@class), ' '), ' fi-sidebar-nav ')]//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-cari-samping ')]",
+        );
+        $this->assertSame(1, $cariSamping->length, 'Pengurus yang punya pencarian global harus memiliki wadah .dsb-cari-samping di dalam .fi-sidebar-nav.');
+
+        $inputSamping = $xpathBendahara->query(
+            ".//*[contains(concat(' ', normalize-space(@class), ' '), ' fi-global-search-ctn ')]//input[@type='search']",
+            $cariSamping->item(0),
+        );
+        $this->assertSame(1, $inputSamping->length, 'Wadah .dsb-cari-samping harus merender komponen GlobalSearch Filament beserta input pencarian.');
+
+        $posisiSebelumGrup = $xpathBendahara->query(
+            "//div[@id='fi-main-sidebar']//nav[contains(concat(' ', normalize-space(@class), ' '), ' fi-sidebar-nav ')]//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-cari-samping ')]/following-sibling::ul[contains(concat(' ', normalize-space(@class), ' '), ' fi-sidebar-nav-groups ')]",
+        );
+        $this->assertSame(1, $posisiSebelumGrup->length, 'Pencarian global sidebar harus ditempatkan di atas daftar kelompok menu samping.');
+
+        $cariKop = $xpathBendahara->query(
+            "//nav[contains(concat(' ', normalize-space(@class), ' '), ' fi-topbar ')]//*[contains(concat(' ', normalize-space(@class), ' '), ' fi-global-search-ctn ')]//input[@type='search']",
+        );
+        $this->assertSame(1, $cariKop->length, 'Pencarian global di kop HP tetap ada untuk pengurus.');
+
+        $jamaah = User::factory()->create();
+
+        $htmlJamaah = $this->actingAs($jamaah)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($htmlJamaah);
+
+        $xpathJamaah = $this->xpathDariHtml($htmlJamaah);
+        $this->assertSame(
+            0,
+            $xpathJamaah->query("//div[@id='fi-main-sidebar']//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-cari-samping ')]")->length,
+            'Jamaah tanpa Resource pencarian global tidak boleh melihat kotak pencarian di menu samping.',
+        );
+        $this->assertSame(
+            0,
+            $xpathJamaah->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' fi-topbar ')]//*[contains(concat(' ', normalize-space(@class), ' '), ' fi-global-search-ctn ')]")->length,
+        );
+
+        $tanpaKomentar = $this->cssTemaTanpaKomentar();
+        $jumlahBlokPc = preg_match_all(
+            '/@media\s*\(\s*min-width\s*:\s*1024px\s*\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/s',
+            $tanpaKomentar,
+            $blokPc,
+        );
+        $this->assertGreaterThan(0, $jumlahBlokPc);
+
+        $isiMediaPc = implode("\n", $blokPc[1]);
+        $diLuarMediaPc = preg_replace(
+            '/@media\s*\(\s*min-width\s*:\s*1024px\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\}/s',
+            '',
+            $tanpaKomentar,
+        ) ?? $tanpaKomentar;
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*(?:[^{}]*,\s*)?\.dsb-cari-samping\s*(?:,[^{}]*)?\{[^}]*(?<![-\w])display\s*:\s*none\b/s',
+            $diLuarMediaPc,
+            'Di bawah 1024px, .dsb-cari-samping harus disembunyikan agar pencarian tidak tampil dua kali.',
+        );
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*(?:[^{}]*,\s*)?\.fi-topbar-ctn\s*(?:,[^{}]*)?\{[^}]*(?<![-\w])display\s*:\s*none\b/s',
+            $isiMediaPc,
+            'Di PC (>=1024px), topbar tetap disembunyikan agar pencarian tidak tampil dua kali.',
+        );
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*(?:[^{}]*,\s*)?\.dsb-cari-samping\s*(?:,[^{}]*)?\{[^}]*(?<![-\w])display\s*:\s*block\b/s',
+            $isiMediaPc,
+            'Di PC (>=1024px), .dsb-cari-samping harus tampil di atas menu samping.',
+        );
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*\.dsb-cari-samping\s+\.fi-global-search-ctn\s*\{[^}]*(?<![-\w])width\s*:\s*100%/s',
+            $isiMediaPc,
+            'Pencarian global di sidebar PC harus selebar menu samping.',
+        );
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*\.dsb-cari-samping\s+\.fi-input-wrp\s*\{[^}]*(?<![-\w])min-height\s*:\s*44px\b[^}]*(?<![-\w])background-color\s*:\s*var\(--dsb-isian\)/s',
+            $isiMediaPc,
+            'Isian pencarian global sidebar PC harus setinggi 44px dan memakai latar --dsb-isian.',
+        );
+    }
+
+    public function test_kop_hp_menyembunyikan_teks_merek_secara_visual_saat_pencarian_global_ada(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+
+        $htmlBendahara = $this->actingAs($bendahara)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($htmlBendahara);
+
+        $xpathBendahara = $this->xpathDariHtml($htmlBendahara);
+        $this->assertSame(
+            1,
+            $xpathBendahara->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' fi-topbar ')]//*[contains(concat(' ', normalize-space(@class), ' '), ' fi-global-search-ctn ')]")->length,
+        );
+        $namaMerek = $xpathBendahara->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' fi-topbar ')]//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-merek-nama ')]");
+        $this->assertSame(1, $namaMerek->length);
+        $this->assertSame('Masjid Bukit Palma', trim((string) $namaMerek->item(0)?->textContent));
+
+        $tanpaKomentar = $this->cssTemaTanpaKomentar();
+        $diLuarMediaPc = preg_replace(
+            '/@media\s*\(\s*min-width\s*:\s*1024px\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\}/s',
+            '',
+            $tanpaKomentar,
+        ) ?? $tanpaKomentar;
+
+        $this->assertSame(
+            1,
+            preg_match(
+                '/(?:^|\})\s*\.fi-topbar:has\(\.fi-global-search-ctn\)\s+\.dsb-merek-nama\s*\{([^}]*)\}/s',
+                $diLuarMediaPc,
+                $cocokNama,
+            ),
+            'Kop HP harus memiliki aturan .fi-topbar:has(.fi-global-search-ctn) .dsb-merek-nama agar hanya berlaku bila kotak Cari ada.',
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            '/(?<![-\w])display\s*:\s*none\b/i',
+            $cocokNama[1],
+            'Teks merek di kop HP harus disembunyikan secara sr-only (bukan display: none) agar tautan logo tetap punya nama aksesibel.',
+        );
+        $this->assertMatchesRegularExpression('/(?<![-\w])position\s*:\s*absolute\b/i', $cocokNama[1]);
+        $this->assertMatchesRegularExpression('/(?<![-\w])width\s*:\s*1px\b/i', $cocokNama[1]);
+        $this->assertMatchesRegularExpression('/(?<![-\w])height\s*:\s*1px\b/i', $cocokNama[1]);
+        $this->assertMatchesRegularExpression('/(?<![-\w])overflow\s*:\s*hidden\b/i', $cocokNama[1]);
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*\.fi-topbar:has\(\.fi-global-search-ctn\)\s+\.fi-topbar-start\s*\{[^}]*(?<![-\w])margin-inline-end\s*:\s*0\b/s',
+            $diLuarMediaPc,
+        );
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*\.fi-topbar:has\(\.fi-global-search-ctn\)\s+\.fi-topbar-end\s*\{[^}]*(?<![-\w])flex\s*:\s*1(?:\s+1\s+auto)?\s*;[^}]*(?<![-\w])min-width\s*:\s*0\b/s',
+            $diLuarMediaPc,
+            'Saat pencarian global ada di kop HP, wadah .fi-topbar-end harus mengisi sisa lebar baris.',
+        );
     }
 
     /**
