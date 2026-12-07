@@ -712,6 +712,128 @@ class DasborTemaTest extends TestCase
         );
     }
 
+    public function test_tautan_info_memakai_warna_emas_teks(): void
+    {
+        $pengurus = User::factory()->withRoles(Role::Bendahara)->create();
+
+        $this->actingAs($pengurus)->get('/dashboard')->assertOk();
+
+        $tautanInfo = Blade::render('<x-filament::link color="info" icon="heroicon-o-arrows-right-left">Ganti relawan</x-filament::link>');
+
+        $kelasTautanInfo = $this->kelasTagPertama($tautanInfo, 'a');
+        $this->assertContains('fi-link', $kelasTautanInfo);
+        $this->assertContains('fi-color', $kelasTautanInfo);
+        $this->assertContains('fi-color-info', $kelasTautanInfo);
+        $this->assertSame(
+            1,
+            $this->xpathDariHtml($tautanInfo)->query(
+                "//a[contains(concat(' ', normalize-space(@class), ' '), ' fi-link ') and contains(concat(' ', normalize-space(@class), ' '), ' fi-color-info ')]/*[contains(concat(' ', normalize-space(@class), ' '), ' fi-icon ')]",
+            )->length,
+        );
+
+        $tanpaKomentar = $this->cssTemaTanpaKomentar();
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*(?:[^{}]*,\s*)?\.fi-link\.fi-color-info\s*(?:,[^{}]*)?\{[^}]*(?<![-\w])color\s*:\s*var\(--dsb-emas-teks\)/s',
+            $tanpaKomentar,
+            'Aturan .fi-link.fi-color-info harus memakai var(--dsb-emas-teks).',
+        );
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*(?:[^{}]*,\s*)?\.fi-link\.fi-color-info\s*>\s*\.fi-icon\s*(?:,[^{}]*)?\{[^}]*(?<![-\w])color\s*:\s*var\(--dsb-emas-teks\)/s',
+            $tanpaKomentar,
+            'Aturan .fi-link.fi-color-info > .fi-icon harus memakai var(--dsb-emas-teks).',
+        );
+    }
+
+    public function test_topbar_end_kosong_disembunyikan_dengan_not_has(): void
+    {
+        $jamaah = User::factory()->create();
+
+        $html = $this->actingAs($jamaah)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($html);
+
+        $xpath = $this->xpathDariHtml($html);
+        $topbarEnd = $xpath->query(
+            "//nav[contains(concat(' ', normalize-space(@class), ' '), ' fi-topbar ')]//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-topbar-end ')]",
+        );
+
+        $this->assertSame(1, $topbarEnd->length);
+        $nodeTopbarEnd = $topbarEnd->item(0);
+        $this->assertNotNull($nodeTopbarEnd);
+        $this->assertSame(
+            0,
+            $xpath->query('.//*', $nodeTopbarEnd)->length,
+            'Untuk jamaah tanpa pencarian global dan tanpa menu akun, .fi-topbar-end tidak punya elemen anak.',
+        );
+        $this->assertGreaterThan(
+            0,
+            $nodeTopbarEnd->childNodes->length,
+            'Vendor topbar menyisakan spasi di dalam .fi-topbar-end sehingga pseudo-class :empty tidak cocok.',
+        );
+        $this->assertSame('', trim((string) $nodeTopbarEnd->textContent));
+
+        $tanpaKomentar = $this->cssTemaTanpaKomentar();
+
+        $this->assertStringNotContainsString('.fi-topbar-end:empty', $tanpaKomentar);
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*(?:[^{}]*,\s*)?\.fi-topbar-end:not\(:has\(\*\)\)\s*(?:,[^{}]*)?\{[^}]*(?<![-\w])display\s*:\s*none\b/s',
+            $tanpaKomentar,
+            '.fi-topbar-end kosong harus disembunyikan memakai :not(:has(*)).',
+        );
+    }
+
+    public function test_topbar_height_dinolkan_pada_layar_pc(): void
+    {
+        $jamaah = User::factory()->create();
+
+        $html = $this->actingAs($jamaah)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($html);
+
+        $xpath = $this->xpathDariHtml($html);
+        $this->assertSame(
+            1,
+            $xpath->query("//body[contains(concat(' ', normalize-space(@class), ' '), ' fi-body ')]")->length,
+        );
+
+        $tanpaKomentar = $this->cssTemaTanpaKomentar();
+
+        $jumlahBlokPc = preg_match_all(
+            '/@media\s*\(\s*min-width\s*:\s*1024px\s*\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/s',
+            $tanpaKomentar,
+            $blokPc,
+        );
+
+        $this->assertGreaterThan(0, $jumlahBlokPc);
+
+        $isiMediaPc = implode("\n", $blokPc[1]);
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*(?:[^{}]*,\s*)?\.fi-body\s*(?:,[^{}]*)?\{[^}]*(?<![-\w])--topbar-height\s*:\s*0px\s*;?/s',
+            $isiMediaPc,
+            'Di @media (min-width: 1024px), .fi-body harus menyetel --topbar-height: 0px.',
+        );
+
+        $diLuarMediaPc = preg_replace(
+            '/@media\s*\(\s*min-width\s*:\s*1024px\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\}/s',
+            '',
+            $tanpaKomentar,
+        ) ?? $tanpaKomentar;
+
+        $this->assertDoesNotMatchRegularExpression(
+            '/(?<![-\w])--topbar-height\s*:\s*0(?:px)?\b/s',
+            $diLuarMediaPc,
+            '--topbar-height: 0px hanya boleh berlaku pada layar PC (>=1024px).',
+        );
+    }
+
     /**
      * @return list<string>
      */
