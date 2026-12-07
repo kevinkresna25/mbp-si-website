@@ -173,6 +173,7 @@ Ringkasan E25 (nilai persis di prototipe):
 ## Log eksekusi
 
 - Task 1: SELESAI | commit e6e46f5 | `sh scripts/vm-test.sh --filter "DasborTema|PanelAccess|Dasbor"` → Tests: 87 passed (858 assertions) | merah dulu: 2 failed (`DasborTemaTest` pada df1193e: HTML belum memuat `Atkinson Hyperlegible Next`, `theme.css` belum memuat `--dsb-batu`); penyesuaian tes lama: `tests/Feature/PanelAccessTest.php:77` ke `Atkinson Hyperlegible Next`; `git grep "Plus Jakarta"` hanya tersisa di `.impeccable/`, dokumen, dan asersi negatif tes; catatan: `scripts/vm-test.sh` tidak menjalankan `npm run build` (node host VM tidak mendukung Vite 8)
+- R1: SELESAI | commit 6a733ff | `sh scripts/vm-test.sh --filter "DasborTema|PanelAccess|Dasbor"` → Tests: 88 passed (880 assertions) | merah dulu: 1 failed (`DasborTemaTest::test_tombol_sekunder_dan_tautan_abu_cocok_dengan_kelas_filament` pada 3dd1fa2: `theme.css` masih memakai `.fi-btn:not(.fi-outlined).fi-color-gray`); selector `gray` tombol sekunder dan tautan diganti ke `:not(.fi-color)` serta warna tautan utama dipindah ke `.fi-link.fi-color-primary`
 
 ## Review
 
