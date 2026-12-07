@@ -1154,6 +1154,74 @@ class DasborTemaTest extends TestCase
         );
     }
 
+    public function test_z_index_bilah_bawah_di_bawah_panel_mengambang_filament(): void
+    {
+        $jamaah = User::factory()->create();
+
+        $html = $this->actingAs($jamaah)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($html);
+
+        $xpath = $this->xpathDariHtml($html);
+        $this->assertSame(
+            1,
+            $xpath->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' dsb-bilah ')]")->length,
+        );
+
+        $tanpaKomentar = $this->cssTemaTanpaKomentar();
+        $nilaiZIndex = [];
+
+        if (preg_match_all('/([^{}@;]+)\{([^{}]*)\}/s', $tanpaKomentar, $aturan, PREG_SET_ORDER)) {
+            foreach ($aturan as $blok) {
+                $daftarSelector = array_map('trim', explode(',', $blok[1]));
+                $menargetBilah = false;
+
+                foreach ($daftarSelector as $selector) {
+                    if (preg_match('/\.dsb-bilah$/', $selector) === 1) {
+                        $menargetBilah = true;
+                        break;
+                    }
+                }
+
+                if (! $menargetBilah) {
+                    continue;
+                }
+
+                if (preg_match_all('/(?<![-\w])z-index\s*:\s*([^;]+)/i', $blok[2], $cocokZ)) {
+                    foreach ($cocokZ[1] as $nilai) {
+                        $nilaiZIndex[] = trim($nilai);
+                    }
+                }
+            }
+        }
+
+        $this->assertNotEmpty($nilaiZIndex, 'Aturan .dsb-bilah harus menetapkan z-index.');
+
+        foreach ($nilaiZIndex as $nilai) {
+            $this->assertMatchesRegularExpression(
+                '/^\d+$/',
+                $nilai,
+                "z-index .dsb-bilah harus berupa angka bulat positif, ditemukan: {$nilai}.",
+            );
+
+            $zIndex = (int) $nilai;
+
+            $this->assertGreaterThan(
+                5,
+                $zIndex,
+                "z-index .dsb-bilah ({$zIndex}) harus di atas elemen dalam halaman (z-1 sampai z-5).",
+            );
+            $this->assertLessThan(
+                20,
+                $zIndex,
+                "z-index .dsb-bilah ({$zIndex}) harus di bawah panel mengambang Filament (z-20).",
+            );
+        }
+    }
+
     /**
      * @return list<string>
      */
