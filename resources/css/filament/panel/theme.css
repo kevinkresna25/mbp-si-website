@@ -983,7 +983,12 @@ input.fi-input::placeholder,
     margin-inline-end: auto;
 }
 
-.fi-topbar-start > a {
+.fi-topbar-start > a,
+.fi-sidebar-header-logo-ctn > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border-radius: 8px;
     text-decoration: none;
 }
 
@@ -1030,10 +1035,6 @@ input.fi-input::placeholder,
 .fi-sidebar-header {
     background-color: transparent;
     box-shadow: none;
-}
-
-.fi-sidebar-header-logo-ctn > a {
-    text-decoration: none;
 }
 
 .fi-sidebar-nav {
@@ -1229,7 +1230,7 @@ input.fi-input::placeholder,
 /* Pengalih tema (kaki menu samping dan halaman Akun) */
 .dsb-tema {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 2px;
     padding: 3px;
     min-height: 38px;
@@ -1238,7 +1239,7 @@ input.fi-input::placeholder,
 }
 
 .dsb-kaki .dsb-tema {
-    margin: 2px 4px 4px;
+    margin: 2px 0 4px;
 }
 
 .dsb-akun-tampilan {
@@ -1265,14 +1266,14 @@ input.fi-input::placeholder,
     align-items: center;
     justify-content: center;
     min-height: 32px;
-    padding: 0 6px;
+    padding: 0 8px;
     border: 1px solid transparent;
     border-radius: 999px;
     background-color: transparent;
     color: var(--dsb-redup);
     font-family: var(--dsb-font-judul);
     font-weight: 700;
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
