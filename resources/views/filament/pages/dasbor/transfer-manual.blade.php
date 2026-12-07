@@ -5,7 +5,7 @@
     $tautanInline = 'rounded-sm font-semibold text-neutral-900 underline decoration-neutral-300 decoration-2 underline-offset-4 hover:decoration-emas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
 @endphp
 
-<x-filament-panels::page>
+<x-filament-panels::page class="dsb-kustom">
     <div class="mx-auto max-w-3xl space-y-10">
         <section aria-labelledby="kanal-heading" class="space-y-5">
             <h2 id="kanal-heading" class="text-xl font-bold text-neutral-900">

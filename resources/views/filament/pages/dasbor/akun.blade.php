@@ -6,7 +6,7 @@
     $statusTampil = $pesanStatus !== '' ? $pesanStatus : (string) session('status', '');
 @endphp
 
-<x-filament-panels::page>
+<x-filament-panels::page class="dsb-kustom">
     <div class="mx-auto max-w-2xl space-y-10">
         @if (! $this->dataDiriLengkap)
             <p class="text-neutral-600">

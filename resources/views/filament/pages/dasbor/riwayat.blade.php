@@ -9,7 +9,7 @@
     $statusTampil = $pesanStatus !== '' ? $pesanStatus : (string) session('status', '');
 @endphp
 
-<x-filament-panels::page>
+<x-filament-panels::page class="dsb-kustom">
     <div class="mx-auto max-w-2xl space-y-10">
         <div id="status-riwayat" tabindex="-1" role="status" aria-live="polite" aria-atomic="true" class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900">
             @if ($statusTampil !== '')

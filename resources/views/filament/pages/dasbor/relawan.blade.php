@@ -26,7 +26,7 @@
     };
 @endphp
 
-<x-filament-panels::page>
+<x-filament-panels::page class="dsb-kustom">
     <div class="mx-auto max-w-3xl space-y-10">
         @if (! $this->relawan->aktif)
             <p class="border-y border-neutral-200 bg-white px-4 py-3 text-neutral-700">

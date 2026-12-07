@@ -37,6 +37,15 @@
     --dsb-merah: light-dark(#a8322a, #f0a097);
     --dsb-merah-hover: light-dark(#8f2922, #f5b4ad);
     --dsb-tirai: rgb(10 10 14 / 0.45);
+    --dsb-putih-kustom: light-dark(#f4f1ea, #1d1f28);
+    --dsb-netral-100: light-dark(#dcd6cc, #1d1f28);
+    --dsb-netral-200: light-dark(#c9c2b6, #30333f);
+    --dsb-netral-300: light-dark(#b5ad9f, #454857);
+    --dsb-netral-400: light-dark(#8f897f, #6c6e7a);
+    --dsb-netral-500: light-dark(#6b675f, #8d8e99);
+    --dsb-netral-700: light-dark(#44423d, #c9c5bd);
+    --dsb-netral-800: light-dark(#2f3036, #ddd8cf);
+    --dsb-netral-950: light-dark(#16171b, #f7f3ec);
     --dsb-samping: 264px;
     --dsb-bilah: 72px;
 
@@ -46,6 +55,36 @@
 
 :root.dark {
     color-scheme: dark;
+}
+
+/* Skala neutral untuk halaman Dasbor kustom (vendor Filament tidak memakai neutral-*; --color-white tetap #fff) */
+@theme {
+    --color-neutral-50: var(--dsb-batu);
+    --color-neutral-100: var(--dsb-netral-100);
+    --color-neutral-200: var(--dsb-netral-200);
+    --color-neutral-300: var(--dsb-netral-300);
+    --color-neutral-400: var(--dsb-netral-400);
+    --color-neutral-500: var(--dsb-netral-500);
+    --color-neutral-600: var(--dsb-redup);
+    --color-neutral-700: var(--dsb-netral-700);
+    --color-neutral-800: var(--dsb-netral-800);
+    --color-neutral-900: var(--dsb-teks);
+    --color-neutral-950: var(--dsb-netral-950);
+}
+
+/* Utilitas putih pada halaman dan widget Dasbor kustom tanpa menimpa .dark:text-white atau komponen Filament */
+.dsb-kustom .bg-white {
+    background-color: var(--dsb-putih-kustom);
+}
+
+.dsb-kustom .text-white {
+    color: var(--dsb-putih-kustom);
+}
+
+@media (hover: hover) {
+    .dsb-kustom .bg-white.hover\:bg-neutral-100:hover {
+        background-color: var(--dsb-netral-100);
+    }
 }
 
 /* Permukaan dasar, huruf, dan fokus */

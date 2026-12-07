@@ -7,7 +7,7 @@
     $lengkung = '<svg aria-hidden="true" viewBox="0 0 16 12" class="mr-2 inline size-[0.8em] align-[-0.05em]" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12V8a6 6 0 0 1 12 0v4"/></svg>';
 @endphp
 
-<x-filament-panels::page>
+<x-filament-panels::page class="dsb-kustom">
     @if ($this->sedekah === null)
         <div class="mx-auto max-w-3xl space-y-10">
             <section aria-labelledby="sedekah-qris-heading" class="space-y-5">

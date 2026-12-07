@@ -1,4 +1,4 @@
-<x-filament-widgets::widget>
+<x-filament-widgets::widget class="dsb-kustom">
     @if ($kode !== null)
         <x-filament::section heading="Relawan">
             <div class="space-y-4">

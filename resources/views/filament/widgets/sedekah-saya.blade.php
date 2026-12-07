@@ -1,4 +1,4 @@
-<x-filament-widgets::widget>
+<x-filament-widgets::widget class="dsb-kustom">
     <x-filament::section heading="Sedekah Saya">
         <div class="space-y-4">
             @if ($kali > 0)
