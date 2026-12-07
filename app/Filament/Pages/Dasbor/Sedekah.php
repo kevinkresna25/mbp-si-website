@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
+use UnitEnum;
 
 /**
  * @property-read bool $qrisSiap
@@ -36,6 +37,8 @@ class Sedekah extends Page
     protected static ?string $title = 'Sedekah';
 
     protected static ?string $navigationLabel = 'Sedekah';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Milik saya';
 
     protected static ?int $navigationSort = 2;
 

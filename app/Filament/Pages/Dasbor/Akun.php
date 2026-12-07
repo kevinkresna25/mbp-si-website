@@ -10,6 +10,7 @@ use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
+use UnitEnum;
 
 /**
  * @property-read Jamaah|null $jamaah
@@ -22,6 +23,8 @@ class Akun extends Page
     protected static ?string $title = 'Akun';
 
     protected static ?string $navigationLabel = 'Akun';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Milik saya';
 
     protected static ?int $navigationSort = 6;
 

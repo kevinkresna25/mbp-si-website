@@ -23,6 +23,7 @@ use Livewire\Attributes\Computed;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 use Throwable;
+use UnitEnum;
 
 /**
  * @property-read RelawanModel $relawan
@@ -45,6 +46,8 @@ class Relawan extends Page
     protected static ?string $title = 'Relawan';
 
     protected static ?string $navigationLabel = 'Relawan';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Milik saya';
 
     protected static ?int $navigationSort = 5;
 

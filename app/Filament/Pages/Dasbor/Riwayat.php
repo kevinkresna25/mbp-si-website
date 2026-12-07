@@ -12,6 +12,7 @@ use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
+use UnitEnum;
 
 /**
  * @property-read Collection<int, SedekahQris> $riwayatSedekahQris
@@ -24,6 +25,8 @@ class Riwayat extends Page
     protected static ?string $title = 'Riwayat';
 
     protected static ?string $navigationLabel = 'Riwayat';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Milik saya';
 
     protected static ?int $navigationSort = 3;
 

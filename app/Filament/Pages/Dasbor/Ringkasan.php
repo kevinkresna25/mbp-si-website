@@ -6,6 +6,7 @@ use App\Filament\Widgets\RelawanSaya;
 use App\Filament\Widgets\SedekahSaya;
 use Filament\Pages\Dashboard;
 use Filament\Widgets\Widget;
+use UnitEnum;
 
 class Ringkasan extends Dashboard
 {
@@ -14,6 +15,8 @@ class Ringkasan extends Dashboard
     protected static ?string $title = 'Ringkasan';
 
     protected static ?string $navigationLabel = 'Ringkasan';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Milik saya';
 
     protected static ?int $navigationSort = 1;
 

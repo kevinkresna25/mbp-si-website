@@ -9,15 +9,17 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class PengurusPanelProvider extends PanelProvider
@@ -31,9 +33,40 @@ class PengurusPanelProvider extends PanelProvider
             ->spa()
             ->spaUrlExceptions(fn (): array => [url('/')])
             ->brandName('Masjid Bukit Palma')
-            ->brandLogo(asset('images/logo-mbp.webp'))
+            ->brandLogo(fn (): HtmlString => new HtmlString(
+                '<span class="dsb-merek">'
+                .'<span class="dsb-logo" aria-hidden="true">'
+                .'<img src="'.e(asset('images/logo-mbp.webp')).'" alt="" width="32" height="32">'
+                .'</span>'
+                .'<span class="dsb-merek-nama">Masjid Bukit Palma</span>'
+                .'</span>',
+            ))
             ->brandLogoHeight('2.5rem')
             ->favicon(asset('favicon.ico'))
+            ->sidebarWidth('264px')
+            ->userMenu(false)
+            ->themeSwitcher(false)
+            ->collapsibleNavigationGroups(false)
+            ->navigationGroups([
+                'Milik saya',
+                'Keuangan',
+                'Donasi',
+                'Konten',
+                'Jamaah',
+                'Relawan',
+            ])
+            ->renderHook(
+                PanelsRenderHook::HEAD_START,
+                fn (): View => view('filament.kerangka.jembatan-tema'),
+            )
+            ->renderHook(
+                PanelsRenderHook::SIDEBAR_FOOTER,
+                fn (): View => view('filament.kerangka.kaki-samping'),
+            )
+            ->renderHook(
+                PanelsRenderHook::TOPBAR_END,
+                fn (): View => view('filament.kerangka.kop-akun'),
+            )
             ->colors([
                 // Palet emas Atap Sujud (400 = #d9b98c emas pasir; 600 = #6e4f2a emas tulisan agar kontras >= 4.5:1 di terang & gelap).
                 'primary' => [
@@ -75,12 +108,6 @@ class PengurusPanelProvider extends PanelProvider
                 Ringkasan::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->navigationItems([
-                NavigationItem::make('Kunjungi Situs')
-                    ->url(fn (): string => route('beranda'))
-                    ->icon('heroicon-o-globe-alt')
-                    ->sort(99),
-            ])
             ->viteTheme('resources/css/filament/panel/theme.css')
             ->middleware([
                 EncryptCookies::class,

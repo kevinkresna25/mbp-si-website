@@ -162,6 +162,14 @@
             </form>
         </section>
 
+        <section aria-labelledby="tampilan-heading" class="dsb-akun-tampilan">
+            <h2 id="tampilan-heading" class="dsb-akun-tampilan-judul">
+                Tampilan
+            </h2>
+
+            <x-dasbor.pengalih-tema class="dsb-tema-akun" />
+        </section>
+
         <div class="flex flex-wrap items-center gap-6 border-t border-neutral-200 pt-6">
             @if (Relawan::canAccess())
                 <a

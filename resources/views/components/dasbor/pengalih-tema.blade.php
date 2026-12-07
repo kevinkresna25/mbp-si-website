@@ -1,0 +1,31 @@
+<div
+    {{ $attributes->class(['dsb-tema']) }}
+    role="group"
+    aria-label="Tampilan"
+    wire:ignore
+>
+    <button
+        type="button"
+        data-dsb-tema="perangkat"
+        aria-pressed="true"
+        onclick="dsbTema('perangkat')"
+    >
+        Perangkat
+    </button>
+    <button
+        type="button"
+        data-dsb-tema="light"
+        aria-pressed="false"
+        onclick="dsbTema('light')"
+    >
+        Terang
+    </button>
+    <button
+        type="button"
+        data-dsb-tema="dark"
+        aria-pressed="false"
+        onclick="dsbTema('dark')"
+    >
+        Gelap
+    </button>
+</div>

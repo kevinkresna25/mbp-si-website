@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Computed;
 use Livewire\WithFileUploads;
+use UnitEnum;
 
 /**
  * @property-read Collection<int, KanalDonasi> $daftarKanal
@@ -30,6 +31,8 @@ class TransferManual extends Page
     protected static ?string $title = 'Transfer Manual';
 
     protected static ?string $navigationLabel = 'Transfer Manual';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Milik saya';
 
     protected static ?int $navigationSort = 4;
 
