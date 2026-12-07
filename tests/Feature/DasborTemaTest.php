@@ -210,7 +210,8 @@ class DasborTemaTest extends TestCase
         $komponen = Livewire::test(CreateKegiatan::class)->instance();
 
         $htmlOpsional = Schema::make($komponen)
-            ->state(['opsi_lepas' => 'a', 'opsi_grup' => 'a'])
+            ->statePath('data')
+            ->rawState(['opsi_lepas' => 'a', 'opsi_grup' => 'a'])
             ->components([
                 ToggleButtons::make('opsi_lepas')
                     ->options(['a' => 'Pilihan A', 'b' => 'Pilihan B'])
