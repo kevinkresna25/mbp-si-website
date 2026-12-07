@@ -584,24 +584,75 @@ input.fi-input::placeholder,
     box-shadow: none;
 }
 
-.fi-fo-toggle-buttons label.fi-btn {
+.fi-fo-toggle-buttons.fi-btn-group label.fi-btn,
+.fi-fo-toggle-buttons.fi-btn-group button.fi-btn[aria-pressed] {
     min-height: 38px;
     padding: 0 20px;
-    border: 0;
+    margin-inline-end: 0;
+    border: 1px solid transparent;
     border-radius: 999px;
     background-color: transparent;
     color: var(--dsb-redup);
     font-weight: 700;
+    box-shadow: none;
 }
 
-.fi-fo-toggle-buttons input:checked + label.fi-btn {
+.fi-fo-toggle-buttons.fi-btn-group input:checked + label.fi-btn,
+.fi-fo-toggle-buttons.fi-btn-group button.fi-btn[aria-pressed='true'] {
     background-color: var(--dsb-kartu);
     color: var(--dsb-teks);
     border: 1px solid var(--dsb-kartu-garis);
     box-shadow: none;
 }
 
-.fi-fo-toggle-buttons input:focus-visible + label.fi-btn {
+.fi-fo-toggle-buttons:not(.fi-btn-group) label.fi-btn,
+.fi-fo-toggle-buttons:not(.fi-btn-group) button.fi-btn[aria-pressed] {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 16px;
+    border: 1.5px solid color-mix(in srgb, var(--dsb-teks) 55%, transparent);
+    border-radius: 999px;
+    background-color: transparent;
+    color: var(--dsb-teks);
+    font-weight: 700;
+    box-shadow: none;
+}
+
+.fi-fo-toggle-buttons:not(.fi-btn-group) input:checked + label.fi-btn,
+.fi-fo-toggle-buttons:not(.fi-btn-group) button.fi-btn[aria-pressed='true'] {
+    background-color: var(--dsb-aksi);
+    color: var(--dsb-aksi-teks);
+    border: 1.5px solid var(--dsb-aksi);
+    box-shadow: none;
+}
+
+.fi-fo-toggle-buttons label.fi-btn > .fi-icon,
+.fi-fo-toggle-buttons button.fi-btn[aria-pressed] > .fi-icon {
+    color: currentColor;
+}
+
+@media (hover: hover) {
+    .fi-fo-toggle-buttons.fi-btn-group input:not(:checked):not(:disabled) + label.fi-btn:not(.fi-disabled):hover,
+    .fi-fo-toggle-buttons.fi-btn-group button.fi-btn[aria-pressed='false']:not(.fi-disabled):not([disabled]):hover {
+        color: var(--dsb-teks);
+    }
+
+    .fi-fo-toggle-buttons:not(.fi-btn-group) input:not(:checked):not(:disabled) + label.fi-btn:not(.fi-disabled):hover,
+    .fi-fo-toggle-buttons:not(.fi-btn-group) button.fi-btn[aria-pressed='false']:not(.fi-disabled):not([disabled]):hover {
+        background-color: color-mix(in srgb, var(--dsb-teks) 10%, transparent);
+        color: var(--dsb-teks);
+    }
+
+    .fi-fo-toggle-buttons:not(.fi-btn-group) input:checked:not(:disabled) + label.fi-btn:not(.fi-disabled):hover,
+    .fi-fo-toggle-buttons:not(.fi-btn-group) button.fi-btn[aria-pressed='true']:not(.fi-disabled):not([disabled]):hover {
+        background-color: light-dark(#343740, #e4c9a0);
+        border-color: light-dark(#343740, #e4c9a0);
+        color: var(--dsb-aksi-teks);
+    }
+}
+
+.fi-fo-toggle-buttons input:focus-visible + label.fi-btn,
+.fi-fo-toggle-buttons button.fi-btn[aria-pressed]:focus-visible {
     outline: 3px solid var(--dsb-emas-teks);
     outline-offset: 2px;
 }
