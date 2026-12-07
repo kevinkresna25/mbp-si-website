@@ -352,6 +352,11 @@ html.fi {
     color: var(--dsb-emas-teks);
 }
 
+.fi-link.fi-color-info,
+.fi-link.fi-color-info > .fi-icon {
+    color: var(--dsb-emas-teks);
+}
+
 .fi-link.fi-color-danger,
 .fi-link.fi-color-danger > .fi-icon {
     color: var(--dsb-merah);
@@ -992,7 +997,7 @@ input.fi-input::placeholder,
     text-decoration: none;
 }
 
-.fi-topbar-end:empty {
+.fi-topbar-end:not(:has(*)) {
     display: none;
 }
 
@@ -1294,6 +1299,10 @@ input.fi-input::placeholder,
 }
 
 @media (min-width: 1024px) {
+    .fi-body {
+        --topbar-height: 0px;
+    }
+
     .fi-topbar-ctn,
     .dsb-kop-akun {
         display: none;
