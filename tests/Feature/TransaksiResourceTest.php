@@ -1424,6 +1424,133 @@ class TransaksiResourceTest extends TestCase
         );
     }
 
+    public function test_sel_aksi_hp_transaksi_tidak_menumpuk_margin_negatif_pada_td(): void
+    {
+        $staf = User::factory()->withRoles(Role::StafKeuangan)->create();
+        $operasional = $this->dana('operasional');
+        $kasTunai = $this->kasTunai();
+        $infaqJumat = $this->kategori('Infaq Kotak Jumat');
+
+        $aktif = app(Keuangan::class)->catat([
+            'tanggal' => '2026-11-24',
+            'kategori_id' => $infaqJumat->id,
+            'dana_id' => $operasional->id,
+            'rekening_id' => $kasTunai->id,
+            'nominal' => 500_000,
+            'keterangan' => 'Infaq aktif tanpa bukti',
+            'bukti' => null,
+        ], $staf);
+
+        $komponen = Livewire::actingAs($staf)
+            ->test(ListTransaksi::class)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$aktif]);
+
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="utf-8" ?>'.$komponen->html(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($dom);
+
+        $selAksi = $xpath->query(
+            "//tbody[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-records ')]/tr[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-row ')]/td[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-cell ')][./*[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-actions ')]]",
+        );
+        $this->assertSame(1, $selAksi->length, 'Baris transaksi aktif tanpa bukti harus memiliki tepat satu sel aksi.');
+
+        $wadahAksi = $xpath->query(
+            "./*[contains(concat(' ', normalize-space(@class), ' '), ' fi-ta-actions ')]",
+            $selAksi->item(0),
+        );
+        $this->assertSame(1, $wadahAksi->length);
+        $this->assertSame(
+            1,
+            $xpath->query('./*', $wadahAksi->item(0))->length,
+            'Baris aktif tanpa bukti hanya memiliki satu anak aksi (ActionGroup).',
+        );
+        $this->assertSame(
+            0,
+            $xpath->query('./a', $wadahAksi->item(0))->length,
+            'Baris tanpa bukti tidak memiliki tautan aksi Bukti.',
+        );
+        $this->assertSame(
+            1,
+            $xpath->query(".//button[contains(concat(' ', normalize-space(@class), ' '), ' fi-icon-btn ')]", $wadahAksi->item(0))->length,
+            'Tombol pemicu ActionGroup adalah .fi-icon-btn yang sudah membawa margin negatif bawaan Filament (-m-2).',
+        );
+
+        $css = file_get_contents(resource_path('css/filament/panel/theme.css'));
+        $this->assertIsString($css);
+        $tanpaKomentar = preg_replace('/\/\*.*?\*\//s', '', $css) ?? $css;
+
+        $jumlahBlokHp = preg_match_all(
+            '/@media\s*\(\s*max-width\s*:\s*767px\s*\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/s',
+            $tanpaKomentar,
+            $blokHp,
+        );
+        $this->assertGreaterThan(0, $jumlahBlokHp, 'Blok @media (max-width: 767px) untuk tabel Transaksi HP harus ada.');
+
+        $isiMediaHp = implode("\n", $blokHp[1]);
+        $jumlahAturanSelAksiTd = 0;
+        $jumlahAturanAksiGrupTunggal = 0;
+        $marginNegatifPadaTd = [];
+        $alignSelfAksiGrupTunggal = [];
+
+        if (preg_match_all('/([^{}@;]+)\{([^{}]*)\}/s', $isiMediaHp, $aturan, PREG_SET_ORDER)) {
+            foreach ($aturan as $blok) {
+                $daftarSelector = array_map('trim', explode(',', $blok[1]));
+                $menargetSelAksiTd = false;
+
+                foreach ($daftarSelector as $selector) {
+                    if (
+                        str_contains($selector, '.dsb-tabel-transaksi')
+                        && preg_match('/>\s*(?:td)?\.fi-ta-cell:has\(\s*>\s*\.fi-ta-actions(?:\s*>\s*\*)?\s*\)$/', $selector) === 1
+                    ) {
+                        $menargetSelAksiTd = true;
+                    }
+                }
+
+                if (! $menargetSelAksiTd) {
+                    continue;
+                }
+
+                $jumlahAturanSelAksiTd++;
+                $deklarasi = $blok[2];
+
+                if (preg_match_all('/(?<![-\w])(margin(?:-(?:top|right|bottom|left|block|block-start|block-end|inline|inline-start|inline-end))?)\s*:\s*([^;]+)/i', $deklarasi, $cocokMargin, PREG_SET_ORDER)) {
+                    foreach ($cocokMargin as $entri) {
+                        if (preg_match('/(?:^|[\s(])-(?:\d|\.\d)/', trim($entri[2])) === 1) {
+                            $marginNegatifPadaTd[] = trim($entri[1]).': '.trim($entri[2]);
+                        }
+                    }
+                }
+
+                $diKolomTiga = preg_match('/(?<![-\w])grid-column\s*:\s*3\s*(?:;|$)/im', $deklarasi) === 1;
+                $diBarisDua = preg_match('/(?<![-\w])grid-row\s*:\s*2\s*(?:;|$)/im', $deklarasi) === 1;
+
+                if ($diKolomTiga && $diBarisDua) {
+                    $jumlahAturanAksiGrupTunggal++;
+
+                    if (preg_match_all('/(?<![-\w])align-self\s*:\s*([^;]+)/i', $deklarasi, $cocokAlign)) {
+                        foreach ($cocokAlign[1] as $nilai) {
+                            $alignSelfAksiGrupTunggal[] = strtolower(trim($nilai));
+                        }
+                    }
+                }
+            }
+        }
+
+        $this->assertGreaterThan(0, $jumlahAturanSelAksiTd, 'Aturan sel aksi td untuk tabel Transaksi HP harus ada di theme.css.');
+        $this->assertSame(
+            [],
+            $marginNegatifPadaTd,
+            'Aturan sel aksi td tabel Transaksi HP tidak boleh menumpuk margin negatif di atas .fi-icon-btn (-m-2).',
+        );
+        $this->assertGreaterThan(0, $jumlahAturanAksiGrupTunggal, 'Aturan sel aksi satu tombol ActionGroup (grid-column: 3; grid-row: 2) harus ada di theme.css.');
+        $this->assertSame(
+            ['center'],
+            $alignSelfAksiGrupTunggal,
+            'Sel aksi satu tombol ActionGroup di baris 2 harus memakai align-self: center agar sejajar tengah dengan tanggal dan lencana.',
+        );
+    }
+
     private function dana(string $kode): Dana
     {
         return Dana::query()->where('kode', $kode)->firstOrFail();
