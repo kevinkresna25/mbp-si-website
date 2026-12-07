@@ -655,6 +655,7 @@ input.fi-input::placeholder,
     border-bottom: 1px solid var(--dsb-garis);
 }
 
+.fi-ta-table > tbody,
 .fi-ta-table > tbody > tr {
     border-color: var(--dsb-garis);
 }
@@ -731,8 +732,8 @@ input.fi-input::placeholder,
 }
 
 .fi-pagination-item-btn {
-    min-width: 36px;
-    min-height: 36px;
+    min-width: 44px;
+    min-height: 44px;
     align-items: center;
     justify-content: center;
     border-radius: 8px;
