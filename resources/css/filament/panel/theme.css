@@ -293,7 +293,7 @@ html.fi {
 }
 
 .fi-btn:not(.fi-outlined).fi-color-warning:not(label):not([aria-pressed]) {
-    background-color: var(--dsb-kuning);
+    background-color: light-dark(#82590d, #e0b65c);
     color: light-dark(#f4f1ea, #1a1612);
     border: 0;
 }
@@ -321,6 +321,10 @@ html.fi {
     .fi-btn.fi-outlined.fi-color-danger:not(.fi-disabled):not([disabled]):hover {
         background-color: color-mix(in srgb, var(--dsb-merah) 12%, transparent);
         color: var(--dsb-merah);
+    }
+
+    .fi-btn:not(.fi-outlined).fi-color-warning:not(label):not([aria-pressed]):not(.fi-disabled):not([disabled]):hover {
+        background-color: light-dark(#6f4b09, #e9c577);
     }
 }
 
@@ -408,7 +412,7 @@ html.fi {
     padding: 0;
 }
 
-.fi-badge:not(.fi-sidebar-item-badge-ctn .fi-badge):not(.fi-btn-badge-ctn .fi-badge):not(.fi-tabs-item .fi-badge):not(:has(.fi-badge-delete-btn))::before {
+.fi-badge:not(.fi-sidebar-item-badge-ctn .fi-badge):not(.fi-btn-badge-ctn .fi-badge):not(.fi-icon-btn-badge-ctn .fi-badge):not(.fi-link-badge-ctn .fi-badge):not(.fi-tabs-item .fi-badge):not(:has(.fi-badge-delete-btn))::before {
     content: '';
     display: inline-block;
     width: 8px;
@@ -448,6 +452,8 @@ html.fi {
 }
 
 .fi-btn-badge-ctn .fi-badge,
+.fi-icon-btn-badge-ctn .fi-badge,
+.fi-link-badge-ctn .fi-badge,
 .fi-sidebar-item-badge-ctn .fi-badge {
     color: var(--dsb-redup);
     font-variant-numeric: tabular-nums;
@@ -484,7 +490,7 @@ html.fi {
     box-shadow: none;
 }
 
-.fi-input-wrp :is(input, select, textarea):focus-visible {
+.fi-input-wrp :is(input, select, textarea, .fi-select-input-btn):focus-visible {
     outline: none;
 }
 
@@ -540,6 +546,22 @@ select.fi-select-input.fi-select-input-has-inline-prefix {
 
 input.fi-input.fi-input-has-inline-suffix {
     padding-inline-end: 0;
+}
+
+.fi-select-input .fi-select-input-btn {
+    font-family: var(--dsb-font-isi);
+    font-size: 1rem;
+    color: var(--dsb-teks);
+    min-height: 44px;
+    align-items: center;
+}
+
+.fi-select-input .fi-select-input-ctn-multiple .fi-select-input-value-ctn {
+    min-height: 44px;
+}
+
+.fi-select-input .fi-select-input-search-ctn {
+    background-color: var(--dsb-isian);
 }
 
 input.fi-input::placeholder,
