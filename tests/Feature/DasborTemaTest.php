@@ -21,16 +21,20 @@ use App\Models\KonfirmasiDonasi;
 use App\Models\Rekening;
 use App\Models\Relawan as RelawanModel;
 use App\Models\User;
+use App\Providers\Filament\PengurusPanelProvider;
 use DOMDocument;
 use DOMXPath;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\ToggleButtons;
+use Filament\Navigation\NavigationItem;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\HtmlString;
 use Livewire\Livewire;
+use ReflectionClass;
 use Tests\TestCase;
 
 class DasborTemaTest extends TestCase
@@ -1477,6 +1481,189 @@ class DasborTemaTest extends TestCase
             $tanpaKomentar,
             'Kelas mati .dsb-rupiah tidak boleh ada lagi di theme.css.',
         );
+    }
+
+    public function test_user_inisial_dipakai_di_kaki_samping_dan_kop_akun(): void
+    {
+        $kasus = [
+            'dua kata' => ['Ahmad Fauzi', 'AF'],
+            'satu kata' => ['Fauzi', 'F'],
+            'lebih dari dua kata' => ['Muhammad Ahmad Fauzi', 'MA'],
+            'spasi berlebih dan huruf kecil' => ["  siti\t  nurhaliza  ", 'SN'],
+            'huruf non-ascii' => ['éka pratiwi', 'ÉP'],
+            'kosong atau spasi saja' => ['   ', ''],
+        ];
+
+        foreach ($kasus as $label => [$nama, $diharapkan]) {
+            $pengguna = User::factory()->tanpaDataDiri()->create([
+                'name' => $nama,
+            ]);
+
+            $this->assertSame($diharapkan, $pengguna->inisial(), "Inisial kasus '{$label}' tidak sesuai.");
+        }
+
+        $penggunaDenganJamaah = User::factory()->create([
+            'name' => 'Akun Google',
+        ]);
+        $penggunaDenganJamaah->jamaah()->update([
+            'nama' => 'Budi Santoso',
+        ]);
+        $penggunaDenganJamaah->refresh();
+
+        $this->assertSame('BS', $penggunaDenganJamaah->inisial());
+
+        $html = $this->actingAs($penggunaDenganJamaah)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($html);
+
+        $xpath = $this->xpathDariHtml($html);
+        $inisialKaki = $xpath->query(
+            "//div[@id='fi-main-sidebar']//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-kaki ')]//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-inisial ')]",
+        );
+        $inisialKop = $xpath->query(
+            "//nav[contains(concat(' ', normalize-space(@class), ' '), ' fi-topbar ')]//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-kop-akun ')]//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-inisial ')]",
+        );
+
+        $this->assertSame(1, $inisialKaki->length);
+        $this->assertSame('BS', trim((string) $inisialKaki->item(0)?->textContent));
+        $this->assertSame(1, $inisialKop->length);
+        $this->assertSame('BS', trim((string) $inisialKop->item(0)?->textContent));
+
+        foreach (['kaki-samping.blade.php', 'kop-akun.blade.php'] as $berkasView) {
+            $isiView = file_get_contents(resource_path("views/filament/kerangka/{$berkasView}"));
+
+            $this->assertIsString($isiView);
+            $this->assertStringContainsString('$user->inisial()', $isiView, "{$berkasView} harus memakai User::inisial().");
+            $this->assertStringNotContainsString('preg_split', $isiView, "{$berkasView} tidak boleh menyalin logika inisial.");
+        }
+    }
+
+    public function test_grup_milik_saya_memakai_konstanta_panel_provider(): void
+    {
+        $konstanta = (new ReflectionClass(PengurusPanelProvider::class))->getReflectionConstant('GRUP_MILIK_SAYA');
+
+        $this->assertNotFalse($konstanta, 'PengurusPanelProvider harus mendefinisikan konstanta GRUP_MILIK_SAYA.');
+        $this->assertTrue($konstanta->isPublic(), 'PengurusPanelProvider::GRUP_MILIK_SAYA harus publik.');
+        $this->assertSame('Milik saya', $konstanta->getValue());
+
+        $halamanDasbor = [
+            Ringkasan::class => app_path('Filament/Pages/Dasbor/Ringkasan.php'),
+            Sedekah::class => app_path('Filament/Pages/Dasbor/Sedekah.php'),
+            Riwayat::class => app_path('Filament/Pages/Dasbor/Riwayat.php'),
+            TransferManual::class => app_path('Filament/Pages/Dasbor/TransferManual.php'),
+            Relawan::class => app_path('Filament/Pages/Dasbor/Relawan.php'),
+            Akun::class => app_path('Filament/Pages/Dasbor/Akun.php'),
+        ];
+
+        foreach ($halamanDasbor as $kelas => $path) {
+            $this->assertSame('Milik saya', $kelas::getNavigationGroup());
+
+            $isi = file_get_contents($path);
+            $this->assertIsString($isi);
+            $this->assertStringContainsString(
+                'PengurusPanelProvider::GRUP_MILIK_SAYA',
+                $isi,
+                "{$kelas} harus merujuk PengurusPanelProvider::GRUP_MILIK_SAYA.",
+            );
+            $this->assertStringNotContainsString(
+                "'Milik saya'",
+                $isi,
+                "{$kelas} tidak boleh menulis literal 'Milik saya'.",
+            );
+        }
+
+        $isiProvider = file_get_contents(app_path('Providers/Filament/PengurusPanelProvider.php'));
+        $this->assertIsString($isiProvider);
+        $this->assertSame(
+            1,
+            substr_count($isiProvider, "'Milik saya'"),
+            "Literal 'Milik saya' di PengurusPanelProvider hanya boleh ada pada definisi konstanta GRUP_MILIK_SAYA.",
+        );
+        $this->assertMatchesRegularExpression(
+            '/->navigationGroups\(\s*\[[^\]]*(?:self|PengurusPanelProvider)::GRUP_MILIK_SAYA/s',
+            $isiProvider,
+        );
+
+        $isiMenuBawah = file_get_contents(resource_path('views/filament/kerangka/menu-bawah.blade.php'));
+        $this->assertIsString($isiMenuBawah);
+        $this->assertStringContainsString('PengurusPanelProvider::GRUP_MILIK_SAYA', $isiMenuBawah);
+        $this->assertStringNotContainsString("'Milik saya'", $isiMenuBawah);
+    }
+
+    public function test_lembar_kelola_menormalisasi_label_dan_badge_butir(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+
+        Filament::getPanel('panel')->navigationItems([
+            NavigationItem::make('Uji HTML')
+                ->group('Keuangan')
+                ->url('/dashboard/uji-normalisasi-html')
+                ->label(new HtmlString('<strong>Audit &amp; Kas</strong><img src="x" onerror="alert(1)">'))
+                ->badge('  5  '),
+            NavigationItem::make('Uji Entitas')
+                ->group('Keuangan')
+                ->url('/dashboard/uji-normalisasi-entitas')
+                ->label(new HtmlString('<em>&lt;b&gt;Aman&lt;/b&gt;</em>'))
+                ->badge('   '),
+        ]);
+
+        $html = $this->actingAs($bendahara)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($html);
+
+        $xpath = $this->xpathDariHtml($html);
+        $lembar = $xpath->query("//dialog[contains(concat(' ', normalize-space(@class), ' '), ' dsb-lembar ')]");
+        $this->assertSame(1, $lembar->length);
+
+        $nodeLembar = $lembar->item(0);
+        $this->assertNotNull($nodeLembar);
+
+        $htmlLembar = (string) $nodeLembar->ownerDocument?->saveHTML($nodeLembar);
+        $this->assertStringNotContainsString('onerror="alert(1)"', $htmlLembar);
+
+        $butirHtml = $xpath->query(".//a[@href='/dashboard/uji-normalisasi-html']", $nodeLembar);
+        $this->assertSame(1, $butirHtml->length);
+
+        $labelHtml = $xpath->query(".//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-lembar-butir-label ')]", $butirHtml->item(0));
+        $this->assertSame(1, $labelHtml->length);
+        $this->assertSame(
+            0,
+            $xpath->query('.//*', $labelHtml->item(0))->length,
+            'Label Htmlable di lembar Kelola tidak boleh merender tag HTML mentah.',
+        );
+        $this->assertSame('Audit & Kas', (string) $labelHtml->item(0)?->textContent);
+
+        $badgeHtml = $xpath->query(".//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-lembar-hitung ')]", $butirHtml->item(0));
+        $this->assertSame(1, $badgeHtml->length);
+        $this->assertSame('5', (string) $badgeHtml->item(0)?->textContent);
+
+        $butirEntitas = $xpath->query(".//a[@href='/dashboard/uji-normalisasi-entitas']", $nodeLembar);
+        $this->assertSame(1, $butirEntitas->length);
+
+        $labelEntitas = $xpath->query(".//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-lembar-butir-label ')]", $butirEntitas->item(0));
+        $this->assertSame(1, $labelEntitas->length);
+        $this->assertSame(
+            0,
+            $xpath->query('.//*', $labelEntitas->item(0))->length,
+            'Entitas HTML di dalam Htmlable harus tetap ter-escape sebagai teks biasa.',
+        );
+        $this->assertSame('<b>Aman</b>', (string) $labelEntitas->item(0)?->textContent);
+        $this->assertSame(
+            0,
+            $xpath->query(".//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-lembar-hitung ')]", $butirEntitas->item(0))->length,
+            'Badge berisi spasi saja tidak boleh dirender.',
+        );
+
+        $isiMenuBawah = file_get_contents(resource_path('views/filament/kerangka/menu-bawah.blade.php'));
+        $this->assertIsString($isiMenuBawah);
+        $this->assertMatchesRegularExpression('/\$itemLabel\s*=\s*\$normalisasiTeks\(\$item->getLabel\(\)\)/', $isiMenuBawah);
+        $this->assertMatchesRegularExpression('/\$itemBadge\s*=\s*\$normalisasiTeks\(\$item->getBadge\(\)\)/', $isiMenuBawah);
     }
 
     /**
