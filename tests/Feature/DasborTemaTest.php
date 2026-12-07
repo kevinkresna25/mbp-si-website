@@ -11,6 +11,7 @@ use App\Filament\Pages\Dasbor\Ringkasan;
 use App\Filament\Pages\Dasbor\Riwayat;
 use App\Filament\Pages\Dasbor\Sedekah;
 use App\Filament\Pages\Dasbor\TransferManual;
+use App\Filament\Resources\Dana\Pages\CreateDana;
 use App\Filament\Resources\Kegiatan\Pages\CreateKegiatan;
 use App\Filament\Resources\KonfirmasiDonasi\KonfirmasiDonasiResource;
 use App\Filament\Resources\Transaksi\TransaksiResource;
@@ -1308,6 +1309,49 @@ class DasborTemaTest extends TestCase
             $overscrollPadaDaftar,
             'Wadah gulir .dsb-lembar-daftar harus menetapkan overscroll-behavior: contain.',
         );
+    }
+
+    public function test_label_tombol_form_buat_rekaman_memakai_bahasa_dasbor(): void
+    {
+        $this->assertSame('id', app()->getLocale());
+
+        $halamanBuat = [
+            [User::factory()->withRoles(Role::Bendahara)->create(), CreateDana::getUrl()],
+            [User::factory()->withRoles(Role::Sekretariat)->create(), CreateKegiatan::getUrl()],
+        ];
+
+        foreach ($halamanBuat as [$pengguna, $url]) {
+            $response = $this->actingAs($pengguna)->get($url);
+
+            $response->assertOk();
+            $response->assertDontSee('Buat &amp; buat lainnya', false);
+            $response->assertDontSee('Buat & buat lainnya', false);
+
+            $html = $response->getContent();
+            $this->assertIsString($html);
+
+            $xpath = $this->xpathDariHtml($html);
+            $tombolAksi = $xpath->query(
+                "//form[@id='form']//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-sc-actions ')]//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-ac ')]//*[self::button or self::a][contains(concat(' ', normalize-space(@class), ' '), ' fi-btn ')]",
+            );
+
+            $labelTombol = [];
+            foreach ($tombolAksi as $tombol) {
+                $labelTombol[] = trim((string) preg_replace('/\s+/', ' ', (string) $tombol->textContent));
+            }
+
+            $this->assertSame(
+                ['Simpan', 'Simpan dan catat lagi', 'Batal'],
+                $labelTombol,
+                "Tombol aksi form pada {$url} harus berlabel Simpan, Simpan dan catat lagi, dan Batal.",
+            );
+        }
+
+        $this->assertSame('Simpan', __('filament-panels::resources/pages/create-record.form.actions.create.label'));
+        $this->assertSame('Simpan dan catat lagi', __('filament-panels::resources/pages/create-record.form.actions.create_another.label'));
+        $this->assertSame('Batal', __('filament-panels::resources/pages/create-record.form.actions.cancel.label'));
+        $this->assertSame('Buat Dana', __('filament-panels::resources/pages/create-record.title', ['label' => 'Dana']));
+        $this->assertSame('Data berhasil dibuat', __('filament-panels::resources/pages/create-record.notifications.created.title'));
     }
 
     /**
