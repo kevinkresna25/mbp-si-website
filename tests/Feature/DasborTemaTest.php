@@ -122,7 +122,7 @@ class DasborTemaTest extends TestCase
      */
     private function kelasTagPertama(string $html, string $tag): array
     {
-        $this->assertSame(1, preg_match("/<{$tag}\\b[^>]*\\bclass=\"([^\"]*)\"/", $html, $cocok));
+        $this->assertSame(1, preg_match("/<{$tag}\\b[^>]*\\sclass=\"([^\"]*)\"/", $html, $cocok));
 
         return preg_split('/\s+/', trim($cocok[1])) ?: [];
     }
