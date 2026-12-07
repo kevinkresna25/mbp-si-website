@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
 class DasborTemaTest extends TestCase
@@ -53,5 +54,76 @@ class DasborTemaTest extends TestCase
 
             $this->assertTrue($diizinkan, "box-shadow selain none atau cincin fokus ditemukan: {$bersih}");
         }
+    }
+
+    public function test_tombol_sekunder_dan_tautan_abu_cocok_dengan_kelas_filament(): void
+    {
+        $pengurus = User::factory()->withRoles(Role::Bendahara)->create();
+
+        $this->actingAs($pengurus)->get('/dashboard')->assertOk();
+
+        $tombolAbu = Blade::render('<x-filament::button color="gray">Batal</x-filament::button>');
+        $tautanAbu = Blade::render('<x-filament::link color="gray">Bukti</x-filament::link>');
+        $tautanUtama = Blade::render('<x-filament::link color="primary">Lihat</x-filament::link>');
+
+        $kelasTombolAbu = $this->kelasTagPertama($tombolAbu, 'button');
+        $this->assertContains('fi-btn', $kelasTombolAbu);
+        $this->assertNotContains('fi-color', $kelasTombolAbu);
+        $this->assertNotContains('fi-color-gray', $kelasTombolAbu);
+
+        $kelasTautanAbu = $this->kelasTagPertama($tautanAbu, 'a');
+        $this->assertContains('fi-link', $kelasTautanAbu);
+        $this->assertNotContains('fi-color', $kelasTautanAbu);
+        $this->assertNotContains('fi-color-gray', $kelasTautanAbu);
+
+        $kelasTautanUtama = $this->kelasTagPertama($tautanUtama, 'a');
+        $this->assertContains('fi-link', $kelasTautanUtama);
+        $this->assertContains('fi-color', $kelasTautanUtama);
+        $this->assertContains('fi-color-primary', $kelasTautanUtama);
+
+        $css = file_get_contents(resource_path('css/filament/panel/theme.css'));
+
+        $this->assertIsString($css);
+
+        $tanpaKomentar = preg_replace('/\/\*.*?\*\//s', '', $css) ?? $css;
+
+        $this->assertStringNotContainsString('.fi-btn:not(.fi-outlined).fi-color-gray', $tanpaKomentar);
+        $this->assertStringNotContainsString('.fi-link.fi-color-gray', $tanpaKomentar);
+
+        $this->assertMatchesRegularExpression(
+            '/\.fi-btn:not\(\.fi-outlined\):not\(\.fi-color\):not\(label\):not\(\[aria-pressed\]\)\s*\{[^}]*background-color\s*:\s*transparent\s*;[^}]*color\s*:\s*var\(--dsb-teks\)\s*;[^}]*border\s*:\s*1\.5px\s+solid\s+color-mix\(in\s+srgb,\s*var\(--dsb-teks\)\s+55%,\s*transparent\)/s',
+            $tanpaKomentar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.fi-btn:not\(\.fi-outlined\):not\(\.fi-color\):not\(label\):not\(\[aria-pressed\]\)\s*>\s*\.fi-icon\s*\{[^}]*color\s*:\s*var\(--dsb-teks\)/s',
+            $tanpaKomentar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.fi-btn:not\(\.fi-outlined\):not\(\.fi-color\):not\(label\):not\(\[aria-pressed\]\):not\(\.fi-disabled\):not\(\[disabled\]\):hover\s*\{[^}]*background-color\s*:\s*color-mix\(in\s+srgb,\s*var\(--dsb-teks\)\s+10%,\s*transparent\)/s',
+            $tanpaKomentar,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/\.fi-link:not\(\.fi-color\)\s*,\s*\.fi-link:not\(\.fi-color\)\s*>\s*\.fi-icon\s*\{[^}]*color\s*:\s*var\(--dsb-teks\)/s',
+            $tanpaKomentar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.fi-link\.fi-color-primary(?:\s*,\s*\.fi-link\.fi-color-primary\s*>\s*\.fi-icon)?\s*\{[^}]*color\s*:\s*var\(--dsb-emas-teks\)/s',
+            $tanpaKomentar,
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            '/(?:^|\})\s*\.fi-link\s*\{[^}]*(?<![-\w])color\s*:/s',
+            $tanpaKomentar,
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function kelasTagPertama(string $html, string $tag): array
+    {
+        $this->assertSame(1, preg_match("/<{$tag}\\b[^>]*\\bclass=\"([^\"]*)\"/", $html, $cocok));
+
+        return preg_split('/\s+/', trim($cocok[1])) ?: [];
     }
 }
