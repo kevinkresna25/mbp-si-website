@@ -919,7 +919,7 @@ input.fi-input::placeholder,
         display: none;
     }
 
-    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:where(:not(.fi-ta-cell-tanggal, .fi-ta-cell-jenis, .fi-ta-cell-nominal, .fi-ta-cell-status, .md\:fi-visible, .lg\:fi-visible, .xl\:fi-visible, .\32xl\:fi-visible):not(:has(> .fi-ta-actions))) {
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:where(:not(.fi-ta-cell-tanggal, .fi-ta-cell-jenis, .fi-ta-cell-nominal, .fi-ta-cell-status, .md\:fi-visible, .lg\:fi-visible, .xl\:fi-visible, .\32xl\:fi-visible)):not(:has(> .fi-ta-actions)) {
         grid-column: 1 / -1;
         padding-top: 4px;
     }
@@ -1008,7 +1008,7 @@ input.fi-input::placeholder,
         align-self: end;
     }
 
-    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions:not(:has(*))) {
+    .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions):not(:has(> .fi-ta-actions > *)) {
         display: none;
     }
 
