@@ -2,15 +2,31 @@
 
 namespace Tests\Feature;
 
+use App\Enums\JenisRekening;
 use App\Enums\Role;
+use App\Enums\StatusKonfirmasi;
 use App\Filament\Pages\Dasbor\Akun;
+use App\Filament\Pages\Dasbor\Relawan;
+use App\Filament\Pages\Dasbor\Ringkasan;
+use App\Filament\Pages\Dasbor\Riwayat;
+use App\Filament\Pages\Dasbor\Sedekah;
+use App\Filament\Pages\Dasbor\TransferManual;
 use App\Filament\Resources\Kegiatan\Pages\CreateKegiatan;
+use App\Filament\Resources\KonfirmasiDonasi\KonfirmasiDonasiResource;
+use App\Filament\Resources\Transaksi\TransaksiResource;
+use App\Models\Dana;
+use App\Models\KanalDonasi;
+use App\Models\KonfirmasiDonasi;
+use App\Models\Rekening;
+use App\Models\Relawan as RelawanModel;
 use App\Models\User;
 use DOMDocument;
 use DOMXPath;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Schema;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Livewire\Livewire;
@@ -831,6 +847,310 @@ class DasborTemaTest extends TestCase
             '/(?<![-\w])--topbar-height\s*:\s*0(?:px)?\b/s',
             $diLuarMediaPc,
             '--topbar-height: 0px hanya boleh berlaku pada layar PC (>=1024px).',
+        );
+    }
+
+    public function test_bilah_bawah_jamaah_memuat_empat_tab_tanpa_kelola_dan_dialog(): void
+    {
+        $jamaah = User::factory()->create();
+
+        $html = $this->actingAs($jamaah)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($html);
+
+        $xpath = $this->xpathDariHtml($html);
+        $bilah = $xpath->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' dsb-bilah ')]");
+
+        $this->assertSame(1, $bilah->length, 'Bilah bawah .dsb-bilah harus tampil untuk jamaah.');
+
+        $nodeBilah = $bilah->item(0);
+        $this->assertNotNull($nodeBilah);
+
+        $tautan = $xpath->query('.//a', $nodeBilah);
+        $diharapkan = [
+            ['Ringkasan', Ringkasan::getUrl()],
+            ['Sedekah', Sedekah::getUrl()],
+            ['Riwayat', Riwayat::getUrl()],
+            ['Akun', Akun::getUrl()],
+        ];
+
+        $this->assertSame(count($diharapkan), $tautan->length, 'Bilah bawah jamaah harus memuat tepat 4 tab.');
+
+        foreach ($diharapkan as $indeks => [$label, $url]) {
+            $node = $tautan->item($indeks);
+            $this->assertNotNull($node);
+            $this->assertSame($label, trim((string) $node->textContent));
+            $this->assertSame($url, $node->attributes?->getNamedItem('href')?->nodeValue);
+        }
+
+        $this->assertSame(0, $xpath->query('.//button', $nodeBilah)->length, 'Jamaah tidak boleh melihat tombol Kelola.');
+        $this->assertStringNotContainsString('Kelola', (string) $nodeBilah->textContent);
+        $this->assertSame(0, $xpath->query('//dialog')->length, 'Jamaah tidak boleh memiliki elemen <dialog>.');
+    }
+
+    public function test_bilah_bawah_dan_lembar_kelola_bendahara_dibangun_dari_navigasi_filament(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+
+        $html = $this->actingAs($bendahara)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($html);
+
+        $panel = Filament::getPanel('panel');
+        Filament::setCurrentPanel($panel);
+        $navigasi = filament()->getNavigation();
+
+        $xpath = $this->xpathDariHtml($html);
+        $bilah = $xpath->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' dsb-bilah ')]");
+        $this->assertSame(1, $bilah->length, 'Bilah bawah .dsb-bilah harus tampil untuk Bendahara.');
+
+        $nodeBilah = $bilah->item(0);
+        $this->assertNotNull($nodeBilah);
+
+        $tombolKelola = $xpath->query(".//button[@type='button' and @aria-haspopup='dialog' and contains(normalize-space(.), 'Kelola')]", $nodeBilah);
+        $this->assertSame(1, $tombolKelola->length, 'Bendahara harus melihat tombol Kelola dengan aria-haspopup="dialog".');
+
+        $lembar = $xpath->query("//dialog[contains(concat(' ', normalize-space(@class), ' '), ' dsb-lembar ')]");
+        $this->assertSame(1, $lembar->length, 'Bendahara harus memiliki <dialog class="dsb-lembar">.');
+
+        $nodeLembar = $lembar->item(0);
+        $this->assertNotNull($nodeLembar);
+
+        $idJudul = $nodeLembar->attributes?->getNamedItem('aria-labelledby')?->nodeValue;
+        $this->assertNotEmpty($idJudul, 'Dialog lembar Kelola harus memiliki aria-labelledby.');
+        $judulLembar = $xpath->query(".//*[@id='{$idJudul}']", $nodeLembar);
+        $this->assertSame(1, $judulLembar->length);
+        $this->assertSame('Kelola', trim((string) $judulLembar->item(0)?->textContent));
+
+        $tombolTutup = $xpath->query(".//button[@type='button' and @aria-label='Tutup']", $nodeLembar);
+        $this->assertSame(1, $tombolTutup->length, 'Lembar Kelola harus memuat tombol tutup ber-aria-label="Tutup".');
+
+        $jumlahGrupKerja = 0;
+        $jumlahButirKerja = 0;
+
+        foreach ($navigasi as $grup) {
+            $labelMentah = $grup->getLabel();
+            $labelGrup = $labelMentah instanceof Htmlable
+                ? trim(html_entity_decode(strip_tags($labelMentah->toHtml()), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+                : (is_string($labelMentah) ? trim($labelMentah) : null);
+
+            if ($labelGrup === 'Milik saya') {
+                continue;
+            }
+
+            $butirGrup = $grup->getItems();
+            if ($butirGrup === []) {
+                continue;
+            }
+
+            $jumlahGrupKerja++;
+
+            if (filled($labelGrup)) {
+                $this->assertStringContainsString(
+                    $labelGrup,
+                    (string) $nodeLembar->textContent,
+                    "Label grup kerja {$labelGrup} harus tampil di lembar Kelola.",
+                );
+            }
+
+            foreach ($butirGrup as $butir) {
+                $url = (string) $butir->getUrl();
+                $labelMentahButir = $butir->getLabel();
+                $labelButir = $labelMentahButir instanceof Htmlable
+                    ? trim(html_entity_decode(strip_tags($labelMentahButir->toHtml()), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+                    : trim((string) $labelMentahButir);
+
+                $tautanButir = $xpath->query(".//a[@href='{$url}']", $nodeLembar);
+                $this->assertSame(
+                    1,
+                    $tautanButir->length,
+                    "Butir navigasi {$labelButir} ({$url}) harus ada di dalam lembar Kelola.",
+                );
+                $this->assertStringContainsString(
+                    $labelButir,
+                    trim((string) $tautanButir->item(0)?->textContent),
+                );
+                $jumlahButirKerja++;
+            }
+        }
+
+        $this->assertGreaterThan(0, $jumlahGrupKerja, 'Bendahara harus memiliki minimal satu grup menu kerja.');
+        $this->assertGreaterThan(0, $jumlahButirKerja, 'Bendahara harus memiliki butir menu kerja di lembar Kelola.');
+
+        $urlRingkasan = Ringkasan::getUrl();
+        $this->assertSame(
+            0,
+            $xpath->query(".//a[@href='{$urlRingkasan}']", $nodeLembar)->length,
+            'Butir Milik saya tidak boleh diduplikasi di dalam lembar Kelola.',
+        );
+    }
+
+    public function test_status_aktif_bilah_bawah_mengikuti_halaman_aktif(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        RelawanModel::create([
+            'nomor' => 1,
+            'user_id' => $bendahara->id,
+            'aktif' => true,
+            'diverifikasi_at' => now(),
+            'diverifikasi_oleh' => $bendahara->id,
+        ]);
+
+        // 1. Di /dashboard: tab Ringkasan ber-aria-current="page", yang lain tidak aktif.
+        $xpathRingkasan = $this->xpathDariHtml(
+            (string) $this->actingAs($bendahara)->get('/dashboard')->assertOk()->getContent(),
+        );
+        $urlRingkasan = Ringkasan::getUrl();
+        $this->assertSame(
+            1,
+            $xpathRingkasan->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' dsb-bilah ')]//a[@href='{$urlRingkasan}' and @aria-current='page']")->length,
+            'Di /dashboard, tab Ringkasan harus ber-aria-current="page".',
+        );
+        $this->assertSame(
+            0,
+            $xpathRingkasan->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' dsb-bilah ')]//a[@href!='{$urlRingkasan}' and @aria-current]")->length,
+        );
+        $this->assertSame(
+            0,
+            $xpathRingkasan->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' dsb-bilah ')]//button[@aria-current or contains(concat(' ', normalize-space(@class), ' '), ' dsb-aktif ')]")->length,
+        );
+
+        // 2. Di halaman daftar Transaksi: tombol Kelola bertanda aktif, butir Transaksi di lembar ber-aria-current="page".
+        $urlTransaksi = TransaksiResource::getUrl('index');
+        $xpathTransaksi = $this->xpathDariHtml(
+            (string) $this->actingAs($bendahara)->get($urlTransaksi)->assertOk()->getContent(),
+        );
+        $this->assertSame(
+            1,
+            $xpathTransaksi->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' dsb-bilah ')]//button[contains(normalize-space(.), 'Kelola') and (@aria-current or contains(concat(' ', normalize-space(@class), ' '), ' dsb-aktif '))]")->length,
+            'Di halaman daftar Transaksi, tombol Kelola harus bertanda aktif.',
+        );
+        $this->assertSame(
+            0,
+            $xpathTransaksi->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' dsb-bilah ')]//a[@aria-current]")->length,
+            'Di halaman kelompok kerja, tidak ada tab Milik saya yang aktif.',
+        );
+        $this->assertSame(
+            1,
+            $xpathTransaksi->query("//dialog[contains(concat(' ', normalize-space(@class), ' '), ' dsb-lembar ')]//a[@href='{$urlTransaksi}' and @aria-current='page']")->length,
+            'Di halaman daftar Transaksi, butir Transaksi di dalam lembar Kelola harus ber-aria-current="page".',
+        );
+
+        // 3. Di halaman Transfer Manual: tab Sedekah aktif.
+        $urlSedekah = Sedekah::getUrl();
+        $xpathTransfer = $this->xpathDariHtml(
+            (string) $this->actingAs($bendahara)->get(TransferManual::getUrl())->assertOk()->getContent(),
+        );
+        $this->assertSame(
+            1,
+            $xpathTransfer->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' dsb-bilah ')]//a[@href='{$urlSedekah}' and @aria-current='page']")->length,
+            'Di halaman Transfer Manual, tab Sedekah harus aktif dengan aria-current="page".',
+        );
+        $this->assertSame(
+            0,
+            $xpathTransfer->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' dsb-bilah ')]//button[@aria-current or contains(concat(' ', normalize-space(@class), ' '), ' dsb-aktif ')]")->length,
+        );
+
+        // 4. Di halaman Relawan (Dasbor): tab Akun aktif.
+        $urlAkun = Akun::getUrl();
+        $xpathRelawan = $this->xpathDariHtml(
+            (string) $this->actingAs($bendahara)->get(Relawan::getUrl())->assertOk()->getContent(),
+        );
+        $this->assertSame(
+            1,
+            $xpathRelawan->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' dsb-bilah ')]//a[@href='{$urlAkun}' and @aria-current='page']")->length,
+            'Di halaman Relawan Dasbor, tab Akun harus aktif dengan aria-current="page".',
+        );
+        $this->assertSame(
+            0,
+            $xpathRelawan->query("//nav[contains(concat(' ', normalize-space(@class), ' '), ' dsb-bilah ')]//button[@aria-current or contains(concat(' ', normalize-space(@class), ' '), ' dsb-aktif ')]")->length,
+        );
+    }
+
+    public function test_badge_konfirmasi_donasi_menunggu_tampil_di_lembar_kelola(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+        $jamaah = User::factory()->create();
+
+        $dana = Dana::query()->firstOrFail();
+        $rekening = Rekening::create([
+            'nama' => 'BSI Masjid',
+            'jenis' => JenisRekening::Bank,
+            'nomor' => '7001234567',
+        ]);
+        $kanal = KanalDonasi::create([
+            'nama' => 'Infaq Pembangunan BSI',
+            'dana_id' => $dana->id,
+            'rekening_id' => $rekening->id,
+            'urutan' => 1,
+            'aktif' => true,
+        ]);
+
+        foreach ([100_000, 250_000] as $nominal) {
+            KonfirmasiDonasi::create([
+                'user_id' => $jamaah->id,
+                'kanal_donasi_id' => $kanal->id,
+                'nominal' => $nominal,
+                'tanggal_transfer' => now()->toDateString(),
+                'bukti' => 'bukti-donasi/contoh.jpg',
+                'status' => StatusKonfirmasi::Menunggu,
+            ]);
+        }
+
+        $html = $this->actingAs($bendahara)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($html);
+
+        $xpath = $this->xpathDariHtml($html);
+        $urlKonfirmasi = KonfirmasiDonasiResource::getUrl('index');
+        $butirKonfirmasi = $xpath->query(
+            "//dialog[contains(concat(' ', normalize-space(@class), ' '), ' dsb-lembar ')]//a[@href='{$urlKonfirmasi}']",
+        );
+
+        $this->assertSame(1, $butirKonfirmasi->length, 'Butir Konfirmasi Donasi harus ada di lembar Kelola.');
+
+        $lencana = $xpath->query(".//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-lembar-hitung ')]", $butirKonfirmasi->item(0));
+        $this->assertSame(1, $lencana->length, 'Badge jumlah antrean Konfirmasi Donasi harus tampil di butir lembar.');
+        $this->assertSame('2', trim((string) $lencana->item(0)?->textContent));
+    }
+
+    public function test_css_bilah_bawah_dan_lembar_kelola_responsif(): void
+    {
+        $tanpaKomentar = $this->cssTemaTanpaKomentar();
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*(?:dialog)?\.dsb-lembar\b[^{}]*\{[^}]*max-height\s*:\s*82vh\b/s',
+            $tanpaKomentar,
+            'Lembar Kelola harus menetapkan max-height: 82vh.',
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/@media\s*\(\s*min-width\s*:\s*420px\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\.dsb-lembar-kisi\s*\{[^}]*grid-template-columns\s*:\s*(?:repeat\(\s*2\s*,|1fr\s+1fr)/s',
+            $tanpaKomentar,
+            'Kisi menu lembar Kelola harus menjadi dua kolom pada layar >=420px.',
+        );
+
+        $jumlahBlokPc = preg_match_all(
+            '/@media\s*\(\s*min-width\s*:\s*1024px\s*\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/s',
+            $tanpaKomentar,
+            $blokPc,
+        );
+        $this->assertGreaterThan(0, $jumlahBlokPc);
+
+        $isiMediaPc = implode("\n", $blokPc[1]);
+        $this->assertMatchesRegularExpression(
+            '/\.dsb-bilah\b[^{}]*\{[^}]*display\s*:\s*none\b/s',
+            $isiMediaPc,
+            'Bilah bawah .dsb-bilah harus disembunyikan pada layar PC (>=1024px).',
         );
     }
 
