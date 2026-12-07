@@ -462,6 +462,14 @@ html.fi {
     font-variant-numeric: tabular-nums;
 }
 
+.fi-icon-btn > .fi-icon-btn-badge-ctn {
+    background-color: var(--dsb-kartu);
+}
+
+.fi-icon-btn[data-dsb-filter-kosong='true'] > .fi-icon-btn-badge-ctn {
+    display: none;
+}
+
 /* Isian, label, dan galat */
 .fi-fo-field-label-content,
 .fi-fieldset > legend {
@@ -835,6 +843,20 @@ input.fi-input::placeholder,
 }
 
 @media (max-width: 767px) {
+    .fi-ta-ctn .fi-ta-header-toolbar > .fi-ta-actions:not(:has(*)) {
+        display: none;
+    }
+
+    .fi-ta-ctn .fi-ta-header-toolbar > div:has(.fi-ta-search-field) {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .fi-ta-ctn .fi-ta-header-toolbar .fi-ta-search-field {
+        flex: 1;
+        min-width: 0;
+    }
+
     .dsb-tabel-transaksi .fi-ta-table-stacked-on-mobile {
         display: block;
     }
@@ -1231,6 +1253,92 @@ input.fi-input::placeholder,
 
 .fi-topbar-end:not(:has(*)) {
     display: none;
+}
+
+.fi-topbar:has(.fi-global-search-ctn) .dsb-merek-nama {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+.fi-topbar:has(.fi-global-search-ctn) .fi-topbar-start {
+    margin-inline-end: 0;
+    flex: none;
+}
+
+.fi-topbar:has(.fi-global-search-ctn) .fi-topbar-start > a {
+    min-width: 44px;
+    justify-content: center;
+}
+
+.fi-topbar:has(.fi-global-search-ctn) .fi-topbar-end {
+    flex: 1;
+    min-width: 0;
+    margin-inline-start: 0;
+}
+
+.fi-topbar:has(.fi-global-search-ctn) .fi-global-search-ctn {
+    flex: 1;
+    min-width: 0;
+}
+
+.fi-topbar:has(.fi-global-search-ctn) .fi-global-search,
+.fi-topbar:has(.fi-global-search-ctn) .fi-global-search-field {
+    width: 100%;
+    min-width: 0;
+}
+
+/* Pencarian global: sidebar PC dan panel hasil Atap Sujud */
+.dsb-cari-samping {
+    display: none;
+}
+
+.fi-global-search-results-ctn {
+    background-color: var(--dsb-kartu);
+    border: 1px solid var(--dsb-garis);
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.fi-global-search-results > *,
+.fi-global-search-result-group-results > * {
+    border-color: var(--dsb-garis);
+}
+
+.fi-global-search-result-group-header {
+    background-color: var(--dsb-batu-2);
+    border-bottom-color: var(--dsb-garis);
+    font-family: var(--dsb-font-judul);
+    font-weight: 700;
+    font-size: 0.8rem;
+    color: var(--dsb-redup);
+}
+
+.fi-global-search-result-heading {
+    font-family: var(--dsb-font-judul);
+    font-weight: 700;
+    color: var(--dsb-teks);
+}
+
+.fi-global-search-result-detail,
+.fi-global-search-no-results-message {
+    color: var(--dsb-redup);
+}
+
+.fi-global-search-result:focus-within {
+    background-color: var(--dsb-batu-2);
+}
+
+@media (hover: hover) {
+    .fi-global-search-result:hover {
+        background-color: var(--dsb-batu-2);
+    }
 }
 
 .dsb-kop-akun {
@@ -1846,5 +1954,31 @@ html:has(dialog.dsb-lembar[open]) {
 
     .fi-sidebar-header .dsb-merek-nama {
         font-size: 1rem;
+    }
+
+    .dsb-cari-samping {
+        display: block;
+        margin-bottom: 16px;
+    }
+
+    .dsb-cari-samping .fi-global-search-ctn {
+        width: 100%;
+        margin: 0;
+    }
+
+    .dsb-cari-samping .fi-global-search,
+    .dsb-cari-samping .fi-global-search-field {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .dsb-cari-samping .fi-input-wrp {
+        min-height: 44px;
+        background-color: var(--dsb-isian);
+    }
+
+    .dsb-cari-samping .fi-global-search-results-ctn {
+        inset-inline: 0;
+        width: 100%;
     }
 }

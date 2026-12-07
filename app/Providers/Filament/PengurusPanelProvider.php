@@ -62,6 +62,10 @@ class PengurusPanelProvider extends PanelProvider
                 fn (): View => view('filament.kerangka.jembatan-tema'),
             )
             ->renderHook(
+                PanelsRenderHook::SIDEBAR_NAV_START,
+                fn (): View => view('filament.kerangka.cari-samping'),
+            )
+            ->renderHook(
                 PanelsRenderHook::SIDEBAR_FOOTER,
                 fn (): View => view('filament.kerangka.kaki-samping'),
             )

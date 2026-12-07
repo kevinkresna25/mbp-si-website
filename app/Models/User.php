@@ -130,8 +130,15 @@ class User extends Authenticatable implements FilamentUser, HasName
         $nama = trim($this->getFilamentName());
 
         return collect(preg_split('/\s+/u', $nama, -1, PREG_SPLIT_NO_EMPTY) ?: [])
+            ->map(function (string $kata): ?string {
+                if (preg_match('/[\p{L}\p{N}]\p{M}*/u', $kata, $cocok) !== 1) {
+                    return null;
+                }
+
+                return Str::upper($cocok[0]);
+            })
+            ->filter(fn (?string $huruf): bool => $huruf !== null)
             ->take(2)
-            ->map(fn (string $kata): string => Str::upper(Str::substr($kata, 0, 1)))
             ->implode('');
     }
 

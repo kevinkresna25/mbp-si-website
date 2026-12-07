@@ -9,7 +9,9 @@ use App\Support\Qris\GerbangQris;
 use App\Support\Qris\QrisStatisMasjid;
 use Carbon\Carbon;
 use Carbon\Translator;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
+use Filament\Tables\Table;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -46,5 +48,16 @@ class AppServiceProvider extends ServiceProvider
         Translator::get('id')->setMessages('id', $hari);
 
         Select::configureUsing(fn (Select $select): Select => $select->placeholder(fn (Select $s): string => 'Pilih '.Str::lower((string) $s->getLabel())));
+
+        Table::configureUsing(function (Table $table): void {
+            $table->filtersTriggerAction(
+                fn (Action $action): Action => $action->extraAttributes(
+                    fn (): array => $table->getActiveFiltersCount() === 0
+                        ? ['data-dsb-filter-kosong' => 'true']
+                        : [],
+                    merge: true,
+                ),
+            );
+        });
     }
 }
