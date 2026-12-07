@@ -1399,7 +1399,6 @@ dialog.dsb-lembar {
     color: var(--dsb-teks);
     box-shadow: none;
     overflow: hidden;
-    overscroll-behavior: contain;
 }
 
 dialog.dsb-lembar[open] {
@@ -1475,6 +1474,7 @@ html:has(dialog.dsb-lembar[open]) {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 4px 16px max(24px, env(safe-area-inset-bottom));
 }
 
