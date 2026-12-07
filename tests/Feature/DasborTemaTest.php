@@ -117,6 +117,61 @@ class DasborTemaTest extends TestCase
         );
     }
 
+    public function test_padding_select_dan_input_inline_menjaga_ruang_filament(): void
+    {
+        $selectPrefix = Blade::render('<x-filament::input.select :inline-prefix="true"><option value="10">10</option></x-filament::input.select>');
+        $inputPrefix = Blade::render('<x-filament::input :inline-prefix="true" />');
+        $inputSuffix = Blade::render('<x-filament::input :inline-suffix="true" />');
+
+        $kelasSelectPrefix = $this->kelasTagPertama($selectPrefix, 'select');
+        $this->assertContains('fi-select-input', $kelasSelectPrefix);
+        $this->assertContains('fi-select-input-has-inline-prefix', $kelasSelectPrefix);
+
+        $kelasInputPrefix = $this->kelasTagPertama($inputPrefix, 'input');
+        $this->assertContains('fi-input', $kelasInputPrefix);
+        $this->assertContains('fi-input-has-inline-prefix', $kelasInputPrefix);
+
+        $kelasInputSuffix = $this->kelasTagPertama($inputSuffix, 'input');
+        $this->assertContains('fi-input', $kelasInputSuffix);
+        $this->assertContains('fi-input-has-inline-suffix', $kelasInputSuffix);
+
+        $css = file_get_contents(resource_path('css/filament/panel/theme.css'));
+
+        $this->assertIsString($css);
+
+        $tanpaKomentar = preg_replace('/\/\*.*?\*\//s', '', $css) ?? $css;
+
+        $this->assertDoesNotMatchRegularExpression(
+            '/(?:^|\})\s*[^{}]*\bselect\.fi-select-input\b[^{}]*\{[^}]*(?<![-\w])padding-inline\s*:/s',
+            $tanpaKomentar,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*[^{}]*\binput\.fi-input\b(?![.:-])[^{}]*\{[^}]*(?<![-\w])padding-inline\s*:\s*12px\b/s',
+            $tanpaKomentar,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*select\.fi-select-input\s*\{[^}]*(?<![-\w])padding-inline-start\s*:\s*12px\s*;[^}]*(?<![-\w])padding-inline-end\s*:\s*2\.25rem\b/s',
+            $tanpaKomentar,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*[^{}]*\binput\.fi-input\.fi-input-has-inline-prefix\b[^{}]*\{[^}]*(?<![-\w])padding-inline-start\s*:\s*0(?:\s*;|(?=\s*\}))/s',
+            $tanpaKomentar,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*[^{}]*\bselect\.fi-select-input\.fi-select-input-has-inline-prefix\b[^{}]*\{[^}]*(?<![-\w])padding-inline-start\s*:\s*0(?:\s*;|(?=\s*\}))/s',
+            $tanpaKomentar,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*[^{}]*\binput\.fi-input\.fi-input-has-inline-suffix\b[^{}]*\{[^}]*(?<![-\w])padding-inline-end\s*:\s*0(?:\s*;|(?=\s*\}))/s',
+            $tanpaKomentar,
+        );
+    }
+
     /**
      * @return list<string>
      */
