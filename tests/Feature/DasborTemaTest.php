@@ -368,7 +368,7 @@ class DasborTemaTest extends TestCase
 
         $this->assertSame(
             1,
-            preg_match('/(?:^|\})\s*[^{}]*\.fi-select-input-btn\b[^{}]*\{([^}]*)\}/s', $tanpaKomentar, $cocokBtn),
+            preg_match('/(?:^|\})\s*[^{}:]*\.fi-select-input-btn\s*\{([^}]*)\}/s', $tanpaKomentar, $cocokBtn),
             'Aturan .fi-select-input-btn harus ada di theme.css.',
         );
         $this->assertSame(
