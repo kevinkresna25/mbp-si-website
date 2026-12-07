@@ -42,11 +42,18 @@ Child baru per peran menjaga konteks tiap percakapan kecil.
    untuk AG".
 3. **Jalankan SD.** Sekali di awal: BASE = `ssh -p 22222 vmtest "git -C ~/test/mbp rev-parse mainchk"`, dan
    `git merge-base --is-ancestor <BASE> HEAD` harus lulus (AG tidak menjalankan pengecekan ini); gagal → kirim
-   `main` dan geser `mainchk` (skill `vm-test`), lalu ulangi. Lalu per item, berurutan. `<item>` = `Task N` untuk
-   task, `R<n>` untuk butir Review; `<slug>` = bagian nama berkas rencana antara tanggal dan `-plan`.
+   `main` dan geser `mainchk` (skill `vm-test`), lalu ulangi.
+
+   **Akun AG** (pemilik memasang beberapa akun; jumlahnya bisa bertambah): daftar akun = provider di
+   `orchestrator_capabilities` dengan `driverKind: "antigravity"` tanpa constraint "disabled", urut
+   `antigravity`, `antigravity_2`, `antigravity_3`, ... Daftar dibaca ulang tiap kali langkah 3 dimulai. Akun
+   aktif mulai dari yang pertama dan dipakai untuk semua peran sampai ia gagal (langkah 5, "kuota atau galat").
+
+   Lalu per item, berurutan. `<item>` = `Task N` untuk task, `R<n>` untuk butir Review; `<slug>` = bagian nama
+   berkas rencana antara tanggal dan `-plan`.
    a. Catat `git rev-parse HEAD` sebagai HEAD awal item.
    b. **Implementer:** `delegate_task` dengan
-      - `target`: `{providerInstanceId: "antigravity", model: "gemini-4-neon", options: {thought_level: "xhigh"}}`
+      - `target`: `{providerInstanceId: "<akun aktif>", model: "gemini-4-neon", options: {thought_level: "xhigh"}}`
         (model keputusan pemilik 2026-12-02);
       - `role: "implementation"`, `title: "<slug> <item> impl"`, tanpa `isolation`, `runtimeMode`, atau
         `interactionMode` (child bekerja di checkout ini);
@@ -54,7 +61,8 @@ Child baru per peran menjaga konteks tiap percakapan kecil.
         (butir Review: `... Selesaikan butir Review R<n>.`).
    c. **Tunggu** (langkah 4), lalu `task_status({taskId})` dengan `taskId` dari hasil `delegate_task`. Baca hasilnya
       dengan langkah 5; lanjut ke d hanya bila implementer `done` dan commit-nya cocok.
-   d. **Kirim branch untuk reviewer:** `git bundle create -q .git/ag.bundle <BASE>..<branch>` lalu
+   d. **Kirim branch untuk reviewer** (`<branch>` = header **Branch** rencana):
+      `git bundle create -q .git/ag.bundle <BASE>..<branch>` lalu
       `scp -q -P 22222 .git/ag.bundle vmtest:/tmp/ag.bundle`.
    e. **Reviewer:** `delegate_task` dengan `target` sama, `role: "review"`, `title: "<slug> <item> review"`,
       `task`: `Baca dan ikuti .agents/skills/ag-execute/SKILL.md. Rencana: docs/implementation/<berkas>.md. Review <item>. Commit item ini: <HEAD awal>..<HEAD sekarang>. Pesan terakhirmu hanya JSON sesuai .agents/skills/ag-execute/review-schema.json.`
@@ -76,13 +84,21 @@ Child baru per peran menjaga konteks tiap percakapan kecil.
      langsung langkah 3 dengan item `R<n>` itu sebelum task berikutnya (langkah 6 tetap sekali di akhir);
    - review `blocked` → reviewer tidak bisa menentukan diff (baris log atau commit task hilang); baca alasannya
      di `findings`, perbaiki rencana atau log, jalankan lagi;
-   - kuota habis ("Individual quota reached") → berhenti dan lapor pemilik di pesan akhir giliran: item yang
-     terhenti dan HEAD awalnya, item yang tersisa, commit yang sudah masuk, dan sisa perubahan tak ter-commit
-     (nama berkas). Rencana tidak diubah. Sesudah pemilik bilang lanjut: buang sisa itu (`git restore -- <berkas>`,
-     berkas baru dengan `git clean -f -- <berkas>`) sampai `git status -sb` bersih, lalu jalankan lagi item itu.
-     Instansi `antigravity_2`/`antigravity_3` dipakai hanya atas perintah pemilik;
-   - galat server (503) dan HEAD serta working tree tidak berubah → jalankan item itu sekali lagi; gagal lagi →
-     lapor pemilik;
+   - **kuota atau galat**: child berakhir dengan galat provider tanpa laporan JSON (mis. "Individual quota
+     reached", 503, gagal login) → ganti akun tanpa bertanya.
+     1. Buang sisa tak ter-commit child itu menurut `git status --short`: `??` → `git clean -f -- <berkas>`;
+        `M`/`D` di kolom mana pun → `git restore --staged --worktree -- <berkas>`. Ulangi sampai
+        `git status -sb` bersih. Commit yang sudah masuk dibiarkan.
+     2. Galat kuota menandai akun itu **habis** sampai langkah 3 dimulai ulang; akun habis dilewati.
+     3. Akun aktif = akun berikutnya yang belum habis di daftar (sesudah yang terakhir kembali ke yang pertama).
+        Tiap akun boleh gagal paling banyak sekali per item dan peran; percobaan yang berhasil tidak dihitung.
+     4. Jalankan lagi peran yang gagal untuk item itu. Bila implementer yang gagal sudah meninggalkan commit,
+        tambahkan di akhir `task`: `Lanjutan: commit <HEAD awal>..<HEAD sekarang> dibuat percakapan sebelumnya yang terhenti.`
+        (keduanya hash);
+   - tidak ada akun tersisa untuk item dan peran itu → berhenti total (langkah 6–8 tidak dijalankan) dan lapor
+     pemilik di pesan akhir giliran: item dan peran yang terhenti, HEAD awalnya, item yang tersisa, commit yang
+     sudah masuk, galat per akun. Tanpa coba ulang terjadwal (keputusan pemilik 2026-12-08). Sesudah pemilik
+     bilang lanjut, langkah 3 dimulai ulang dari akun pertama;
    - child tidak kunjung selesai (lebih dari 45 menit tanpa notifikasi; pola macet agy: menunggu perintah yang
      sudah selesai) → berhenti dan tanya pemilik; `task_cancel` atas izinnya.
 6. **Periksa**, semua butir, dengan bukti sendiri:

@@ -14,7 +14,9 @@ tugas Claude dan pemilik.
 ## Langkah
 
 1. **Baca rencana dari atas ke bawah**, termasuk "Konteks untuk AG", Log eksekusi, dan Review. Task yang
-   sudah tercatat SELESAI di log dilewati.
+   sudah tercatat SELESAI di log dilewati. Bila permintaan berisi `Lanjutan: commit <awal>..<akhir>`, percakapan
+   sebelumnya terhenti di tengah task: baca `git log` dan `git diff` rentang itu, jangan tulis ulang yang sudah
+   ter-commit, lanjutkan dari langkah 3 pertama yang belum terbukti, dan sebut commit lama itu di baris log.
 2. **Pastikan branch.** `git branch --show-current` harus sama dengan **Branch** di header rencana. Beda →
    `git switch <branch>`. Branch tidak ada, atau `git status` menunjukkan perubahan yang bukan milikmu →
    BLOCKED.

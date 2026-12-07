@@ -115,8 +115,8 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 - **AG:** sejak 2026-12-08 dipanggil lewat `delegate_task` T3 Code (uji baca-saja lulus: `AGENTS.md` dan `ag-execute` termuat,
   model `gemini-4-neon` + `thought_level: xhigh`); tahap pertama lewat T3 belum dijalankan. Dulu lewat CLI agy 1.5.18, yang kadang tidak mengenali perintah shell
   yang sudah selesai (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik. Kuota AG bisa habis
-  di tengah run ("Individual quota reached", terakhir 2026-12-07, dua kali dalam satu tahap): berhenti dan lapor pemilik, lalu jalankan lagi item yang terhenti
-  sesudah pemilik bilang lanjut.
+  di tengah run ("Individual quota reached", terakhir 2026-12-07); sejak 2026-12-08 ada beberapa akun AG di T3 (3, bisa bertambah): kuota habis atau
+  galat → pindah ke akun berikutnya; semua akun habis → berhenti dan lapor pemilik (`ag-delegate` langkah 5).
 - **▶ Berikutnya:** grilling **E26 = desain ulang isi halaman jamaah di Dasbor** (Ringkasan, Sedekah, Riwayat, Akun, Relawan, Transfer Manual;
   berkas baru `docs/superpowers/specs/<tanggal>-dasbor-jamaah-grilling.md`, contoh format `2026-12-07-dasbor-grilling.md`). Ronde 1 sudah diajukan
   2026-12-07 tetapi **belum dijawab** pemilik: Q1 urutan (saran: tahap ini Ringkasan + Sedekah, lalu Riwayat + Akun, lalu Relawan + Transfer Manual);
