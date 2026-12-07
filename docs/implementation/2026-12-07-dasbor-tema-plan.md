@@ -1,0 +1,175 @@
+# Tema Dasbor Atap Sujud (E25): huruf, batu, menu samping, bilah bawah HP, komponen — rencana
+
+- **Branch:** `dasbor-tema` (dibuat Claude dari `main` `7b60e09`)
+- **Status:** siap dikerjakan AG
+- **Keputusan sumber:** spek `docs/superpowers/specs/2026-11-30-publik-dasbor-redesain-design.md` baris **E25** (no. 1–14; sumber kebenaran) dan A7, A13; riwayat
+  `docs/superpowers/specs/2026-12-07-dasbor-grilling.md`. Prototipe yang disetujui: `.impeccable/mocks/decision/dasbor-v1.html` (berkas lokal, gitignored, ada di
+  working tree; baca dengan `Get-Content`: blok `<style>` untuk nilai, fungsi JS untuk susunan; data di dalamnya contoh). Nama kelas prototipe hanya sementara.
+
+## Konteks untuk AG
+
+Dasbor = satu panel Filament 5 (`app/Providers/Filament/PengurusPanelProvider.php`, path `/dashboard`, `spa()`), dipakai semua akun; menu mengikuti Peran. Tema
+sekarang: huruf Plus Jakarta Sans (arah lama, dilarang), palet `primary` emas dan `gray` batu di provider, `resources/css/filament/panel/theme.css` hanya `@import`
+tema Filament + `@source`. E25 memasang **tema bersama** (bukan mendesain ulang isi halaman jamaah). Logika, kebijakan akses, dan isi halaman tidak berubah, kecuali
+yang disebut di task.
+
+Ringkasan E25 (nilai persis di prototipe):
+
+- **Huruf:** Schibsted Grotesk (judul halaman/bagian, angka, menu, tombol, judul kolom, lencana) + Atkinson Hyperlegible Next (isi, label isian, sel tabel). Akar
+  16px bawaan Filament; teks terkecil 14px (0.875rem). Rupiah **tanpa** `tabular-nums`; tanggal dengan.
+- **Permukaan:** latar batu tetap `light-dark(#ece8e1, #14151c)` (tidak ikut langit; tanpa `--lantai`). Kartu (section, widget, wadah tabel, form) `light-dark(#f6f4f0,
+  #1c1e26)`, garis `light-dark(rgb(16 33 58 / .1), #2c2f3a)` 1px, sudut 12px, **tanpa bayangan**. Garis antarbaris `light-dark(#d3ccc1, #2c2f3a)`. Batu tua (hover,
+  aktif) `light-dark(#dcd6cc, #22242e)`. Teks `light-dark(#23252b, #ece6dc)`, redup `light-dark(#5a5650, #a8a8b4)`, emas tulisan `light-dark(#6e4f2a, #d9b98c)`.
+- **Tombol:** utama pil (999px), tinggi 44px, grafit `#23252b` teks `#f4f1ea` (terang) / emas `#d9b98c` teks `#1a1612` (gelap), Schibsted 800. Sekunder: pil bergaris
+  1.5px warna teks 55%, tanpa isian. Tautan teks tanpa bingkai. Hapus/berbahaya: merah redam `light-dark(#a8322a, #f0a097)`.
+- **Status/lencana:** titik 8px + teks tebal berwarna, **tanpa latar pil**: hijau `light-dark(#3f7a4f, #8cc79c)`, kuning `light-dark(#9a6b12, #e0b65c)`, merah
+  `light-dark(#a8322a, #f0a097)`, abu = redup.
+- **Isian:** latar `light-dark(#fbfaf7, #16171e)`, garis 1px `light-dark(#857f75, #6b6e7c)` (≥3:1), radius 10px, tinggi ≥44px, fokus garis + cincin `emas-teks`;
+  galat garis merah 2px + pesan merah tebal berikon. Label tebal 0.92rem.
+- **PC (≥1024px, `lg`):** menu samping 264px, latar batu, garis kanan. Kepala: logo dalam lingkaran terang + "Masjid Bukit Palma". Kelompok: "Milik saya" (halaman
+  `app/Filament/Pages/Dasbor/*`) lalu kelompok kerja yang ada (Keuangan, Donasi, Konten, Jamaah, Relawan). Label kelompok Schibsted 700 0.8rem redup. Butir 38px,
+  bobot 500, ikon 18px redup; aktif = latar batu tua, bobot 700, garis `emas-teks` 3px di kiri (bukan emas pasir: ±1,6:1 di batu terang). Angka antrean (badge) kecil
+  redup tanpa pil. Kaki menu: inisial + nama + peran, pengalih **Perangkat · Terang · Gelap**, "Kunjungi Situs", "Keluar". Tanpa topbar di PC.
+- **HP (<1024px):** kop = logo + "Masjid Bukit Palma" + lingkaran inisial (tautan ke Akun). Bilah bawah tetap 72px: Ringkasan · Sedekah · Riwayat · Akun, + **Kelola**
+  untuk akun yang punya menu kerja. Aktif = teks penuh + garis `emas-teks` 3px di atas. Kelola membuka lembar (sudut atas 20px) berisi menu kerja per kelompok.
+  Tombol hamburger Filament tidak tampil.
+- **Mode tema:** satu pilihan bersama situs: kunci `localStorage` **`color-scheme`** (`'light'`/`'dark'`/tidak ada = ikut perangkat), sama dengan
+  `resources/js/app.js` situs. Pengalih tema bawaan Filament tidak tampil.
+- **Tanpa** langit, garis atap, menara di Dasbor.
+
+**Keputusan teknis (dibuat Claude; jangan diubah tanpa BLOCKED):**
+
+- **Huruf**: provider `->font('Atkinson Hyperlegible Next', url: fn () => Vite::asset('resources/css/panel-font.css'), provider: LocalFontProvider::class)`.
+  `resources/css/panel-font.css` diisi ulang dengan `@font-face` Atkinson dan Schibsted **disalin** dari `resources/css/app.css` baris 6–45 (path `../fonts/...` sama).
+  Hapus `resources/fonts/plus-jakarta-sans-latin.woff2` dan `-latin-ext.woff2` (`git rm`). Schibsted dipakai lewat CSS di theme.css (`font-family: "Schibsted
+  Grotesk", ui-sans-serif, system-ui, sans-serif`) pada kelas Filament judul/menu/tombol/kolom/lencana/nilai widget.
+- **Token dan mode**: semua token di `resources/css/filament/panel/theme.css` sebagai variabel berawalan `--dsb-` dengan `light-dark()`, plus
+  `:root { color-scheme: light } :root.dark { color-scheme: dark }` (Filament memakai kelas `.dark` di `<html>`). Gaya kustom ditulis **pada kelas komponen Filament**
+  (`.fi-*`, cek nama persis di `~/test/mbp/vendor/filament/*/resources/views` lewat `ssh -p 22222 vmtest "grep -rn ..."`) dan kelas baru berawalan `dsb-`. Palet
+  `gray`/`primary` di provider boleh disetel ulang agar cocok dengan token. Jangan menyunting berkas di `vendor/`.
+- **Render hook** (didaftarkan di provider dengan `->renderHook(PanelsRenderHook::X, fn (): View => view('...'))`), view baru di `resources/views/filament/kerangka/`:
+  - `HEAD_START` → `jembatan-tema.blade.php`: skrip sebaris yang membaca `color-scheme` lalu `localStorage.setItem('filament:theme:mode', nilai ?? 'system')`
+    **sebelum** skrip `loadDarkMode` Filament (base layout baris ~102–124, dijalankan di head sesudah gaya). Sertakan fungsi global kecil `window.dsbTema(pilihan)`
+    (`'perangkat'|'light'|'dark'`): simpan/hapus `color-scheme`, set `filament:theme:mode`, tambah/hapus kelas `dark` sesuai pilihan atau `matchMedia`, perbarui
+    `aria-pressed` tombol `[data-dsb-tema]`. Dengarkan `matchMedia(...).change` dan `storage` (kunci `color-scheme`). Bungkus akses `localStorage` dengan `try`.
+  - `SIDEBAR_FOOTER` → `kaki-samping.blade.php`: inisial + nama (`getFilamentName()`) + peran (label `Role::label()` pertama, atau "Jamaah" bila tanpa peran),
+    `<x-dasbor.pengalih-tema />`, tautan "Kunjungi Situs" ke `route('beranda')` **tanpa** `wire:navigate`, form POST "Keluar" ke `filament()->getLogoutUrl()` dengan `@csrf`.
+  - `TOPBAR_END` → `kop-akun.blade.php`: lingkaran inisial, tautan ke `Akun::getUrl()`, `aria-label="Akun: <nama>"`, hanya tampil <1024px.
+  - `BODY_END` → `menu-bawah.blade.php` (Task 3).
+- **Pengalih tema**: komponen `resources/views/components/dasbor/pengalih-tema.blade.php`: `role="group" aria-label="Tampilan"`, tiga `<button type="button"
+  data-dsb-tema="perangkat|light|dark" aria-pressed>` "Perangkat"/"Terang"/"Gelap", `onclick="dsbTema('…')"`. Dipakai di kaki menu samping **dan** di halaman Akun
+  (`resources/views/filament/pages/dasbor/akun.blade.php`, tepat di atas tautan "Kunjungi Situs" ~baris 175) agar terjangkau di HP.
+- **Menu**: `userMenu(false)` (menghilangkan menu akun + pengalih bawaan). Hapus `NavigationItem` "Kunjungi Situs" dari provider (pindah ke kaki menu). Halaman
+  `app/Filament/Pages/Dasbor/{Ringkasan,Sedekah,Riwayat,TransferManual,Relawan,Akun}.php` diberi `protected static string|UnitEnum|null $navigationGroup = 'Milik saya';`
+  (cek tipe properti di kelas induk Filament). Urutan kelompok lewat `->navigationGroups(['Milik saya', 'Keuangan', 'Donasi', 'Konten', 'Jamaah', 'Relawan'])`.
+  Hamburger (`.fi-topbar-open-sidebar-btn`) disembunyikan dengan CSS; topbar disembunyikan ≥1024px.
+- **Bilah bawah dan Kelola diambil dari `filament()->getNavigation()`** (grup → `getItems()`, `getLabel()`, `getUrl()`, `isActive()`, `getBadge()`, `getIcon()`), bukan
+  daftar tulisan tangan, supaya menu baru otomatis muncul (E25 no. 13). Empat tab tetap dicocokkan dengan kelas halaman (`Ringkasan::getUrl()`, `Sedekah::getUrl()`,
+  `Riwayat::getUrl()`, `Akun::getUrl()`). Tab aktif: halaman itu sendiri; `TransferManual` → Sedekah; `Relawan` (Dasbor) → Akun; halaman di kelompok kerja → Kelola.
+  Kelola tampil hanya bila ada grup selain "Milik saya" yang berbutir (jamaah biasa tidak punya). Lembar = `<dialog class="dsb-lembar">` dibuka `showModal()` dari
+  tombol Kelola (`aria-haspopup="dialog"`), judul "Kelola", tombol tutup `aria-label="Tutup"`, tutup juga dengan Esc (bawaan) dan klik latar. Ikon butir memakai
+  `<x-filament::icon :icon="$item->getIcon()" />` atau `svg()` yang setara (cek di vendor). Tanpa ketergantungan baru.
+- **Tabel Transaksi di HP**: `->stackedOnMobile()` di `app/Filament/Resources/Transaksi/Tables/TransaksiTable.php` + CSS seperlunya agar satu data = dua baris
+  (keterangan/kategori dan nominal di baris pertama; tanggal dan status/jenis di baris kedua) seperti prototipe. Nominal transaksi yang dibatalkan (`dibatalkan_at`
+  tidak null, tampil saat filter "tampilkan dibatalkan") dicoret dan redup lewat kelas `dsb-batal` (`extraAttributes`/`extraCellAttributes`). Warna nominal
+  hijau/merah sekarang boleh tetap (warna status redam).
+- **Form PC maks 880px**: lewat CSS pada halaman buat/sunting (cek kelas pembungkus form Filament), bukan per Resource.
+- `DESIGN.md` **tidak** disentuh AG (Claude menulis bagian Dasbor sesudah merge).
+
+**Berkas wajib dibaca dulu:** prototipe di atas; `DESIGN.md` (Colors, Typography, Do's and Don'ts); `app/Providers/Filament/PengurusPanelProvider.php`;
+`resources/css/filament/panel/theme.css`; `resources/css/panel-font.css`; `resources/css/app.css` baris 1–60 (font-face); `resources/js/app.js` baris 14–60 (tema situs);
+`resources/views/filament/pages/dasbor/akun.blade.php`; `app/Filament/Pages/Dasbor/*.php`; tes `tests/Feature/PanelAccessTest.php`, `tests/Feature/DasborAksesTest.php`,
+`tests/Feature/DasborDataDiriTest.php`, `tests/Feature/TransaksiResourceTest.php`. Sumber Filament hanya di VM: `~/test/mbp/vendor/filament/` (mis.
+`filament/resources/views/livewire/sidebar.blade.php`, `filament/resources/views/livewire/topbar.blade.php`, `filament/resources/views/components/layout/base.blade.php`,
+`filament/src/View/PanelsRenderHook.php`, `tables/src/Table/Concerns/CanBeStackedOnMobile.php`).
+
+**Aturan repo:**
+
+- Git: hanya `git add`/`git rm` + `git commit` di branch `dasbor-tema`; conventional commits; tanpa `Co-Authored-By`/`Generated with`/atribusi AI. Tanpa push, merge,
+  rebase, reset, amend.
+- Tes hanya di VM lewat `scripts/vm-test.sh` (skill `ag-execute`, "Tes di VM"): `--filter X` untuk PHP, tanpa argumen = suite penuh + Pint. Hasil Windows tidak dipakai.
+- Tanpa dependensi baru. Teks bahasa Indonesia, salin persis dari rencana ini.
+- `modern-web-guidance` dilewati (menggantung di sesi AG); review UI oleh Claude. Skill AG yang boleh: `tdd`. Folder `~/.gemini/skills/`, semua skill `antislop*`, dan
+  perintah yang memuat `$` (mis. `$env:`) ditolak izin dan menghentikan run; untuk mencari teks pakai `git grep -n "pola"`.
+- Tes lama yang memeriksa hal yang **sengaja diubah** rencana ini (huruf Plus Jakarta Sans di `PanelAccessTest.php:77`, "Kunjungi Situs" sebagai butir navigasi
+  Filament, menu akun/pengalih bawaan) boleh disesuaikan dengan maksud yang sama (sebut berkas:baris di log). Tes akses, Data Diri, keuangan **tidak dilemahkan**.
+- Aksesibilitas: target sentuh ≥44px (butir bilah, tombol lembar, pengalih ≥32px tinggi dalam kelompok 38px boleh), fokus terlihat (`outline` `emas-teks`),
+  `aria-current="page"` pada butir aktif bilah bawah, `:hover` dibungkus `@media (hover: hover)`, transisi hanya warna.
+
+## Task
+
+### Task 1: huruf dan token dasar
+
+- **Tujuan:** Dasbor memakai Schibsted + Atkinson, latar batu, kartu, teks, tombol, isian, lencana sesuai token; Plus Jakarta hilang.
+- **Berkas:** `app/Providers/Filament/PengurusPanelProvider.php`, `resources/css/panel-font.css`, `resources/css/filament/panel/theme.css`,
+  `resources/fonts/plus-jakarta-sans-*.woff2` (hapus), `tests/Feature/PanelAccessTest.php`, `tests/Feature/DasborTemaTest.php` (baru).
+- **Langkah:**
+  1. Tes baru `DasborTemaTest::test_dasbor_memakai_huruf_atap_sujud`: GET `/dashboard` sebagai pengurus berdata diri lengkap → HTML memuat `Atkinson Hyperlegible Next`
+     dan tidak memuat `Plus Jakarta Sans`; isi `resources/css/panel-font.css` memuat `Schibsted Grotesk` dan `Atkinson Hyperlegible Next`; berkas
+     `resources/fonts/plus-jakarta-sans-latin.woff2` tidak ada. `test_tema_memakai_token_batu`: isi `theme.css` memuat `--dsb-batu`, `light-dark(#ece8e1, #14151c)`,
+     `:root.dark` dan tidak memuat `box-shadow` selain `none`/cincin fokus (cek kata `--lantai` tidak ada). Jalankan di VM → GAGAL.
+  2. Implementasi sesuai Keputusan teknis (font, token, gaya dasar latar/kartu/teks/tombol/isian/lencana/tabel/pagination/form 880px). Sesuaikan
+     `PanelAccessTest.php:77` ke `Atkinson Hyperlegible Next`.
+  3. Tes yang sama di VM → LULUS; `--filter Panel` dan `--filter Dasbor` tetap hijau.
+- **Kriteria selesai:** tes baru lulus; tidak ada `Plus Jakarta` di `git grep` selain `.impeccable/` dan dokumen; aset dasbor dibangun (`npm run build` di VM bila
+  skrip tes memintanya) tanpa galat.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "DasborTema|PanelAccess|Dasbor"`
+- **Di luar cakupan:** menu samping, bilah bawah, tabel Transaksi HP.
+
+### Task 2: menu samping, kop HP, mode tema
+
+- **Tujuan:** menu samping berkelompok dengan kaki menu, kop HP berinisial, satu pilihan tema bersama situs.
+- **Berkas:** provider, `app/Filament/Pages/Dasbor/*.php` (enam halaman, hanya `$navigationGroup`), `resources/views/filament/kerangka/{jembatan-tema,kaki-samping,kop-akun}.blade.php`
+  (baru), `resources/views/components/dasbor/pengalih-tema.blade.php` (baru), `resources/views/filament/pages/dasbor/akun.blade.php` (sisip pengalih), theme.css,
+  `tests/Feature/DasborTemaTest.php`, tes lama yang terdampak.
+- **Langkah:**
+  1. Tes: (a) pengurus Bendahara di `/dashboard` melihat label grup `Milik saya` dan `Keuangan`, kaki menu memuat nama, `Bendahara`, `data-dsb-tema="perangkat"`,
+     `data-dsb-tema="light"`, `data-dsb-tema="dark"`, tautan `Kunjungi Situs` ke `url('/')` tanpa `wire:navigate` (pola tes `DasborAksesTest.php:72`), form ke URL
+     logout; (b) jamaah tanpa peran melihat `Milik saya`, peran `Jamaah`, **tidak** melihat `Keuangan`; (c) HTML memuat skrip yang menulis `filament:theme:mode` dan
+     membaca kunci `color-scheme`; (d) tidak ada pengalih tema bawaan Filament (`fi-theme-switcher`) dan tidak ada menu akun bawaan (`fi-user-menu`); (e) halaman Akun
+     memuat `data-dsb-tema`; (f) kop memuat tautan ke `Akun::getUrl()` dengan `aria-label` berawalan `Akun:`. Jalankan → GAGAL.
+  2. Implementasi sesuai Keputusan teknis + CSS menu samping/kaki/kop.
+  3. Tes → LULUS; `--filter Dasbor` hijau.
+- **Kriteria selesai:** tes baru lulus; tes `DasborAksesTest` dan `DasborDataDiriTest` tetap lulus (boleh disesuaikan hanya letak "Kunjungi Situs").
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter "DasborTema|Dasbor|PanelAccess"`
+- **Di luar cakupan:** bilah bawah dan lembar Kelola.
+
+### Task 3: bilah bawah HP dan lembar Kelola
+
+- **Tujuan:** bilah bawah empat/lima tab dan lembar Kelola yang dibangun dari daftar menu Filament.
+- **Berkas:** provider (hook `BODY_END`), `resources/views/filament/kerangka/menu-bawah.blade.php` (baru), theme.css, `tests/Feature/DasborTemaTest.php`.
+- **Langkah:**
+  1. Tes: (a) jamaah: bilah memuat Ringkasan, Sedekah, Riwayat, Akun (URL halaman masing-masing), tanpa `Kelola` dan tanpa `<dialog`; (b) Bendahara: ada tombol
+     `Kelola` dan `<dialog` berjudul `Kelola`; **untuk setiap** grup di `filament()->getNavigation()` selain `Milik saya` (dihitung dalam tes sesudah login, pada
+     panel `panel`), label dan URL tiap butirnya ada di dalam lembar (bukti menu baru otomatis ikut); (c) di `/dashboard` tab Ringkasan ber-`aria-current="page"`; di
+     halaman daftar Transaksi tombol Kelola bertanda aktif; di halaman Transfer Manual tab Sedekah aktif; (d) badge Konfirmasi Donasi (bila ada data menunggu) tampil
+     di butir lembar. Jalankan → GAGAL.
+  2. Implementasi sesuai Keputusan teknis + CSS (bilah hanya <1024px, `padding-bottom` isi halaman agar tidak tertutup bilah, lembar `max-height: 82vh`, satu kolom
+     <420px, dua kolom ≥420px).
+  3. Tes → LULUS.
+- **Kriteria selesai:** tes baru lulus; tidak ada daftar menu kerja yang ditulis tangan di view (cek dengan `git grep -n "Laporan Keuangan" resources/views/filament/kerangka`
+  → kosong).
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter DasborTema`
+- **Di luar cakupan:** isi halaman Ringkasan/Sedekah/Riwayat/Akun.
+
+### Task 4: tabel Transaksi di HP dan nominal dibatalkan
+
+- **Tujuan:** Transaksi tampil dua baris per data di HP; nominal transaksi dibatalkan dicoret.
+- **Berkas:** `app/Filament/Resources/Transaksi/Tables/TransaksiTable.php`, theme.css, `tests/Feature/TransaksiResourceTest.php` (atau tes baru di berkas itu).
+- **Langkah:**
+  1. Tes: Livewire tabel daftar Transaksi `->assertSee` atribut/kelas `dsb-batal` pada baris transaksi yang dibatalkan saat filter `tampilkan_dibatalkan` aktif dan
+     tidak pada baris biasa; tabel `isStackedOnMobile()` bernilai `true`. Jalankan → GAGAL.
+  2. Implementasi `->stackedOnMobile()`, kelas `dsb-batal`, CSS susunan dua baris (<768px).
+  3. Tes → LULUS; `--filter Transaksi` hijau.
+- **Kriteria selesai:** tes baru lulus, tes Transaksi lain tidak berubah maksudnya.
+- **Verifikasi (VM):** `sh scripts/vm-test.sh --filter Transaksi`
+- **Di luar cakupan:** tabel lain.
+
+### Task 5: suite penuh
+
+- **Verifikasi (VM):** `sh scripts/vm-test.sh` (suite penuh + Pint).
+- **Kriteria selesai:** 0 failed, Pint bersih; angka passed dicatat di log.
+
+## Log eksekusi
+
+## Review

@@ -36,6 +36,7 @@
 - [2026-12-06 Halaman Profil dan Struktur: Visi pembuka, angka fakta, Misi bernomor, Unit bernomor dua kolom](implementation/2026-12-06-profil-struktur-plan.md) (selesai 2026-12-06, deploy uji `5eb3d25`)
 - [2026-12-06 Halaman Galeri: kisi sampul 4:5, bulan + tahun, 24 per halaman](implementation/2026-12-06-galeri-plan.md) (selesai 2026-12-06, deploy uji `2506181`)
 - [2026-12-06 Halaman Kontak: kartu WhatsApp Masjid, Email/Alamat, form jalan kedua](implementation/2026-12-06-kontak-plan.md) (selesai 2026-12-07)
+- [2026-12-07 Tema Dasbor Atap Sujud: huruf, batu, menu samping, bilah bawah HP](implementation/2026-12-07-dasbor-tema-plan.md)
 - [2026-12-02 Lantai mode terang ikut langit (Beranda)](implementation/2026-12-02-lantai-langit-plan.md)
 - [2026-12-03 Perapian Beranda (menara, teks kas, kegiatan sekali)](implementation/2026-12-03-perapian-beranda-plan.md)
 - [2026-12-03 Pita Sedekah mode terang jadi kartu terang](implementation/2026-12-03-pita-terang-plan.md)
