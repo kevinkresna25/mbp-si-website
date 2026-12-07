@@ -3,9 +3,15 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Filament\Resources\Kegiatan\Pages\CreateKegiatan;
 use App\Models\User;
+use DOMDocument;
+use DOMXPath;
+use Filament\Forms\Components\ToggleButtons;
+use Filament\Schemas\Schema;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class DasborTemaTest extends TestCase
@@ -172,6 +178,121 @@ class DasborTemaTest extends TestCase
         );
     }
 
+    public function test_toggle_buttons_terkelompok_lepas_dan_opsional_cocok_dengan_filament(): void
+    {
+        $sekretariat = User::factory()->withRoles(Role::Sekretariat)->create();
+
+        $halamanKegiatan = $this->actingAs($sekretariat)
+            ->get(CreateKegiatan::getUrl())
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($halamanKegiatan);
+
+        $xpathKegiatan = $this->xpathDariHtml($halamanKegiatan);
+
+        $this->assertGreaterThan(
+            0,
+            $xpathKegiatan->query(
+                "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-fo-toggle-buttons ') and contains(concat(' ', normalize-space(@class), ' '), ' fi-btn-group ')]//input[@type='radio']/following-sibling::label[1][contains(concat(' ', normalize-space(@class), ' '), ' fi-btn ')]",
+            )->length,
+            'CreateKegiatan harus memuat ToggleButtons terkelompok (input + label.fi-btn).',
+        );
+
+        $this->assertGreaterThan(
+            0,
+            $xpathKegiatan->query(
+                "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-fo-toggle-buttons ') and not(contains(concat(' ', normalize-space(@class), ' '), ' fi-btn-group '))]//input[@type='radio']/following-sibling::label[1][contains(concat(' ', normalize-space(@class), ' '), ' fi-btn ')]",
+            )->length,
+            'CreateKegiatan harus memuat ToggleButtons tak terkelompok (input + label.fi-btn).',
+        );
+
+        $komponen = Livewire::test(CreateKegiatan::class)->instance();
+
+        $htmlOpsional = Schema::make($komponen)
+            ->state(['opsi_lepas' => 'a', 'opsi_grup' => 'a'])
+            ->components([
+                ToggleButtons::make('opsi_lepas')
+                    ->options(['a' => 'Pilihan A', 'b' => 'Pilihan B'])
+                    ->inline(),
+                ToggleButtons::make('opsi_grup')
+                    ->options(['a' => 'Pilihan A', 'b' => 'Pilihan B'])
+                    ->grouped(),
+            ])
+            ->toHtml();
+
+        $xpathOpsional = $this->xpathDariHtml($htmlOpsional);
+
+        $this->assertSame(
+            1,
+            $xpathOpsional->query(
+                "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-fo-toggle-buttons ') and not(contains(concat(' ', normalize-space(@class), ' '), ' fi-btn-group '))]//button[contains(concat(' ', normalize-space(@class), ' '), ' fi-btn ') and @aria-pressed='true']",
+            )->length,
+        );
+        $this->assertSame(
+            1,
+            $xpathOpsional->query(
+                "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-fo-toggle-buttons ') and not(contains(concat(' ', normalize-space(@class), ' '), ' fi-btn-group '))]//button[contains(concat(' ', normalize-space(@class), ' '), ' fi-btn ') and @aria-pressed='false']",
+            )->length,
+        );
+        $this->assertSame(
+            1,
+            $xpathOpsional->query(
+                "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-fo-toggle-buttons ') and contains(concat(' ', normalize-space(@class), ' '), ' fi-btn-group ')]//button[contains(concat(' ', normalize-space(@class), ' '), ' fi-btn ') and @aria-pressed='true']",
+            )->length,
+        );
+        $this->assertSame(
+            1,
+            $xpathOpsional->query(
+                "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-fo-toggle-buttons ') and contains(concat(' ', normalize-space(@class), ' '), ' fi-btn-group ')]//button[contains(concat(' ', normalize-space(@class), ' '), ' fi-btn ') and @aria-pressed='false']",
+            )->length,
+        );
+
+        $css = file_get_contents(resource_path('css/filament/panel/theme.css'));
+
+        $this->assertIsString($css);
+
+        $tanpaKomentar = preg_replace('/\/\*.*?\*\//s', '', $css) ?? $css;
+
+        $this->assertDoesNotMatchRegularExpression(
+            '/(?:^|\})\s*\.fi-fo-toggle-buttons\s+label\.fi-btn\s*\{/s',
+            $tanpaKomentar,
+            'Aturan dasar label.fi-btn tidak boleh berlaku tanpa batas ke semua .fi-fo-toggle-buttons.',
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            '/(?:^|\})\s*\.fi-fo-toggle-buttons\s+input:checked\s*\+\s*label\.fi-btn\s*\{/s',
+            $tanpaKomentar,
+            'Aturan aktif input:checked + label.fi-btn tidak boleh berlaku tanpa batas ke semua .fi-fo-toggle-buttons.',
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*\.fi-fo-toggle-buttons\.fi-btn-group\s+label\.fi-btn\s*,\s*\.fi-fo-toggle-buttons\.fi-btn-group\s+button\.fi-btn\[aria-pressed\]\s*\{[^}]*background-color\s*:\s*transparent\s*;[^}]*color\s*:\s*var\(--dsb-redup\)/s',
+            $tanpaKomentar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*\.fi-fo-toggle-buttons\.fi-btn-group\s+input:checked\s*\+\s*label\.fi-btn\s*,\s*\.fi-fo-toggle-buttons\.fi-btn-group\s+button\.fi-btn\[aria-pressed=[\'"]true[\'"]\]\s*\{[^}]*background-color\s*:\s*var\(--dsb-kartu\)\s*;[^}]*color\s*:\s*var\(--dsb-teks\)\s*;[^}]*border\s*:\s*1px\s+solid\s+var\(--dsb-kartu-garis\)/s',
+            $tanpaKomentar,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*\.fi-fo-toggle-buttons:not\(\.fi-btn-group\)\s+label\.fi-btn\s*,\s*\.fi-fo-toggle-buttons:not\(\.fi-btn-group\)\s+button\.fi-btn\[aria-pressed\]\s*\{[^}]*min-height\s*:\s*44px\s*;[^}]*border\s*:\s*1\.5px\s+solid\s+[^;]+;[^}]*border-radius\s*:\s*999px\s*;[^}]*background-color\s*:\s*transparent\s*;[^}]*color\s*:\s*var\(--dsb-teks\)/s',
+            $tanpaKomentar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*\.fi-fo-toggle-buttons:not\(\.fi-btn-group\)\s+input:checked\s*\+\s*label\.fi-btn\s*,\s*\.fi-fo-toggle-buttons:not\(\.fi-btn-group\)\s+button\.fi-btn\[aria-pressed=[\'"]true[\'"]\]\s*\{[^}]*background-color\s*:\s*var\(--dsb-aksi\)\s*;[^}]*color\s*:\s*var\(--dsb-aksi-teks\)\s*;[^}]*border\s*:\s*1\.5px\s+solid\s+var\(--dsb-aksi\)/s',
+            $tanpaKomentar,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*\.fi-fo-toggle-buttons\s+input:focus-visible\s*\+\s*label\.fi-btn\s*,\s*\.fi-fo-toggle-buttons\s+button\.fi-btn\[aria-pressed\]:focus-visible\s*\{[^}]*outline\s*:\s*3px\s+solid\s+var\(--dsb-emas-teks\)/s',
+            $tanpaKomentar,
+        );
+        $this->assertMatchesRegularExpression(
+            '/(?:^|\})\s*\.fi-fo-toggle-buttons\s+label\.fi-btn\s*>\s*\.fi-icon\s*,\s*\.fi-fo-toggle-buttons\s+button\.fi-btn\[aria-pressed\]\s*>\s*\.fi-icon\s*\{[^}]*color\s*:\s*currentColor/s',
+            $tanpaKomentar,
+        );
+    }
+
     /**
      * @return list<string>
      */
@@ -180,5 +301,13 @@ class DasborTemaTest extends TestCase
         $this->assertSame(1, preg_match("/<{$tag}\\b[^>]*\\sclass=\"([^\"]*)\"/", $html, $cocok));
 
         return preg_split('/\s+/', trim($cocok[1])) ?: [];
+    }
+
+    private function xpathDariHtml(string $html): DOMXPath
+    {
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="utf-8" ?>'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+
+        return new DOMXPath($dom);
     }
 }
