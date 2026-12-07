@@ -250,7 +250,7 @@ html.fi {
 }
 
 .fi-btn.fi-outlined,
-.fi-btn:not(.fi-outlined).fi-color-gray:not(label):not([aria-pressed]) {
+.fi-btn:not(.fi-outlined):not(.fi-color):not(label):not([aria-pressed]) {
     background-color: transparent;
     color: var(--dsb-teks);
     border: 1.5px solid color-mix(in srgb, var(--dsb-teks) 55%, transparent);
@@ -258,7 +258,7 @@ html.fi {
 }
 
 .fi-btn.fi-outlined > .fi-icon,
-.fi-btn:not(.fi-outlined).fi-color-gray:not(label):not([aria-pressed]) > .fi-icon {
+.fi-btn:not(.fi-outlined):not(.fi-color):not(label):not([aria-pressed]) > .fi-icon {
     color: var(--dsb-teks);
 }
 
@@ -309,7 +309,7 @@ html.fi {
     }
 
     .fi-btn.fi-outlined:not(.fi-disabled):not([disabled]):hover,
-    .fi-btn:not(.fi-outlined).fi-color-gray:not(label):not([aria-pressed]):not(.fi-disabled):not([disabled]):hover {
+    .fi-btn:not(.fi-outlined):not(.fi-color):not(label):not([aria-pressed]):not(.fi-disabled):not([disabled]):hover {
         background-color: color-mix(in srgb, var(--dsb-teks) 10%, transparent);
         color: var(--dsb-teks);
     }
@@ -329,7 +329,6 @@ html.fi {
     font-family: var(--dsb-font-judul);
     font-weight: 700;
     font-size: 0.875rem;
-    color: var(--dsb-emas-teks);
     text-underline-offset: 0.2em;
     transition-property: color;
     transition-duration: 120ms;
@@ -339,8 +338,14 @@ html.fi {
     font-size: 0.875rem;
 }
 
-.fi-link.fi-color-gray {
+.fi-link:not(.fi-color),
+.fi-link:not(.fi-color) > .fi-icon {
     color: var(--dsb-teks);
+}
+
+.fi-link.fi-color-primary,
+.fi-link.fi-color-primary > .fi-icon {
+    color: var(--dsb-emas-teks);
 }
 
 .fi-link.fi-color-danger,
