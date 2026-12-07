@@ -22,7 +22,7 @@ menjadi langkah bertanda **Butuh pemilik** di rencana (kondisi berhenti 4).
 1. **Rencana.** Tulis rencana (`ag-delegate` langkah 2) dari keputusan grilling, commit, lalu lanjut. Langkah
    yang grilling tetapkan harus diperiksa pemilik (mis. teks halaman, nominal) ditandai **Butuh pemilik** di
    rencana. Selesai bila rencana ter-commit di branch kerja.
-2. **Implementasi.** `ag-delegate` langkah 3–7 (SD lewat `run-sd.ps1`, pemeriksaan, putaran perbaikan).
+2. **Implementasi.** `ag-delegate` langkah 3–7 (SD lewat `delegate_task` T3, pemeriksaan, putaran perbaikan).
 3. **Tutup.** `ag-delegate` langkah 8: suite penuh di VM pada head terakhir, `mattpocock-skills:code-review`,
    review keamanan untuk area di CLAUDE.md "Review keamanan", Status rencana. Temuan Penting → putaran
    perbaikan (langkah 2).

@@ -44,8 +44,8 @@ pengguna.
 
 ## Alur kerja
 
-Grilling dengan pemilik → skill `autopilot`: rencana → AG lewat `ag-delegate` (`run-sd.ps1`, model
-`gemini-4-neon-xhigh`) → pemeriksaan Claude di VM → code review + review keamanan → merge lokal → deploy
+Grilling dengan pemilik → skill `autopilot`: rencana → AG lewat `ag-delegate` (`delegate_task` T3 Code,
+Antigravity `gemini-4-neon` xhigh) → pemeriksaan Claude di VM → code review + review keamanan → merge lokal → deploy
 uji → catat → grilling berikutnya. AG membaca `AGENTS.md` dan `.agents/skills/ag-execute/`, bukan berkas ini.
 
 ## Peta skill
@@ -64,6 +64,7 @@ dipakai". Peta AG ada di `AGENTS.md`. Saat menulis rencana untuk AG, sebut skill
 | Arah desain dan `DESIGN.md` (pemilik tunggal arah visual) | `impeccable`; contoh aplikasi nyata dari MCP `mobbin`; palet dan pasangan font dari `ui-ux-pro-max` |
 | Token desain (warna, jarak, tipografi sebagai variabel) | `design-system` |
 | HTML/CSS/JS sisi klien | `modern-web-guidance` (dipanggil pertama untuk tugas frontend) |
+| Menunjukkan prototipe ke pemilik; melihat deploy uji di peramban | Prototipe: `html_render` di thread + tab `preview_open`; deploy uji: `vm-deploy` "Cek tampilan di peramban" (preview T3, Camofox cadangan) |
 | Struktur kode, pemanggil, dampak perubahan | MCP `codebase-memory` |
 | Menulis rencana untuk AG | `superpowers:writing-plans` + `.claude/skills/ag-delegate/plan-template.md` |
 | Delegasi dan pemeriksaan hasil AG | `ag-delegate`, `vm-test` |
@@ -111,8 +112,9 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
 - **Rollback terbaru:** image `mbp-website:pre-dasbor-tema-r13` (= `91ca5a9`), `mbp-website:pre-dasbor-tema` (= `918d0b3`), `mbp-website:pre-kontak` (= `2506181`), `mbp-website:pre-galeri` (= `5eb3d25`), `mbp-website:pre-profil-struktur` (= `9846e2a`), `mbp-website:pre-kabar` (= `e7088ae`), `mbp-website:pre-donatur` (= `a38fa31`), `mbp-website:pre-keuangan` (= `2f68298`) atau
   `mbp-website:pre-redesain-1-beranda` (= `96c94e7`, sebelum redesain); tanpa migrasi, cukup image. Cadangan
   `~/backups/mbp-*-pre-redesain-1-beranda-20261202-124837.*` (resep di skill `vm-deploy`).
-- **AG:** agy 1.5.18 kadang tidak mengenali perintah shell yang sudah selesai dan menunggu sampai batas waktu 30 menit
-  (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik. Kuota AG bisa habis
+- **AG:** sejak 2026-12-08 dipanggil lewat `delegate_task` T3 Code (uji baca-saja lulus: `AGENTS.md` dan `ag-execute` termuat,
+  model `gemini-4-neon` + `thought_level: xhigh`); tahap pertama lewat T3 belum dijalankan. Dulu lewat CLI agy 1.5.18, yang kadang tidak mengenali perintah shell
+  yang sudah selesai (2026-11-27). Bila macet, berhenti dan tanya pemilik; review task boleh dikerjakan Claude atas persetujuan pemilik. Kuota AG bisa habis
   di tengah run ("Individual quota reached", terakhir 2026-12-07, dua kali dalam satu tahap): berhenti dan lapor pemilik, lalu jalankan lagi item yang terhenti
   sesudah pemilik bilang lanjut.
 - **▶ Berikutnya:** grilling **E26 = desain ulang isi halaman jamaah di Dasbor** (Ringkasan, Sedekah, Riwayat, Akun, Relawan, Transfer Manual;
@@ -121,9 +123,9 @@ Desain alur kerja ini: `docs/superpowers/specs/2026-11-23-claude-ag-workflow-des
   Q2 gaya (saran: ukuran dan pola halaman publik, akar 18px, bagian di batu dipisah garis tipis, satu pita untuk aksi utama, tanpa kartu pengurus; kerangka
   menu samping/kop/bilah bawah tetap E25). Mulai dengan fakta halaman sekarang + 20 referensi Mobbin, lalu ajukan ulang Q1–Q2. Alur: ronde → prototipe HTML
   statis `.impeccable/mocks/decision/<halaman>-vN.html` (gitignored; dicek sendiri dengan `~/.claude/skills/impeccable/scripts/impeccable shot` di
-  360/430/768/1440, terang dan gelap; lembar kontak ffmpeg; kirim render lewat berkas gambar) → tabel konfirmasi → baris spek E26 di
+  360/430/768/1440, terang dan gelap; lembar kontak ffmpeg; tunjukkan ke pemilik dengan `html_render` di thread + tab `preview_open`) → tabel konfirmasi → baris spek E26 di
   `2026-11-30-publik-dasbor-redesain-design.md` → `autopilot`. Pelajaran: pakai ulang pola yang sudah disetujui; bila pemilik bilang "kurang rapi", poles
-  dengan `unslop` + `modern-web-guidance`; sesudah deploy uji Dasbor, **cek tampilan sendiri dengan sesi login** (resep di `vm-deploy`, entri E25), karena
+  dengan `unslop` + `modern-web-guidance`; sesudah deploy uji Dasbor, **cek tampilan sendiri dengan sesi login** (`vm-deploy` "Cek tampilan di peramban"), karena
   R13–R14 E25 hanya ketahuan di peramban. Temuan Dasbor tersisa (isian Nominal Sedekah tanpa garis di mode gelap, ikon lengkung lama, tombol modal Transaksi
   "Kirim") di Hasil `2026-12-07-dasbor-tema-plan.md`. Belum teruji: pratinjau WhatsApp asli (Kabar), pagination Dasbor Relawan, Profil dengan
   Visi/Misi/Sejarah asli, akun Jamaah Dasbor di peramban. Render ASC sebagai gambar Kampanye di produksi menunggu izin ASC/pengurus (**Butuh pemilik**).

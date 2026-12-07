@@ -56,6 +56,28 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
 3. `git reset -q --hard $PREV`
 4. Verifikasi seperti langkah 5, lalu laporkan.
 
+## Cek tampilan di peramban
+
+Sesudah deploy uji yang mengubah tampilan, Claude melihat sendiri halamannya lewat tab preview T3 Code, karena
+masalah tata letak (R13–R14 E25) hanya ketahuan di peramban:
+
+1. `preview_open` ke `https://masjid.thelol.me/<halaman>` dengan `profileId: "incognito"` dan `open: false`
+   (profil pemilik tidak tersentuh cookie uji). Simpan `tabId` hasilnya untuk semua langkah berikut.
+2. Per lebar 360, 430, 768, 1440 (`preview_resize {mode: "freeform", width: <lebar>, height: 800}`) dan per tema
+   (`preview_set_appearance` `light`/`dark`): `preview_snapshot` dengan `includeImage: true`.
+3. Halaman Dasbor butuh sesi login:
+   - buat akun contoh sementara dengan `sesi-uji.php` di folder skill ini, dijalankan di container web (cara
+     jalan di baris pertama berkasnya); keluarannya JSON nilai cookie bendahara/jamaah, disimpan di berkas VM,
+     tidak dicetak ke laporan;
+   - pasang lewat `preview_evaluate`:
+     `document.cookie = "<cookie>=<nilai>; path=/dashboard; secure"`, lalu buka `/dashboard`. Store sesi di
+     `sesi-uji.php` wajib memakai `config('session.serialization')`;
+   - sesudah selesai, hapus akun contohnya dengan `hapus-uji.php` (cara jalan sama).
+4. Tutup tab dengan `t3_preview_close {tabId}`.
+
+Cadangan bila preview T3 gagal: Camoufox di vmtest (MCP `camofox`, memori `camofox-vmtest`); cookie dipasang
+dengan cara yang sama lewat `document.cookie`, karena impor cookie Camoufox butuh `CAMOFOX_API_KEY`.
+
 ## Tag dan cadangan
 
 - 2026-11-24 deploy pertama versi baru (`c4da733`, tahap 1): belum ada image `pre-*` (tidak ada versi
@@ -176,6 +198,5 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
 - 2026-12-07 tema Dasbor E25 (`91ca5a9`, lalu R13 `a6594f0` dan R14 `49928ed`; tanpa migrasi): image `mbp-website:pre-dasbor-tema` (= `918d0b3`) dan
   `mbp-website:pre-dasbor-tema-r13` (= `91ca5a9`), cadangan `~/backups/mbp-db-pre-dasbor-tema-20261207-103535.sql.gz` dan
   `~/backups/mbp-storage-pre-dasbor-tema-20261207-103535.tar.gz`. Rollback cukup image. Verifikasi tambahan: `/dashboard` → 302 ke `/login`; cek tampilan
-  Dasbor butuh sesi login (akun contoh sementara lewat `sesi-uji.php` di folder skill ini, dijalankan di container; keluarannya JSON nilai cookie bendahara/jamaah, simpan di berkas VM, jangan dicetak ke laporan + cookie `path=/dashboard` lewat `document.cookie` di Camoufox, karena impor
-  cookie Camoufox butuh `CAMOFOX_API_KEY`; Store sesi wajib memakai `config('session.serialization')`), lalu hapus akun contohnya dengan `hapus-uji.php` (cara jalan sama) dan tutup tab Camoufox.
+  Dasbor dengan sesi login (bagian "Cek tampilan di peramban").
 

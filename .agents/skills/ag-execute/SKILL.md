@@ -56,18 +56,17 @@ Satu baris per task, ditambahkan di akhir bagian, baris lama tidak disunting:
 
 ## Perintah shell
 
-Shell-mu PowerShell 5.1, dan `bash` di PATH adalah WSL. **Satu perintah per panggilan alat**: baris tanpa
-`;`, `&&`, `|`, atau `$(...)`, dan `git`/`ssh`/`scp` dipanggil langsung. Baca dan daftar berkas dengan alat
-berkas (`read_file`, daftar folder); di shell hanya `git`, `ssh`/`scp`, dan cmdlet baca `Get-ChildItem`,
-`Get-Content`, `Get-Item`, `Test-Path`, `Select-String` yang diizinkan. Izin hanya mengenali perintah
-tunggal; di mode non-interaktif perintah yang ditolak menghentikan seluruh run tanpa laporan. Isi string yang
-dikirim ke `ssh vmtest '...'` boleh memakai `&&` karena dijalankan di VM, tetapi tidak boleh memuat `docker`
-atau `~/docker`.
+Shell-mu PowerShell 5.1 (tanpa `&&`), dan `bash` di PATH adalah WSL. **Satu perintah per panggilan alat**:
+baris tanpa `;`, `&&`, `|`, atau `$(...)`, dan `git`/`ssh`/`scp` dipanggil langsung. Baca dan daftar berkas
+dengan alat berkas (`read_file`, daftar folder); di shell cukup `git`, `ssh`/`scp`, dan cmdlet baca
+`Get-ChildItem`, `Get-Content`, `Get-Item`, `Test-Path`, `Select-String`. Isi string yang dikirim ke
+`ssh vmtest '...'` boleh memakai `&&` karena dijalankan di VM, tetapi tidak boleh memuat `docker` atau
+`~/docker`.
 
 **Setiap perintah shell dijalankan sinkron: tunggu sampai selesai di panggilan yang sama.** Jangan pernah memindahkannya ke
-latar belakang (async/background task), termasuk perintah yang lama seperti tes di VM. Di mode non-interaktif kabar selesainya
-tugas latar belakang tidak pernah sampai, sehingga sesi menunggu sampai batas waktu 1 jam lalu dihentikan tanpa laporan.
-Ini terjadi empat kali pada 2026-11-27 (`git bundle create`, `git merge-base`, `git log`).
+latar belakang (async/background task), termasuk perintah yang lama seperti tes di VM. Kabar selesainya tugas latar belakang
+tidak pernah sampai, sehingga sesi menunggu sampai dihentikan tanpa laporan. Ini terjadi empat kali pada 2026-11-27
+(`git bundle create`, `git merge-base`, `git log`).
 
 ## Peran reviewer ("Review Task N" atau "Review R<n>")
 
@@ -75,13 +74,14 @@ Claude menjalankan SD (`subagent-driven-development`) dari luar: tiap task diker
 implementer, lalu diperiksa satu percakapan reviewer yang baru; setiap peran dikerjakan langsung di
 percakapanmu sendiri. Sebagai reviewer, keluaranmu adalah putusan, bukan perbaikan:
 
-1. **Diff** = commit task itu menurut Log eksekusi: `git diff <commit pertama task>~1..<commit log>`. Log tidak
+1. **Diff** = rentang commit yang disebut Claude di permintaan (`git diff <awal>..<akhir>`); bila tidak disebut,
+   commit task itu menurut Log eksekusi: `git diff <commit pertama task>~1..<commit log>`. Log tidak
    punya baris SELESAI untuk item itu, atau commit-nya tidak ada di `git log` → `verdict: blocked` dengan
    alasannya sebagai temuan, lalu langkah 5.
 2. **Dua sumbu** terhadap "Konteks untuk AG" + bagian task-nya: *spesifikasi* (semua yang diminta ada, tidak ada
    yang tidak diminta) dan *kualitas* (aturan di Konteks, tes menguji perilaku yang disebut task, kode terbaca).
 3. **Bukti**: jalankan ulang perintah Verifikasi (VM) task itu dengan langkah 4 bagian "Tes di VM" saja. Langkah
-   1–3 (BASE, bundle, scp) dilewati: skrip Claude sudah mengirim branch ke `/tmp/ag.bundle` di VM sebelum memanggilmu.
+   1–3 (BASE, bundle, scp) dilewati: Claude sudah mengirim branch ke `/tmp/ag.bundle` di VM sebelum memanggilmu.
 4. **Catat**: temuan `Penting` (spesifikasi meleset, aturan Konteks dilanggar, tes tidak membuktikan kriteria)
    ditambahkan ke bagian Review rencana dengan format templat, nomor R berikutnya, `status: terbuka`; lalu
    `git add <berkas rencana>` dan `git commit -m "docs: review <task>"`. Berkas lain tidak disunting. Temuan
@@ -95,7 +95,7 @@ Semua tes, lint (Pint), dan build berjalan di VM, di dalam container sekali paka
 `scripts/vm-test.sh` di repo. Windows tidak dipakai sebagai bukti. Langkahnya, masing-masing satu panggilan:
 
 1. `ssh -p 22222 vmtest "git -C ~/test/mbp rev-parse mainchk"`. Catat SHA-nya sebagai BASE.
-2. Lewati pengecekan `git merge-base`: skrip Claude sudah memastikan BASE adalah leluhur branch sebelum
+2. Lewati pengecekan `git merge-base`: Claude sudah memastikan BASE adalah leluhur branch sebelum
    memanggilmu. Jangan jalankan `git merge-base` sama sekali.
 3. `git bundle create .git/ag.bundle <BASE>..<branch>`, lalu
    `scp -P 22222 .git/ag.bundle vmtest:/tmp/ag.bundle`.
@@ -118,9 +118,7 @@ rencana.
 - Menjalankan tes di Windows. Hasilnya tidak berlaku; selalu lewat VM.
 - Laporan hanya di chat. Claude membaca Log eksekusi dan `git log`, jadi catatan wajib ada di rencana.
 - `git add <folder>/`. Tambahkan berkas persis yang disebut task.
-- `git branch --show-current; git status` dalam satu panggilan. Izin menolak baris gabungan dan run berhenti
-  tanpa laporan; jalankan dua panggilan.
-- Memanggil `invoke_subagent` di mode non-interaktif. Subagent berjalan asinkron, run berakhir saat giliranmu
-  selesai, dan subagent kehilangan penerima laporannya. SD dikoordinasi Claude, satu panggilan per peran.
+- Memanggil `invoke_subagent`. Subagent berjalan asinkron, run berakhir saat giliranmu selesai, dan subagent
+  kehilangan penerima laporannya. SD dikoordinasi Claude, satu panggilan per peran.
 - Review dilaporkan sebagai prosa. Claude membaca JSON `review-schema.json` dan butir R di rencana.
-- Menunggu jawaban di chat. Di mode non-interaktif tidak ada yang menjawab: tulis BLOCKED, lalu laporan akhir.
+- Menunggu jawaban di chat. Tulis BLOCKED di rencana, lalu laporan akhir.
