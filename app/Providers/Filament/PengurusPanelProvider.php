@@ -67,6 +67,10 @@ class PengurusPanelProvider extends PanelProvider
                 PanelsRenderHook::TOPBAR_END,
                 fn (): View => view('filament.kerangka.kop-akun'),
             )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): View => view('filament.kerangka.menu-bawah'),
+            )
             ->colors([
                 // Palet emas Atap Sujud (400 = #d9b98c emas pasir; 600 = #6e4f2a emas tulisan agar kontras >= 4.5:1 di terang & gelap).
                 'primary' => [
