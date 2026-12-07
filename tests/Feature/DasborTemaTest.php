@@ -635,6 +635,83 @@ class DasborTemaTest extends TestCase
         $this->assertSame('AF', trim((string) $tautanAkun->item(0)?->textContent));
     }
 
+    public function test_skrip_head_mengosongkan_kelompok_menu_terlipat(): void
+    {
+        $bendahara = User::factory()->withRoles(Role::Bendahara)->create();
+
+        $html = $this->actingAs($bendahara)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($html);
+
+        $xpath = $this->xpathDariHtml($html);
+
+        $this->assertGreaterThan(
+            0,
+            $xpath->query("//div[@id='fi-main-sidebar']//li[contains(concat(' ', normalize-space(@class), ' '), ' fi-sidebar-group ')]")->length,
+            'Menu samping harus memuat kelompok navigasi.',
+        );
+        $this->assertSame(
+            0,
+            $xpath->query("//div[@id='fi-main-sidebar']//li[contains(concat(' ', normalize-space(@class), ' '), ' fi-sidebar-group ') and contains(concat(' ', normalize-space(@class), ' '), ' fi-collapsible ')]")->length,
+            'Kelompok menu samping tidak boleh bisa dilipat.',
+        );
+
+        $skripSidebar = $xpath->query("//div[@id='fi-main-sidebar']//script");
+        $sidebarMembacaCollapsedGroups = false;
+
+        foreach ($skripSidebar as $skrip) {
+            if (str_contains((string) $skrip->textContent, 'filament:sidebar:collapsed_groups')) {
+                $sidebarMembacaCollapsedGroups = true;
+                break;
+            }
+        }
+
+        $this->assertTrue(
+            $sidebarMembacaCollapsedGroups,
+            'Skrip sidebar bawaan Filament tetap membaca filament:sidebar:collapsed_groups sehingga reset di HEAD_START wajib ada.',
+        );
+
+        $skripHead = $xpath->query('//head/script');
+        $indeksReset = null;
+        $indeksLoadDarkMode = null;
+        $isiSkripReset = null;
+
+        foreach ($skripHead as $indeks => $skrip) {
+            $isi = (string) $skrip->textContent;
+
+            if (str_contains($isi, 'filament:sidebar:collapsed_groups')) {
+                $indeksReset ??= $indeks;
+                $isiSkripReset ??= $isi;
+            }
+
+            if (str_contains($isi, 'loadDarkMode')) {
+                $indeksLoadDarkMode ??= $indeks;
+            }
+        }
+
+        $this->assertNotNull(
+            $indeksReset,
+            'Head harus memuat skrip HEAD_START yang mereset filament:sidebar:collapsed_groups.',
+        );
+        $this->assertNotNull(
+            $indeksLoadDarkMode,
+            'Head harus tetap memuat skrip loadDarkMode bawaan Filament.',
+        );
+        $this->assertLessThan(
+            $indeksLoadDarkMode,
+            $indeksReset,
+            'Reset filament:sidebar:collapsed_groups harus berjalan di HEAD_START sebelum skrip Filament lain.',
+        );
+        $this->assertMatchesRegularExpression(
+            '/try\s*\{[^}]*localStorage\.setItem\(\s*[\'"]filament:sidebar:collapsed_groups[\'"]\s*,\s*[\'"]\[\][\'"]\s*\)\s*;?[^}]*\}\s*catch\b/s',
+            (string) $isiSkripReset,
+            'Reset filament:sidebar:collapsed_groups harus menyetel array kosong [] di dalam blok try/catch.',
+        );
+    }
+
     /**
      * @return list<string>
      */
