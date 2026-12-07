@@ -462,3 +462,15 @@ Satu bagian per tahap, terbaru di bawah. Ditulis skill `autopilot` langkah "Cata
   kolom dengan saluran menempel. Logika `Kontak::kirim` tidak berubah.
 - AG Task 1–3 + R1 (`tabular-nums` nomor WA). Review spec tanpa kekurangan, standar 2 butir DESIGN.md (pengecualian dicatat), keamanan tanpa temuan.
 - Suite VM `4a60246`: PHP 1073 + JS 83 + Pint. Deploy uji `918d0b3`, image `mbp-website:pre-kontak` (= `2506181`), tanpa migrasi; image `pre-donasi` dihapus.
+
+## 2026-12-07 — Tema Dasbor Atap Sujud (E25)
+
+- Grilling tema Dasbor (20 referensi Mobbin), prototipe `dasbor-v1.html` ("sudah cukup baik"); pemilik bertanya apakah fitur baru aman sesudah redesain →
+  E25 no. 13 (tema di tingkat komponen, bilah/Kelola dari daftar menu Filament). Tema bersama seluruh panel: Schibsted + Atkinson (Plus Jakarta dibuang),
+  batu tetap, kartu tanpa bayangan, tombol pil, status titik + teks, menu samping berkelompok + kaki menu, kotak Cari di menu samping, kop HP + bilah bawah +
+  lembar Kelola, mode tema bersama situs (`color-scheme`), Transaksi dua baris di HP, label form "Simpan · Simpan dan catat lagi · Batal".
+- AG Task 1–5 + R1–R14 (dua kali kuota AG habis, dilanjutkan sesudah pemilik mengisi). R10–R12 dari review Claude (spek, standar, keamanan tanpa High/Medium),
+  R13–R14 dari cek tampilan Claude di deploy uji lewat Camoufox (pencarian global hilang di PC, kop HP sesak, inisial, lencana 0, mode gelap halaman jamaah).
+- Suite VM `48644de`: PHP 1111 + JS 83 + Pint. Deploy uji `49928ed`, image `mbp-website:pre-dasbor-tema` (= `918d0b3`) dan `pre-dasbor-tema-r13` (= `91ca5a9`),
+  tanpa migrasi. Akun contoh sementara untuk cek tampilan dibuat lalu dihapus.
+

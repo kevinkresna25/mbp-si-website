@@ -173,3 +173,9 @@ Dipakai bila verifikasi langkah 5 gagal. Jangan memperbaiki di server hidup.
 - 2026-12-07 halaman Kontak E24 (`918d0b3`, tanpa migrasi): image `mbp-website:pre-kontak` (= `2506181`), cadangan
   `~/backups/mbp-db-pre-kontak-20261206-173030.sql.gz` dan `~/backups/mbp-storage-pre-kontak-20261206-173030.tar.gz`. Rollback cukup image.
   Image `pre-donasi` sudah dihapus. Verifikasi tambahan: `/contact` → 200 (data deploy uji hanya alamat bawaan, tanpa WA/email).
+- 2026-12-07 tema Dasbor E25 (`91ca5a9`, lalu R13 `a6594f0` dan R14 `49928ed`; tanpa migrasi): image `mbp-website:pre-dasbor-tema` (= `918d0b3`) dan
+  `mbp-website:pre-dasbor-tema-r13` (= `91ca5a9`), cadangan `~/backups/mbp-db-pre-dasbor-tema-20261207-103535.sql.gz` dan
+  `~/backups/mbp-storage-pre-dasbor-tema-20261207-103535.tar.gz`. Rollback cukup image. Verifikasi tambahan: `/dashboard` → 302 ke `/login`; cek tampilan
+  Dasbor butuh sesi login (akun contoh sementara lewat skrip PHP di container + cookie `path=/dashboard` lewat `document.cookie` di Camoufox, karena impor
+  cookie Camoufox butuh `CAMOFOX_API_KEY`; Store sesi wajib memakai `config('session.serialization')`), lalu hapus akun contohnya.
+
