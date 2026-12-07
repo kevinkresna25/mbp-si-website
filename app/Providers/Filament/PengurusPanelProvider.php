@@ -35,36 +35,36 @@ class PengurusPanelProvider extends PanelProvider
             ->brandLogoHeight('2.5rem')
             ->favicon(asset('favicon.ico'))
             ->colors([
-                // Palet emas eksplisit (400 = #d7aa58; 600 = #8c6417 agar kontras tombol >= 4.5:1 di terang & gelap).
+                // Palet emas Atap Sujud (400 = #d9b98c emas pasir; 600 = #6e4f2a emas tulisan agar kontras >= 4.5:1 di terang & gelap).
                 'primary' => [
                     50 => '#fbf7ee',
                     100 => '#f5ecda',
                     200 => '#ebd9b3',
-                    300 => '#e2c385',
-                    400 => '#d7aa58',
-                    500 => '#c49540',
-                    600 => '#8c6417',
-                    700 => '#735110',
-                    800 => '#593e0c',
-                    900 => '#422e09',
-                    950 => '#2b1e05',
+                    300 => '#e2c79d',
+                    400 => '#d9b98c',
+                    500 => '#8c6417',
+                    600 => '#6e4f2a',
+                    700 => '#583e20',
+                    800 => '#432f18',
+                    900 => '#2f2111',
+                    950 => '#1a1612',
                 ],
                 'gray' => [
-                    50 => '#f6f3ee',
+                    50 => '#f6f4f0',
                     100 => '#ece8e1',
-                    200 => '#e4dfd6',
-                    300 => '#cdc7bc',
-                    400 => '#9a968e',
-                    500 => '#686660',
-                    600 => '#5e6066',
-                    700 => '#44464c',
-                    800 => '#2b2d33',
-                    900 => '#1f2126',
-                    950 => '#15161a',
+                    200 => '#dcd6cc',
+                    300 => '#d3ccc1',
+                    400 => '#a8a8b4',
+                    500 => '#857f75',
+                    600 => '#5a5650',
+                    700 => '#2c2f3a',
+                    800 => '#22242e',
+                    900 => '#1c1e26',
+                    950 => '#14151c',
                 ],
             ])
             ->font(
-                'Plus Jakarta Sans',
+                'Atkinson Hyperlegible Next',
                 url: fn (): string => Vite::asset('resources/css/panel-font.css'),
                 provider: LocalFontProvider::class,
             )

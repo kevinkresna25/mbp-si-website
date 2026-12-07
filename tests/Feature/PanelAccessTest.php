@@ -74,7 +74,7 @@ class PanelAccessTest extends TestCase
         $response->assertOk();
         $response->assertDontSee('fonts.bunny.net', false);
         $response->assertDontSee('fonts.googleapis.com', false);
-        $response->assertSee('Plus Jakarta Sans', false);
+        $response->assertSee('Atkinson Hyperlegible Next', false);
     }
 
     public function test_panel_memakai_palet_masjid_dan_kontras_tombol_utama(): void
