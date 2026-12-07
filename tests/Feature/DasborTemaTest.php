@@ -1824,6 +1824,195 @@ class DasborTemaTest extends TestCase
         );
     }
 
+    public function test_halaman_dan_widget_dasbor_kustom_merender_pembungkus_dsb_kustom(): void
+    {
+        $pengurus = User::factory()->withRoles(Role::Bendahara)->create();
+        RelawanModel::create([
+            'nomor' => 1,
+            'user_id' => $pengurus->id,
+            'aktif' => true,
+            'diverifikasi_at' => now(),
+            'diverifikasi_oleh' => $pengurus->id,
+        ]);
+
+        $halamanKustom = [
+            'Akun' => Akun::getUrl(),
+            'Sedekah' => Sedekah::getUrl(),
+            'Riwayat' => Riwayat::getUrl(),
+            'Relawan' => Relawan::getUrl(),
+            'Transfer Manual' => TransferManual::getUrl(),
+        ];
+
+        foreach ($halamanKustom as $nama => $url) {
+            $html = $this->actingAs($pengurus)
+                ->get($url)
+                ->assertOk()
+                ->getContent();
+
+            $this->assertIsString($html);
+
+            $xpath = $this->xpathDariHtml($html);
+            $akarKustom = $xpath->query(
+                "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-page ') and contains(concat(' ', normalize-space(@class), ' '), ' dsb-kustom ')]",
+            );
+
+            $this->assertSame(
+                1,
+                $akarKustom->length,
+                "Halaman kustom {$nama} ({$url}) harus merender kelas pembungkus dsb-kustom pada elemen akar halaman.",
+            );
+        }
+
+        $htmlRingkasan = $this->actingAs($pengurus)
+            ->get(Ringkasan::getUrl())
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($htmlRingkasan);
+
+        $xpathRingkasan = $this->xpathDariHtml($htmlRingkasan);
+        $widgetSedekah = $xpathRingkasan->query(
+            "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-wi-widget ') and contains(concat(' ', normalize-space(@class), ' '), ' dsb-kustom ') and .//*[normalize-space(.)='Sedekah Saya']]",
+        );
+        $widgetRelawan = $xpathRingkasan->query(
+            "//div[contains(concat(' ', normalize-space(@class), ' '), ' fi-wi-widget ') and contains(concat(' ', normalize-space(@class), ' '), ' dsb-kustom ') and .//*[contains(normalize-space(.), 'Buka halaman Relawan')]]",
+        );
+
+        $this->assertSame(
+            1,
+            $widgetSedekah->length,
+            'Widget sedekah-saya harus merender kelas pembungkus dsb-kustom pada elemen akar widget.',
+        );
+        $this->assertSame(
+            1,
+            $widgetRelawan->length,
+            'Widget relawan-saya harus merender kelas pembungkus dsb-kustom pada elemen akar widget.',
+        );
+
+        $htmlTransaksi = $this->actingAs($pengurus)
+            ->get(TransaksiResource::getUrl('index'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertIsString($htmlTransaksi);
+
+        $xpathTransaksi = $this->xpathDariHtml($htmlTransaksi);
+        $this->assertSame(
+            0,
+            $xpathTransaksi->query("//*[contains(concat(' ', normalize-space(@class), ' '), ' dsb-kustom ')]")->length,
+            'Halaman bawaan Filament (Transaksi) tidak boleh memakai kelas pembungkus dsb-kustom.',
+        );
+    }
+
+    public function test_tema_memetakan_skala_neutral_di_theme_dan_putih_kustom_di_dsb_kustom(): void
+    {
+        $tanpaKomentar = $this->cssTemaTanpaKomentar();
+        $token = $this->ekstrakTokenRoot($tanpaKomentar);
+
+        $this->assertStringNotContainsString('--lantai', $tanpaKomentar);
+        $this->assertDoesNotMatchRegularExpression(
+            '/--color-white\s*:/i',
+            $tanpaKomentar,
+            'theme.css tidak boleh menimpa --color-white secara global agar utilitas dark:*/white bawaan Filament tetap #fff.',
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            '/\.dark\\\\:text-white\b/i',
+            $tanpaKomentar,
+            'theme.css tidak boleh menimpa utilitas .dark:text-white.',
+        );
+
+        $this->assertSame(
+            1,
+            preg_match('/@theme(?:\s+inline)?\s*\{([^}]*)\}/s', $tanpaKomentar, $cocokTheme),
+            'theme.css harus memiliki blok @theme untuk memetakan skala --color-neutral-*.',
+        );
+
+        preg_match_all('/(--color-[a-z0-9-]+)\s*:\s*([^;]+);/i', $cocokTheme[1], $pasanganTheme, PREG_SET_ORDER);
+        $petaTheme = [];
+        foreach ($pasanganTheme as $entri) {
+            $petaTheme[$entri[1]] = trim($entri[2]);
+        }
+
+        $this->assertArrayNotHasKey('--color-white', $petaTheme, 'Blok @theme tidak boleh memetakan --color-white.');
+
+        $netralDiharapkan = [
+            '--color-neutral-50' => 'light-dark(#ece8e1, #14151c)',
+            '--color-neutral-100' => 'light-dark(#dcd6cc, #1d1f28)',
+            '--color-neutral-200' => 'light-dark(#c9c2b6, #30333f)',
+            '--color-neutral-300' => 'light-dark(#b5ad9f, #454857)',
+            '--color-neutral-400' => 'light-dark(#8f897f, #6c6e7a)',
+            '--color-neutral-500' => 'light-dark(#6b675f, #8d8e99)',
+            '--color-neutral-600' => 'light-dark(#5a5650, #a8a8b4)',
+            '--color-neutral-700' => 'light-dark(#44423d, #c9c5bd)',
+            '--color-neutral-800' => 'light-dark(#2f3036, #ddd8cf)',
+            '--color-neutral-900' => 'light-dark(#23252b, #ece6dc)',
+            '--color-neutral-950' => 'light-dark(#16171b, #f7f3ec)',
+        ];
+
+        foreach ($netralDiharapkan as $namaWarna => $nilaiLightDark) {
+            $this->assertArrayHasKey($namaWarna, $petaTheme, "Blok @theme harus memetakan {$namaWarna}.");
+
+            $nilaiMentah = $petaTheme[$namaWarna];
+            $nilaiTerurai = $nilaiMentah;
+            if (preg_match('/^var\(\s*(--dsb-[a-z0-9-]+)\s*\)$/i', $nilaiMentah, $cocokToken) === 1) {
+                $this->assertArrayHasKey($cocokToken[1], $token, "Token {$cocokToken[1]} untuk {$namaWarna} harus ada di :root.");
+                $nilaiTerurai = $token[$cocokToken[1]];
+            }
+
+            $this->assertStringStartsWith(
+                'light-dark(',
+                $nilaiTerurai,
+                "Pemetaan {$namaWarna} harus menghasilkan nilai light-dark(.",
+            );
+            $this->assertSame(
+                $nilaiLightDark,
+                $nilaiTerurai,
+                "Nilai {$namaWarna} harus sama dengan palet situs (kecuali neutral-50 tanpa --lantai).",
+            );
+        }
+
+        $this->assertSame(
+            1,
+            preg_match('/(?:^|\})\s*\.dsb-kustom\s+\.bg-white\s*\{([^}]*)\}/s', $tanpaKomentar, $cocokBgWhite),
+            'theme.css harus memiliki aturan .dsb-kustom .bg-white.',
+        );
+        $this->assertSame(
+            1,
+            preg_match('/(?<![-\w])background-color\s*:\s*var\(\s*(--dsb-[a-z0-9-]+)\s*\)/i', $cocokBgWhite[1], $tokenBgWhite),
+            '.dsb-kustom .bg-white harus menetapkan background-color lewat token var(--dsb-*).',
+        );
+        $this->assertSame('light-dark(#f4f1ea, #1d1f28)', $token[$tokenBgWhite[1]] ?? null);
+
+        $this->assertSame(
+            1,
+            preg_match('/(?:^|\})\s*\.dsb-kustom\s+\.text-white\s*\{([^}]*)\}/s', $tanpaKomentar, $cocokTextWhite),
+            'theme.css harus memiliki aturan .dsb-kustom .text-white.',
+        );
+        $this->assertSame(
+            1,
+            preg_match('/(?<![-\w])color\s*:\s*var\(\s*(--dsb-[a-z0-9-]+)\s*\)/i', $cocokTextWhite[1], $tokenTextWhite),
+            '.dsb-kustom .text-white harus menetapkan color lewat token var(--dsb-*).',
+        );
+        $this->assertSame('light-dark(#f4f1ea, #1d1f28)', $token[$tokenTextWhite[1]] ?? null);
+
+        $this->assertSame(
+            1,
+            preg_match('/@media\s*\(\s*hover\s*:\s*hover\s*\)\s*\{[^}]*\.dsb-kustom\s+\.bg-white\.hover\\\\:bg-neutral-100:hover\s*\{([^}]*)\}/s', $tanpaKomentar, $cocokHoverWhite),
+            'Tombol bg-white hover:bg-neutral-100 di dalam .dsb-kustom harus mempertahankan warna hover di dalam @media (hover: hover).',
+        );
+        $this->assertSame(
+            1,
+            preg_match('/(?<![-\w])background-color\s*:\s*var\(\s*(--dsb-[a-z0-9-]+)\s*\)/i', $cocokHoverWhite[1], $tokenHoverWhite),
+        );
+        $this->assertSame('light-dark(#dcd6cc, #1d1f28)', $token[$tokenHoverWhite[1]] ?? null);
+
+        $this->assertDoesNotMatchRegularExpression(
+            '/(?:^|\})\s*\.(?:bg|text)-white\b/s',
+            $tanpaKomentar,
+            'Utilitas .bg-white/.text-white tidak boleh ditimpa di luar .dsb-kustom.',
+        );
+    }
+
     /**
      * @return list<string>
      */
