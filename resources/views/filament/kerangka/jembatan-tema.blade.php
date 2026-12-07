@@ -50,6 +50,10 @@
 
         terapkan(baca());
 
+        try {
+            localStorage.setItem('filament:sidebar:collapsed_groups', '[]');
+        } catch {}
+
         window.dsbTema = (pilihan) => {
             const nilai = pilihan === 'light' || pilihan === 'dark' ? pilihan : null;
 
